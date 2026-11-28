@@ -1,0 +1,152 @@
+{
+  "format_version": 1,
+  "module": {
+    "id": "passenger_phone",
+    "type": "other",
+    "scene": "res://modules/props/passenger_phone/passenger_phone.tscn"
+  },
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "+Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "geometry_sources": [
+    {
+      "id": "owner_hand_phone",
+      "kind": "glb",
+      "path": "res://modules/props/passenger_phone/owner_hand_phone.glb",
+      "requires_initialization": false,
+      "status": "unassessed",
+      "parameters": {
+        "sha256": "8ddbfa3b6ad7b569a6a053482dff69bcd45607c70bec8234899531ee5287a195",
+        "units": "metres",
+        "profile": "res://modules/props/passenger_phone/hand_profile.json",
+        "authoring_source": "res://modules/props/passenger_phone/source/build_owner_hand.py",
+        "meshes": [
+          "ClosedOwnerHand",
+          "ForearmSleeve",
+          "RoundedSmartphone"
+        ]
+      }
+    },
+    {
+      "id": "camera_relative_presentation",
+      "kind": "generator",
+      "path": "res://modules/props/passenger_phone/phone_visual.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "orientation": "landscape",
+        "skin": "owner reference projection",
+        "depth": "inferred from single image",
+        "screen_anchor": "InteractiveScreenCentre"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "OwnerPhotograph",
+      "source_class": "glTF PBR",
+      "source_path": "res://modules/props/passenger_phone/owner_hand_phone.glb"
+    },
+    {
+      "id": "InferredSkinBack",
+      "source_class": "glTF PBR",
+      "source_path": "res://modules/props/passenger_phone/owner_hand_phone.glb"
+    },
+    {
+      "id": "OchreSleeveContinuation",
+      "source_class": "glTF PBR",
+      "source_path": "res://modules/props/passenger_phone/owner_hand_phone.glb"
+    },
+    {
+      "id": "GraphitePhoneCase",
+      "source_class": "glTF PBR",
+      "source_path": "res://modules/props/passenger_phone/owner_hand_phone.glb"
+    }
+  ],
+  "textures": [
+    {
+      "id": "owner_reference",
+      "source": "file",
+      "path": "res://modules/props/passenger_phone/art/owner_reference.png",
+      "usage": "albedo"
+    }
+  ],
+  "points": [
+    {
+      "id": "InteractiveScreenCentre",
+      "role": "interaction",
+      "node_path": "InteractiveScreenCentre",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.0005680628272251309,
+        -0.004544502617801047,
+        0.0015,
+        1
+      ]
+    }
+  ],
+  "zones": [],
+  "data": {
+    "parameters": [
+      {
+        "id": "hand_profile",
+        "purpose": "other",
+        "path": "res://modules/props/passenger_phone/hand_profile.json",
+        "format": "json"
+      }
+    ],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": []
+  },
+  "adapter_hints": [
+    {
+      "id": "source_gltf",
+      "reason": "Geometry, four native PBR material bindings, UVs and embedded original reference texture are stored in the glTF. No geometry regeneration is needed to extract the authored model."
+    },
+    {
+      "id": "screen_ui",
+      "reason": "Reimplement the 2D screen, weather request and touch ownership in Luau/SurfaceGui. Camera-relative positioning and the Godot no_depth_test override require target adaptation."
+    }
+  ],
+  "limitations": [
+    {
+      "code": "single_view_reconstruction",
+      "detail": "Visible hand shape/texture follow the original owner image. Closed back, relief depth and sleeve continuation are inferred; no multiview anatomical scan or finger rig is claimed."
+    },
+    {
+      "code": "runtime_integration",
+      "detail": "The existing standalone phone preview uses the passenger UI. The existing initialize(service,parent) contract is preserved for gameplay attachment; this change does not add a new full-line gameplay startup dependency."
+    },
+    {
+      "code": "future_portability",
+      "detail": "Actual authored geometry retained as standard glTF 2.0 GLB. Roblox import/rendering/UI are not tested or certified."
+    }
+  ]
+}

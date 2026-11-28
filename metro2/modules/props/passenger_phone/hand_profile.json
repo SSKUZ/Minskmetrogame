@@ -1,0 +1,42 @@
+{
+  "source_pixels": [
+    1536,
+    1097
+  ],
+  "metres_per_pixel": 0.00016230366492146596,
+  "origin_pixels": [
+    805,
+    537
+  ],
+  "phone_bounds_pixels": [
+    568,
+    60,
+    1042,
+    1015
+  ],
+  "screen_bounds_pixels": [
+    609,
+    187,
+    1008,
+    943
+  ],
+  "phone_height_m": 0.155,
+  "default_orientation": "landscape",
+  "rotation_z_rad": -1.5707963267948966,
+  "view_distance_m": 0.36,
+  "screen_target_width_fraction": 0.46,
+  "screen_target_height_limit": 0.96,
+  "screen_centre_fraction": [
+    0.57,
+    0.64
+  ],
+  "raise_duration_s": 0.34,
+  "lower_duration_s": 0.25,
+  "source_sha256": "ea06d44df9d74261b874b203c12063673f47157c62aeea4c3b6c6c5b4ac3eb56",
+  "source": "art/owner_reference.png",
+  "model": "owner_hand_phone.glb",
+  "limitations": [
+    "Photograph-aligned closed relief mesh; visible silhouette and skin texture retain the owner reference. Hidden back, depth, sleeve continuation and case thickness inferred from one photograph.",
+    "Rigid hand/device pose; no finger animation or skeleton. A full multiview anatomical hand is not claimed."
+  ]
+}

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Paths, not preloads: creating a station/depot never loads train GLBs.
 const SCENES := {
+    "passenger_phone":"res://modules/props/passenger_phone/passenger_phone.tscn",
     "malinovka":"res://modules/stations/malinovka/malinovka.tscn",
     "petrovshchina":"res://modules/stations/petrovshchina/petrovshchina.tscn",
     "mihalovo":"res://modules/stations/mihalovo/mihalovo.tscn",

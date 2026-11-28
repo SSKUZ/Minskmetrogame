@@ -9,6 +9,13 @@ class PreviewPlayer extends Node3D:
     var velocity := Vector3.ZERO
     var aboard: Node3D
     var eye: Node3D
+    var yaw := 0.0
+    var pitch := 0.0
+
+    func look(relative: Vector2) -> void:
+        yaw-=relative.x*0.004
+        pitch=clampf(pitch-relative.y*0.004,-1.30,1.30)
+        eye.rotation=Vector3(pitch,yaw,0)
 
 class PreviewTrain extends Node3D:
     var speed := 11.5
@@ -42,9 +49,14 @@ func _ready() -> void:
     var env:=Environment.new()
     env.background_mode=Environment.BG_COLOR
     env.background_color=Color("#28333f")
+    env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color=Color("#d5e0e9")
+    env.ambient_light_energy=0.75
     background.environment=env
     add_child(background)
+    _surroundings()
     var service:=PreviewService.new()
+    service.set_meta("phone_preview",true)
     add_child(service)
     var player:=PreviewPlayer.new()
     service.player=player
@@ -74,3 +86,19 @@ func _ready() -> void:
     phone.initialize(service,root)
     # Standalone preview opens the actual phone immediately.
     phone.open_phone()
+
+func _surroundings() -> void:
+    # Neutral context in the existing phone preview: visible orientation cues,
+    # without loading or impersonating any real station/train module.
+    var stone=StandardMaterial3D.new();stone.albedo_color=Color("#89979e");stone.roughness=0.75
+    var trim=StandardMaterial3D.new();trim.albedo_color=Color("#465a65");trim.roughness=0.65
+    _box(Vector3(16,0.12,32),Vector3(0,-1.7,-8),stone)
+    _box(Vector3(0.12,4,32),Vector3(-7,0.3,-8),trim)
+    _box(Vector3(0.12,4,32),Vector3(7,0.3,-8),trim)
+    for z in [-3.0,-8.0,-13.0]:
+        for x in [-3.8,3.8]:_box(Vector3(0.45,3.7,0.45),Vector3(float(x),0.15,float(z)),stone)
+    var light=DirectionalLight3D.new();light.rotation_degrees=Vector3(-55,-25,0);light.light_energy=0.7;add_child(light)
+
+func _box(size: Vector3,p: Vector3,material: Material) -> void:
+    var mesh=BoxMesh.new();mesh.size=size;mesh.material=material
+    var node=MeshInstance3D.new();node.mesh=mesh;node.position=p;add_child(node)
