@@ -351,6 +351,35 @@ def restore_parts(spec,stage):
         restored.append(target_name)
     return restored
 
+def refresh_embedded_image_imports(stage,copied):
+    """Reimport generated GLB textures instead of reusing exported image mappings."""
+    authored=set(copied)
+    generated=set()
+    for name in copied:
+        model=stage/name
+        if model.suffix.lower()!='.glb':continue
+        with model.open('rb') as stream:
+            header=stream.read(20)
+            if len(header)!=20 or header[:4]!=b'glTF' or header[16:20]!=b'JSON':continue
+            document=json.loads(stream.read(struct.unpack_from('<I',header,12)[0]))
+        if not any('bufferView' in image for image in document.get('images',[])):continue
+        # Same model-local extraction naming used by pack_module.gd::_expand.
+        # Explicit image sources copied from Git are never removed or reset.
+        for item in model.parent.glob(model.stem+'_*'):
+            image=item
+            if item.suffix in {'.import','.remap'}:image=Path(str(item).rsplit('.',1)[0])
+            if image.suffix.lower() not in {'.png','.jpg','.jpeg','.webp'}:continue
+            if image.relative_to(stage).as_posix() in authored:continue
+            generated.add(image)
+    for image in sorted(generated):
+        for suffix in ['.import','.remap']:
+            Path(str(image)+suffix).unlink(missing_ok=True)
+        # Canonical CTEX aliases and compressed variants belong to the old
+        # export. The single mandatory editor import regenerates them from GLB.
+        for artifact in (stage/'.godot/imported').glob(image.name+'-*'):
+            if artifact.is_file():artifact.unlink()
+        print('Refreshing embedded image import: '+image.relative_to(stage).as_posix(),flush=True)
+
 def build(key):
     p=json.loads(PLAN.read_text());spec=p['modules'][key];stage=CI/'stage'/key;stage.mkdir(parents=True,exist_ok=True)
     ref=p['pages_base'];manifest=published(ref,'module-packs.json');own=[];foreign=set()
@@ -402,6 +431,7 @@ def build(key):
     from static_world.prepare import prepare_speech, compile_world, prepare_benches
     if key in route_ids: prepare_benches(stage)
     prepare_speech(ROOT,stage,key,copied)
+    refresh_embedded_image_imports(stage,copied)
     driver({'mode':'prepare'},stage,key+'-prepare-saved-models')
     native(['--editor','--path',str(stage),'--import'],CI/'logs'/(key+'-import.log'))
     bundle=CI/'bundles'/key;bundle.mkdir(parents=True,exist_ok=True)
