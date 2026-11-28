@@ -30,7 +30,7 @@
       "requires_initialization": false,
       "status": "unassessed",
       "parameters": {
-        "sha256": "8ddbfa3b6ad7b569a6a053482dff69bcd45607c70bec8234899531ee5287a195",
+        "sha256": "c5dcc117e56611eb74310d0a1479067e871a935f1ae9ab23db16dc5d102e75fd",
         "units": "metres",
         "profile": "res://modules/props/passenger_phone/hand_profile.json",
         "authoring_source": "res://modules/props/passenger_phone/source/build_owner_hand.py",
@@ -81,7 +81,7 @@
     {
       "id": "owner_reference",
       "source": "file",
-      "path": "res://modules/props/passenger_phone/art/owner_reference.png",
+      "path": "res://modules/props/passenger_phone/art/owner_reference.jpg",
       "usage": "albedo"
     }
   ],

@@ -91,7 +91,9 @@ func open_phone() -> void:
         _loading=false;opener.disabled=false
         if not is_inside_tree() or not opened or not available():return
         if not ready:
-            opened=false;opener.text="ТЕЛЕФОН · повторить";return
+            opened=false;opener.text="ТЕЛЕФОН · повторить"
+            opener.tooltip_text=str(_loader.error_message)
+            return
         _phone_visual=Catalog.create_module("passenger_phone")
         get_viewport().get_camera_3d().add_child(_phone_visual)
         _phone_visual.name="PassengerOwnerHandPhone"
@@ -100,6 +102,7 @@ func open_phone() -> void:
             tabs[i].icon=load(base+["weather.svg","route.svg","news.svg"][i]);tabs[i].expand_icon=true;tabs[i].add_theme_constant_override("icon_max_width",25)
     elif _phone_visual.get_parent()!=get_viewport().get_camera_3d():
         _phone_visual.reparent(get_viewport().get_camera_3d(),false)
+    opener.tooltip_text=""
     opener.text="ТЕЛЕФОН";opener.hide();_phone_visual.show()
 
 func close_phone() -> void:
