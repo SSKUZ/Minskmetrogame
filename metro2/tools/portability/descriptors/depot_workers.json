@@ -1,0 +1,97 @@
+{
+  "format_version": 1,
+  "module": {
+    "id": "depot",
+    "type": "depot",
+    "scene": "res://modules/depot/depot.tscn"
+  },
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1.0,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "+Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "geometry_sources": [
+    {
+      "id": "maintenance_crew",
+      "kind": "generator",
+      "path": "res://scripts/depot/depot_workers.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required"
+    },
+    {
+      "id": "thin_skin_vest",
+      "kind": "generator",
+      "path": "res://scripts/depot/worker_vest.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required"
+    }
+  ],
+  "materials": [],
+  "textures": [],
+  "points": [],
+  "zones": [],
+  "data": {
+    "parameters": [
+      {
+        "id": "cloth_offset",
+        "value": 0.003,
+        "unit": "m",
+        "source": {
+          "path": "res://scripts/depot/worker_vest.gd",
+          "symbol": "OFFSET_M"
+        }
+      },
+      {
+        "id": "reflective_tape_width",
+        "value": 0.028,
+        "unit": "m",
+        "source": {
+          "path": "res://scripts/depot/worker_vest.gd",
+          "symbol": "STRIPE_M"
+        }
+      }
+    ],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": [
+      {
+        "id": "work_rounds",
+        "purpose": "passenger_routes",
+        "path": "res://scripts/depot/depot_workers.gd",
+        "format": "GDScript source",
+        "notes": "Eight workers; corridor lanes, individual job waypoints, actual tool carts, cabinet/inspection tasks and walk/turn/task/release states are defined by _ready(). World coordinates are local to the existing depot root."
+      },
+      {
+        "id": "garment",
+        "purpose": "equipment",
+        "path": "res://scripts/depot/worker_vest.gd",
+        "format": "GDScript source",
+        "notes": "Clipped shirt-surface panels retain interpolated original skin weights; two native mesh surfaces supply orange fabric and reflective tape."
+      }
+    ]
+  },
+  "adapter_hints": [],
+  "limitations": [
+    {
+      "code": "scope",
+      "detail": "Descriptor covers TrackMaintenanceCrew changes only; existing depot geometry and original passenger assets remain unchanged."
+    },
+    {
+      "code": "luau_adaptation",
+      "detail": "Work routines, IK and procedural garment creation need Luau adaptation or future offline mesh conversion. No export or Roblox import has been executed."
+    }
+  ]
+}

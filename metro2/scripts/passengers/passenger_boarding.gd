@@ -8,11 +8,24 @@ var exchange_active := false
 var _pending: Array=[]
 var _stop_offset := 0.0
 
+func _matches_edge(a: Node3D,d: Dictionary) -> bool:
+    var side: int=int(a.get_meta("waiting_track",0))
+    if side==0:return true
+    var point: Vector3=platform_root.to_local(layout.landing(d,1.2))
+    var edge: int=1 if point.x>=navigation.platform.get_center().x else -1
+    return side==edge
+
+func accepts_waiter(a: Node3D) -> bool:
+    # Opposite-track passengers must neither cross the island nor hold this train.
+    for door in layout.doors:
+        if layout.usable(door,false) and _matches_edge(a,door):return true
+    return false
+
 func assign(agents: Array,stop_offset: float) -> void:
     _stop_offset=stop_offset
     var units: Dictionary={}
     for a in agents:
-        if a.space!="platform" or not a.wants_board or a.state not in ["waiting","waitingNextTrain"]: continue
+        if a.space!="platform" or not a.wants_board or a.state not in ["waiting","waitingNextTrain"] or not accepts_waiter(a): continue
         if _pending.any(func(unit):return unit.has(a)): continue
         var key: int=a.group_id if a.group_id>=0 else -a.id-1
         if not units.has(key): units[key]=[]
@@ -27,7 +40,7 @@ func _assign_one() -> void:
         if not is_instance_valid(a) or a.space!="platform" or not a.wants_board: continue
         var choices: Array=[]
         for d in layout.doors:
-            if not layout.usable(d): continue
+            if not layout.usable(d) or not _matches_edge(a,d): continue
             var target: Vector3=platform_root.to_local(layout.landing(d,1.65))+Vector3(0,0,_stop_offset)
             var score: float=a.position.distance_to(target)+float(d.enter.size())*2.0+float(d.exit.size())*3.0
             if is_instance_valid(group_car) and d.car!=group_car: score+=12.0
@@ -129,6 +142,7 @@ func update(agents: Array,can_exchange: bool) -> void:
                     layout.release(active.slot)
                     active.reparent(platform_root,true)
                     active.space="platform"
+                    active.set_meta("waiting_track",1 if active.position.x>=navigation.platform.get_center().x else -1)
                     active.slot={}
                     active.visual.position=Vector3.ZERO
                     active.wants_board=false

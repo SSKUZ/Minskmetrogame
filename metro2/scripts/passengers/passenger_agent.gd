@@ -1,5 +1,6 @@
 extends Node3D
 const Behaviour = preload("res://scripts/passengers/passenger_behaviour.gd")
+const Face = preload("res://scripts/passengers/passenger_face.gd")
 const Animator = preload("res://scripts/passengers/passenger_animation.gd")
 var id := 0
 var group_id := -1
@@ -22,6 +23,7 @@ var detour: Array[Vector3]=[]
 var blocked_for:=0.0
 var replan_delay:=0.0
 var skeleton: Skeleton3D
+var face: Node
 var hips := -1
 var pelvis_rest := Vector3.ZERO
 
@@ -40,20 +42,29 @@ func setup(scene: PackedScene, number: int) -> void:
                 hips=i;pelvis_rest=skeleton.get_bone_global_rest(i).origin;break
         if hips>=0: break
 
+    face=Face.new()
+    add_child(face)
+    face.setup(visual,skeleton,id)
     var behaviour := Behaviour.new()
     behaviour.name="CalmPassengerActivities"
     add_child(behaviour)
     behaviour.setup(self)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
     if skeleton==null or hips<0: return
+    skeleton.clear_bones_global_pose_override()
+    skeleton.force_update_all_bone_transforms()
     # Original chair clips move the pelvis backward. Keep the reserved bench
     # anchor at the pelvis and fit the seat height as in PassengerAnimator.
-    var pelvis: Vector3=skeleton.transform*skeleton.get_bone_global_pose(hips).origin
-    visual.position.x=-pelvis.x
-    visual.position.z=-pelvis.z if state in ["sittingDown","seated","standingUp"] else -(pelvis.z-pelvis_rest.z)
-    if state=="seated": visual.position.y=float(slot.get("height",position.y))-position.y-pelvis.y
-    elif state not in ["sittingDown","standingUp"]: visual.position.y=0
+    var calm: bool=path.is_empty() and state in ["seated","riding","waiting","queued","waitingNextTrain"]
+    var pelvis: Vector3=skeleton.transform*(skeleton.get_bone_global_rest(hips).origin if calm else skeleton.get_bone_global_pose(hips).origin)
+    var rest: Vector3=skeleton.transform*pelvis_rest
+    var target: Vector3=visual.position
+    target.x=-(pelvis.x-rest.x)
+    target.z=-pelvis.z if state in ["sittingDown","seated","standingUp"] else -(pelvis.z-rest.z)
+    if state=="seated":target.y=float(slot.get("height",position.y))-position.y-pelvis.y
+    elif state not in ["sittingDown","standingUp"]:target.y=0.0
+    visual.position=visual.position.lerp(target,1.0-exp(-minf(delta,0.1)*18.0)) if calm else target
 
 func follow(points: Array[Vector3], next_state: String) -> void:
     detour.clear()
@@ -64,6 +75,12 @@ func follow(points: Array[Vector3], next_state: String) -> void:
 
 func step(dt: float,agents: Array,nearby: Array = []) -> bool:
     replan_delay=maxf(0,replan_delay-dt)
+    if path.is_empty():return true
+    # Consume coincident waypoints before collision/heading evaluation; a zero
+    # movement segment must not restart Walk or rotate the body backwards.
+    while not detour.is_empty() and position.distance_to(detour[0])<0.015:detour.pop_front()
+    if detour.is_empty():
+        while not path.is_empty() and position.distance_to(path[0])<0.015:path.pop_front()
     if path.is_empty():return true
     var goal: Vector3=detour[0] if not detour.is_empty() else path[0]
     var offset:=goal-position
@@ -89,7 +106,7 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
         static_blocked=not navigation.clear_segment(position,desired)
     if is_instance_valid(blocker) or static_blocked:
         blocked_for+=dt
-        animation.play("Idle")
+        if blocked_for>0.18:animation.play("Idle")
         var may_detour: bool=space=="platform" and navigation.platform.has_point(Vector2(path[0].x,path[0].z))
         if space=="train":
             may_detour=aisle.has_point(Vector2(position.x,position.z)) and aisle.has_point(Vector2(path[0].x,path[0].z))

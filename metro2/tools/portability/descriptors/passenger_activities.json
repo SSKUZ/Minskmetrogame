@@ -1,0 +1,114 @@
+{
+  "format_version": 1,
+  "module": {
+    "id": "passenger_actor",
+    "type": "passenger",
+    "scene": "res://scripts/passengers/passenger_agent.gd"
+  },
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1.0,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "+Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "geometry_sources": [
+    {
+      "id": "wrist_props",
+      "kind": "generator",
+      "path": "res://scripts/passengers/passenger_behaviour.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required"
+    },
+    {
+      "id": "facial_shapes",
+      "kind": "generator",
+      "path": "res://scripts/passengers/passenger_face.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required"
+    }
+  ],
+  "materials": [],
+  "textures": [],
+  "points": [],
+  "zones": [],
+  "data": {
+    "parameters": [
+      {
+        "id": "phone_size",
+        "value": [
+          0.068,
+          0.13,
+          0.011
+        ],
+        "unit": "m",
+        "source": {
+          "path": "res://scripts/passengers/passenger_behaviour.gd",
+          "symbol": "_prop"
+        }
+      },
+      {
+        "id": "wrist_below_head",
+        "value": 0.18,
+        "unit": "m",
+        "source": {
+          "path": "res://scripts/passengers/passenger_behaviour.gd",
+          "symbol": "_process"
+        }
+      }
+    ],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": [
+      {
+        "id": "actors",
+        "purpose": "animations",
+        "path": "res://scripts/passengers/passenger_spawner.gd",
+        "format": "GDScript source",
+        "notes": "Original 12 skinned GLBs and named animation clips remain the source models; body forward is +Z."
+      },
+      {
+        "id": "activities",
+        "purpose": "animations",
+        "path": "res://scripts/passengers/passenger_behaviour.gd",
+        "format": "GDScript source",
+        "notes": "RightHand BoneAttachment with an independently oriented phone child; elbow IK, idle transitions and companion gestures."
+      },
+      {
+        "id": "waiting_edges",
+        "purpose": "boarding",
+        "path": "res://scripts/passengers/passenger_boarding.gd",
+        "format": "GDScript source",
+        "notes": "waiting_track is matched to actual available door landings; opposite-edge waiters do not board this train."
+      },
+      {
+        "id": "seat_anchors",
+        "purpose": "seats",
+        "path": "res://modules/passengers/v106_seats.json",
+        "format": "JSON"
+      }
+    ]
+  },
+  "adapter_hints": [],
+  "limitations": [
+    {
+      "code": "face_approximation",
+      "detail": "Original low-poly actors have no jaw, eye or finger bones. MetroSpeech/MetroSmile/MetroBlink are localized native ArrayMesh deformations, not a scanned facial rig or articulated finger grip."
+    },
+    {
+      "code": "luau_adaptation",
+      "detail": "Native meshes, original skin/UV/materials and named blend shapes remain accessible. Behaviour/IK and expression timing require Luau adaptation; R15 retargeting and Roblox import have not been verified."
+    }
+  ]
+}

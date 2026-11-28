@@ -84,6 +84,7 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             person.wants_board=bool(saved.wants_board)
             person.position=nav.free_point(Vector3(float(saved.position[0]),float(saved.position[1]),float(saved.position[2])))
             person.rotation.y=float(saved.heading)
+            person.set_meta("waiting_track",int(saved.get("waiting_track",1 if person.position.x>=nav.platform.get_center().x else -1)))
             person.navigation=nav
             person.set_meta("origin_station",index)
             person.set_meta("travel_destination",int(saved.travel_destination))
@@ -163,7 +164,7 @@ func complete() -> bool:
             if person.space=="train" and str(person.get_meta("boarded_visit",""))!=_active_visit:
                 var target: int=int(person.get_meta("travel_destination",_active_station))
                 if terminal or (target>=0 and (_active_station-target)*_travel_direction>=0): return false
-            elif can_board and capacity_available and person.space=="platform" and person.wants_board and int(person.get_meta("origin_station",-1))==_active_station: return false
+            elif can_board and capacity_available and person.space=="platform" and person.wants_board and int(person.get_meta("origin_station",-1))==_active_station and boarding.accepts_waiter(person): return false
     return super.complete()
 
 func can_unload_platform(index: int) -> bool:
@@ -189,7 +190,7 @@ func remove_platform(index: int) -> void:
         var model_path: String=str(person.get_meta("stream_model",""))
         if model_path.is_empty(): model_path=str(Spawner.MODELS[posmod(person.id,Spawner.MODELS.size())])
         saved.append({"id":person.id,"model_path":model_path,"group_id":person.group_id,
-            "walk_speed":person.walk_speed,"wants_board":person.wants_board,
+            "walk_speed":person.walk_speed,"wants_board":person.wants_board,"waiting_track":int(person.get_meta("waiting_track",0)),
             "travel_destination":int(person.get_meta("travel_destination",-1)),
             "position":[person.position.x,person.position.y,person.position.z],"heading":person.rotation.y})
         for door in layout.doors:
@@ -290,7 +291,7 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
             if terminal or (target>=0 and (index-target)*_travel_direction>=0):
                 person.set_meta("travel_destination",index)
                 alighters.append(person)
-        elif int(person.get_meta("origin_station",-1))==index and person.wants_board and person.state in ["waiting","waitingNextTrain"]:
+        elif int(person.get_meta("origin_station",-1))==index and person.wants_board and person.state in ["waiting","waitingNextTrain"] and boarding.accepts_waiter(person):
             person.navigation=navigation
             var target: int=clampi(index+_travel_direction*(1+person.id%3),0,_line.stations.size()-1)
             if target==index: continue

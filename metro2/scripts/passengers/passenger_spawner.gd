@@ -26,10 +26,15 @@ func spawn_one(parent: Node3D,i: int,count: int,navigation: RefCounted,available
     a.setup(cache[filename],stable_id if stable_id>=0 else i)
     # Adjacent companions share a door and remain together in one car.
     a.group_id=int(i/2) if i%6<2 else -1
-    var z := 3.0+float(i)*73.0/maxf(1,count-1)
-    var point := Vector3(-2.0-float(i%2)*0.7,1.1805,z)
-    point=navigation.free_point(point)
+    # Keep companions together, but distribute cohorts across BOTH platform edges.
+    var side: int=1 if int(i/2)%2==0 else -1
+    var pair_count=maxi(1,int(ceilf(float(count)/2.0)))
+    var z=navigation.platform.position.y+4.0+(float(int(i/2))+0.5)*(navigation.platform.size.y-8.0)/float(pair_count)
+    var x=navigation.platform.end.x-1.15 if side>0 else navigation.platform.position.x+1.15
+    var point=navigation.free_point(Vector3(x, navigation.height,z+(-0.38 if i%2==0 else 0.38)))
     a.position=point
+    a.rotation.y=PI/2.0 if side>0 else -PI/2.0
+    a.set_meta("waiting_track",side)
     return a
 
 func finish_groups(result: Array) -> void:
