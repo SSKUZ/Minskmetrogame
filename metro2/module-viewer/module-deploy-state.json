@@ -137,11 +137,18 @@
       "category": "station",
       "scene": "modules/stations/malinovka/malinovka.tscn",
       "dependencies": []
+    },
+    "passenger_phone": {
+      "source_commit": "48e7715a329761f4d7103984e35c79ea392f4bee",
+      "pack_sha256": "906d9f2b8e82aa5d51e79d3d81da4e3a4c415f317aca2c79467773251a3d2784",
+      "category": "module",
+      "scene": "modules/props/passenger_phone/passenger_phone.tscn",
+      "dependencies": []
     }
   },
   "boot": {
-    "source_commit": "1632153848c868f0dd4e89dc40d1518282b1e482",
-    "file": "boot-83a7041eeaa04d75c02b.pck",
-    "bytes": 150464
+    "source_commit": "48e7715a329761f4d7103984e35c79ea392f4bee",
+    "file": "boot-d72c1ce9534b13daae54.pck",
+    "bytes": 155648
   }
 }

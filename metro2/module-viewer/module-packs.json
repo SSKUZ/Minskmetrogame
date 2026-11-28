@@ -65,6 +65,9 @@
     ],
     "malinovka": [
       "malinovka"
+    ],
+    "passenger_phone": [
+      "passenger_phone"
     ]
   },
   "names": {
@@ -86,7 +89,8 @@
     "full_line": "Депо — Площадь Ленина",
     "mihalovo": "Михалово",
     "petrovshchina": "Петровщина",
-    "malinovka": "mihalovo"
+    "malinovka": "mihalovo",
+    "passenger_phone": "Смартфон пассажира · предпросмотр"
   },
   "packs": {
     "depot": {
@@ -1572,6 +1576,19 @@
         "res://modules/stations/malinovka/art/wall_granite.jpg",
         "res://modules/stations/malinovka/art/wall_route.jpg",
         "res://modules/stations/malinovka/art/wall_stone.jpg"
+      ],
+      "world_files": []
+    },
+    "passenger_phone": {
+      "file": "passenger_phone-906d9f2b8e82aa5d51e7.pck",
+      "sha256": "906d9f2b8e82aa5d51e79d3d81da4e3a4c415f317aca2c79467773251a3d2784",
+      "bytes": 2623744,
+      "warmup": [
+        "res://modules/props/passenger_phone/art/news.svg",
+        "res://modules/props/passenger_phone/art/owner_reference.jpg",
+        "res://modules/props/passenger_phone/art/route.svg",
+        "res://modules/props/passenger_phone/art/weather.svg",
+        "res://modules/props/passenger_phone/owner_hand_phone_0.jpg"
       ],
       "world_files": []
     }

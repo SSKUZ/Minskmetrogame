@@ -18,7 +18,8 @@
     "full_line": "modules/line/full_line.tscn",
     "mihalovo": "modules/stations/mihalovo/mihalovo.tscn",
     "petrovshchina": "modules/stations/petrovshchina/petrovshchina.tscn",
-    "malinovka": "modules/stations/malinovka/malinovka.tscn"
+    "malinovka": "modules/stations/malinovka/malinovka.tscn",
+    "passenger_phone": "modules/props/passenger_phone/passenger_phone.tscn"
   },
   "resources": {
     "depot": [
@@ -34210,6 +34211,31 @@
       "res://modules/stations/malinovka/station_infrastructure.gd",
       "res://modules/stations/malinovka/track_detail.gd",
       "res://modules/stations/malinovka/track_path.gd"
+    ],
+    "passenger_phone": [
+      "res://.godot/imported/news.svg-d4eeb5ef25c7f9c26efc536762904fdf.ctex",
+      "res://.godot/imported/owner_hand_phone.glb-6be96fcaa396d850e86484cd36d8f950.scn",
+      "res://.godot/imported/owner_hand_phone_0.jpg-3d2583dac2dd21ec7ce0745511b30d84.ctex",
+      "res://.godot/imported/owner_reference.jpg-3b92f7dd8014ae5ab6fe17929dcf52e8.ctex",
+      "res://.godot/imported/route.svg-5757d68aa501f6c852dca989c8998d07.ctex",
+      "res://.godot/imported/weather.svg-8f72fe6c7b3fa5c2edfb15263ab6e67c.ctex",
+      "res://modules/props/passenger_phone/art/news.svg.import",
+      "res://modules/props/passenger_phone/art/news.svg.remap",
+      "res://modules/props/passenger_phone/art/owner_reference.jpg.import",
+      "res://modules/props/passenger_phone/art/owner_reference.jpg.remap",
+      "res://modules/props/passenger_phone/art/route.svg.import",
+      "res://modules/props/passenger_phone/art/route.svg.remap",
+      "res://modules/props/passenger_phone/art/weather.svg.import",
+      "res://modules/props/passenger_phone/art/weather.svg.remap",
+      "res://modules/props/passenger_phone/hand_profile.json",
+      "res://modules/props/passenger_phone/owner_hand_phone.glb.import",
+      "res://modules/props/passenger_phone/owner_hand_phone.glb.remap",
+      "res://modules/props/passenger_phone/owner_hand_phone_0.jpg.import",
+      "res://modules/props/passenger_phone/owner_hand_phone_0.jpg.remap",
+      "res://modules/props/passenger_phone/passenger_phone.tscn",
+      "res://modules/props/passenger_phone/phone_visual.gd",
+      "res://modules/props/passenger_phone/portable_module.json",
+      "res://modules/props/passenger_phone/source/build_owner_hand.py"
     ]
   }
 }
