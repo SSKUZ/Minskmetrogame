@@ -39,9 +39,13 @@ func pose(camera: Camera3D,bounds: Vector2,amount: float) -> void:
     var distance=float(profile.view_distance_m)
     var half_height=distance*tan(deg_to_rad(camera.fov)*0.5)
     var half_width=half_height*bounds.x/maxf(bounds.y,1.0)
-    var target_width=minf(bounds.x*float(profile.screen_target_width_fraction),bounds.y*float(profile.screen_target_height_limit))
-    var physical_width=absf(screen_points[2].y-screen_points[0].y)
-    var uniform_scale=target_width/maxf(bounds.x,1.0)*half_width*2.0/physical_width
+    # The game viewport is landscape; the held phone stays upright like the reference.
+    # Size the complete handset by viewport height, not its former sideways screen width.
+    var body: Array=profile.phone_bounds_pixels
+    var physical_height=(float(body[3])-float(body[1]))*float(profile.metres_per_pixel)
+    var physical_width=(float(body[2])-float(body[0]))*float(profile.metres_per_pixel)
+    var target_height=minf(bounds.y*float(profile.phone_target_height_fraction),bounds.x*float(profile.phone_target_width_limit)*physical_height/physical_width)
+    var uniform_scale=target_height/maxf(bounds.y,1.0)*half_height*2.0/physical_height
     rotation=Vector3(0,0,float(profile.rotation_z_rad));scale=Vector3.ONE*uniform_scale
     var centre=(screen_points[0]+screen_points[2])*0.5
     var target=Vector3((float(profile.screen_centre_fraction[0])*2.0-1.0)*half_width,(1.0-float(profile.screen_centre_fraction[1])*2.0)*half_height,-distance)

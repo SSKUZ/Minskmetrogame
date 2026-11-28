@@ -44,7 +44,7 @@ func initialize(owner_service: Node,parent: Control) -> void:
     panel.add_theme_stylebox_override("panel",style);panel.theme=Theme.new();panel.theme.default_font_size=18;add_child(panel)
     var column=VBoxContainer.new();column.add_theme_constant_override("separation",4);panel.add_child(column)
     var bar=HBoxContainer.new();column.add_child(bar)
-    clock_label=Label.new();clock_label.text="МИНСК";clock_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.add_child(clock_label)
+    clock_label=Label.new();clock_label.text="МИНСК";clock_label.clip_text=true;clock_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.add_child(clock_label)
     var refresh=Button.new();refresh.text="↻";refresh.tooltip_text="Обновить погоду";refresh.custom_minimum_size=Vector2(36,34);refresh.pressed.connect(func():_refresh(true));bar.add_child(refresh)
     var close=Button.new();close.text="✕";close.custom_minimum_size=Vector2(40,34);close.pressed.connect(close_phone);bar.add_child(close)
     route_label=Label.new();route_label.text="МЕТРО";route_label.clip_text=true;route_label.add_theme_font_size_override("font_size",15);route_label.add_theme_color_override("font_color",Color("#9bded5"));column.add_child(route_label)
@@ -138,15 +138,20 @@ func _sync_panel() -> void:
     var inverse=get_global_transform_with_canvas().affine_inverse()
     var top=inverse*_screen_rect.position;var end=inverse*_screen_rect.end
     panel.position=top;panel.size=end-top
-    var font_size=clampi(int(round(panel.size.y/15.5)),14,34)
+    var font_size=clampi(int(round(minf(panel.size.y/18.0,panel.size.x/14.0))),12,30)
     if font_size==_ui_font:return
     _ui_font=font_size
     panel.theme.default_font_size=font_size
     weather.add_theme_font_size_override("font_size",font_size+2)
     route_label.add_theme_font_size_override("font_size",maxi(12,font_size-3))
-    for button in tabs:
-        button.custom_minimum_size.y=float(font_size)*2.05
-        button.add_theme_constant_override("icon_max_width",int(font_size*1.30))
+    # Upright handset: compact icon tabs keep the screen within the actual glass.
+    # Page headings retain the selected section's name above its scrollable content.
+    for i in range(tabs.size()):
+        var button: Button=tabs[i]
+        button.text=["Погода","Поездка","Новости"][i] if panel.size.x>=420.0 else ""
+        button.tooltip_text=["Погода Минска","Моя поездка","Новости Минска"][i]
+        button.custom_minimum_size.y=maxf(40.0,float(font_size)*2.05)
+        button.add_theme_constant_override("icon_max_width",maxi(24,int(font_size*1.30)))
 
 func _layout_phone() -> void:
     if opener==null:return
@@ -160,7 +165,7 @@ func _update_status() -> void:
     if now==_last_second:return
     _last_second=now
     var date=Time.get_datetime_dict_from_unix_time(now+10800)
-    clock_label.text="МИНСК   %02d:%02d" % [int(date.hour),int(date.minute)]
+    clock_label.text=("%02d:%02d" if panel.size.x<200.0 else "МИНСК  %02d:%02d") % [int(date.hour),int(date.minute)]
     var text="Станция не определена"
     if service.has_meta("phone_preview"):
         text="Предпросмотр · пассажир"

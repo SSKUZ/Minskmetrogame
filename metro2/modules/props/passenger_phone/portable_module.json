@@ -48,10 +48,12 @@
       "requires_initialization": true,
       "status": "adaptation_required",
       "parameters": {
-        "orientation": "landscape",
+        "orientation": "portrait",
         "skin": "owner reference projection",
         "depth": "inferred from single image",
-        "screen_anchor": "InteractiveScreenCentre"
+        "screen_anchor": "InteractiveScreenCentre",
+        "game_viewport_orientation": "landscape",
+        "phone_target_height_fraction": 0.7
       }
     }
   ],

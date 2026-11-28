@@ -21,14 +21,12 @@
     943
   ],
   "phone_height_m": 0.155,
-  "default_orientation": "landscape",
-  "rotation_z_rad": -1.5707963267948966,
+  "default_orientation": "portrait",
+  "rotation_z_rad": 0,
   "view_distance_m": 0.36,
-  "screen_target_width_fraction": 0.46,
-  "screen_target_height_limit": 0.96,
   "screen_centre_fraction": [
     0.57,
-    0.64
+    0.54
   ],
   "raise_duration_s": 0.34,
   "lower_duration_s": 0.25,
@@ -40,5 +38,8 @@
     "Rigid hand/device pose; no finger animation or skeleton. A full multiview anatomical hand is not claimed."
   ],
   "source_upload_name": "10474.png",
-  "source_encoding": "image/jpeg"
+  "source_encoding": "image/jpeg",
+  "game_viewport_orientation": "landscape",
+  "phone_target_height_fraction": 0.7,
+  "phone_target_width_limit": 0.72
 }
