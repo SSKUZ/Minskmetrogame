@@ -106,6 +106,19 @@
         "path": "res://modules/stations/grushevka/health_screen.gdshader",
         "adaptation": "required"
       }
+    },
+    {
+      "id": "portal_plain_concrete",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/grushevka/grushevka.gd",
+      "albedo": [
+        0.5882352941176471,
+        0.6,
+        0.5882352941176471,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.95
     }
   ],
   "textures": [
@@ -170,7 +183,7 @@
       "usage": "albedo"
     },
     {
-      "id": "service_stone",
+      "id": "legacy_patterned_service_stone_source",
       "source": "file",
       "path": "res://modules/stations/grushevka/art/service_stone.jpg",
       "usage": "albedo"
@@ -416,7 +429,7 @@
         0,
         -3.02,
         1.1805,
-        5.0,
+        5,
         1
       ],
       "node_path": "PassengerAnchors/LiftDoorApproach"
@@ -439,7 +452,7 @@
         0,
         -8.17,
         1.1805,
-        5.0,
+        5,
         1
       ],
       "node_path": "PassengerAnchors/LiftBypassLeft"
@@ -508,7 +521,7 @@
         0,
         -2.5700000000000003,
         1.1805,
-        5.0,
+        5,
         1
       ],
       "node_path": "PassengerAnchors/LiftBypassRight"
@@ -626,6 +639,24 @@
           "path": "res://modules/stations/grushevka/art/station_layout.json",
           "symbol": "lighting.wall_lip_y_m"
         }
+      },
+      {
+        "id": "head_mirror_portal_inset",
+        "value": 0.85,
+        "unit": "m",
+        "source": {
+          "path": "res://modules/stations/grushevka/art/station_layout.json",
+          "symbol": "driver_equipment.mirror_portal_inset_m"
+        }
+      },
+      {
+        "id": "omitted_service_door_pillar",
+        "value": 82,
+        "unit": "m",
+        "source": {
+          "path": "res://modules/stations/grushevka/art/station_layout.json",
+          "symbol": "omitted_pillar_z_m"
+        }
       }
     ],
     "routes": [],
@@ -685,7 +716,7 @@
         "purpose": "equipment",
         "path": "res://modules/stations/grushevka/art/station_layout.json",
         "format": "json",
-        "notes": "Lighting, bench UV/boards and enlarged service-end dimensions follow owner photo feedback 10520..10494. Geometry is native mesh/MultiMesh; dimensions remain photo-based estimates."
+        "notes": "Lighting, bench UV/boards and enlarged service-end dimensions follow owner photo feedback 10520..10494. Geometry is native mesh/MultiMesh; dimensions remain photo-based estimates. Follow-up screenshots 10532/10531/10527 specify transverse +X fixture geometry on both sides, deletion of the physical service-door pillar, a 0.85 m mirror setback from each head portal and uniform grey concrete on portal masonry and both approach walls."
       }
     ]
   },
@@ -693,7 +724,7 @@
   "limitations": [
     {
       "code": "photo_scaled_architecture",
-      "detail": "Topology follows owner drawing 10431.jpg and photographs 171121/171151/171217/171343/171333. One isolated round pillar precedes the lift; the main row contains eleven photo-estimated pillars, not the four schematic symbols. Core dimensions, pitch and partly occluded bench bays are photo-scaled estimates, not a survey. Station Base axes, platform width, length and rail datum are retained."
+      "detail": "Topology follows owner drawing 10431.jpg and photographs 171121/171151/171217/171343/171333. One isolated round pillar precedes the lift; the original main row of eleven photo-estimated pillars has its last physical pillar at z=82 m omitted at the owner's request to clear the service door; ceiling crowns retain their cadence. Core dimensions, pitch and partly occluded bench bays are photo-scaled estimates, not a survey. Station Base axes, platform width, length and rail datum are retained."
     },
     {
       "code": "sculptural_inference",

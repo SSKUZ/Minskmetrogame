@@ -32,7 +32,8 @@ func _ready() -> void:
     green_stone=_photo("plinth_green.jpg",Vector2(0.95,0.50),0.33)
     marble_stone=_photo("marble.jpg",Vector2(0.95,0.60),0.37)
     stairs_stone=_photo("stair_granite.jpg",Vector2(1.10,0.30),0.62)
-    service_stone=_photo("service_stone.jpg",Vector2(0.70,0.50),0.40)
+    # Plain grey concrete at every portal: deliberately no patterned photo texture.
+    service_stone=_material(Color("#969996"),0.0,0.95)
     column_yellow=_material(Color("#d4b768"),0.16,0.28)
     column_yellow.metallic_specular=0.62
     ceiling_green=_material(Color("#344138"),0.42,0.34)
@@ -170,6 +171,9 @@ func _round(radius: float,height: float,p: Vector3,mat: Material) -> void:
     var node := MeshInstance3D.new();node.mesh=mesh;node.position=p;add_child(node)
 
 func _column(z: float) -> void:
+    # Remove the service-door obstruction, including its base, rings and collision.
+    # The independent ceiling crown/light cadence remains unchanged.
+    if layout.omitted_pillar_z_m.has(z):return
     _round(0.70,0.29,Vector3(CX,FY+0.145,z),green_stone)
     _round(0.62,CEILING_Y-FY-0.36,Vector3(CX,(FY+0.28+CEILING_Y-0.08)*0.5,z),column_yellow)
     for a in [0.0,PI/2.0,PI,PI*1.5]:
@@ -230,9 +234,10 @@ func _straight_light_bay(from_z: float,to_z: float) -> void:
         var z: float=from_z+(float(i)+0.5)*pitch
         for side in [-1.0,1.0]:
             var p := Vector3(CX+side*float(layout.lighting.canopy_fixture_x_m),CEILING_Y-0.20,z)
-            # One straight fixture per bay: no crossing, no opposed yaw, no duplicates.
-            box(Vector3(0.18,0.075,length),p,metal)
-            box(Vector3(0.12,0.026,length-0.07),p-Vector3(0,0.046,0),glow)
+            # Owner markup: the long edge crosses the platform (+X), between crowns.
+            # A matching bank runs on the opposite side at every longitudinal bay.
+            box(Vector3(length,0.075,0.18),p,metal)
+            box(Vector3(length-0.07,0.026,0.12),p-Vector3(0,0.046,0),glow)
 
 func _bench(z: float) -> void:
     var profile := PackedVector2Array([Vector2(-0.42,0.44),Vector2(-0.46,0.37),Vector2(-0.39,0.31),Vector2(-0.29,0.24),Vector2(-0.29,0.06),Vector2(0.29,0.06),Vector2(0.29,0.24),Vector2(0.39,0.31),Vector2(0.46,0.37),Vector2(0.42,0.44)])
@@ -609,7 +614,7 @@ func _portal_masonry() -> void:
         for side in [-1.0,1.0]:
             _solid(Vector3(outer-outside,opening,thickness),Vector3(CX+side*(outer+outside)*0.5,opening*0.5,float(end)),service_stone)
             if end==NORTH:
-                _solid(Vector3(inner-3.84,opening-FY,thickness),Vector3(CX+side*(inner+3.84)*0.5,(opening+FY)*0.5,float(end)),marble_stone)
+                _solid(Vector3(inner-3.84,opening-FY,thickness),Vector3(CX+side*(inner+3.84)*0.5,(opening+FY)*0.5,float(end)),service_stone)
         if end==SOUTH:
             _solid(Vector3(inner*2.0,opening-FY,thickness),Vector3(CX,(opening+FY)*0.5,float(end)),service_stone)
 
@@ -635,7 +640,7 @@ func _railway() -> void:
             var mid: float=end+direction*length*0.5
             box(Vector3(3.8,0.20,length),Vector3(float(x),4.70,mid),black)
             for side in [-1.0,1.0]:
-                box(Vector3(0.20,4.60,length),Vector3(float(x)+side*1.95,2.30,mid),marble_stone)
+                box(Vector3(0.20,4.60,length),Vector3(float(x)+side*1.95,2.30,mid),service_stone)
                 for h in [0.6,1.0,1.5,2.0,2.5]:rod(Vector3(float(x)+side*1.82,float(h),end),Vector3(float(x)+side*1.82,float(h),end+direction*length),0.018,black)
                 for j in range(int(length/0.8)):
                     box(Vector3(0.025,0.55,0.055),Vector3(float(x)+side*1.83,1.65,end+direction*(float(j)+0.5)*0.8),metal)
@@ -658,7 +663,7 @@ func _driver_equipment() -> void:
         var direction: float=-side
         var end: float=NORTH if direction<0 else SOUTH
         var yaw: float=0 if direction<0 else PI
-        var root := Node3D.new();root.name="HeadDriverMirror";root.position=Vector3(CX+side*4.66,FY+1.36,end-direction*(3.1 if direction<0 else 9.0));root.rotation.y=yaw-side*0.13;add_child(root)
+        var root := Node3D.new();root.name="HeadDriverMirror";root.position=Vector3(CX+side*4.66,FY+1.36,end-direction*float(layout.driver_equipment.mirror_portal_inset_m));root.rotation.y=yaw-side*0.13;add_child(root)
         var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/grushevka/driver_mirrors.gd"));mirror.name="ReflectingSurface"
         var q := QuadMesh.new();q.size=Vector2(0.57,1.52);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);mirror.position.z=0.022;root.add_child(mirror)
         var frame := _material(Color("#d8d8c7"),0.18,0.42)

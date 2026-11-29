@@ -4,7 +4,7 @@
   "source": "145 owner photographs in Грушевка.zip, plus owner plan 10431.jpg; topology is authoritative, dimensions inferred from photos",
   "column_z_m": [
     -2.4,
-    25.0,
+    25,
     30.7,
     36.4,
     42.1,
@@ -14,7 +14,7 @@
     64.9,
     70.6,
     76.3,
-    82.0
+    82
   ],
   "main_column_pitch_m": 5.7,
   "bench_z_m": [
@@ -24,12 +24,12 @@
     73.45
   ],
   "television_z_m": [
-    25.0,
+    25,
     42.1,
     64.9
   ],
   "lift": {
-    "centre_z_m": 5.0,
+    "centre_z_m": 5,
     "width_m": 2.8,
     "length_m": 3.2,
     "door_face": "+X",
@@ -38,7 +38,7 @@
   "long_core": {
     "centre_z_m": 14.4,
     "width_m": 2.55,
-    "length_m": 8.0
+    "length_m": 8
   },
   "service_end": {
     "centre_z_m": 85.75,
@@ -66,7 +66,7 @@
       ],
       [
         0.28,
-        1.0
+        1
       ],
       [
         0.4,
@@ -98,25 +98,26 @@
     "relief_depth_m": 0.2263
   },
   "limitations": [
-    "Round-pillar count and pitch inferred from receding bases and ceiling crowns in 171217/171343; sketch is not a measured count.",
+    "Crown centres and light-bay cadence retain the original photo-based spacing. The physical pillar at z=82 m is explicitly omitted at the owner's request to clear the service-room door; its collision and base rings are omitted with it.",
     "Lift and core sizes are photo-scaled, not survey dimensions.",
     "Some bench bays and sculptural contours are occluded; placements retain visible occupied and empty bays without filling every gap.",
     "Lift door geometry is static; no invented lift-shaft interior or operational lift logic."
   ],
   "lighting": {
     "canopy_fixture_x_m": 3.8,
-    "canopy_fixture_length_m": 3.0,
+    "canopy_fixture_length_m": 3,
     "wall_lip_x_m": 7.05,
     "wall_lip_y_m": 4.72,
     "wall_panel_pitch_m": 1.2,
     "wall_panel_width_m": 0.19,
     "wall_panel_length_m": 1.15,
     "profile_segments": 40,
-    "clock_y_m": 5.0,
+    "clock_y_m": 5,
     "portal_clear_height_m": 4.6,
     "header_thickness_m": 0.4,
-    "source": "Owner photographs 10520/10521/10512: straight fixtures in the gaps, enlarged rounded wall return with projecting panel light; 10498/10496/10494: integral portal masonry and flush clock.",
-    "wall_band_height_m": 0.42
+    "source": "Owner photographs 10520/10521/10512: straight fixtures in the gaps, enlarged rounded wall return with projecting panel light; 10498/10496/10494: integral portal masonry and flush clock. Owner correction 10531.jpg: long edges of the two fixture banks cross the station, not run along the tracks.",
+    "wall_band_height_m": 0.42,
+    "canopy_fixture_axis": "+X"
   },
   "bench": {
     "texture": "bench_beech.png",
@@ -126,5 +127,13 @@
     "module_length_m": 0.9,
     "wood_thickness_m": 0.055,
     "texture_source": "AI-generated plain straight-grain honey beech; independent UV per curved board, original photo texture with mirrored diamond is retained as unused source."
+  },
+  "omitted_pillar_z_m": [
+    82
+  ],
+  "driver_equipment": {
+    "mirror_portal_inset_m": 0.85,
+    "portal_concrete_color": "#969996",
+    "source": "Owner screenshots 10532/10531/10527: omit the pillar hiding the service door, transverse canopy fixtures on both sides, mirrors adjacent to portal clocks and unpatterned grey concrete at all four portal approaches."
   }
 }
