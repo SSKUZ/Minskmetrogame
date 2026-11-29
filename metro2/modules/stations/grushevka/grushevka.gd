@@ -17,6 +17,7 @@ var tactile: StandardMaterial3D
 var name_mesh: ArrayMesh
 var layout: Dictionary
 var pear_material: ShaderMaterial
+var bench_mesh: ArrayMesh
 var health_material: ShaderMaterial
 var health_playlist: Dictionary
 var health_screen_index := 0
@@ -47,7 +48,7 @@ func _ready() -> void:
     _setup_health_screens()
     for z in layout.television_z_m:_televisions(float(z))
     _lift_core();_elongated_core();_circulation_markers()
-    _stair_exit();_service_end();_railway();_driver_equipment();_small_details()
+    _stair_exit();_service_end();_railway();_portal_masonry();_driver_equipment();_small_details()
     flush()
 
 func _photo(file: String,slab: Vector2,roughness: float) -> StandardMaterial3D:
@@ -97,11 +98,12 @@ func _walls() -> void:
                 var z: float=NORTH+(float(i)+0.5)*length/106.0
                 box(Vector3(0.007,0.004,length/106.0),Vector3(x-side*0.129,0.10+float(row)*0.50,z),black)
                 box(Vector3(0.007,0.49,0.004),Vector3(x-side*0.129,0.35+float(row)*0.5,z),black)
-        box(Vector3(0.24,1.52,length),Vector3(x,2.76,(NORTH+SOUTH)*0.5),white)
+        var wall_top: float=float(layout.lighting.wall_lip_y_m)-float(layout.lighting.wall_band_height_m)
+        box(Vector3(0.24,wall_top-2.0,length),Vector3(x,(2.0+wall_top)*0.5,(NORTH+SOUTH)*0.5),white)
         for i in range(121):
             var z: float=NORTH+float(i)*length/120.0
-            box(Vector3(0.018,1.52,0.014),Vector3(x-side*0.13,2.76,z),metal)
-        box(Vector3(0.27,0.42,length),Vector3(x,3.73,(NORTH+SOUTH)*0.5),black)
+            box(Vector3(0.018,wall_top-2.0,0.014),Vector3(x-side*0.13,(2.0+wall_top)*0.5,z),metal)
+        box(Vector3(0.27,float(layout.lighting.wall_band_height_m),length),Vector3(x,wall_top+float(layout.lighting.wall_band_height_m)*0.5,(NORTH+SOUTH)*0.5),black)
         for i in range(6):
             var z: float=0.8+float(i)*16.5
             _nameplate(Vector3(x-side*0.16,2.56,z),-side*PI/2.0)
@@ -110,21 +112,32 @@ func _walls() -> void:
                 # Reversed station ORDER keeps all text readable on the other wall.
                 var route: String="wall_route_malinovka.svg" if side>0.0 else "wall_route_uruchye.svg"
                 picture(route,Vector2(4.10,0.74),Vector3(x-side*0.16,2.65,z+8.0),-side*PI/2.0,true)
-        # White ribbed rolled return above the continuous linear light shelf.
-        for j in range(20):
-            var a: float=float(j)*PI/40.0;var b: float=float(j+1)*PI/40.0
-            var p0 := Vector2(7.4+1.5*sin(a),3.94+1.5*cos(a))
-            var p1 := Vector2(7.4+1.5*sin(b),3.94+1.5*cos(b))
-            quad(Vector3(CX+side*p0.x,p0.y,NORTH),Vector3(CX+side*p1.x,p1.y,NORTH),Vector3(CX+side*p1.x,p1.y,SOUTH),Vector3(CX+side*p0.x,p0.y,SOUTH),white,Vector3(-side,-1,0))
+        # Convex rolled fascia now ends at a raised lip 1.85 m in front of the wall.
+        # The panel channel joins the low edge of the profile, not the wall face.
+        var segments: int=int(layout.lighting.profile_segments)
+        for j in range(segments):
+            var p0: Vector2=_wall_return(side,float(j)*PI*0.5/float(segments))
+            var p1: Vector2=_wall_return(side,float(j+1)*PI*0.5/float(segments))
+            quad(Vector3(p0.x,p0.y,NORTH),Vector3(p1.x,p1.y,NORTH),Vector3(p1.x,p1.y,SOUTH),Vector3(p0.x,p0.y,SOUTH),white,Vector3(-side,-1,0))
         for k in range(625):
             var z: float=NORTH+float(k)*length/624.0
-            for j in range(12):
-                var a: float=float(j)*PI/24.0;var b: float=float(j+1)*PI/24.0
-                rod(Vector3(CX+side*(7.4+1.48*sin(a)),3.94+1.48*cos(a),z),Vector3(CX+side*(7.4+1.48*sin(b)),3.94+1.48*cos(b),z),0.006,metal)
-        box(Vector3(0.28,0.10,length),Vector3(CX+side*8.64,4.00,(NORTH+SOUTH)*0.5),metal)
-        for i in range(84):
-            var z: float=NORTH+(float(i)+0.5)*length/84.0
-            box(Vector3(0.18,0.032,length/84.0-0.025),Vector3(CX+side*8.59,3.933,z),glow)
+            for j in range(16):
+                var p0: Vector2=_wall_return(side,float(j)*PI/32.0)
+                var p1: Vector2=_wall_return(side,float(j+1)*PI/32.0)
+                rod(Vector3(p0.x-side*0.007,p0.y-0.007,z),Vector3(p1.x-side*0.007,p1.y-0.007,z),0.005,metal)
+        var lip_x: float=CX+side*float(layout.lighting.wall_lip_x_m)
+        var lip_y: float=float(layout.lighting.wall_lip_y_m)
+        box(Vector3(0.27,0.08,length),Vector3(lip_x,lip_y-0.04,(NORTH+SOUTH)*0.5),metal)
+        var count: int=int(ceilf(length/float(layout.lighting.wall_panel_pitch_m)))
+        var pitch: float=length/float(count)
+        for i in range(count):
+            var z: float=NORTH+(float(i)+0.5)*pitch
+            box(Vector3(float(layout.lighting.wall_panel_width_m),0.024,minf(float(layout.lighting.wall_panel_length_m),pitch-0.028)),Vector3(lip_x,lip_y-0.089,z),glow)
+
+func _wall_return(side: float,angle: float) -> Vector2:
+    var lip_x: float=float(layout.lighting.wall_lip_x_m)
+    var lip_y: float=float(layout.lighting.wall_lip_y_m)
+    return Vector2(CX+side*(8.90-(8.90-lip_x)*cos(angle)),lip_y+(CEILING_Y-lip_y)*sin(angle))
 
 func _nameplate(p: Vector3,yaw: float) -> void:
     if name_mesh==null:
@@ -201,29 +214,89 @@ func _crown(z: float,half_span: float) -> void:
                 box(size,p,lattice_gold)
 
 func _canopy_lights(z: float) -> void:
+    var index: int=layout.column_z_m.find(z)
+    var previous: float=NORTH if index<=0 else float(layout.column_z_m[index-1])
+    _straight_light_bay(previous,z)
+    if index==layout.column_z_m.size()-1:_straight_light_bay(z,SOUTH)
+    # Keep the original count and positions of real lights; fixture geometry is separate.
     for side in [-1.0,1.0]:
-        for end in [-1.0,1.0]:
-            var p := Vector3(CX+side*3.80,CEILING_Y-0.20,z+end*2.6)
-            var basis := Basis(Vector3.UP,side*end*0.32)
-            box(Vector3(0.18,0.075,2.20),p,metal,basis)
-            box(Vector3(0.115,0.026,2.10),p-Vector3(0,0.046,0),glow,basis)
         var light := OmniLight3D.new();light.position=Vector3(CX+side*2.80,4.85,z);light.light_energy=1.10;light.omni_range=7.2;light.light_color=Color(0.98,1.0,0.94);add_child(light)
 
+func _straight_light_bay(from_z: float,to_z: float) -> void:
+    var count: int=maxi(1,int(ceilf((to_z-from_z)/float(layout.main_column_pitch_m))))
+    var pitch: float=(to_z-from_z)/float(count)
+    var length: float=minf(float(layout.lighting.canopy_fixture_length_m),pitch*0.60)
+    for i in range(count):
+        var z: float=from_z+(float(i)+0.5)*pitch
+        for side in [-1.0,1.0]:
+            var p := Vector3(CX+side*float(layout.lighting.canopy_fixture_x_m),CEILING_Y-0.20,z)
+            # One straight fixture per bay: no crossing, no opposed yaw, no duplicates.
+            box(Vector3(0.18,0.075,length),p,metal)
+            box(Vector3(0.12,0.026,length-0.07),p-Vector3(0,0.046,0),glow)
+
 func _bench(z: float) -> void:
-    # Four broad curved wooden modules on one sculpted stainless-steel base; no backrest.
-    var seat := _photo("seat_wood.jpg",Vector2(0.64,0.50),0.30)
     var profile := PackedVector2Array([Vector2(-0.42,0.44),Vector2(-0.46,0.37),Vector2(-0.39,0.31),Vector2(-0.29,0.24),Vector2(-0.29,0.06),Vector2(0.29,0.06),Vector2(0.29,0.24),Vector2(0.39,0.31),Vector2(0.46,0.37),Vector2(0.42,0.44)])
     var shifted := PackedVector2Array()
     for p in profile:shifted.append(Vector2(CX+p.x,FY+p.y))
     extrusion(shifted,z-1.05,z+1.05,metal)
-    for i in range(4):
-        var zz: float=z-0.78+float(i)*0.52
-        for j in range(16):
-            var a: float=-PI/2.0+float(j)*PI/16.0;var b: float=-PI/2.0+float(j+1)*PI/16.0
-            var x0: float=CX+0.45*sin(a);var x1: float=CX+0.45*sin(b)
-            var y0: float=FY+0.43+0.070*cos(a);var y1: float=FY+0.43+0.070*cos(b)
-            quad(Vector3(x0,y0,zz-0.248),Vector3(x1,y1,zz-0.248),Vector3(x1,y1,zz+0.248),Vector3(x0,y0,zz+0.248),seat,Vector3.UP)
-        rod(Vector3(CX-0.43,FY+0.435,zz-0.258),Vector3(CX+0.43,FY+0.435,zz-0.258),0.014,metal)
+    if bench_mesh==null:bench_mesh=_bench_boards()
+    var boards := MeshInstance3D.new();boards.name="PlainBeechBenchBoards"
+    boards.mesh=bench_mesh;boards.position=Vector3(CX,FY,z);add_child(boards)
+    for i in range(int(layout.bench.modules)):
+        var zz: float=z-0.78+float(i)*float(layout.bench.module_pitch_m)
+        rod(Vector3(CX-0.43,FY+0.435,zz-0.258),Vector3(CX+0.43,FY+0.435,zz-0.258),0.008,metal)
+
+func _bench_boards() -> ArrayMesh:
+    var seat := StandardMaterial3D.new()
+    seat.albedo_texture=load(ART+str(layout.bench.texture))
+    seat.roughness=0.34;seat.metallic_specular=0.42
+    seat.vertex_color_use_as_albedo=true
+    seat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var st := SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var width: float=float(layout.bench.module_width_m)
+    var half_length: float=float(layout.bench.module_length_m)*0.5
+    var thickness: float=float(layout.bench.wood_thickness_m)
+    for i in range(int(layout.bench.modules)):
+        var zz: float=-0.78+float(i)*float(layout.bench.module_pitch_m)
+        st.set_color(Color(1.0,1.0-float(i%2)*0.018,1.0-float(i%3)*0.012))
+        for j in range(32):
+            var a: float=-PI*0.5+float(j)*PI/32.0
+            var b: float=-PI*0.5+float(j+1)*PI/32.0
+            for edge in [-1.0,1.0]:
+                # Broad UVs describe each board once; no world-space mirrored tiling.
+                var verts: Array[Vector3]=[]
+                var uvs: Array[Vector2]=[]
+                var normals: Array[Vector3]=[]
+                for sample in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
+                    var angle: float=lerpf(a,b,sample.x)
+                    var x: float=half_length*sin(angle)
+                    var y: float=0.43+0.07*cos(angle)-(thickness if edge<0.0 else 0.0)
+                    verts.append(Vector3(x,y,zz+(sample.y-0.5)*width))
+                    uvs.append(Vector2((x+half_length)/(half_length*2.0),sample.y+float(i)*0.173))
+                    normals.append(Vector3(0.07*sin(angle),half_length*cos(angle),0).normalized()*edge)
+                # Input order is clockwise from above, reversed for the underside.
+                var order: Array=[0,1,2,3,4,5] if edge>0.0 else [0,2,1,3,5,4]
+                for n in order:
+                    st.set_normal(normals[n]);st.set_uv(uvs[n]);st.add_vertex(verts[n])
+            # Closed wooden end caps show board thickness at the two long side edges.
+            for side in [-1.0,1.0]:
+                var p0 := Vector3(half_length*sin(a),0.43+0.07*cos(a),zz+side*width*0.5)
+                var p1 := Vector3(half_length*sin(b),0.43+0.07*cos(b),zz+side*width*0.5)
+                var points: Array[Vector3]=[p0,p1,p1-Vector3(0,thickness,0),p0,p1-Vector3(0,thickness,0),p0-Vector3(0,thickness,0)]
+                var order: Array=[0,1,2,3,4,5] if side>0.0 else [0,2,1,3,5,4]
+                for n in order:
+                    st.set_normal(Vector3(0,0,side));st.set_uv(Vector2(points[n].x/(half_length*2.0)+0.5,(points[n].y-0.43)/thickness));st.add_vertex(points[n])
+        for end in [-1.0,1.0]:
+            var p := Vector3(end*half_length,0.43-thickness*0.5,zz)
+            # The tiny vertical end face is emitted into the same portable mesh.
+            var face: Array[Vector2]=[Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,-1),Vector2(1,1),Vector2(-1,1)]
+            if end>0.0:face.reverse()
+            for v in face:
+                st.set_normal(Vector3(end,0,0));st.set_uv((v+Vector2.ONE)*0.5)
+                st.add_vertex(p+Vector3(0,v.x*thickness*0.5,v.y*width*0.5))
+    st.generate_tangents()
+    var mesh := st.commit();mesh.surface_set_material(0,seat)
+    return mesh
 
 func _televisions(z: float) -> void:
     for side in [-1.0,1.0]:
@@ -263,10 +336,12 @@ func _structure_marker(name: String,p: Vector3) -> void:
     get_node("PassengerAnchors").add_child(marker)
 
 func _circulation_markers() -> void:
+    get_node("PassengerAnchors/ServiceApproach").position=Vector3(CX,FY,float(layout.service_end.front_z_m)-0.43)
     _structure_marker("LiftDoorApproach",Vector3(CX+2.35,FY,float(layout.lift.centre_z_m)))
     for side in [-1.0,1.0]:
         _structure_marker("LiftBypass"+("Left" if side<0 else "Right"),Vector3(CX+side*2.80,FY,float(layout.lift.centre_z_m)))
         _structure_marker("LongCoreBypass"+("Left" if side<0 else "Right"),Vector3(CX+side*2.85,FY,float(layout.long_core.centre_z_m)))
+        _structure_marker("ServiceDoorApproach"+("Left" if side<0 else "Right"),Vector3(CX+side*(float(layout.service_end.width_m)*0.5+0.65),FY,float(layout.service_end.side_door_z_m)))
         _structure_marker("ServiceEndAlcove"+("Left" if side<0 else "Right"),Vector3(CX+side*3.0,FY,SOUTH-0.5))
 
 func _lift_core() -> void:
@@ -473,39 +548,70 @@ func _pear_leaf(p: Vector3,size: Vector2,mat: Material,tilt: float=0.0) -> void:
     rod(p-basis*Vector3(size.x*0.45,0,0),p+basis*Vector3(size.x*0.45,0,0),0.004,mat)
 
 func _service_end() -> void:
-    # Rounded yellow core with a real service door and dark ventilation louvres, observed at 171315-171334.
-    var z: float=SOUTH-2.35
-    var core := Vector3(CX,FY,z)
-    _solid(Vector3(3.6,4.25,2.40),core+Vector3(0,2.125,1.00),column_yellow)
-    for j in range(48):
-        var a: float=PI+float(j)*PI/48.0;var b: float=PI+float(j+1)*PI/48.0
-        var p0 := core+Vector3(1.80*cos(a),0,1.80*sin(a))
-        var p1 := core+Vector3(1.80*cos(b),0,1.80*sin(b))
-        quad(p0,p1,p1+Vector3(0,2.8,0),p0+Vector3(0,2.8,0),column_yellow,Vector3(cos((a+b)*0.5),0,sin((a+b)*0.5)))
-        quad(p0+Vector3(0,2.8,0),p1+Vector3(0,2.8,0),p1+Vector3(0,4.25,0),p0+Vector3(0,4.25,0),black)
-        if j%6==0:rod(p0+Vector3(0,0.02,0),p0+Vector3(0,2.78,0),0.005,black)
-    for h in range(21):
-        var y: float=FY+2.88+float(h)*0.061
-        for j in range(36):
-            var a: float=PI+float(j)*PI/36.0;var b: float=PI+float(j+1)*PI/36.0
-            rod(core+Vector3(1.82*cos(a),y-FY,1.82*sin(a)),core+Vector3(1.82*cos(b),y-FY,1.82*sin(b)),0.012,ceiling_green)
-    # White access leaf is inset into a framed, legible doorway in front of the core surface.
-    box(Vector3(1.13,2.29,0.12),Vector3(CX,FY+1.145,z-1.80),metal)
-    box(Vector3(1.02,2.18,0.025),Vector3(CX,FY+1.10,z-1.875),white)
-    rod(Vector3(CX+0.36,FY+1.05,z-1.91),Vector3(CX+0.36,FY+0.89,z-1.91),0.013,metal)
-    picture("service_door.svg",Vector2(0.32,0.30),Vector3(CX,FY+1.76,z-1.896),PI)
-    _solid(Vector3(8.32,CEILING_Y-FY,0.22),Vector3(CX,(FY+CEILING_Y)*0.5,SOUTH+0.11),service_stone)
+    var info: Dictionary=layout.service_end
+    var radius: float=float(info.width_m)*0.5
+    var z: float=float(info.centre_z_m)
+    var back: float=float(info.closed_end_z_m)
+    var height: float=CEILING_Y+0.03-FY
+    var yellow_h: float=float(info.lower_panel_height_m)
+    # Extended rectangular body joins the rounded nose and the closed end wall.
+    _solid(Vector3(radius*2.0,height,back-z),Vector3(CX,FY+height*0.5,(z+back)*0.5),column_yellow)
     for side in [-1.0,1.0]:
-        # These lateral approaches terminate at the end wall; track portals stay open outside them.
-        var p := Vector3(CX+side*1.827,FY+1.12,SOUTH-0.60)
-        box(Vector3(0.055,2.30,1.12),p,metal)
-        box(Vector3(0.025,2.18,1.01),p+Vector3(side*0.043,-0.02,0),white)
-        rod(p+Vector3(side*0.065,-0.12,0.35),p+Vector3(side*0.065,-0.28,0.35),0.014,metal)
+        box(Vector3(0.018,height-yellow_h,back-z),Vector3(CX+side*(radius+0.012),FY+yellow_h+(height-yellow_h)*0.5,(z+back)*0.5),black)
+        for j in range(8):
+            var zz: float=lerpf(z,back,float(j)/7.0)
+            rod(Vector3(CX+side*(radius+0.014),FY+0.04,zz),Vector3(CX+side*(radius+0.014),FY+yellow_h,zz),0.005,ceiling_green)
+        _service_door(Vector3(CX+side*(radius+0.025),FY,float(info.side_door_z_m)),side*PI*0.5)
+    # The nose has native collision as well as continuous yellow and louvred skins.
+    var body := StaticBody3D.new();body.name="RoundedServiceNoseCollision";body.position=Vector3(CX,FY+height*0.5,z)
+    var shape := CylinderShape3D.new();shape.radius=radius;shape.height=height
+    var collision := CollisionShape3D.new();collision.shape=shape;body.add_child(collision);add_child(body)
+    for j in range(64):
+        var a: float=PI+float(j)*PI/64.0;var b: float=PI+float(j+1)*PI/64.0
+        var p0 := Vector3(CX+radius*cos(a),FY,z+radius*sin(a))
+        var p1 := Vector3(CX+radius*cos(b),FY,z+radius*sin(b))
+        var normal := Vector3(cos((a+b)*0.5),0,sin((a+b)*0.5))
+        quad(p0,p1,p1+Vector3(0,yellow_h,0),p0+Vector3(0,yellow_h,0),column_yellow,normal)
+        quad(p0+Vector3(0,yellow_h,0),p1+Vector3(0,yellow_h,0),p1+Vector3(0,height,0),p0+Vector3(0,height,0),black,normal)
+        if j%6==0:rod(p0+normal*0.006+Vector3(0,0.03,0),p0+normal*0.006+Vector3(0,yellow_h,0),0.005,ceiling_green)
+    var rows: int=int(ceilf((height-yellow_h)/0.062))
+    for h in range(rows):
+        var y: float=FY+yellow_h+0.025+float(h)*0.062
+        for j in range(48):
+            var a: float=PI+float(j)*PI/48.0;var b: float=PI+float(j+1)*PI/48.0
+            rod(Vector3(CX+(radius+0.018)*cos(a),y,z+(radius+0.018)*sin(a)),Vector3(CX+(radius+0.018)*cos(b),y,z+(radius+0.018)*sin(b)),0.011,ceiling_green)
+        for side in [-1.0,1.0]:rod(Vector3(CX+side*(radius+0.020),y,z),Vector3(CX+side*(radius+0.020),y,back),0.011,ceiling_green)
+    _service_door(Vector3(CX,FY,float(info.front_z_m)-0.012),PI)
     for side in [-1.0,1.0]:
-        _solid(Vector3(0.30,4.4,1.0),Vector3(CX+side*4.16,2.2,SOUTH+0.6),service_stone)
         var gate := Vector3(CX+side*4.70,FY+0.5,SOUTH-0.2)
         for dx in [-0.40,0.40]:rod(gate+Vector3(float(dx),-0.5,0),gate+Vector3(float(dx),0.5,0),0.028,metal)
         rod(gate+Vector3(-0.4,0.5,0),gate+Vector3(0.4,0.5,0),0.028,metal)
+
+func _service_door(foot: Vector3,yaw: float) -> void:
+    var basis := Basis(Vector3.UP,yaw)
+    box(Vector3(1.13,2.26,0.09),foot+Vector3(0,1.13,0),metal,basis)
+    box(Vector3(1.02,2.14,0.026),foot+Vector3(0,1.10,0)+basis*Vector3(0,0,0.058),white,basis)
+    rod(foot+basis*Vector3(0.35,0.93,0.084),foot+basis*Vector3(0.35,1.09,0.084),0.012,metal)
+    picture("service_door.svg",Vector2(0.28,0.28),foot+Vector3(0,1.72,0)+basis*Vector3(0,0,0.075),yaw)
+
+func _portal_masonry() -> void:
+    var opening: float=float(layout.lighting.portal_clear_height_m)
+    var top: float=CEILING_Y+0.16
+    var thickness: float=float(layout.lighting.header_thickness_m)
+    var outer: float=9.03
+    var track_offset: float=0.992-CX
+    var inner: float=track_offset-1.90
+    var outside: float=track_offset+1.90
+    for end in [NORTH,SOUTH]:
+        # One full-span header overlaps tunnel roofs, piers and the hall ceiling.
+        # The rail opening stays 3.8 x 4.6 m; the public stair is not infilled.
+        _solid(Vector3(outer*2.0,top-opening,thickness),Vector3(CX,(top+opening)*0.5,float(end)),service_stone)
+        for side in [-1.0,1.0]:
+            _solid(Vector3(outer-outside,opening,thickness),Vector3(CX+side*(outer+outside)*0.5,opening*0.5,float(end)),service_stone)
+            if end==NORTH:
+                _solid(Vector3(inner-3.84,opening-FY,thickness),Vector3(CX+side*(inner+3.84)*0.5,(opening+FY)*0.5,float(end)),marble_stone)
+        if end==SOUTH:
+            _solid(Vector3(inner*2.0,opening-FY,thickness),Vector3(CX,(opening+FY)*0.5,float(end)),service_stone)
 
 func _controller_booth(p: Vector3) -> void:
     box(Vector3(1.80,0.70,1.50),p+Vector3(0,0.35,0),marble_stone)
@@ -538,14 +644,15 @@ func _railway() -> void:
 
 func _driver_equipment() -> void:
     var infrastructure := get_node("StationInfrastructure")
-    infrastructure.set("_amber",Color(1.0,0.16,0.055))
+    infrastructure.set("_amber",Color(1.0,0.60,0.08))
     var displays: Array=infrastructure.get("_displays")
     for display in displays:
-        for i in range(70,76):display.set_instance_color(i,Color(1.0,0.16,0.055))
+        for i in range(70,76):display.set_instance_color(i,Color(1.0,0.60,0.08))
     for node in infrastructure.get_children():
         if node is Node3D and "Portal" in str(node.name):
             var north: bool=node.position.z<MID
-            node.position.y=4.14;node.position.z=(NORTH+0.56) if north else (SOUTH-0.56)
+            node.position.y=float(layout.lighting.clock_y_m);node.position.z=(NORTH+0.13) if north else (SOUTH-0.13)
+            node.set_meta("mount","FlushPortalHeader")
             node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for side in [-1.0,1.0]:
         var direction: float=-side

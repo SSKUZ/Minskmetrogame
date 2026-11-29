@@ -160,7 +160,7 @@
     {
       "id": "seat_wood",
       "source": "file",
-      "path": "res://modules/stations/grushevka/art/seat_wood.jpg",
+      "path": "res://modules/stations/grushevka/art/bench_beech.png",
       "usage": "albedo"
     },
     {
@@ -393,7 +393,7 @@
         0,
         -5.37,
         1.1805,
-        86.7,
+        83.02,
         1
       ],
       "node_path": "PassengerAnchors/ServiceApproach"
@@ -558,11 +558,76 @@
         1
       ],
       "node_path": "PassengerAnchors/ServiceEndAlcoveRight"
+    },
+    {
+      "id": "ServiceDoorApproachLeft",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -8.32,
+        1.1805,
+        88.9,
+        1
+      ],
+      "node_path": "PassengerAnchors/ServiceDoorApproachLeft"
+    },
+    {
+      "id": "ServiceDoorApproachRight",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -2.42,
+        1.1805,
+        88.9,
+        1
+      ],
+      "node_path": "PassengerAnchors/ServiceDoorApproachRight"
     }
   ],
   "zones": [],
   "data": {
-    "parameters": [],
+    "parameters": [
+      {
+        "id": "service_front_z",
+        "value": 83.45,
+        "unit": "m",
+        "source": {
+          "path": "res://modules/stations/grushevka/art/station_layout.json",
+          "symbol": "service_end.front_z_m"
+        }
+      },
+      {
+        "id": "raised_light_lip_y",
+        "value": 4.72,
+        "unit": "m",
+        "source": {
+          "path": "res://modules/stations/grushevka/art/station_layout.json",
+          "symbol": "lighting.wall_lip_y_m"
+        }
+      }
+    ],
     "routes": [],
     "equipment_states": [],
     "animations": [],
@@ -614,6 +679,13 @@
         "path": "res://modules/stations/grushevka/art/health_playlist.json",
         "format": "json",
         "notes": "Original Ozon on the +Z face of each monitor; generated health campaign on its -Z face, nine-second dwell with 0.8-second fades."
+      },
+      {
+        "id": "owner_detail_corrections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/grushevka/art/station_layout.json",
+        "format": "json",
+        "notes": "Lighting, bench UV/boards and enlarged service-end dimensions follow owner photo feedback 10520..10494. Geometry is native mesh/MultiMesh; dimensions remain photo-based estimates."
       }
     ]
   },
@@ -638,6 +710,10 @@
     {
       "code": "health_screen_timing",
       "detail": "Original Ozon texture and three generated PNG sources are preserved. Shader TIME crossfades require Luau/UI adaptation; no dynamic render texture, video stream or Roblox export has been introduced."
+    },
+    {
+      "code": "bench_generated_texture",
+      "detail": "Original mirrored-diamond seat_wood.jpg is retained but no longer used on benches. A new generated straight-grain beech PNG is applied with explicit UV per board; material does not use world triplanar mapping."
     }
   ]
 }
