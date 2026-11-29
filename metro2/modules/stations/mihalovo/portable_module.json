@@ -36,7 +36,6 @@
         "side_ceiling_y_m": 5.65,
         "central_ceiling_y_m": 6.4325,
         "upper_landing_y_m": 6.6525,
-        "stairs_per_end": 38,
         "stair_rise_m": 0.144,
         "stair_tread_m": 0.3,
         "stair_width_m": 5.45,
@@ -45,7 +44,20 @@
         "layout_resource": "res://modules/stations/mihalovo/art/station_layout.json",
         "glass_thickness_m": 0.012,
         "seat_edge_thickness_m": 0.055,
-        "upper_ceiling_y_m": 9.65
+        "upper_ceiling_y_m": 9.65,
+        "stair_count": 2,
+        "steps_per_stair": 38,
+        "stair_arrangement": "central_inward",
+        "common_upper_landing_z_m": [
+          35.7,
+          45.7
+        ],
+        "upper_hall_z_m": [
+          22.9,
+          58.5
+        ],
+        "north_stair_direction": "+Z",
+        "south_stair_direction": "-Z"
       }
     },
     {
@@ -344,7 +356,7 @@
         0,
         -5.37,
         1.1805,
-        11.4,
+        22.2,
         1
       ],
       "node_path": "PassengerAnchors/StairNorth"
@@ -367,7 +379,7 @@
         0,
         -5.37,
         1.1805,
-        68.4,
+        59.2,
         1
       ],
       "node_path": "PassengerAnchors/StairSouth"
@@ -390,7 +402,7 @@
         0,
         -5.37,
         6.6525,
-        -4.1,
+        36.6,
         1
       ],
       "node_path": "PassengerAnchors/UpperLandingNorth"
@@ -413,7 +425,7 @@
         0,
         -5.37,
         6.6525,
-        83.9,
+        44.8,
         1
       ],
       "node_path": "PassengerAnchors/UpperLandingSouth"
@@ -436,7 +448,7 @@
         0,
         -5.37,
         1.1805,
-        11.0,
+        39.8,
         1
       ],
       "node_path": "PassengerAnchors/LiftApproach"
@@ -459,10 +471,148 @@
         0,
         -5.37,
         6.6525,
-        11.03,
+        39.83,
         1
       ],
       "node_path": "PassengerAnchors/LiftUpperApproach"
+    },
+    {
+      "id": "LowerCrossPassageNorth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        38.5,
+        1
+      ],
+      "node_path": "PassengerAnchors/LowerCrossPassageNorth"
+    },
+    {
+      "id": "LowerCrossPassageSouth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        44.6,
+        1
+      ],
+      "node_path": "PassengerAnchors/LowerCrossPassageSouth"
+    },
+    {
+      "id": "StairNorthLeftBypass",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -9.42,
+        1.1805,
+        27.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairNorthLeftBypass"
+    },
+    {
+      "id": "StairNorthRightBypass",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1.3200000000000003,
+        1.1805,
+        27.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairNorthRightBypass"
+    },
+    {
+      "id": "StairSouthLeftBypass",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -9.42,
+        1.1805,
+        54.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairSouthLeftBypass"
+    },
+    {
+      "id": "StairSouthRightBypass",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1.3200000000000003,
+        1.1805,
+        54.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairSouthRightBypass"
     }
   ],
   "zones": [],
@@ -503,7 +653,7 @@
   "limitations": [
     {
       "code": "photo_scaled_architecture",
-      "detail": "Station Base remains 10 x 105 m with unchanged FY, rail axes, Connections and train clearances. Architectural geometry is rebuilt from all 190 owner photos, video and supplied technical summary. Stair positions/riser count, upper level extent and concealed service depths are estimates; real published dimensions are not imposed on the game."
+      "detail": "Station Base 10 x 105 m, FY, rail axes and Connections remain unchanged. Inward central stair topology is confirmed by the owner; step count, level heights and architectural coordinates are photo-scaled estimates, not survey measurements. Real published station dimensions are not imposed."
     },
     {
       "code": "opposite_artwork",
@@ -511,7 +661,7 @@
     },
     {
       "code": "upper_circulation",
-      "detail": "Two staircase holes, their upper landings, galleries and both lift landings share one continuous upper storey. Unsurveyed ticketing/street passage layouts are not represented as confirmed measurements."
+      "detail": "Owner-confirmed topology: two central staircases ascend inward, north +Z and south -Z, into the same upper landing. Upper floor, roof and galleries are restricted to the central complex. End technical premises and longitudinal side aisles stay on platform level. Exact offsets, concealed room depths and street/ticketing connections remain inferred."
     },
     {
       "code": "static_equipment",

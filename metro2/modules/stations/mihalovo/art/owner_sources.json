@@ -5,7 +5,7 @@
   "video_duration_s": 7.584,
   "date": "2026-11-22",
   "review": "All 190 photo thumbnails, selected full-resolution architectural details and frames across video reviewed. Repeated image copies retained in source archive.",
-  "geometry_notes": "Two column rows; central end stairs with rounded side openings; smoke tinted point-fixed upper glass; cream vertical cladding, navy ceiling, lift burgundy panels, steel birds/rainbow artwork. Coordinates are photo-scaled, not surveyed.",
+  "geometry_notes": "Two column rows; two CENTRAL staircases rising INWARD towards the same upper vestibule; technical premises at the ends, long side passages along both tracks; rounded reveals and smoke-tinted suspended glass. Arrangement corrected by owner; metric offsets remain inferred.",
   "refinement": {
     "base_commit": "a5adb74e337010a5327de2e36fb5795044b95169",
     "preserved": "Platform and rail datum, two column rows, stair flights and openings, lift/core locations, original owner textures and relief grids.",
@@ -41,5 +41,21 @@
     "datum": "Station Base platform and train alignment retained; published real platform measurements are reference only.",
     "changed": "Full-height curved stair-side apertures, suspended glass within apertures, coherent two-level circulation and floor holes, technical core, shaft with two landings, individual opposite relief themes, clean material crops, granite floor fields and light frames.",
     "uncertainties": "Coordinates of concealed rooms, upper hall extents and exact city composition remain estimates; see station_layout.json and portable_module.json."
+  },
+  "central_stair_correction": {
+    "base_commit": "405bbc4a8d3e5ddf19a69ff608f46ef27aa37376",
+    "authority": "Owner explanation: stairs are inside the central platform area and rise towards each other, not out to the platform ends. Technical rooms are at the ends.",
+    "references_reviewed_again": [
+      "20261122_170321.jpg",
+      "20261122_170332.jpg",
+      "20261122_170405.jpg",
+      "20261122_170434.jpg",
+      "20261122_170503.jpg",
+      "20261122_170513.jpg",
+      "20261122_170610.jpg",
+      "20261122_170745.jpg"
+    ],
+    "changed": "Both flight directions and positions; central common upper floor and two real stair holes; bounded upper gallery/roof; one lift by common landing; end service volumes with side passages and doors; moved benches, lights, exit signs and all stair/lift anchors. Village and city panels face their corresponding upper landings.",
+    "not_measured": "Exact longitudinal coordinates, concealed room depth and actual second artwork detail. Topology is confirmed; estimates are stored separately in station_layout.json."
   }
 }

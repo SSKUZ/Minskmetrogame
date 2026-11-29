@@ -28,60 +28,51 @@
   "stairs": [
     {
       "id": "north",
-      "direction": -1,
-      "start_z_m": 10.4
+      "start_z_m": 23.2,
+      "direction": 1
     },
     {
       "id": "south",
-      "direction": 1,
-      "start_z_m": 69.4
+      "start_z_m": 58.2,
+      "direction": -1
     }
   ],
   "lift": {
-    "centre_z_m": 13.4,
+    "centre_z_m": 42.2,
     "width_m": 2.65,
     "length_m": 2.9
   },
-  "service_core": {
-    "centre_z_m": 19.0,
-    "width_m": 5.15,
-    "length_m": 5.6
-  },
   "benches_z_m": [
-    27.4,
-    40.2,
-    53.0,
-    63.4
+    15.4,
+    19.8,
+    64.2,
+    70.6
   ],
   "estimated_dimensions": true,
   "ceiling_frames": [
     {
-      "start_z_m": 22.8,
-      "end_z_m": 27.6
+      "start_z_m": 11.9,
+      "end_z_m": 16.7
     },
     {
-      "start_z_m": 28.9,
-      "end_z_m": 33.699999999999996
+      "start_z_m": 17.8,
+      "end_z_m": 22.5
     },
     {
-      "start_z_m": 35,
-      "end_z_m": 39.8
+      "start_z_m": 36.5,
+      "end_z_m": 44.8
     },
     {
-      "start_z_m": 41.1,
-      "end_z_m": 45.9
+      "start_z_m": 59.0,
+      "end_z_m": 63.8
     },
     {
-      "start_z_m": 47.2,
-      "end_z_m": 52.0
+      "start_z_m": 65.0,
+      "end_z_m": 69.8
     },
     {
-      "start_z_m": 53.3,
-      "end_z_m": 58.099999999999994
-    },
-    {
-      "start_z_m": 59.4,
-      "end_z_m": 64.2
+      "start_z_m": 71.0,
+      "end_z_m": 75.3
     }
   ],
   "central_ceiling_y_m": 6.4325,
@@ -95,9 +86,9 @@
   },
   "source_interpretation": {
     "fixed_datum": "Existing Station Base 10 x 105 m, FY=1.1805, both rail axes and all Connections unchanged. Published real station measurements are reference only.",
-    "observed": "Two column rows; broad two-flight stairs; large open C-shaped side reveals; point-fixed suspended smoky glass; pale tiled technical wall with upper vents; burgundy lift; wood seats; granite triangular floor fields; navy rectangular lamp fields.",
-    "estimated": "Longitudinal placement, 38 risers, level heights, mezzanine extent, hidden service-room depth and city artwork details are architectural reconstruction, not measured facts. Existing published stair positions had no surveyed basis; corrected to contain both flights and upper landings inside the fixed station envelope.",
-    "technical_summary": "One upper vestibule, two stairs and one lift; technical rooms occupy part of the lower central span. The real 60 m central passenger zone is not imposed as a game dimension.",
+    "observed": "Owner correction: BOTH staircases are in the central part, ascend towards each other and share the upper level. Technical premises occupy the ends. Photos 170332/170503 show long lateral platform aisles continuing past the stair; 170321/170513 show the broad technical front; 170610/170745 show curved reveals, suspended glass and artwork over the descent.",
+    "estimated": "Only the topology and directions are confirmed by the owner. Exact coordinates, upper floor height, riser count and concealed room depths remain estimates adapted to the unchanged Station Base. No automatic symmetric split of published real dimensions.",
+    "technical_summary": "Single upper vestibule, two inward-rising central stairs, one lift and technical premises at both ends. Published 108/14.2/17.1/60 m values are NOT imposed on Station Base.",
     "city_panel": "Second opposite panel follows the documented city/pigeon theme. Its exact silhouette is not established by the supplied close-ups; reconstruction kept separate from the photographed village/stork panel."
   },
   "material_sources": {
@@ -171,9 +162,18 @@
     {
       "id": "north_plant",
       "z_min_m": -12.888,
-      "z_max_m": -7.9,
+      "z_max_m": 10.4,
       "width_m": 5.15,
-      "status": "estimated hidden volume behind upper landing; no invented symmetric copy"
+      "passenger_face": 1,
+      "status": "Owner confirms technical premises at this end. Front and concealed depth are proportional estimates, not survey dimensions."
+    },
+    {
+      "id": "south_plant",
+      "z_min_m": 75.8,
+      "z_max_m": 92.112,
+      "width_m": 5.45,
+      "passenger_face": -1,
+      "status": "Owner confirms technical premises at the other end. Separate bounds; no assumed equal division of the real station length."
     }
   ],
   "upper_hall": {
@@ -181,8 +181,10 @@
     "roof_y_m": 9.65,
     "side_gallery_width_m": 1.54,
     "outer_half_width_m": 4.7,
-    "stair_holes": "Longitudinal floor split at each staircase, continuous side galleries; no slab through either flight.",
-    "extent_status": "Upper circulation envelope reconstructed within existing Station Base length; ticket hall/street exits not surveyed and not claimed as exact."
+    "stair_holes": "Two inward-rising central flights: north +Z, south -Z. Each opening runs from the lower first tread to its upper landing. Shared upper floor z=35.7..45.7; side galleries are local to this central complex.",
+    "extent_status": "Compact upper circulation above the central stair complex; no full-length upper hall and no terminal stairs. Topology confirmed by owner. Metric placement and concealed ticket/street passage geometry are not surveyed.",
+    "z_min_m": 22.9,
+    "z_max_m": 58.5
   },
   "stair_side_openings": {
     "shape": "open half ellipse with metal reveal",
