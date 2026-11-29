@@ -4,6 +4,7 @@ const ART := "res://modules/stations/grushevka/art/"
 const NORTH := -8.0
 const SOUTH := 92.112
 const CEILING_Y := 5.45
+const CROWN_RADIUS := 3.57
 var light_stone: StandardMaterial3D
 var dark_stone: StandardMaterial3D
 var green_stone: StandardMaterial3D
@@ -44,7 +45,7 @@ func _ready() -> void:
     _floor();_walls();_ceiling()
     for i in range(layout.column_z_m.size()):
         var z: float=float(layout.column_z_m[i])
-        _column(z);_crown(z,3.57 if i==0 else float(layout.main_column_pitch_m)*0.5);_canopy_lights(z)
+        _column(z);_crown(z,CROWN_RADIUS if i==0 else float(layout.main_column_pitch_m)*0.5);_canopy_lights(z)
     for z in layout.bench_z_m:_bench(float(z))
     _setup_health_screens()
     for z in layout.television_z_m:_televisions(float(z))
@@ -193,7 +194,7 @@ func _column(z: float) -> void:
     var c := CollisionShape3D.new();c.shape=shape;collision.add_child(c);add_child(collision)
 
 func _crown(z: float,half_span: float) -> void:
-    var radius := 3.57
+    var radius := CROWN_RADIUS
     # Clip every crown at its cell boundary. Adjacent lobes join without overlapping lattice.
     for j in range(96):
         var a: float=float(j)*TAU/96.0;var b: float=float(j+1)*TAU/96.0
@@ -220,11 +221,31 @@ func _crown(z: float,half_span: float) -> void:
 func _canopy_lights(z: float) -> void:
     var index: int=layout.column_z_m.find(z)
     var previous: float=NORTH if index<=0 else float(layout.column_z_m[index-1])
-    _straight_light_bay(previous,z)
-    if index==layout.column_z_m.size()-1:_straight_light_bay(z,SOUTH)
+    if index<2:
+        # Preserve the existing entrance/lift lighting before the close column row.
+        _straight_light_bay(previous,z)
+    else:
+        # Exactly one pair at a real crown junction, never a subdivided pitch.
+        _crown_joint_lights(previous,z)
     # Keep the original count and positions of real lights; fixture geometry is separate.
     for side in [-1.0,1.0]:
         var light := OmniLight3D.new();light.position=Vector3(CX+side*2.80,4.85,z);light.light_energy=1.10;light.omni_range=7.2;light.light_color=Color(0.98,1.0,0.94);add_child(light)
+
+func _crown_joint_lights(from_z: float,to_z: float) -> void:
+    var half_pitch: float=(to_z-from_z)*0.5
+    if half_pitch<=0.0 or half_pitch>CROWN_RADIUS:return
+    # Equal-radius crown outlines intersect at this exact longitudinal plane.
+    # Fit the entire 18 cm-wide housing outside both yellow edges, not just its centre.
+    var nearest_edge: float=maxf(0.0,half_pitch-0.09)
+    var notch_x: float=sqrt(maxf(0.0,CROWN_RADIUS*CROWN_RADIUS-nearest_edge*nearest_edge))
+    var length: float=float(layout.lighting.canopy_fixture_length_m)
+    var edge_gap: float=float(layout.lighting.canopy_joint_edge_gap_m)
+    var z: float=(from_z+to_z)*0.5
+    for side in [-1.0,1.0]:
+        var x: float=CX+side*(notch_x+edge_gap+length*0.5)
+        var p := Vector3(x,CEILING_Y-0.20,z)
+        box(Vector3(length,0.075,0.18),p,metal)
+        box(Vector3(length-0.07,0.026,0.12),p-Vector3(0,0.046,0),glow)
 
 func _straight_light_bay(from_z: float,to_z: float) -> void:
     var count: int=maxi(1,int(ceilf((to_z-from_z)/float(layout.main_column_pitch_m))))

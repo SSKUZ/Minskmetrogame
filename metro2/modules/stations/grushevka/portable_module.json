@@ -657,6 +657,15 @@
           "path": "res://modules/stations/grushevka/art/station_layout.json",
           "symbol": "omitted_pillar_z_m"
         }
+      },
+      {
+        "id": "canopy_joint_edge_gap",
+        "value": 0.018,
+        "unit": "m",
+        "source": {
+          "path": "res://modules/stations/grushevka/art/station_layout.json",
+          "symbol": "lighting.canopy_joint_edge_gap_m"
+        }
       }
     ],
     "routes": [],
@@ -716,7 +725,7 @@
         "purpose": "equipment",
         "path": "res://modules/stations/grushevka/art/station_layout.json",
         "format": "json",
-        "notes": "Lighting, bench UV/boards and enlarged service-end dimensions follow owner photo feedback 10520..10494. Geometry is native mesh/MultiMesh; dimensions remain photo-based estimates. Follow-up screenshots 10532/10531/10527 specify transverse +X fixture geometry on both sides, deletion of the physical service-door pillar, a 0.85 m mirror setback from each head portal and uniform grey concrete on portal masonry and both approach walls."
+        "notes": "Lighting, bench UV/boards and enlarged service-end dimensions follow owner photo feedback 10520..10494. Geometry is native mesh/MultiMesh; dimensions remain photo-based estimates. Follow-up screenshots 10532/10531/10527 specify transverse +X fixture geometry on both sides, deletion of the physical service-door pillar, a 0.85 m mirror setback from each head portal and uniform grey concrete on portal masonry and both approach walls. Follow-up 10541/10539: one pair at each actual yellow-crown intersection, derived from the common crown radius; no equally spaced intermediate panels in the close column row or beyond its last crown. Earlier entrance/lift lighting stays unchanged."
       }
     ]
   },
