@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "slide_seconds": 9.0,
+  "crossfade_seconds": 0.8,
+  "poster_aspect": 1.7768331562167907,
+  "static_face_local_z": 1,
+  "static_texture": "advert.jpg",
+  "animated_face_local_z": -1,
+  "slides": [
+    {
+      "file": "health_walk.png",
+      "title": "Больше движения"
+    },
+    {
+      "file": "health_water.png",
+      "title": "Выбирай воду"
+    },
+    {
+      "file": "health_rest.png",
+      "title": "Найди время для себя"
+    }
+  ],
+  "source": {
+    "kind": "AI-generated public-service campaign for this game",
+    "prompts": [
+      "Photographic teal/lime public-service poster, two adults walking in a Minsk park; БОЛЬШЕ ДВИЖЕНИЯ; Прогуляйся после метро.",
+      "Photographic teal/lime public-service poster, reusable water bottle in a Minsk park; ВЫБИРАЙ ВОДУ; Возьми воду с собой.",
+      "Photographic teal/lime public-service poster, adult resting with a book in a park; НАЙДИ ВРЕМЯ ДЛЯ СЕБЯ; Прогулка. Отдых. Хороший сон."
+    ],
+    "notes": "Generated images are campaign artwork, not documentary views of actual park/metro entrances. Original Ozon advert.jpg stays unchanged."
+  }
+}

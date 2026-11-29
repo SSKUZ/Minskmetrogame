@@ -97,6 +97,15 @@
         "path": "res://modules/stations/grushevka/art/pear_surface.gdshader",
         "adaptation": "required"
       }
+    },
+    {
+      "id": "health_screen",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/grushevka/health_screen.gdshader",
+      "shader": {
+        "path": "res://modules/stations/grushevka/health_screen.gdshader",
+        "adaptation": "required"
+      }
     }
   ],
   "textures": [
@@ -194,6 +203,36 @@
       "id": "accessible",
       "source": "file",
       "path": "res://modules/stations/grushevka/art/accessible.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_route_malinovka",
+      "source": "file",
+      "path": "res://modules/stations/grushevka/art/wall_route_malinovka.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_route_uruchye",
+      "source": "file",
+      "path": "res://modules/stations/grushevka/art/wall_route_uruchye.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "health_walk",
+      "source": "file",
+      "path": "res://modules/stations/grushevka/art/health_walk.png",
+      "usage": "albedo"
+    },
+    {
+      "id": "health_water",
+      "source": "file",
+      "path": "res://modules/stations/grushevka/art/health_water.png",
+      "usage": "albedo"
+    },
+    {
+      "id": "health_rest",
+      "source": "file",
+      "path": "res://modules/stations/grushevka/art/health_rest.png",
       "usage": "albedo"
     }
   ],
@@ -561,6 +600,20 @@
         "path": "res://modules/stations/grushevka/art/station_layout.json",
         "format": "json",
         "notes": "Owner drawing 10431.jpg defines topology; photo-based coordinates, isolated stair column, one lift door, elongated central block, round columns, occupied/empty bench bays and two terminating service-side approaches are separate data."
+      },
+      {
+        "id": "directional_wall_routes",
+        "purpose": "other",
+        "path": "res://modules/stations/grushevka/art/directional_routes.json",
+        "format": "json",
+        "notes": "Only lower wall diagrams; separate readable station order/coloring for each physical track. Green line 3 at station 115, red line 2 at 116."
+      },
+      {
+        "id": "health_advertising_playlist",
+        "purpose": "equipment",
+        "path": "res://modules/stations/grushevka/art/health_playlist.json",
+        "format": "json",
+        "notes": "Original Ozon on the +Z face of each monitor; generated health campaign on its -Z face, nine-second dwell with 0.8-second fades."
       }
     ]
   },
@@ -581,6 +634,10 @@
     {
       "code": "future_engine_adaptation",
       "detail": "Mirror SubViewport, procedural wood/track grains and world-space material coordinates need future adaptation/baking. Native mesh/MultiMesh geometry, image assets, relief paths and dimensions are retained; no Roblox build or export is claimed."
+    },
+    {
+      "code": "health_screen_timing",
+      "detail": "Original Ozon texture and three generated PNG sources are preserved. Shader TIME crossfades require Luau/UI adaptation; no dynamic render texture, video stream or Roblox export has been introduced."
     }
   ]
 }

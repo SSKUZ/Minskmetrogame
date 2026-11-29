@@ -1,0 +1,103 @@
+{
+  "format_version": 1,
+  "source": "Owner photos 9611, 9589, 9498, 9495, 9565; latest explicit direction correction uses photos 1 and 2/4.",
+  "current_code": 113,
+  "current_station": "Грушаўка / Грушевка",
+  "placement": {
+    "height_m": 2.65,
+    "size_m": [
+      4.1,
+      0.74
+    ],
+    "upper_boards": false
+  },
+  "future_color": "#28266d",
+  "passed_color": "#85818a",
+  "current_color": "#e2b937",
+  "directions": [
+    {
+      "destination": "malinovka",
+      "wall_side": 1,
+      "track": 1,
+      "travel_local_z": -1,
+      "texture": "wall_route_malinovka.svg",
+      "station_codes_left_to_right": [
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124
+      ],
+      "future_station_codes": [
+        110,
+        111,
+        112
+      ]
+    },
+    {
+      "destination": "uruchye",
+      "wall_side": -1,
+      "track": 2,
+      "travel_local_z": 1,
+      "texture": "wall_route_uruchye.svg",
+      "station_codes_left_to_right": [
+        124,
+        123,
+        122,
+        121,
+        120,
+        119,
+        118,
+        117,
+        116,
+        115,
+        114,
+        113,
+        112,
+        111,
+        110
+      ],
+      "future_station_codes": [
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124
+      ]
+    }
+  ],
+  "transfers": [
+    {
+      "station_code": 115,
+      "station": "Плошча Леніна / Площадь Ленина",
+      "line": 3,
+      "color": "#008b7e",
+      "to_be": "ВАКЗАЛЬНАЯ",
+      "to_ru": "ВОКЗАЛЬНАЯ"
+    },
+    {
+      "station_code": 116,
+      "station": "Кастрычніцкая / Октябрьская",
+      "line": 2,
+      "color": "#be2550",
+      "to_be": "КУПАЛАЎСКАЯ",
+      "to_ru": "КУПАЛОВСКАЯ"
+    }
+  ]
+}

@@ -17,6 +17,9 @@ var tactile: StandardMaterial3D
 var name_mesh: ArrayMesh
 var layout: Dictionary
 var pear_material: ShaderMaterial
+var health_material: ShaderMaterial
+var health_playlist: Dictionary
+var health_screen_index := 0
 
 func _ready() -> void:
     super._ready();begin_station()
@@ -41,6 +44,7 @@ func _ready() -> void:
         var z: float=float(layout.column_z_m[i])
         _column(z);_crown(z,3.57 if i==0 else float(layout.main_column_pitch_m)*0.5);_canopy_lights(z)
     for z in layout.bench_z_m:_bench(float(z))
+    _setup_health_screens()
     for z in layout.television_z_m:_televisions(float(z))
     _lift_core();_elongated_core();_circulation_markers()
     _stair_exit();_service_end();_railway();_driver_equipment();_small_details()
@@ -101,11 +105,11 @@ func _walls() -> void:
         for i in range(6):
             var z: float=0.8+float(i)*16.5
             _nameplate(Vector3(x-side*0.16,2.56,z),-side*PI/2.0)
-            if z+8.0<SOUTH-3.0:picture("wall_route.svg",Vector2(3.75,0.60),Vector3(x-side*0.16,2.72,z+8.0),-side*PI/2.0,true)
-        for i in range(5):
-            var z: float=2.0+float(i)*19.0
-            box(Vector3(0.09,0.64,4.05),Vector3(CX+side*8.15,4.75,z),metal)
-            picture("wall_route.svg",Vector2(3.95,0.57),Vector3(CX+side*8.09,4.75,z),-side*PI/2.0,true)
+            if z+8.0<SOUTH-3.0:
+                # Track 1 runs toward -Z (Malinovka); the opposite track toward +Z.
+                # Reversed station ORDER keeps all text readable on the other wall.
+                var route: String="wall_route_malinovka.svg" if side>0.0 else "wall_route_uruchye.svg"
+                picture(route,Vector2(4.10,0.74),Vector3(x-side*0.16,2.65,z+8.0),-side*PI/2.0,true)
         # White ribbed rolled return above the continuous linear light shelf.
         for j in range(20):
             var a: float=float(j)*PI/40.0;var b: float=float(j+1)*PI/40.0
@@ -225,8 +229,34 @@ func _televisions(z: float) -> void:
     for side in [-1.0,1.0]:
         var p := Vector3(CX+side*1.45,4.40,z)
         box(Vector3(1.35,0.82,0.16),p,black)
-        for face in [-1.0,1.0]:picture("advert.jpg",Vector2(1.24,0.70),p+Vector3(0,0,face*0.086),0 if face>0 else PI)
+        # Each original double-sided housing keeps Ozon on +Z; only -Z cycles ZOZH.
+        picture(str(health_playlist.static_texture),Vector2(1.24,0.70),p+Vector3(0,0,0.086),0.0)
+        _health_screen(Vector2(1.24,0.70),p+Vector3(0,0,-0.086),PI)
         rod(p+Vector3(0,0.43,0),p+Vector3(0,0.98,0),0.018,metal)
+
+func _setup_health_screens() -> void:
+    health_playlist=JSON.parse_string(FileAccess.get_file_as_string(ART+"health_playlist.json"))
+    health_material=ShaderMaterial.new()
+    health_material.shader=preload("res://modules/stations/grushevka/health_screen.gdshader")
+    for i in range(3):
+        health_material.set_shader_parameter(["poster_a","poster_b","poster_c"][i],load(ART+str(health_playlist.slides[i].file)))
+    health_material.set_shader_parameter("slide_seconds",float(health_playlist.slide_seconds))
+    health_material.set_shader_parameter("crossfade_seconds",float(health_playlist.crossfade_seconds))
+    health_material.set_shader_parameter("poster_aspect",float(health_playlist.poster_aspect))
+
+func _health_screen(size: Vector2,p: Vector3,yaw: float) -> void:
+    var material := health_material.duplicate() as ShaderMaterial
+    material.set_shader_parameter("screen_aspect",size.x/size.y)
+    material.set_shader_parameter("phase_offset",float(health_screen_index)*2.4)
+    health_screen_index+=1
+    var mesh := QuadMesh.new();mesh.size=size;mesh.material=material
+    var screen := MeshInstance3D.new();screen.name="HealthyLifestyleScreen"+str(health_screen_index)
+    screen.mesh=mesh;screen.position=p;screen.rotation.y=yaw
+    screen.transform=construction_transform*screen.transform
+    screen.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    screen.set_meta("playlist","res://modules/stations/grushevka/art/health_playlist.json")
+    add_child(screen)
+
 
 func _structure_marker(name: String,p: Vector3) -> void:
     var marker := Marker3D.new();marker.name=name;marker.position=p
