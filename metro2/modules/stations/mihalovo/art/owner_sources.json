@@ -32,5 +32,14 @@
       ]
     },
     "dimensions": "Detail dimensions inferred from photos; existing structural coordinates retained."
+  },
+  "architecture_rework": {
+    "base_commit": "6a248992a6b2cc63a5068df0f276d3f4aff1c913",
+    "archive_review": "190 JPEGs decoded and reviewed through contact sheets, architectural detail photographs and frames spanning the 7.584 s MP4. No game rendering or game tests.",
+    "technical_source": "Owner-supplied architectural summary; A. A. Zharov, Tri novye stantsii Minskogo metropolitena, Metro i tonneli 4/2013 pp.12-15.",
+    "original_pdf": "https://rus-tar.ru/wp-content/uploads/2013/08/MT-4-2013.pdf",
+    "datum": "Station Base platform and train alignment retained; published real platform measurements are reference only.",
+    "changed": "Full-height curved stair-side apertures, suspended glass within apertures, coherent two-level circulation and floor holes, technical core, shaft with two landings, individual opposite relief themes, clean material crops, granite floor fields and light frames.",
+    "uncertainties": "Coordinates of concealed rooms, upper hall extents and exact city composition remain estimates; see station_layout.json and portable_module.json."
   }
 }

@@ -34,9 +34,9 @@
         "platform_width_m": 10,
         "platform_top_y_m": 1.1805,
         "side_ceiling_y_m": 5.65,
-        "central_ceiling_y_m": 6.55,
-        "upper_landing_y_m": 5.5005,
-        "stairs_per_end": 30,
+        "central_ceiling_y_m": 6.4325,
+        "upper_landing_y_m": 6.6525,
+        "stairs_per_end": 38,
         "stair_rise_m": 0.144,
         "stair_tread_m": 0.3,
         "stair_width_m": 5.45,
@@ -44,7 +44,8 @@
         "column_radius_m": 0.5,
         "layout_resource": "res://modules/stations/mihalovo/art/station_layout.json",
         "glass_thickness_m": 0.012,
-        "seat_edge_thickness_m": 0.055
+        "seat_edge_thickness_m": 0.055,
+        "upper_ceiling_y_m": 9.65
       }
     },
     {
@@ -324,6 +325,144 @@
         1
       ],
       "node_path": "PassengerAnchors/PlatformCentre"
+    },
+    {
+      "id": "StairNorth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        11.4,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairNorth"
+    },
+    {
+      "id": "StairSouth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        68.4,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairSouth"
+    },
+    {
+      "id": "UpperLandingNorth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        6.6525,
+        -4.1,
+        1
+      ],
+      "node_path": "PassengerAnchors/UpperLandingNorth"
+    },
+    {
+      "id": "UpperLandingSouth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        6.6525,
+        83.9,
+        1
+      ],
+      "node_path": "PassengerAnchors/UpperLandingSouth"
+    },
+    {
+      "id": "LiftApproach",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        11.0,
+        1
+      ],
+      "node_path": "PassengerAnchors/LiftApproach"
+    },
+    {
+      "id": "LiftUpperApproach",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        6.6525,
+        11.03,
+        1
+      ],
+      "node_path": "PassengerAnchors/LiftUpperApproach"
     }
   ],
   "zones": [],
@@ -364,19 +503,27 @@
   "limitations": [
     {
       "code": "photo_scaled_architecture",
-      "detail": "Source is the complete 190-image owner archive and 7.584 s video. Station Base metric rail/platform datum retained; two column rows, stair/core dimensions, repetition and obscured far-end arrangement are proportional estimates, not survey measurements."
+      "detail": "Station Base remains 10 x 105 m with unchanged FY, rail axes, Connections and train clearances. Architectural geometry is rebuilt from all 190 owner photos, video and supplied technical summary. Stair positions/riser count, upper level extent and concealed service depths are estimates; real published dimensions are not imposed on the game."
     },
     {
-      "code": "photo_surface_inference",
-      "detail": "Photographic stone/wood and relief height fields retain source images; birds and name depth are inferred, not scanned. Glazing uses native smoke-tinted alpha panels without captured realtime reflections."
+      "code": "opposite_artwork",
+      "detail": "Village/stork composition retains the photographed relief. The opposite city/pigeon composition is separate native outline geometry based on the supplied technical description; exact unphotographed artwork details are not verified."
+    },
+    {
+      "code": "upper_circulation",
+      "detail": "Two staircase holes, their upper landings, galleries and both lift landings share one continuous upper storey. Unsurveyed ticketing/street passage layouts are not represented as confirmed measurements."
     },
     {
       "code": "static_equipment",
-      "detail": "Lift doors and cabinet doors are static geometry. Upper landing and visible side alcoves are modelled; inaccessible street vestibules are not surveyed."
+      "detail": "Lift shaft and two pairs of landing doors are static geometry; no lift simulation was requested. Technical doors are static."
+    },
+    {
+      "code": "material_reconstruction",
+      "detail": "Six clean photographed material crops replace mirrored architectural fragments. Crops, source photo names and exposure/periodic edge processing are recorded in station_layout.json. Smoked glazing is alpha material without realtime reflections."
     },
     {
       "code": "future_portability",
-      "detail": "Native mesh/MultiMesh, relief grids, images and layout retained. Track grain shader and world triplanar mapping require future baking/adaptation. No Roblox export or compatibility verification performed."
+      "detail": "All new shapes use native Mesh/ArrayMesh/MultiMesh, collision shapes, image files and structured parameters. Relief grids and source images retained. World-triplanar materials and local track shader still require baking/adaptation in a future exporter. No Roblox export or compatibility test performed."
     }
   ]
 }
