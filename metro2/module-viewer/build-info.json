@@ -770,12 +770,13 @@
       "world_files": []
     },
     "grushevka": {
-      "file": "grushevka-301158223d8297299078.pck",
-      "sha256": "301158223d8297299078bfeb7ac4b0b2cb9af358b988ad1a7530f8017ad59a19",
-      "bytes": 7231424,
+      "file": "grushevka-fc35398e90017704f6d7.pck",
+      "sha256": "fc35398e90017704f6d766b7b84bb447bf7e7c577a00d5f721c119f318e81ea6",
+      "bytes": 11159616,
       "warmup": [
         "res://modules/stations/grushevka/art/accessible.svg",
         "res://modules/stations/grushevka/art/advert.jpg",
+        "res://modules/stations/grushevka/art/bench_beech.png",
         "res://modules/stations/grushevka/art/exit.svg",
         "res://modules/stations/grushevka/art/floor_dark.jpg",
         "res://modules/stations/grushevka/art/floor_light.jpg",
