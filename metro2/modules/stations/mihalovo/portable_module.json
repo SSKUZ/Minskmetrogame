@@ -57,7 +57,18 @@
           58.5
         ],
         "north_stair_direction": "+Z",
-        "south_stair_direction": "-Z"
+        "south_stair_direction": "-Z",
+        "column_rows_x_m": [
+          -2.94,
+          2.94
+        ],
+        "column_schedule_key": "columns",
+        "round_column_radius_m": 0.5,
+        "round_column_foot_outer_radius_m": 0.55,
+        "support_count": 16,
+        "bench_long_axis": "+Z",
+        "bench_yaw_radians": 1.5707963267948966,
+        "stair_side_opening_profile_key": "stair_side_openings"
       }
     },
     {
@@ -674,6 +685,14 @@
     {
       "code": "future_portability",
       "detail": "All new shapes use native Mesh/ArrayMesh/MultiMesh, collision shapes, image files and structured parameters. Relief grids and source images retained. World-triplanar materials and local track shader still require baking/adaptation in a future exporter. No Roblox export or compatibility test performed."
+    },
+    {
+      "code": "support_schedule",
+      "detail": "Uniform circular rows replaced with explicit round, oval and elongated stair-pier sections. No supports within either terminal technical-room longitudinal interval. New native mesh and convex capsule collision data share the authored schedule; metric placement and section sizes remain photographic estimates. No runtime clearance tests performed."
+    },
+    {
+      "code": "bench_orientation",
+      "detail": "Existing native timber/stainless bench geometry rotates about its own centre by +pi/2 around Y, making the 2.8 m long axis parallel to platform Z; materials and bench centre positions retained."
     }
   ]
 }

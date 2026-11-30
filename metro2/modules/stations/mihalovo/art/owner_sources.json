@@ -5,7 +5,7 @@
   "video_duration_s": 7.584,
   "date": "2026-11-22",
   "review": "All 190 photo thumbnails, selected full-resolution architectural details and frames across video reviewed. Repeated image copies retained in source archive.",
-  "geometry_notes": "Two column rows; two CENTRAL staircases rising INWARD towards the same upper vestibule; technical premises at the ends, long side passages along both tracks; rounded reveals and smoke-tinted suspended glass. Arrangement corrected by owner; metric offsets remain inferred.",
+  "geometry_notes": "Two inward-rising central staircases, end technical premises with column-free side passages; round supports at their forecourts, oval intermediate supports, elongated round-ended piers at stair mouths; benches parallel to platform; straight-to-rounded stair-side openings with smoke glass. Exact metric placement remains inferred.",
   "refinement": {
     "base_commit": "a5adb74e337010a5327de2e36fb5795044b95169",
     "preserved": "Platform and rail datum, two column rows, stair flights and openings, lift/core locations, original owner textures and relief grids.",
@@ -57,5 +57,25 @@
     ],
     "changed": "Both flight directions and positions; central common upper floor and two real stair holes; bounded upper gallery/roof; one lift by common landing; end service volumes with side passages and doors; moved benches, lights, exit signs and all stair/lift anchors. Village and city panels face their corresponding upper landings.",
     "not_measured": "Exact longitudinal coordinates, concealed room depth and actual second artwork detail. Topology is confirmed; estimates are stored separately in station_layout.json."
+  },
+  "supports_benches_and_stair_glass_correction": {
+    "base_commit": "4ebeefbbd2f120fad5b2d692acbb36c06d4e5636",
+    "new_owner_photos": [
+      "10557.jpg",
+      "10559.jpg",
+      "10561.jpg"
+    ],
+    "references_reused": [
+      "20261122_170312.jpg",
+      "20261122_170321.jpg",
+      "20261122_170332.jpg",
+      "20261122_170434.jpg",
+      "20261122_170503.jpg",
+      "20261122_170610.jpg"
+    ],
+    "authority": "Owner: no supports beside end technical volumes; one pair of large round supports before each technical front, oval supports between them and the stairs, elongated rounded piers at each stair mouth; bench long axis parallel to platform; upper glazing has straight and rounded edges.",
+    "changed": "Explicit support schedule, two inward-aligned rows, removal of terminal and in-flight extras, stadium-section oval/pier meshes and matching convex collisions, slimmer round foot bands, bench rotation, straight-to-curved stair reveals and glazed upper aprons.",
+    "review_scope": "New attached owner photographs and previously studied archive details. Archive was not re-extracted during this correction because the execution environment was unavailable; source development and saving proceeded through GitHub. No game launch or visual test.",
+    "uncertainty": "Section dimensions, exact spacing and curvature are proportional estimates within the retained Station Base."
   }
 }

@@ -4,26 +4,18 @@
   "ceiling_y_m": 5.65,
   "upper_landing_y_m": 6.6525,
   "column_rows_x_m": [
-    -3.65,
-    3.65
+    -2.94,
+    2.94
   ],
   "column_z_m": [
-    -7.4,
-    -1.0,
-    5.4,
     11.8,
     18.2,
-    24.6,
-    31.0,
+    23.2,
     37.4,
     43.8,
-    50.2,
-    56.6,
-    63.0,
-    69.4,
-    75.8,
-    82.2,
-    88.6
+    58.2,
+    63,
+    74.4
   ],
   "stairs": [
     {
@@ -63,15 +55,15 @@
       "end_z_m": 44.8
     },
     {
-      "start_z_m": 59.0,
+      "start_z_m": 59,
       "end_z_m": 63.8
     },
     {
-      "start_z_m": 65.0,
+      "start_z_m": 65,
       "end_z_m": 69.8
     },
     {
-      "start_z_m": 71.0,
+      "start_z_m": 71,
       "end_z_m": 75.3
     }
   ],
@@ -187,11 +179,142 @@
     "z_max_m": 58.5
   },
   "stair_side_openings": {
-    "shape": "open half ellipse with metal reveal",
-    "longitudinal_radius_m": 10.9,
-    "vertical_radius_m": 4.07,
+    "shape": "D-shaped rounded rectangle: straight platform-facing upper/lower run blending into an elliptical stair-side return",
+    "flat_run_m": 3,
+    "rounded_return_run_m": 7.9,
+    "cheek_length_m": 13,
     "centre_height_above_platform_m": 4.17,
+    "vertical_radius_m": 4.07,
     "smoked_glass_bottom_above_platform_m": 3.25,
-    "status": "proportional reconstruction from 170434, 170610, 170727; not a measured oval"
+    "status": "Updated from owner photo 10561 plus previously reviewed 170434/170610. Straight glazing apron, curved steel reveal and point-fixed dark upper panes. Dimensions inferred, not surveyed."
+  },
+  "columns": [
+    {
+      "kind": "round",
+      "z_m": 11.8,
+      "width_m": 1,
+      "length_m": 1,
+      "offset_x_m": -2.94
+    },
+    {
+      "kind": "round",
+      "z_m": 11.8,
+      "width_m": 1,
+      "length_m": 1,
+      "offset_x_m": 2.94
+    },
+    {
+      "kind": "oval",
+      "z_m": 18.2,
+      "width_m": 0.74,
+      "length_m": 1.16,
+      "offset_x_m": -2.94
+    },
+    {
+      "kind": "oval",
+      "z_m": 18.2,
+      "width_m": 0.74,
+      "length_m": 1.16,
+      "offset_x_m": 2.94
+    },
+    {
+      "kind": "stair_pier",
+      "z_m": 23.2,
+      "width_m": 0.64,
+      "length_m": 1.9,
+      "offset_x_m": -2.94
+    },
+    {
+      "kind": "stair_pier",
+      "z_m": 23.2,
+      "width_m": 0.64,
+      "length_m": 1.9,
+      "offset_x_m": 2.94
+    },
+    {
+      "kind": "oval",
+      "z_m": 37.4,
+      "width_m": 0.74,
+      "length_m": 1.16,
+      "offset_x_m": -2.94
+    },
+    {
+      "kind": "oval",
+      "z_m": 37.4,
+      "width_m": 0.74,
+      "length_m": 1.16,
+      "offset_x_m": 2.94
+    },
+    {
+      "kind": "oval",
+      "z_m": 43.8,
+      "width_m": 0.74,
+      "length_m": 1.16,
+      "offset_x_m": -2.94
+    },
+    {
+      "kind": "oval",
+      "z_m": 43.8,
+      "width_m": 0.74,
+      "length_m": 1.16,
+      "offset_x_m": 2.94
+    },
+    {
+      "kind": "stair_pier",
+      "z_m": 58.2,
+      "width_m": 0.64,
+      "length_m": 1.9,
+      "offset_x_m": -2.94
+    },
+    {
+      "kind": "stair_pier",
+      "z_m": 58.2,
+      "width_m": 0.64,
+      "length_m": 1.9,
+      "offset_x_m": 2.94
+    },
+    {
+      "kind": "oval",
+      "z_m": 63,
+      "width_m": 0.74,
+      "length_m": 1.16,
+      "offset_x_m": -2.94
+    },
+    {
+      "kind": "oval",
+      "z_m": 63,
+      "width_m": 0.74,
+      "length_m": 1.16,
+      "offset_x_m": 2.94
+    },
+    {
+      "kind": "round",
+      "z_m": 74.4,
+      "width_m": 1,
+      "length_m": 1,
+      "offset_x_m": -2.94
+    },
+    {
+      "kind": "round",
+      "z_m": 74.4,
+      "width_m": 1,
+      "length_m": 1,
+      "offset_x_m": 2.94
+    }
+  ],
+  "column_layout_notes": {
+    "confirmed": "Owner photos 10557/10559/10561: no columns beside terminal technical rooms; paired round columns in front of the terminal fronts, oval supports towards stairs, elongated round-ended piers at both stair mouths; supports line up approximately with the central structures.",
+    "placement": "Explicit support schedule replaces uniform full-platform rows. All supports are outside the terminal-room longitudinal intervals. Both track-side walking lanes remain outside the central structures.",
+    "inferred": "Support dimensions and metric spacing are proportional estimates within Station Base, not surveyed values.",
+    "side_walkway_inner_offset_m": 3.5,
+    "side_walkway_outer_offset_m": 4.4,
+    "nominal_minimum_width_m": 0.9
+  },
+  "bench_geometry": {
+    "long_axis": "+Z",
+    "yaw_radians": 1.5707963267948966,
+    "length_m": 2.8,
+    "width_m": 0.86,
+    "source": "Owner correction: benches parallel to platform/track axis; existing photographed curved timber and stainless pedestal retained."
   }
 }

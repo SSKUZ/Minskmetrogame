@@ -44,8 +44,12 @@ func _ready() -> void:
     glass.cull_mode=BaseMaterial3D.CULL_DISABLED
     glass.metallic_specular=0.85
     _platform();_track_walls();_roof()
-    for z in layout.column_z_m:
-        for offset in layout.column_rows_x_m:_column(float(offset),float(z))
+    # Explicit supports, rather than columns continuing through the terminal side passages.
+    for data in layout.columns:
+        if str(data.kind)=="round":
+            _column(float(data.offset_x_m),float(data.z_m))
+        else:
+            _oval_column(data)
     for z in layout.benches_z_m:_bench(float(z))
     for stair in layout.stairs:_stair_node(stair)
     _lift();_service_core();_mezzanine();_railway();_equipment();_anchors()
@@ -189,17 +193,76 @@ func _column(offset: float,z: float) -> void:
     seam.rings=64;seam.ring_segments=6;seam.material=joint
     var seam_node = MeshInstance3D.new();seam_node.mesh=seam;seam_node.position=Vector3(x,FY+2.75,z);add_child(seam_node)
     for h in [0.09,0.25]:
-        var mesh = TorusMesh.new();mesh.inner_radius=0.61;mesh.outer_radius=0.65;mesh.rings=64;mesh.ring_segments=12;mesh.material=metal
+        var mesh = TorusMesh.new();mesh.inner_radius=0.52;mesh.outer_radius=0.55;mesh.rings=64;mesh.ring_segments=12;mesh.material=metal
         var node = MeshInstance3D.new();node.mesh=mesh;node.position=Vector3(x,FY+float(h),z);add_child(node)
     for i in range(6):
         var a = float(i)*TAU/6.0
-        rod(Vector3(x+0.62*cos(a),FY+0.04,z+0.62*sin(a)),Vector3(x+0.53*cos(a),FY+0.29,z+0.53*sin(a)),0.018,metal)
+        rod(Vector3(x+0.54*cos(a),FY+0.04,z+0.54*sin(a)),Vector3(x+0.53*cos(a),FY+0.29,z+0.53*sin(a)),0.018,metal)
     var body = StaticBody3D.new();body.position=Vector3(x,(FY+SOFFIT)*0.5,z)
-    var shape = CylinderShape3D.new();shape.radius=0.54;shape.height=SOFFIT-FY
+    var shape = CylinderShape3D.new();shape.radius=0.55;shape.height=SOFFIT-FY
     var collision = CollisionShape3D.new();collision.shape=shape;body.add_child(collision);add_child(body)
 
+
+func _capsule_outline(width: float,length: float) -> PackedVector2Array:
+    # Stadium section, long axis along the platform. Straight flanks and semicircular ends.
+    var points = PackedVector2Array()
+    var radius = width*0.5
+    var straight = maxf(0.0,(length-width)*0.5)
+    for i in range(33):
+        var a = float(i)*PI/32.0
+        points.append(Vector2(cos(a)*radius,straight+sin(a)*radius))
+    for i in range(33):
+        var a = PI+float(i)*PI/32.0
+        points.append(Vector2(cos(a)*radius,-straight+sin(a)*radius))
+    return points
+
+func _capsule_shell(width: float,length: float,x: float,z: float,y0: float,y1: float,mat: Material) -> void:
+    var outline = _capsule_outline(width,length)
+    for i in range(outline.size()):
+        var a: Vector2=outline[i]
+        var b: Vector2=outline[(i+1)%outline.size()]
+        var hint = Vector3((a.x+b.x)*0.5,0,(a.y+b.y)*0.5)
+        quad(Vector3(x+a.x,y0,z+a.y),Vector3(x+b.x,y0,z+b.y),Vector3(x+b.x,y1,z+b.y),Vector3(x+a.x,y1,z+a.y),mat,hint)
+        triangle(Vector3(x,y1,z),Vector3(x+a.x,y1,z+a.y),Vector3(x+b.x,y1,z+b.y),mat,Vector3.UP)
+        triangle(Vector3(x,y0,z),Vector3(x+b.x,y0,z+b.y),Vector3(x+a.x,y0,z+a.y),mat,Vector3.DOWN)
+
+func _oval_column(data: Dictionary) -> void:
+    var x = CX+float(data.offset_x_m);var z = float(data.z_m)
+    var width = float(data.width_m);var length = float(data.length_m)
+    _capsule_shell(width+0.08,length+0.08,x,z,FY+0.02,FY+0.26,metal)
+    _capsule_shell(width,length,x,z,FY+0.26,SOFFIT-0.06,cream)
+    _capsule_shell(width+0.055,length+0.055,x,z,SOFFIT-0.06,SOFFIT,black)
+    # Real cladding seams and slim steel foot bands follow the rounded-rectangle perimeter.
+    _capsule_shell(width+0.004,length+0.004,x,z,FY+2.748,FY+2.752,joint)
+    var outline = _capsule_outline(width+0.005,length+0.005)
+    for index in [0,32,33,65]:
+        var q: Vector2=outline[index]
+        rod(Vector3(x+q.x,FY+0.28,z+q.y),Vector3(x+q.x,SOFFIT-0.065,z+q.y),0.0025,joint)
+    var base = _capsule_outline(width+0.09,length+0.09)
+    for h in [0.07,0.22]:
+        for i in range(base.size()):
+            var a: Vector2=base[i];var b: Vector2=base[(i+1)%base.size()]
+            rod(Vector3(x+a.x,FY+float(h),z+a.y),Vector3(x+b.x,FY+float(h),z+b.y),0.012,metal)
+    # Native convex collision follows the same elongated section, not a circular obstacle.
+    var shape = ConvexPolygonShape3D.new()
+    var points = PackedVector3Array()
+    var height = SOFFIT-FY
+    for q in _capsule_outline(width+0.09,length+0.09):
+        points.append(Vector3(q.x,-height*0.5,q.y))
+        points.append(Vector3(q.x,height*0.5,q.y))
+    shape.points=points
+    var body = StaticBody3D.new()
+    body.name="StairRoundedPier" if str(data.kind)=="stair_pier" else "OvalColumn"
+    body.position=Vector3(x,(FY+SOFFIT)*0.5,z)
+    var collision = CollisionShape3D.new();collision.shape=shape
+    body.add_child(collision);add_child(body)
+
 func _bench(z: float) -> void:
-    # Five broad convex timber seats across the axis; pressed stainless pedestal.
+    # Rotate the complete existing bench about its own centre; its long axis now follows Z.
+    var previous_transform = construction_transform
+    var bench_basis = Basis(Vector3.UP,float(layout.bench_geometry.yaw_radians))
+    var pivot = Vector3(CX,FY,z)
+    construction_transform=previous_transform*Transform3D(bench_basis,pivot-bench_basis*pivot)
     var profile = PackedVector2Array([Vector2(CX-1.40,FY+0.06),Vector2(CX+1.40,FY+0.06),Vector2(CX+1.40,FY+0.14),Vector2(CX+1.31,FY+0.21),Vector2(CX+1.31,FY+0.44),Vector2(CX-1.31,FY+0.44),Vector2(CX-1.31,FY+0.21),Vector2(CX-1.40,FY+0.14)])
     extrusion(profile,z-0.31,z+0.31,metal)
     for i in range(5):
@@ -215,6 +278,8 @@ func _bench(z: float) -> void:
                 quad(Vector3(xx,y0,z0),Vector3(xx,y1,z1),Vector3(xx,y1-0.055,z1),Vector3(xx,y0-0.055,z0),seat_wood,Vector3(side,0,0))
         box(Vector3(0.524,0.045,0.84),Vector3(x,FY+0.417,z),seat_wood)
         box(Vector3(0.018,0.05,0.82),Vector3(x+0.27,FY+0.46,z),metal)
+
+    construction_transform=previous_transform
 
 func _stair_top(stair: Dictionary) -> float:
     var length = (float(layout.stair_geometry.steps)-0.5)*float(layout.stair_geometry.run_m)+float(layout.stair_geometry.landing_m)
@@ -277,19 +342,24 @@ func _stair_node(stair: Dictionary) -> void:
 
 func _stair_cheek(side: float,direction: float,start: float,width: float) -> void:
     var x = CX+side*(width*0.5+0.105)
-    var total = 13.0
-    var radius = 10.9
-    var cy = FY+4.17
-    var ry = 4.07
+    var opening: Dictionary=layout.stair_side_openings
+    var total = float(opening.cheek_length_m)
+    var straight = float(opening.flat_run_m)
+    var return_run = float(opening.rounded_return_run_m)
+    var radius = straight+return_run
+    var cy = FY+float(opening.centre_height_above_platform_m)
+    var ry = float(opening.vertical_radius_m)
     var segments = 130
     var wall_top = UPPER_ROOF-0.12
-    # Half-ellipse opens towards the platform. Both skins and the steel reveal are real meshes.
+    # Straight platform-facing glazing blends into the rounded stair-side return, not a full oval.
     for i in range(segments):
         var t0 = float(i)*total/float(segments)
         var t1 = float(i+1)*total/float(segments)
         var inside = (t0+t1)*0.5<radius
-        var root0 = sqrt(maxf(0.0,1.0-pow(t0/radius,2.0)))
-        var root1 = sqrt(maxf(0.0,1.0-pow(t1/radius,2.0)))
+        var q0 = clampf((t0-straight)/return_run,0.0,1.0)
+        var q1 = clampf((t1-straight)/return_run,0.0,1.0)
+        var root0 = sqrt(maxf(0.0,1.0-q0*q0))
+        var root1 = sqrt(maxf(0.0,1.0-q1*q1))
         var lo0 = cy-ry*root0;var lo1 = cy-ry*root1
         var hi0 = cy+ry*root0;var hi1 = cy+ry*root1
         var z0 = start+direction*t0;var z1 = start+direction*t1
@@ -306,15 +376,15 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
                 quad(Vector3(x-0.085,ya,z0),Vector3(x+0.085,ya,z0),Vector3(x+0.085,yb,z1),Vector3(x-0.085,yb,z1),metal)
                 rod(Vector3(x+side*0.095,ya,z0),Vector3(x+side*0.095,yb,z1),0.018,metal)
             # Upper part of the curved aperture is smoked glass; below it the stair is visible.
-            var glass_bottom = FY+3.25
-            if minf(hi0,hi1)>glass_bottom:
+            var glass_bottom = FY+float(opening.smoked_glass_bottom_above_platform_m)
+            if minf(hi0,hi1)>maxf(glass_bottom,maxf(lo0,lo1))+0.06:
                 var bottom0 = maxf(glass_bottom,lo0+0.03)
                 var bottom1 = maxf(glass_bottom,lo1+0.03)
                 quad(Vector3(x,bottom0,z0),Vector3(x,hi0-0.03,z0),Vector3(x,hi1-0.03,z1),Vector3(x,bottom1,z1),glass,Vector3(side,0,0))
                 rod(Vector3(x,bottom0,z0),Vector3(x,bottom1,z1),0.018,metal)
                 if i%12==0:
-                    rod(Vector3(x,glass_bottom,z0),Vector3(x,hi0-0.04,z0),0.004,joint)
-                    for y in [glass_bottom+0.16,hi0-0.19]:
+                    rod(Vector3(x,bottom0,z0),Vector3(x,hi0-0.04,z0),0.004,joint)
+                    for y in [bottom0+0.12,hi0-0.16]:
                         rod(Vector3(x-0.035,float(y),z0),Vector3(x+0.035,float(y),z0),0.025,metal)
         if i%6==0:
             var spans: Array = [[FY,lo0],[hi0,wall_top]] if inside else [[FY,wall_top]]
