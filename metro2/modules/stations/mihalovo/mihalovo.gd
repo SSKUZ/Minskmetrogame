@@ -334,13 +334,47 @@ func _stair_node(stair: Dictionary) -> void:
         _relief("birds",Vector2(5.25,2.12),Vector3(CX,UPPER+1.48,art_z+direction*0.086),0.0 if direction>0.0 else PI)
     else:
         _city_composition(Vector3(CX,UPPER+1.48,art_z+direction*0.086),0.0 if direction>0.0 else PI)
-    # Smoky transverse apron below the artwork, as in 170727/170745.
-    for i in range(5):
-        _glass_panel(Vector3(CX-2.36+float(i)*1.18,UPPER-0.74,art_z),Vector2(1.16,1.37),0.0)
+    _stair_glass_apron(stair,art_z)
     _exit_sign(stair)
     box(Vector3(width,0.02,0.34),Vector3(CX,FY+0.025,start-direction*0.40),black)
     for i in range(100):
         box(Vector3(0.018,0.025,0.32),Vector3(CX-width*0.5+float(i)*width/100.0,FY+0.04,start-direction*0.40),metal)
+
+
+func _stair_glass_apron(stair: Dictionary,art_z: float) -> void:
+    # Four junctions: two glass ends at each of the two stairs, sized from the actual piers.
+    var data: Dictionary=layout.stair_glass_junctions
+    var body_inner = 2.62
+    var head_inner = body_inner-float(data.pier_head_extra_width_m)*0.5
+    for support in layout.columns:
+        if str(support.kind)=="stair_pier" and absf(float(support.z_m)-float(stair.start_z_m))<0.01:
+            body_inner=minf(body_inner,absf(float(support.offset_x_m))-float(support.width_m)*0.5)
+            head_inner=minf(head_inner,absf(float(support.offset_x_m))-(float(support.width_m)+float(data.pier_head_extra_width_m))*0.5)
+    var clearance = float(data.glass_clearance_m)
+    var half_span = head_inner-clearance
+    var bottom = UPPER-0.74-1.37*0.5
+    var top = bottom+1.37
+    var count = int(data.pane_count)
+    var joint_gap = float(data.pane_joint_gap_m)
+    var pane_width = (half_span*2.0-float(count-1)*joint_gap)/float(count)
+    for i in range(count):
+        var x = CX-half_span+pane_width*0.5+float(i)*(pane_width+joint_gap)
+        _glass_panel(Vector3(x,(bottom+top)*0.5,art_z),Vector2(pane_width,top-bottom),0.0)
+    for side in [-1.0,1.0]:
+        # Narrow metal termination keeps the glass away from both cream body and black head cap.
+        box(Vector3(clearance,top-bottom,0.045),Vector3(CX+side*(half_span+clearance*0.5),(bottom+top)*0.5,art_z),metal)
+        # Small return below the head closes the slot between its wider outline and the pier body.
+        var shoulder_width = body_inner-head_inner
+        _solid(Vector3(shoulder_width,SOFFIT-0.06-bottom,0.20),Vector3(CX+side*(head_inner+shoulder_width*0.5),(bottom+SOFFIT-0.06)*0.5,art_z),cream)
+        # Close the opening above each column and its adjoining gallery/soffit, not the stair void.
+        var outer = float(data.outer_return_x_m)
+        var infill_bottom = SOFFIT+0.09
+        var infill_top = UPPER+0.02
+        _solid(Vector3(outer-head_inner,infill_top-infill_bottom,0.20),Vector3(CX+side*(outer+head_inner)*0.5,(infill_top+infill_bottom)*0.5,art_z),cream)
+        # This lip starts inside the column cap and meets the side ceiling slab.
+        var lip_outer = 3.0
+        var lip_inner = head_inner-float(data.infill_cover_m)
+        _solid(Vector3(lip_outer-lip_inner,0.11,0.20),Vector3(CX+side*(lip_outer+lip_inner)*0.5,SOFFIT+0.035,art_z),cream)
 
 func _stair_cheek(side: float,direction: float,start: float,width: float) -> void:
     var x = CX+side*(width*0.5+0.105)
@@ -467,8 +501,10 @@ func _service_core() -> void:
         var w = float(room.width_m);var length = z1-z0
         var direction = float(room.passenger_face)
         var front = z1 if direction>0.0 else z0
-        _solid(Vector3(w,CENTRAL_ROOF-FY,length),Vector3(CX,(FY+CENTRAL_ROOF)*0.5,(z0+z1)*0.5),wall_marble)
-        box(Vector3(w+0.02,CENTRAL_ROOF-FY-4.28,length),Vector3(CX,(CENTRAL_ROOF+FY+4.28)*0.5,(z0+z1)*0.5),navy)
+        # Marble and dark frieze occupy separate vertical ranges; never overlay coplanar faces.
+        var wall_height = float(layout.material_partitions.technical_wall_height_m)
+        _solid(Vector3(w,wall_height,length),Vector3(CX,FY+wall_height*0.5,(z0+z1)*0.5),wall_marble)
+        _solid(Vector3(w+0.02,CENTRAL_ROOF-FY-wall_height,length),Vector3(CX,(CENTRAL_ROOF+FY+wall_height)*0.5,(z0+z1)*0.5),navy)
         for side in [-1.0,1.0]:
             var x = CX+side*(w*0.5+0.012)
             box(Vector3(0.025,0.28,length),Vector3(x,FY+0.14,(z0+z1)*0.5),stair_stone)

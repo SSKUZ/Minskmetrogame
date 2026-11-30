@@ -3,7 +3,7 @@ Input: wayfinding_source.json. Text becomes native SVG glyph paths, not SVG text
 """
 from pathlib import Path
 from html import escape
-import json, os
+import json, os, math
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -50,6 +50,17 @@ def route(stations,destination=None,platform=False,reverse=False,left_track=None
         parts += [f'<rect x="4" y="4" width="{w-8}" height="{h-8}" rx="10" fill="#aab0ad"/>',f'<rect x="15" y="15" width="{w-30}" height="{h-30}" fill="{WHITE}"/>']
     else:
         parts += [f'<path d="M{base-28} {bottom+38}L{base+skew-18} 12H{w-8}L{w-skew-8} {bottom+38}Z" fill="{WHITE}" stroke="#a9afae" stroke-width="10"/>']
+    # Baselines follow the actual section edge, which differs between wall and terminal diagrams.
+    rise=bottom-top
+    diagonal=math.hypot(skew,rise)
+    angle=-math.degrees(math.atan2(rise,skew))
+    ux,uy=skew/diagonal,-rise/diagonal
+    nx,ny=-uy,ux
+    lead=38 if platform else 44
+    available=diagonal-(100 if platform else 110)
+    font=fonts[True];cmap=font.getBestCmap();units=font['head'].unitsPerEm
+    longest=max(sum(font['hmtx'][cmap[ord(c)]][0] for c in st[lang].upper()) for st in ordered for lang in ['by','ru'])
+    size=min(26 if platform else 32,available*units/longest)
     centers={}
     for i,station in enumerate(ordered):
         x=base+i*pitch
@@ -57,11 +68,20 @@ def route(stations,destination=None,platform=False,reverse=False,left_track=None
         future=platform or (station['index']>12 if destination=='malinovka' else station['index']<12)
         color=YELLOW if current else BLUE if future else GREY
         parts.append(f'<path d="M{x} {bottom}L{x+skew} {top}H{x+skew+pitch-2}L{x+pitch-2} {bottom}Z" fill="{color}" stroke="{WHITE}" stroke-width="3"/>')
-        tx=x+(52 if platform else 50);ty=bottom-(48 if platform else 55)
-        size=26 if platform else 32
         label_color='#202337' if current else WHITE
-        parts.append(text(station['by'].upper(),tx,ty,size,label_color,-49,max_width=320 if platform else 470))
-        parts.append(text(station['ru'].upper(),tx+23,ty+23,size-2,label_color,-49,max_width=320 if platform else 470))
+        # An inset parallelogram is a final containment boundary for each station's TWO labels.
+        margin=12
+        bx=x+skew*10/rise+margin
+        tx=x+skew*(1-10/rise)+margin
+        inner=pitch-2-2*margin
+        clip_id=f'station-label-{i}'
+        parts.append(f'<defs><clipPath id="{clip_id}" clipPathUnits="userSpaceOnUse"><path d="M{bx:.2f} {bottom-10}L{tx:.2f} {top+10}H{tx+inner:.2f}L{bx+inner:.2f} {bottom-10}Z"/></clipPath></defs>')
+        parts.append(f'<g clip-path="url(#{clip_id})">')
+        for lang,offset,letter_size in [('by',-14,size),('ru',21,max(12,size-2))]:
+            px=x+(pitch-2)*0.5+ux*lead+nx*offset
+            py=bottom+uy*lead+ny*offset
+            parts.append(text(station[lang].upper(),px,py,letter_size,label_color,angle,max_width=available))
+        parts.append('</g>')
         centers[station['id']]=x+pitch*.47
     # Route line and all fifteen actual station codes, including current 112.
     line_y=bottom+8

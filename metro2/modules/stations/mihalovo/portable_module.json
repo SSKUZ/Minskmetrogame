@@ -69,7 +69,9 @@
         "bench_long_axis": "+Z",
         "bench_yaw_radians": 1.5707963267948966,
         "stair_side_opening_profile_key": "stair_side_openings",
-        "directional_wayfinding_resource": "res://modules/stations/mihalovo/art/wayfinding_source.json"
+        "directional_wayfinding_resource": "res://modules/stations/mihalovo/art/wayfinding_source.json",
+        "stair_glass_junction_key": "stair_glass_junctions",
+        "material_partition_key": "material_partitions"
       }
     },
     {
@@ -744,6 +746,10 @@
     {
       "code": "vector_signs",
       "detail": "New sign labels are font glyph contours inside standard SVG, not SVG text. Source labels, codes, colours, interchange information and direction mapping are preserved in wayfinding_source.json. No game launch or visual test performed."
+    },
+    {
+      "code": "glass_end_junctions",
+      "detail": "Four apron end junctions derive glass span from the matching elongated pier body and head outline; 30 mm glass gap, steel end profiles and opaque shoulder/soffit infills retained as native meshes and layout parameters. Stair-side pane starts beyond the pier footprint. No game or visual tests."
     }
   ]
 }

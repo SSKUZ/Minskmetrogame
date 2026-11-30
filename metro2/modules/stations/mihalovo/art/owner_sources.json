@@ -95,5 +95,18 @@
     "names": "Photo spelling retained: проспект Дзержинского; улицы Гурского и Уманская.",
     "track_mapping": "Project line/route_layout.json: forward from Uruchye decreases Z; mobile_train_controller moves train.position.z -= speed*delta on x=0.992. Owner photograph: passenger path 1 towards Uruchye, path 2 towards Malinovka. Passenger path numbers deliberately differ from internal track array indices; mechanics remain unchanged.",
     "material_preparation": "Offline font glyph outlining for six static SVG assets. No Godot import, game execution, screenshots or test build."
+  },
+  "glass_labels_and_wall_finish": {
+    "base_commit": "4769e9a36481d0ef65e88b368b06b1507af6064a",
+    "owner_screenshots": [
+      "10598.jpg",
+      "10596.jpg",
+      "10594.jpg",
+      "10592.jpg",
+      "10590.jpg"
+    ],
+    "changed": "Trim transverse glass to actual pier clear width with steel end profiles; seal all four head/soffit gaps, move side cutout beyond pier footprint. Compute station label angles from each diagram's section geometry, fit consistent font sizes and clip labels to their own inset section. Partition technical wall and dark frieze into non-overlapping vertical ranges.",
+    "source_cause": "Previous full-height marble box and upper navy overlay had coplanar front faces. Original fixed -49 degree label angle did not match either diagram's exact edge angle. Glass endpoints previously extended to x offsets +/-2.94, inside pier heads.",
+    "scope": "Only reported junctions, route-label placement and overlapping wall surfaces. Station Base, trains, central stair topology, navigation directions and other stations retained. No game run, screenshots or tests."
   }
 }

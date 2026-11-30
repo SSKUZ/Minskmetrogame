@@ -237,5 +237,10 @@
     "10580.jpg",
     "10570.jpg",
     "10575.jpg"
-  ]
+  ],
+  "typography": {
+    "baseline_angle": "-atan2(section_height, section_skew), computed separately for wall and terminal diagrams",
+    "placement": "Two label baselines located in the same section coordinate frame; common fitted font size per diagram; inset parallelogram clip for every station section",
+    "path_text": true
+  }
 }
