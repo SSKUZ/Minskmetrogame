@@ -77,5 +77,23 @@
     "changed": "Explicit support schedule, two inward-aligned rows, removal of terminal and in-flight extras, stadium-section oval/pier meshes and matching convex collisions, slimmer round foot bands, bench rotation, straight-to-curved stair reveals and glazed upper aprons.",
     "review_scope": "New attached owner photographs and previously studied archive details. Archive was not re-extracted during this correction because the execution environment was unavailable; source development and saving proceeded through GitHub. No game launch or visual test.",
     "uncertainty": "Section dimensions, exact spacing and curvature are proportional estimates within the retained Station Base."
+  },
+  "navigation_and_small_cutouts": {
+    "base_commit": "1a2980ab2c0da219be428bfdf0a458c811da3955",
+    "owner_photos": [
+      "10572.jpg",
+      "10568.jpg",
+      "10576.jpg",
+      "10578.jpg",
+      "10582.jpg",
+      "10584.jpg",
+      "10580.jpg",
+      "10570.jpg",
+      "10575.jpg"
+    ],
+    "changed": "Remove all three previous exit signs per stair; place one longitudinal double-sided board with opposite, stair-directed arrows. Smaller closed rounded stair-side cutouts, more solid tiled wall. Direction-specific parallelogram route diagrams with 112 yellow, future blue/past grey, red/green transfers; mirrored terminal path 1/2 diagrams with all stations visible.",
+    "names": "Photo spelling retained: проспект Дзержинского; улицы Гурского и Уманская.",
+    "track_mapping": "Project line/route_layout.json: forward from Uruchye decreases Z; mobile_train_controller moves train.position.z -= speed*delta on x=0.992. Owner photograph: passenger path 1 towards Uruchye, path 2 towards Malinovka. Passenger path numbers deliberately differ from internal track array indices; mechanics remain unchanged.",
+    "material_preparation": "Offline font glyph outlining for six static SVG assets. No Godot import, game execution, screenshots or test build."
   }
 }

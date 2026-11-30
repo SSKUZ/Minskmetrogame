@@ -68,7 +68,8 @@
         "support_count": 16,
         "bench_long_axis": "+Z",
         "bench_yaw_radians": 1.5707963267948966,
-        "stair_side_opening_profile_key": "stair_side_openings"
+        "stair_side_opening_profile_key": "stair_side_openings",
+        "directional_wayfinding_resource": "res://modules/stations/mihalovo/art/wayfinding_source.json"
       }
     },
     {
@@ -230,6 +231,42 @@
       "id": "wall_route",
       "source": "file",
       "path": "res://modules/stations/mihalovo/art/wall_route.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_to_malinovka",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/wall_to_malinovka.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_to_uruchye",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/wall_to_uruchye.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "platform_north",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/platform_north.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "platform_south",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/platform_south.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "exit_left",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/exit_left.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "exit_right",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/exit_right.svg",
       "usage": "albedo"
     }
   ],
@@ -634,6 +671,12 @@
         "purpose": "other",
         "path": "res://modules/stations/mihalovo/art/station_layout.json",
         "format": "json"
+      },
+      {
+        "id": "directional_wayfinding",
+        "purpose": "other",
+        "path": "res://modules/stations/mihalovo/art/wayfinding_source.json",
+        "format": "json"
       }
     ],
     "routes": [],
@@ -693,6 +736,14 @@
     {
       "code": "bench_orientation",
       "detail": "Existing native timber/stainless bench geometry rotates about its own centre by +pi/2 around Y, making the 2.8 m long axis parallel to platform Z; materials and bench centre positions retained."
+    },
+    {
+      "code": "passenger_path_numbers",
+      "detail": "Passenger path 1 corresponds to internal track 2 (x=-11.732), +Z towards Uruchye; passenger path 2 corresponds to internal track 1 (x=0.992), -Z towards Malinovka. Only signs use passenger numbers; dispatch/clock hooks and rail coordinates are unchanged."
+    },
+    {
+      "code": "vector_signs",
+      "detail": "New sign labels are font glyph contours inside standard SVG, not SVG text. Source labels, codes, colours, interchange information and direction mapping are preserved in wayfinding_source.json. No game launch or visual test performed."
     }
   ]
 }

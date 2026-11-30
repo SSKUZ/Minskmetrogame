@@ -179,14 +179,15 @@
     "z_max_m": 58.5
   },
   "stair_side_openings": {
-    "shape": "D-shaped rounded rectangle: straight platform-facing upper/lower run blending into an elliptical stair-side return",
-    "flat_run_m": 3,
-    "rounded_return_run_m": 7.9,
+    "shape": "Small closed D-shaped cutout with flat upper glazing run and rounded rear return; substantial tiled wall below, above and towards upper flight",
+    "start_offset_m": 0.8,
+    "flat_run_m": 0.9,
+    "rounded_return_run_m": 3.7,
     "cheek_length_m": 13,
-    "centre_height_above_platform_m": 4.17,
-    "vertical_radius_m": 4.07,
-    "smoked_glass_bottom_above_platform_m": 3.25,
-    "status": "Updated from owner photo 10561 plus previously reviewed 170434/170610. Straight glazing apron, curved steel reveal and point-fixed dark upper panes. Dimensions inferred, not surveyed."
+    "centre_height_above_platform_m": 2.675,
+    "vertical_radius_m": 1.675,
+    "smoked_glass_bottom_above_platform_m": 2.65,
+    "status": "Reduced from previous 10.9 m by 8.14 m void to approximately 4.6 m by 3.35 m; based on owner photos 10576/10578/10582. Dimensions estimated within unchanged Station Base."
   },
   "columns": [
     {
@@ -316,5 +317,11 @@
     "length_m": 2.8,
     "width_m": 0.86,
     "source": "Owner correction: benches parallel to platform/track axis; existing photographed curved timber and stainless pedestal retained."
+  },
+  "wayfinding": {
+    "resource": "res://modules/stations/mihalovo/art/wayfinding_source.json",
+    "exit_signs": "One double-sided sign before each stair, plane parallel to tracks. Old central transverse and paired side signs removed.",
+    "wall_routes": "Distinct future/past colour bands per physical track. Current Mihalovo 112 yellow; path 1 towards Uruchye; path 2 towards Malinovka.",
+    "terminal_boards": "North face: path 1 left, path 2 right. South face: path 2 left, path 1 right. Asset order and arrows mirror; text itself remains readable."
   }
 }

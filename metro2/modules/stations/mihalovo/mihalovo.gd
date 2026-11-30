@@ -6,6 +6,7 @@ const CENTRAL_ROOF := 6.4325
 const UPPER := FY+5.472
 const UPPER_ROOF := 9.65
 var layout: Dictionary
+var navigation: Dictionary
 var floor_light: StandardMaterial3D
 var floor_dark: StandardMaterial3D
 var wall_dark: StandardMaterial3D
@@ -25,6 +26,7 @@ func _ready() -> void:
     super._ready()
     begin_station()
     layout=JSON.parse_string(FileAccess.get_file_as_string(ART+"station_layout.json"))
+    navigation=JSON.parse_string(FileAccess.get_file_as_string(ART+"wayfinding_source.json"))
     for child in get_children():
         if child is OmniLight3D:child.queue_free()
     floor_light=_photo("floor_light.jpg",Vector2(0.6,0.6),0.31)
@@ -114,7 +116,7 @@ func _track_walls() -> void:
         for z in [-3.0,16.0,35.0,54.0,73.0,88.0]:
             _relief("name",Vector2(3.35,0.53),Vector3(x-side*0.15,2.78,float(z)),-side*PI/2.0)
         for z in [6.5,25.5,44.5,63.5,82.5]:
-            picture("wall_route.svg",Vector2(3.85,0.79),Vector3(x-side*0.17,2.86,float(z)),-side*PI/2.0,true)
+            picture(str(navigation.wall_routes.positive_x.file if side>0.0 else navigation.wall_routes.negative_x.file),Vector2(3.85,0.79),Vector3(x-side*0.17,2.86,float(z)),-side*PI/2.0,true)
         # Bright uninterrupted wall light; short opaque end caps separate tubes.
         _light_strip(Vector3(x-side*0.22,4.46,ZA),Vector3(x-side*0.22,4.46,ZB),0.14)
         for z in range(66):box(Vector3(0.23,0.10,0.08),Vector3(x-side*0.22,4.46,ZA+float(z)*1.60),metal)
@@ -335,7 +337,7 @@ func _stair_node(stair: Dictionary) -> void:
     # Smoky transverse apron below the artwork, as in 170727/170745.
     for i in range(5):
         _glass_panel(Vector3(CX-2.36+float(i)*1.18,UPPER-0.74,art_z),Vector2(1.16,1.37),0.0)
-    board("exit.svg",Vector3(CX,4.33,start-direction*1.6),Vector2(1.65,0.53))
+    _exit_sign(stair)
     box(Vector3(width,0.02,0.34),Vector3(CX,FY+0.025,start-direction*0.40),black)
     for i in range(100):
         box(Vector3(0.018,0.025,0.32),Vector3(CX-width*0.5+float(i)*width/100.0,FY+0.04,start-direction*0.40),metal)
@@ -346,7 +348,8 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
     var total = float(opening.cheek_length_m)
     var straight = float(opening.flat_run_m)
     var return_run = float(opening.rounded_return_run_m)
-    var radius = straight+return_run
+    var opening_start = float(opening.start_offset_m)
+    var radius = opening_start+straight+return_run
     var cy = FY+float(opening.centre_height_above_platform_m)
     var ry = float(opening.vertical_radius_m)
     var segments = 130
@@ -355,9 +358,9 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
     for i in range(segments):
         var t0 = float(i)*total/float(segments)
         var t1 = float(i+1)*total/float(segments)
-        var inside = (t0+t1)*0.5<radius
-        var q0 = clampf((t0-straight)/return_run,0.0,1.0)
-        var q1 = clampf((t1-straight)/return_run,0.0,1.0)
+        var inside = (t0+t1)*0.5>=opening_start and (t0+t1)*0.5<radius
+        var q0 = clampf((t0-opening_start-straight)/return_run,0.0,1.0)
+        var q1 = clampf((t1-opening_start-straight)/return_run,0.0,1.0)
         var root0 = sqrt(maxf(0.0,1.0-q0*q0))
         var root1 = sqrt(maxf(0.0,1.0-q1*q1))
         var lo0 = cy-ry*root0;var lo1 = cy-ry*root1
@@ -401,6 +404,10 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
             _collision_box(Vector3(0.18,bottom,0.50),Vector3(x,FY+bottom*0.5,z0+direction*0.20))
             if inside:
                 _collision_box(Vector3(0.18,wall_top-hi0,0.50),Vector3(x,(wall_top+hi0)*0.5,z0+direction*0.20))
+    # Steel return closes the platform-facing edge of the smaller cutout.
+    var front_z = start+direction*opening_start
+    quad(Vector3(x-0.085,cy-ry,front_z),Vector3(x+0.085,cy-ry,front_z),Vector3(x+0.085,cy+ry,front_z),Vector3(x-0.085,cy+ry,front_z),metal)
+    rod(Vector3(x+side*0.095,cy-ry,front_z),Vector3(x+side*0.095,cy+ry,front_z),0.018,metal)
 
 func _collision_box(size: Vector3,p: Vector3) -> void:
     var body = StaticBody3D.new();body.position=p
@@ -486,7 +493,10 @@ func _service_core() -> void:
             box(Vector3(1.28,0.44,0.025),centre,black)
             for j in range(8):
                 box(Vector3(1.26,0.014,0.03),centre+Vector3(0,-0.18+float(j)*0.05,direction*0.017),metal)
-        picture("wall_route.svg",Vector2(4.35,0.55),Vector3(CX,FY+3.33,face_z+direction*0.025),0.0 if direction>0.0 else PI,true)
+        # A populated, framed route board, mirrored by physical view from each staircase.
+        var file = str(navigation.platform_routes.north.file if direction>0.0 else navigation.platform_routes.south.file)
+        box(Vector3(w-0.12,0.70,0.06),Vector3(CX,FY+3.33,face_z+direction*0.035),metal)
+        picture(file,Vector2(w-0.18,0.62),Vector3(CX,FY+3.33,face_z+direction*0.072),0.0 if direction>0.0 else PI)
 
 func _mezzanine() -> void:
     # Both upper landings open INTO this one central floor, rather than out towards the portals.
@@ -617,13 +627,22 @@ func _railway() -> void:
                 for i in range(12):box(Vector3(0.025,0.55,0.06),Vector3(float(tx)+side*1.84,1.65,end+direction*(float(i)+0.5)*0.8),metal)
             box(Vector3(3.7,4.5,0.15),Vector3(float(tx),2.2,end+direction*9.9),black)
 
+func _exit_sign(stair: Dictionary) -> void:
+    # Exactly one board before this stair, long edge parallel to tracks, readable from both sides.
+    var data: Dictionary=navigation.exit_signs
+    var direction = float(stair.direction)
+    var p = Vector3(CX,float(data.height_y_m),float(stair.start_z_m)-direction*float(data.lower_tread_offset_m))
+    var width = float(data.width_m);var height = float(data.height_m)
+    box(Vector3(0.12,height+0.08,width+0.08),p,metal)
+    var stem = SOFFIT-(p.y+(height+0.08)*0.5)
+    box(Vector3(0.10,stem,0.24),Vector3(p.x,SOFFIT-stem*0.5,p.z),black)
+    for face in [-1.0,1.0]:
+        # At normal +X, image-right points -Z; at normal -X it points +Z.
+        var file = str(navigation.exit_files.right if direction*face<0.0 else navigation.exit_files.left)
+        picture(file,Vector2(width,height),p+Vector3(face*0.067,0,0),face*PI/2.0)
+
 func _equipment() -> void:
     for side in [-1.0,1.0]:
-        for z in [float(layout.stairs[0].start_z_m)-2.0,float(layout.stairs[1].start_z_m)+2.0]:
-            var p = Vector3(CX+side*3.38,4.20,float(z))
-            box(Vector3(1.05,0.58,0.10),p,black)
-            for face in [-1.0,1.0]:picture("exit.svg",Vector2(0.98,0.32),p+Vector3(0,0,face*0.056),0.0 if face>0.0 else PI)
-            box(Vector3(0.22,1.18,0.08),p+Vector3(0,0.89,0),black)
         for direction in [-1.0,1.0]:
             var z = (ZA+1.3) if direction<0.0 else (ZB-1.3)
             var p = Vector3(CX+side*4.12,4.65,z)
