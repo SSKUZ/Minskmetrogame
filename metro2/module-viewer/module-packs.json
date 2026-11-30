@@ -1514,9 +1514,9 @@
       ]
     },
     "mihalovo": {
-      "file": "mihalovo-c34a8f766f8604541a9a.pck",
-      "sha256": "c34a8f766f8604541a9a55f73c79876981af46380ff298172973ba527a867a40",
-      "bytes": 2792288,
+      "file": "mihalovo-8929b69b2a174abfcd9d.pck",
+      "sha256": "8929b69b2a174abfcd9de8583aad6766002b2dab48ccb62ab09676d06f1ca703",
+      "bytes": 3011936,
       "warmup": [
         "res://modules/stations/mihalovo/art/birds_panorama.jpg",
         "res://modules/stations/mihalovo/art/exit.svg",

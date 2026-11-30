@@ -34107,6 +34107,7 @@
       "res://modules/stations/mihalovo/art/wall_to_uruchye.svg.import",
       "res://modules/stations/mihalovo/art/wall_to_uruchye.svg.remap",
       "res://modules/stations/mihalovo/art/wayfinding_source.json",
+      "res://modules/stations/mihalovo/driver_mirrors.gd",
       "res://modules/stations/mihalovo/mihalovo.gd",
       "res://modules/stations/mihalovo/mihalovo.tscn",
       "res://modules/stations/mihalovo/portable_module.json",
