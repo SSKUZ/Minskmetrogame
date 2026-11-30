@@ -71,7 +71,8 @@
         "stair_side_opening_profile_key": "stair_side_openings",
         "directional_wayfinding_resource": "res://modules/stations/mihalovo/art/wayfinding_source.json",
         "stair_glass_junction_key": "stair_glass_junctions",
-        "material_partition_key": "material_partitions"
+        "material_partition_key": "material_partitions",
+        "driver_equipment_key": "driver_equipment"
       }
     },
     {
@@ -106,6 +107,13 @@
       "id": "station_infrastructure",
       "kind": "generator",
       "path": "res://modules/stations/mihalovo/station_infrastructure.gd",
+      "requires_initialization": true,
+      "status": "unassessed"
+    },
+    {
+      "id": "mihalovo_driver_mirror_reflection",
+      "kind": "generator",
+      "path": "res://modules/stations/mihalovo/driver_mirrors.gd",
       "requires_initialization": true,
       "status": "unassessed"
     }
@@ -663,6 +671,52 @@
         1
       ],
       "node_path": "PassengerAnchors/StairSouthRightBypass"
+    },
+    {
+      "id": "HeadDriverMirrorTrack1",
+      "role": "waypoint",
+      "node_path": "HeadDriverMirrorTrack1",
+      "transform": [
+        0.9130889403123083,
+        0,
+        -0.40776045305957015,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.40776045305957015,
+        0,
+        0.9130889403123083,
+        0,
+        -0.79,
+        2.6005000000000003,
+        -0.197,
+        1
+      ]
+    },
+    {
+      "id": "HeadDriverMirrorTrack2",
+      "role": "waypoint",
+      "node_path": "HeadDriverMirrorTrack2",
+      "transform": [
+        -0.9130889403123084,
+        0,
+        0.40776045305957,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.40776045305957,
+        0,
+        -0.9130889403123084,
+        0,
+        -9.95,
+        2.6005000000000003,
+        79.421,
+        1
+      ]
     }
   ],
   "zones": [],
@@ -750,6 +804,10 @@
     {
       "code": "glass_end_junctions",
       "detail": "Four apron end junctions derive glass span from the matching elongated pier body and head outline; 30 mm glass gap, steel end profiles and opaque shoulder/soffit infills retained as native meshes and layout parameters. Stair-side pane starts beyond the pier footprint. No game or visual tests."
+    },
+    {
+      "code": "driver_mirrors",
+      "detail": "Two native framed mirrors at V106 head-stop positions, with a station-local copy of the existing nearest-mirror reflection adapter. One nearest visible reflection updates at six fps. SubViewport reflection logic requires a platform-specific Roblox implementation; frame/pole/surface geometry, poses and sizes remain transferable. No game execution or visual verification performed."
     }
   ]
 }

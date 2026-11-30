@@ -54,7 +54,7 @@ func _ready() -> void:
             _oval_column(data)
     for z in layout.benches_z_m:_bench(float(z))
     for stair in layout.stairs:_stair_node(stair)
-    _lift();_service_core();_mezzanine();_railway();_equipment();_anchors()
+    _lift();_service_core();_mezzanine();_railway();_equipment();_driver_mirrors();_anchors()
     flush()
 
 func _photo(file: String,metres: Vector2,roughness: float) -> StandardMaterial3D:
@@ -691,6 +691,41 @@ func _equipment() -> void:
     var infrastructure = get_node("StationInfrastructure")
     for child in infrastructure.get_children():
         if child is Node3D and "Portal" in str(child.name):child.position.y=5.05
+
+
+func _driver_mirrors() -> void:
+    # Only the two cab/head stopping ends, never the trailing end of either track.
+    var data: Dictionary=layout.driver_equipment
+    var previous = construction_transform
+    var frame = _material(Color("#d8dcd5"),0.25,0.31)
+    for pose in data.mirrors:
+        var root = Node3D.new()
+        root.name="HeadDriverMirrorTrack%d" % int(pose.engine_track)
+        root.position=Vector3(CX+float(pose.side)*float(data.platform_offset_x_m),FY+float(data.height_above_platform_m),float(pose.z_m))
+        root.rotation.y=float(pose.yaw_radians)
+        root.set_meta("passenger_path",int(pose.passenger_path))
+        root.set_meta("head_only",true)
+        add_child(root)
+        var surface = MeshInstance3D.new()
+        surface.name="ReflectingSurface"
+        surface.set_script(preload("res://modules/stations/mihalovo/driver_mirrors.gd"))
+        var mesh = QuadMesh.new();mesh.size=Vector2(0.57,1.50)
+        surface.mesh=mesh;surface.position.z=0.031
+        surface.set_meta("mirror_size",mesh.size);root.add_child(surface)
+        # Frame, case and post remain native transferable meshes, independent of the reflection adapter.
+        construction_transform=previous*root.transform
+        box(Vector3(0.60,1.56,0.045),Vector3.ZERO,frame)
+        var outline: Array[Vector3]=[]
+        for corner in range(4):
+            var c = Vector2(0.22*(1.0 if corner in [0,3] else -1.0),0.70*(1.0 if corner in [0,1] else -1.0))
+            for i in range(9):
+                var a = float(corner)*PI/2.0+float(i)*PI/16.0
+                outline.append(Vector3(c.x+0.08*cos(a),c.y+0.08*sin(a),0.033))
+        for i in range(outline.size()):
+            rod(outline[i],outline[(i+1)%outline.size()],0.025,frame)
+        rod(Vector3(0,-1.34,-0.04),Vector3(0,-0.65,-0.04),0.032,metal)
+        box(Vector3(0.18,0.06,0.22),Vector3(0,-1.39,-0.04),metal)
+        construction_transform=previous
 
 func _anchors() -> void:
     var anchors = get_node("PassengerAnchors")

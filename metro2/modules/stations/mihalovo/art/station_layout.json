@@ -337,5 +337,38 @@
   "material_partitions": {
     "technical_wall_height_m": 4.28,
     "rule": "Grey marble wall ends at FY+4.28. Navy frieze starts at that height and ends at CENTRAL_ROOF; no shared front surface area."
+  },
+  "driver_equipment": {
+    "stop_z_m": 9.603,
+    "cab_eye_offset_z_m": -8.6,
+    "mirror_ahead_of_eye_m": 1.2,
+    "platform_offset_x_m": 4.58,
+    "height_above_platform_m": 1.42,
+    "mirror_surface_size_m": [
+      0.57,
+      1.5
+    ],
+    "mirrors": [
+      {
+        "engine_track": 1,
+        "passenger_path": 2,
+        "side": 1,
+        "departure_axis": "-Z",
+        "z_m": -0.197,
+        "yaw_radians": 0.42,
+        "clock_node": "Track1Portal1Clock"
+      },
+      {
+        "engine_track": 2,
+        "passenger_path": 1,
+        "side": -1,
+        "departure_axis": "+Z",
+        "z_m": 79.421,
+        "yaw_radians": 3.561592653589793,
+        "clock_node": "Track2Portal2Clock"
+      }
+    ],
+    "source": "Station Base STOP_Z=9.603 and MID=39.612; cab_v106_adapter.gd CAB_EYE.z=-8.6; reverse placement reflected about station midpoint. Surface tilted towards cab and platform. No train or cab pose changes.",
+    "clocks": "Only internal track 1 negative-Z head portal and internal track 2 positive-Z head portal are generated. Tail clock meshes/displays are not created."
   }
 }

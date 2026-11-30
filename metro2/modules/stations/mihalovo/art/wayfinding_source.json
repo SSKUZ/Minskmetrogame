@@ -241,6 +241,9 @@
   "typography": {
     "baseline_angle": "-atan2(section_height, section_skew), computed separately for wall and terminal diagrams",
     "placement": "Two label baselines located in the same section coordinate frame; common fitted font size per diagram; inset parallelogram clip for every station section",
-    "path_text": true
+    "path_text": true,
+    "platform_by_font_px": 34,
+    "platform_ru_font_px": 32,
+    "platform_label_fit": "Preserve larger letter height; condense horizontal advance only as needed to fit the existing diagonal section. Existing slope, bilingual rows and section clip are retained."
   }
 }

@@ -14,17 +14,19 @@ BOLD=FONT.with_name('DejaVuSans-Bold.ttf')
 fonts={False:TTFont(FONT),True:TTFont(BOLD if BOLD.exists() else FONT)}
 BLUE='#242961'; GREY='#89838c'; YELLOW='#e4bd43'; WHITE='#f7f6ec'; GREEN='#147c72'; RED='#c51d4a'
 
-def text(label,x,y,size,fill=WHITE,angle=0,anchor='start',bold=True,max_width=None):
+def text(label,x,y,size,fill=WHITE,angle=0,anchor='start',bold=True,max_width=None,condense=False):
     font=fonts[bold]; gs=font.getGlyphSet(); cmap=font.getBestCmap(); upm=font['head'].unitsPerEm
     advance=sum(font['hmtx'][cmap[ord(c)]][0] for c in label)
     scale=size/upm
-    if max_width and advance*scale>max_width:scale=max_width/advance
-    width=advance*scale
+    x_scale=scale
+    if max_width and advance*x_scale>max_width:x_scale=max_width/advance
+    y_scale=scale if condense else x_scale
+    width=advance*x_scale
     cursor=0 if anchor=='start' else -width/2 if anchor=='middle' else -width
     pen=SVGPathPen(gs,ntos=lambda n:format(n,'.2f').rstrip('0').rstrip('.') if n else '0')
     for c in label:
-        name=cmap[ord(c)];gs[name].draw(TransformPen(pen,(scale,0,0,-scale,cursor,0)))
-        cursor+=font['hmtx'][name][0]*scale
+        name=cmap[ord(c)];gs[name].draw(TransformPen(pen,(x_scale,0,0,-y_scale,cursor,0)))
+        cursor+=font['hmtx'][name][0]*x_scale
     return f'<g transform="translate({x:.2f} {y:.2f}) rotate({angle})"><path fill="{fill}" d="{pen.getCommands()}"/></g>'
 
 def svg(w,h,parts,title):
@@ -77,10 +79,11 @@ def route(stations,destination=None,platform=False,reverse=False,left_track=None
         clip_id=f'station-label-{i}'
         parts.append(f'<defs><clipPath id="{clip_id}" clipPathUnits="userSpaceOnUse"><path d="M{bx:.2f} {bottom-10}L{tx:.2f} {top+10}H{tx+inner:.2f}L{bx+inner:.2f} {bottom-10}Z"/></clipPath></defs>')
         parts.append(f'<g clip-path="url(#{clip_id})">')
-        for lang,offset,letter_size in [('by',-14,size),('ru',21,max(12,size-2))]:
+        rows=[('by',-14,34),('ru',21,32)] if platform else [('by',-14,size),('ru',21,max(12,size-2))]
+        for lang,offset,letter_size in rows:
             px=x+(pitch-2)*0.5+ux*lead+nx*offset
             py=bottom+uy*lead+ny*offset
-            parts.append(text(station[lang].upper(),px,py,letter_size,label_color,angle,max_width=available))
+            parts.append(text(station[lang].upper(),px,py,letter_size,label_color,angle,max_width=available,condense=platform))
         parts.append('</g>')
         centers[station['id']]=x+pitch*.47
     # Route line and all fifteen actual station codes, including current 112.
