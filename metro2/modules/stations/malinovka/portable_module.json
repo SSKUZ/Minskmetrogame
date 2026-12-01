@@ -358,7 +358,7 @@
     {
       "id": "station_screen",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/station_screen.svg",
+      "path": "res://modules/stations/malinovka/art/movie-ad-2027.jpg",
       "usage": "albedo"
     },
     {

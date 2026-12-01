@@ -226,7 +226,7 @@ func _screens() -> void:
     for z in [14.0,67.0]:
         var p=Vector3(CX,4.92,float(z))
         box(Vector3(1.34,0.80,0.09),p,black)
-        board("station_screen.svg",p,Vector2(1.24,0.70))
+        board("movie-ad-2027.jpg",p,Vector2(1.24,0.70))
         rod(p+Vector3(0,0.45,0),Vector3(CX,6.50,float(z)),0.025,metal)
     for z in [22.0,57.0]:
         var p=Vector3(CX,6.19,float(z));box(Vector3(0.42,0.15,0.32),p,cream)
