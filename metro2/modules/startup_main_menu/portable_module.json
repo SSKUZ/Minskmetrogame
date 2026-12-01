@@ -96,6 +96,48 @@
       "source": "file",
       "path": "res://modules/startup_main_menu/images/borisovsky_trakt.jpg",
       "usage": "other"
+    },
+    {
+      "id": "yakuba_kolasa",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/yakuba_kolasa.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "institut_kultury",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/institut_kultury.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "grushevka",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/grushevka.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "mihalovo",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/mihalovo.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "petrovshchina",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/petrovshchina.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "depot",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/depot.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "depot_malinovka",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/depot_malinovka.jpg",
+      "usage": "other"
     }
   ],
   "points": [],
@@ -139,12 +181,8 @@
       "detail": "Godot scripts, scene navigation and Tween logic require Luau adaptation; no Roblox export has been performed."
     },
     {
-      "code": "missing_depot_thumbnails",
-      "detail": "No verified authored still images of the two game depots available. Neutral identity cards used; no other depot is substituted."
-    },
-    {
       "code": "photo_not_game_render",
-      "detail": "Train, cab and station art uses attributed real-world reference photographs, not screenshots of the game; some stations use neutral cards."
+      "detail": "Train, cab and all 15 station cards use attributed real-world photographs. Depot cards are illustrative AI-edited owner game screenshots with referenced trains; not mesh-exact V106 renders."
     }
   ],
   "extensions": {

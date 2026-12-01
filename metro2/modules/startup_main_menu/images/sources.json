@@ -127,5 +127,117 @@
     "source_repository_path": "metro2/modules/stations/borisovsky_trakt/references_v69/frame_0331.jpg",
     "asset_sha256": "8f8961341544b58e64636bee05c2aa82db7a273984c06ea1d7eae7d18341402d",
     "changes": "Existing reference video frame copied without edits."
+  },
+  {
+    "id": "yakuba_kolasa",
+    "path": "res://modules/startup_main_menu/images/yakuba_kolasa.jpg",
+    "title": "Minsk metro Ploshad Yakuba Kolasa.JPG",
+    "author": "Redline",
+    "license": "Public domain",
+    "license_url": "",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Minsk_metro_Ploshad_Yakuba_Kolasa.JPG",
+    "source_sha256": "6b65a634217746dd6a72bea911e601b11a8d38bd1548e42b7ee53f2c20c057d7",
+    "source_dimensions": [
+      2048,
+      1536
+    ],
+    "changes": "EXIF orientation applied, resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "institut_kultury",
+    "path": "res://modules/startup_main_menu/images/institut_kultury.jpg",
+    "title": "Ikult 05.jpg",
+    "author": "Antares 610",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ikult_05.jpg",
+    "source_sha256": "80e2c94cbb5f2facbe0d4c808f1693fc0b8f7b1155105bd76726f4c96d7c645d",
+    "source_dimensions": [
+      1280,
+      853
+    ],
+    "changes": "EXIF orientation applied, resized and JPEG recompressed; displayed with aspect-fill crop.",
+    "source_download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Ikult_05.jpg/1280px-Ikult_05.jpg"
+  },
+  {
+    "id": "grushevka",
+    "path": "res://modules/startup_main_menu/images/grushevka.jpg",
+    "title": "Hrušaǔka 001.Jpeg",
+    "author": "Renessaince",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Hru%C5%A1a%C7%94ka_001.Jpeg",
+    "source_sha256": "3dfd4dcc42f8ec44033b205db8bc4aa0ed9f603ab658a6f1fb0c99783e0c53bd",
+    "source_dimensions": [
+      3072,
+      4608
+    ],
+    "changes": "EXIF orientation applied, resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "mihalovo",
+    "path": "res://modules/startup_main_menu/images/mihalovo.jpg",
+    "title": "StantsiyaMetro Mikhalovo(Miensk).jpg",
+    "author": "Artekimus",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:StantsiyaMetro_Mikhalovo%28Miensk%29.jpg",
+    "source_sha256": "27eb4dddeb6afdcc02c0f2b2e828b56de29108333b942ec9f1bd7f87694215a4",
+    "source_dimensions": [
+      720,
+      414
+    ],
+    "changes": "EXIF orientation applied, resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "petrovshchina",
+    "path": "res://modules/startup_main_menu/images/petrovshchina.jpg",
+    "title": "Piatroǔščyna 001.Jpeg",
+    "author": "Renessaince",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Piatro%C7%94%C5%A1%C4%8Dyna_001.Jpeg",
+    "source_sha256": "a8e9e2ee43fdd534e041b7251ec3ba9a5073fd2683c3b169acb2198891d7f697",
+    "source_dimensions": [
+      4608,
+      3072
+    ],
+    "changes": "EXIF orientation applied, resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "depot",
+    "path": "res://modules/startup_main_menu/images/depot.jpg",
+    "title": "10720.jpg · edited depot menu artwork",
+    "author": "Project owner screenshot; train reference: Homoatrox; AI-assisted image edit",
+    "license": "CC BY-SA 3.0 (train reference derivative); owner-provided project screenshot",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:81-717_714_metro_car_in_Minsk_-_1.jpg",
+    "source_image": "res://modules/startup_main_menu/images/source/depot.jpg",
+    "source_sha256": "92ff8166d9c531232fde3423d9f3a39aaa96e096c50feb452ae0b8f866d57e5d",
+    "train_reference": "res://modules/startup_main_menu/images/train.jpg",
+    "changes": "Remove UI, change the original screenshot to blue-sky daylight and insert the referenced blue Minsk 81-717/714 train emerging from an existing shed bay; retain depot architecture and camera composition.",
+    "generation": {
+      "method": "image_gen edit",
+      "prompt": "Remove UI, change the original screenshot to blue-sky daylight and insert the referenced blue Minsk 81-717/714 train emerging from an existing shed bay; retain depot architecture and camera composition.",
+      "note": "Illustrative edited screenshot for menu art; no game module geometry or train model was modified. Generated train details are not a mesh-exact render of V106."
+    }
+  },
+  {
+    "id": "depot_malinovka",
+    "path": "res://modules/startup_main_menu/images/depot_malinovka.jpg",
+    "title": "10722.jpg · edited depot menu artwork",
+    "author": "Project owner screenshot; train reference: Homoatrox; AI-assisted image edit",
+    "license": "CC BY-SA 3.0 (train reference derivative); owner-provided project screenshot",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:81-717_714_metro_car_in_Minsk_-_1.jpg",
+    "source_image": "res://modules/startup_main_menu/images/source/depot_malinovka.jpg",
+    "source_sha256": "03074340ce8ab61c79a1bc2e95ca692df22d3b70c0e3e2bfd74974f15888ea81",
+    "train_reference": "res://modules/startup_main_menu/images/train.jpg",
+    "changes": "Remove UI and phone overlays from the underground depot screenshot and insert the referenced blue Minsk 81-717/714 consist on the right-hand track beside the brick wall, preserving the original hall.",
+    "generation": {
+      "method": "image_gen edit",
+      "prompt": "Remove UI and phone overlays from the underground depot screenshot and insert the referenced blue Minsk 81-717/714 consist on the right-hand track beside the brick wall, preserving the original hall.",
+      "note": "Illustrative edited screenshot for menu art; no game module geometry or train model was modified. Generated train details are not a mesh-exact render of V106."
+    }
   }
 ]
