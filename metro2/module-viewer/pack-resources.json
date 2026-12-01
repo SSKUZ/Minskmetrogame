@@ -34345,6 +34345,7 @@
       "res://modules/stations/malinovka/art/station_layout.json",
       "res://modules/stations/malinovka/art/station_screen.svg.import",
       "res://modules/stations/malinovka/art/station_screen.svg.remap",
+      "res://modules/stations/malinovka/art/unified_wall.gdshader",
       "res://modules/stations/malinovka/art/wall_arrival.svg.import",
       "res://modules/stations/malinovka/art/wall_arrival.svg.remap",
       "res://modules/stations/malinovka/art/wall_clean.png.import",
