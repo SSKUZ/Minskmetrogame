@@ -125,8 +125,8 @@
       "dependencies": []
     },
     "petrovshchina": {
-      "source_commit": "442fb85e4f5b6ef1e0001ea50ad73fbbf51eadbd",
-      "pack_sha256": "d0d3d3ddfc2f3928e906e83b53dfa8f25fe283e40754d7dd1ebbe0f17006b322",
+      "source_commit": "16d2a0256305ec0ab5c03899b88bfec933586e33",
+      "pack_sha256": "c3f72d11cd5885c5e12be22c9ac5833ad5b012b72d7fab7ea2bcb376da4d9740",
       "category": "station",
       "scene": "modules/stations/petrovshchina/petrovshchina.tscn",
       "dependencies": []
