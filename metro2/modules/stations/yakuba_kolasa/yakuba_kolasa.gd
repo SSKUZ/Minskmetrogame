@@ -28,6 +28,8 @@ var _relief_materials: Dictionary={}
 var _station_letter_font: FontVariation
 var _station_letter_meshes: Dictionary={}
 var _station_letter_advances: Dictionary={}
+var _bench_frame_material: StandardMaterial3D
+var _television_screen_material: StandardMaterial3D
 
 func _ready() -> void:
     var line_work: RefCounted=_line_work()
@@ -474,7 +476,9 @@ func _signs() -> void:
 
 func _bench(p: Vector3) -> void:
     if not await _line_checkpoint(): return
-    var brown := _material(Color("#514339"),0.25,0.61)
+    if _bench_frame_material==null:
+        _bench_frame_material=_material(Color("#514339"),0.25,0.61)
+    var brown := _bench_frame_material
     box(Vector3(0.60,0.38,2.45),p+Vector3(0,0.19,0),brown)
     for i in range(5):
         if not await _line_checkpoint(): return
@@ -493,9 +497,11 @@ func _television(z: float,_event: bool) -> void:
         if not await _line_checkpoint(): return
         rod(p+Vector3(float(dx),0.50,0),Vector3(CX+float(dx),6.65,z),0.015,metal)
         box(Vector3(0.14,0.02,0.16),Vector3(CX+float(dx),6.65,z),metal)
+    if _television_screen_material==null:
+        _television_screen_material=_material(Color("#111719"),0.35,0.15)
     for face in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        box(Vector3(1.48,0.86,0.006),p+Vector3(0,0,face*0.07),_material(Color("#111719"),0.35,0.15))
+        box(Vector3(1.48,0.86,0.006),p+Vector3(0,0,face*0.07),_television_screen_material)
 
 func _floor_fittings() -> void:
     if not await _line_checkpoint(): return
