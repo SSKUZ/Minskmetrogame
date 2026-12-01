@@ -68,6 +68,9 @@
     ],
     "passenger_phone": [
       "passenger_phone"
+    ],
+    "depot_malinovka": [
+      "depot_malinovka"
     ]
   },
   "names": {
@@ -90,7 +93,8 @@
     "mihalovo": "Михалово",
     "petrovshchina": "Петровщина",
     "malinovka": "mihalovo",
-    "passenger_phone": "Смартфон пассажира · предпросмотр"
+    "passenger_phone": "Смартфон пассажира · предпросмотр",
+    "depot_malinovka": "Депо Малиновка"
   },
   "packs": {
     "depot": {
@@ -1644,6 +1648,16 @@
         "res://modules/props/passenger_phone/art/route.svg",
         "res://modules/props/passenger_phone/art/weather.svg",
         "res://modules/props/passenger_phone/owner_hand_phone_0.jpg"
+      ],
+      "world_files": []
+    },
+    "depot_malinovka": {
+      "file": "depot_malinovka-8c02309a71138167a5c0.pck",
+      "sha256": "8c02309a71138167a5c0500e654a9de8ddf2efce48da1a02b696db77929f817e",
+      "bytes": 49280,
+      "warmup": [
+        "res://modules/depots/depot_malinovka/art/concrete.svg",
+        "res://modules/depots/depot_malinovka/art/floor.svg"
       ],
       "world_files": []
     }

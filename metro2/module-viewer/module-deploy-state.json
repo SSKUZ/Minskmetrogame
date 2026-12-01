@@ -144,11 +144,18 @@
       "category": "module",
       "scene": "modules/props/passenger_phone/passenger_phone.tscn",
       "dependencies": []
+    },
+    "depot_malinovka": {
+      "source_commit": "239dce7ee5bd0d4fa3031293687c58363c4b03cf",
+      "pack_sha256": "8c02309a71138167a5c0500e654a9de8ddf2efce48da1a02b696db77929f817e",
+      "category": "module",
+      "scene": "modules/depots/depot_malinovka/depot_malinovka.tscn",
+      "dependencies": []
     }
   },
   "boot": {
-    "source_commit": "7abe46f5b656859239b85420514bda4871845d43",
-    "file": "boot-25648691fc84c04046ac.pck",
-    "bytes": 156192
+    "source_commit": "239dce7ee5bd0d4fa3031293687c58363c4b03cf",
+    "file": "boot-84d786798c16281650fc.pck",
+    "bytes": 156672
   }
 }

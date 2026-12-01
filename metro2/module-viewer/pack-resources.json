@@ -19,7 +19,8 @@
     "mihalovo": "modules/stations/mihalovo/mihalovo.tscn",
     "petrovshchina": "modules/stations/petrovshchina/petrovshchina.tscn",
     "malinovka": "modules/stations/malinovka/malinovka.tscn",
-    "passenger_phone": "modules/props/passenger_phone/passenger_phone.tscn"
+    "passenger_phone": "modules/props/passenger_phone/passenger_phone.tscn",
+    "depot_malinovka": "modules/depots/depot_malinovka/depot_malinovka.tscn"
   },
   "resources": {
     "depot": [
@@ -34392,6 +34393,18 @@
       "res://modules/props/passenger_phone/phone_visual.gd",
       "res://modules/props/passenger_phone/portable_module.json",
       "res://modules/props/passenger_phone/source/build_owner_hand.py"
+    ],
+    "depot_malinovka": [
+      "res://.godot/imported/concrete.svg-04b8d35bd39d341c4c6d299278aa40f7.ctex",
+      "res://.godot/imported/floor.svg-46c97cc00ca566ba107793800af52664.ctex",
+      "res://modules/depots/depot_malinovka/art/concrete.svg.import",
+      "res://modules/depots/depot_malinovka/art/concrete.svg.remap",
+      "res://modules/depots/depot_malinovka/art/floor.svg.import",
+      "res://modules/depots/depot_malinovka/art/floor.svg.remap",
+      "res://modules/depots/depot_malinovka/depot_layout.json",
+      "res://modules/depots/depot_malinovka/depot_malinovka.gd",
+      "res://modules/depots/depot_malinovka/depot_malinovka.tscn",
+      "res://modules/depots/depot_malinovka/portable_module.json"
     ]
   }
 }
