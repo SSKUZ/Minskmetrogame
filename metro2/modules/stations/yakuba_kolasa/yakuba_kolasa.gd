@@ -27,6 +27,7 @@ var _relief_materials: Dictionary={}
 # Shared per-character geometry: the same glyph is repeated on both track walls.
 var _station_letter_font: FontVariation
 var _station_letter_meshes: Dictionary={}
+var _station_letter_advances: Dictionary={}
 
 func _ready() -> void:
     var line_work: RefCounted=_line_work()
@@ -189,11 +190,13 @@ func _name(value: String,p: Vector3,yaw: float) -> void:
     var total: float=float(maxi(value.length()-1,0))*0.035
     for letter in value:
         if not await _line_checkpoint(): return
-        total+=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+        if not _station_letter_advances.has(letter):
+            _station_letter_advances[letter]=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+        total+=_station_letter_advances[letter]
     var cursor: float=-total*0.5
     for letter in value:
         if not await _line_checkpoint(): return
-        var advance: float=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+        var advance: float=_station_letter_advances[letter]
         for face in range(2):
             if not await _line_checkpoint(): return
             var mesh_key := letter+":"+str(face)
