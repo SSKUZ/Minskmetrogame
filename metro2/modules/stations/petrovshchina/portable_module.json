@@ -51,7 +51,8 @@
         "bench_seats": 10,
         "bench_axis": "Z",
         "bench_count": 2,
-        "surface_generator": "res://modules/stations/petrovshchina/art/build_finish_maps.py"
+        "surface_generator": "res://modules/stations/petrovshchina/art/build_finish_maps.py",
+        "platform_lighting_key": "platform_lighting"
       }
     },
     {
@@ -526,17 +527,17 @@
       "role": "waypoint",
       "node_path": "PassengerAnchors/MalinovkaHeadLiftEntry",
       "transform": [
-        1.0,
+        1,
         0,
-        -0.0,
+        0,
         0,
         0,
         1,
         0,
         0,
-        0.0,
         0,
-        1.0,
+        0,
+        1,
         0,
         -1.61,
         1.1805,
@@ -549,17 +550,17 @@
       "role": "waypoint",
       "node_path": "PassengerAnchors/MalinovkaHeadLiftDoor",
       "transform": [
-        1.0,
+        1,
         0,
-        -0.0,
+        0,
         0,
         0,
         1,
         0,
         0,
-        0.0,
         0,
-        1.0,
+        0,
+        1,
         0,
         -1.61,
         1.1805,
@@ -631,7 +632,12 @@
       }
     ]
   },
-  "adapter_hints": [],
+  "adapter_hints": [
+    {
+      "id": "platform_lighting_sections",
+      "reason": "Preserve authored surface coordinates and collision. Native MultiMesh floor/cladding batches are partitioned by 12 m station-local Z sectors so nearby lights affect each section; long instances are divided without changing total dimensions. Twenty downward spotlights replace twenty omni fills, with settings in station_layout.json. Future Roblox lights need platform-specific adaptation."
+    }
+  ],
   "limitations": [
     {
       "code": "photo_scaled_architecture",
@@ -660,6 +666,10 @@
     {
       "code": "materials_and_signs",
       "detail": "Fine seeded granite/oak albedo maps replace repeated architectural crops. Original photographs/crops remain as source history. Direction-specific SVG signs use outlined glyphs, section clipping and actual passenger path numbers; no external runtime font. UV/material/shader adaptation still needed for Roblox. Screen devices are off, ceiling device purpose is unconfirmed."
+    },
+    {
+      "code": "platform_lighting_refinement",
+      "detail": "Platform lighting uses 20 broad downward spotlights, 2.6 energy, 11 m range, neutral warm white; floor/cladding rendering sections are limited along Z. No added global environment, material emission, camera changes, extra lights or other-module changes. No game execution, visual test, FPS measurement or local Godot export."
     }
   ]
 }

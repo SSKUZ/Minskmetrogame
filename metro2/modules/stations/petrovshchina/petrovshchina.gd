@@ -33,6 +33,9 @@ func _ready() -> void:
     seat_wood=_photo("oak_clean.png",Vector2(0.9,0.54),0.26)
     cream=_material(Color("#e0ded1"),0.12,0.32)
     floor_stone.metallic_specular=0.78
+    # Keep nearby fluorescent lights available to each floor section in Web Compatibility.
+    floor_stone.set_meta("light_sector_length_m",float(layout.platform_lighting.render_sector_length_m))
+    dark_stone.set_meta("light_sector_length_m",float(layout.platform_lighting.render_sector_length_m))
     wall_panel=_material(Color("#ece3ce"),0.0,0.29)
     parapet_glass=_material(Color(0.36,0.42,0.41,0.27),0.05,0.11)
     parapet_glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -161,6 +164,20 @@ func _lamp(p: Vector3,energy: float,radius: float) -> void:
     light.light_color=Color(1.0,0.975,0.90);light.light_energy=energy;light.omni_range=radius
     light.omni_attenuation=1.15;light.shadow_enabled=false;add_child(light)
 
+func _platform_downlight(p: Vector3) -> void:
+    var settings: Dictionary=layout.platform_lighting
+    var light=SpotLight3D.new();light.name="PlatformFluorescentDownlight";light.position=p
+    # Godot spotlights face local -Z; -pi/2 about X points them vertically down.
+    light.rotation.x=-PI/2.0
+    light.light_color=Color(str(settings.colour_srgb))
+    light.light_energy=float(settings.energy)
+    light.spot_range=float(settings.range_m)
+    light.spot_angle=float(settings.half_angle_degrees)
+    light.spot_attenuation=float(settings.distance_attenuation)
+    light.spot_angle_attenuation=float(settings.edge_attenuation)
+    light.shadow_enabled=false
+    add_child(light)
+
 func _trusses() -> void:
     var z0=ZA+3.0;var z1=ZB-3.0;var pitch=float(layout.truss_bay_length_m)
     var count=int(ceilf((z1-z0)/pitch));pitch=(z1-z0)/float(count)
@@ -198,7 +215,9 @@ func _trusses() -> void:
             var right_arrow=(float(offset)<0.0)==north
             var file=("street_north_" if north else "street_south_")+("right.svg" if right_arrow else "left.svg")
             _fascia_board(file,Vector2(4.60,0.57),Vector3(outer-signf(float(offset))*0.13,5.20,float(z)),-signf(float(offset))*PI/2.0)
-        for i in range(10):_lamp(Vector3(x-signf(float(offset))*0.4,4.95,z0+4.0+float(i)*10.0),1.35,10.0)
+        for i in range(10):
+            var light_z=lerpf(z0+1.0,z1-1.0,float(i)/9.0)
+            _platform_downlight(Vector3(x-signf(float(offset))*0.4,4.95,light_z))
 
 func _bench(z: float) -> void:
     # Long axis is station Z. Ten 0.54 m oak sections on a continuous rolled steel plinth.

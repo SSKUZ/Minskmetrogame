@@ -21,17 +21,17 @@
   ],
   "bench_seats": 10,
   "name_z_m": [
-    -1.0,
-    19.0,
-    39.0,
-    59.0,
-    79.0
+    -1,
+    19,
+    39,
+    59,
+    79
   ],
   "route_z_m": [
-    8.0,
-    28.0,
-    48.0,
-    68.0
+    8,
+    28,
+    48,
+    68
   ],
   "stairs": [
     {
@@ -103,7 +103,7 @@
     },
     "portal_shell": {
       "z_m": -12.888,
-      "tube_length_m": 10.0,
+      "tube_length_m": 10,
       "arch_half_width_m": 1.94,
       "arch_spring_y_m": 2.65,
       "arch_rise_m": 2.1,
@@ -186,7 +186,7 @@
   },
   "ceiling_devices": [
     {
-      "z_m": 8.0,
+      "z_m": 8,
       "facing_axis_z": 1,
       "screen_state": "off"
     },
@@ -195,5 +195,27 @@
       "facing_axis_z": -1,
       "screen_state": "off"
     }
-  ]
+  ],
+  "platform_lighting": {
+    "type": "downward_spot",
+    "count": 20,
+    "rows_relative_x_m": [
+      -4.25,
+      4.25
+    ],
+    "height_y_m": 4.95,
+    "z_limits_m": [
+      -8.888,
+      88.112
+    ],
+    "energy": 2.6,
+    "colour_srgb": "#fff9ee",
+    "range_m": 11,
+    "half_angle_degrees": 65,
+    "distance_attenuation": 0.75,
+    "edge_attenuation": 0.65,
+    "shadows": false,
+    "render_sector_length_m": 12,
+    "source": "Owner request: increase real downward illumination of platform/floor. Replace the former 20 omni fills (1.35 energy, 10 m range). Geometry, texture colours, emissive fixture brightness, stairs/corridor lights and camera remain unchanged."
+  }
 }
