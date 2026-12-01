@@ -1652,9 +1652,9 @@
       "world_files": []
     },
     "depot_malinovka": {
-      "file": "depot_malinovka-8c02309a71138167a5c0.pck",
-      "sha256": "8c02309a71138167a5c0500e654a9de8ddf2efce48da1a02b696db77929f817e",
-      "bytes": 49280,
+      "file": "depot_malinovka-bee1f857c4cd1bc0105a.pck",
+      "sha256": "bee1f857c4cd1bc0105ae7628ee4cc59fe1db420bbacb7d718e1ebdda12f7489",
+      "bytes": 75968,
       "warmup": [
         "res://modules/depots/depot_malinovka/art/concrete.svg",
         "res://modules/depots/depot_malinovka/art/floor.svg"

@@ -34402,6 +34402,8 @@
       "res://modules/depots/depot_malinovka/art/concrete.svg.remap",
       "res://modules/depots/depot_malinovka/art/floor.svg.import",
       "res://modules/depots/depot_malinovka/art/floor.svg.remap",
+      "res://modules/depots/depot_malinovka/art/industrial_surface.gdshader",
+      "res://modules/depots/depot_malinovka/art/light_shaft.gdshader",
       "res://modules/depots/depot_malinovka/depot_layout.json",
       "res://modules/depots/depot_malinovka/depot_malinovka.gd",
       "res://modules/depots/depot_malinovka/depot_malinovka.tscn",
