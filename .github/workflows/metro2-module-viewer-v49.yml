@@ -76,19 +76,24 @@ jobs:
           name: metro2-deploy-plan-${{ github.sha }}
           path: .metro2-ci
       - name: Prepare native packaging tools
+        timeout-minutes: 8
         shell: bash
         run: |
           set -euo pipefail
-          # Some Godot CI images ship stale Ubuntu package indexes. Refresh
-          # strictly and retry once on mirror churn (404), never hide failures.
+          # HTTPS avoids the observed Ubuntu port-80 connection failures.
+          # Apply to both classic source lists and deb822 sources before refreshing.
+          find /etc/apt -type f \( -name "*.list" -o -name "*.sources" \) -exec sed -i \
+            -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
+            -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' {} +
+          # Refresh strictly; retry once for package-index churn without masking errors.
           apt-get clean
           rm -rf /var/lib/apt/lists/*
-          apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update -qq
-          if ! apt-get -o Acquire::Retries=3 install -y -qq python3 ffmpeg xvfb xauth libgl1 libgl1-mesa-dri libxrandr2 libxinerama1 libxcursor1 libxi6; then
+          apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o APT::Update::Error-Mode=any update -qq
+          if ! apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y -qq python3 ffmpeg xvfb xauth libgl1 libgl1-mesa-dri libxrandr2 libxinerama1 libxcursor1 libxi6; then
             apt-get clean
             rm -rf /var/lib/apt/lists/*
-            apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update -qq
-            apt-get -o Acquire::Retries=3 install -y -qq python3 ffmpeg xvfb xauth libgl1 libgl1-mesa-dri libxrandr2 libxinerama1 libxcursor1 libxi6
+            apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o APT::Update::Error-Mode=any update -qq
+            apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y -qq python3 ffmpeg xvfb xauth libgl1 libgl1-mesa-dri libxrandr2 libxinerama1 libxcursor1 libxi6
           fi
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config remote.origin.promisor true
