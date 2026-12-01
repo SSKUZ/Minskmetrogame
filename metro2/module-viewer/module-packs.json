@@ -1668,22 +1668,31 @@
       "world_files": []
     },
     "startup_main_menu": {
-      "file": "startup_main_menu-618b9eb8f108728930fd.pck",
-      "sha256": "618b9eb8f108728930fd804891dc4cf27a43137985333c0cd546920973e9535f",
-      "bytes": 7487968,
+      "file": "startup_main_menu-66b29d7e2d5a5d14405b.pck",
+      "sha256": "66b29d7e2d5a5d14405b724e2c4073c55c6477fd99e776a08c4d9c03896a5965",
+      "bytes": 17246336,
       "warmup": [
         "res://modules/startup_main_menu/images/akademiya_nauk.jpg",
         "res://modules/startup_main_menu/images/borisovsky_trakt.jpg",
         "res://modules/startup_main_menu/images/cab.jpg",
+        "res://modules/startup_main_menu/images/depot.jpg",
+        "res://modules/startup_main_menu/images/depot_malinovka.jpg",
+        "res://modules/startup_main_menu/images/grushevka.jpg",
+        "res://modules/startup_main_menu/images/institut_kultury.jpg",
         "res://modules/startup_main_menu/images/malinovka.jpg",
+        "res://modules/startup_main_menu/images/mihalovo.jpg",
         "res://modules/startup_main_menu/images/moskovskaya.jpg",
         "res://modules/startup_main_menu/images/oktyabrskaya.jpg",
         "res://modules/startup_main_menu/images/park_chelyuskintsev.jpg",
+        "res://modules/startup_main_menu/images/petrovshchina.jpg",
         "res://modules/startup_main_menu/images/ploshchad_lenina.jpg",
         "res://modules/startup_main_menu/images/ploshchad_pobedy.jpg",
+        "res://modules/startup_main_menu/images/source/depot.jpg",
+        "res://modules/startup_main_menu/images/source/depot_malinovka.jpg",
         "res://modules/startup_main_menu/images/train.jpg",
         "res://modules/startup_main_menu/images/uruchye.jpg",
-        "res://modules/startup_main_menu/images/vostok.jpg"
+        "res://modules/startup_main_menu/images/vostok.jpg",
+        "res://modules/startup_main_menu/images/yakuba_kolasa.jpg"
       ],
       "world_files": []
     }
