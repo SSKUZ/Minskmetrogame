@@ -22,7 +22,7 @@ var amber: StandardMaterial3D
 var name_mesh: ArrayMesh
 var rounds: Dictionary={}
 var wall_panel: ShaderMaterial
-var wall_finish: Texture2D
+var wall_band: StandardMaterial3D
 var parapet_glass: StandardMaterial3D
 
 func _ready() -> void:
@@ -44,6 +44,7 @@ func _ready() -> void:
     parapet_glass.cull_mode=BaseMaterial3D.CULL_DISABLED
     column_enamel=_material(Color("#dfdfd0"),0.14,0.17)
     green=_material(Color("#50673c"),0.12,0.24)
+    wall_band=_material(Color("#50673c"),0.0,0.46)
     wall_panel=_wall_panel_material()
     pale_green=_material(Color("#a1b5a3"),0.08,0.48)
     burgundy=_material(Color("#57313a"),0.15,0.40)
@@ -104,8 +105,9 @@ func _walls() -> void:
             var z=ZA+(float(i)+0.5)*105.0/126.0
             box(Vector3(0.10,1.80,0.829),Vector3(x-side*0.16,0.95,z),wall_dark)
             box(Vector3(0.12,2.07,0.8334),Vector3(x-side*0.17,2.885,z),wall_panel)
-            box(Vector3(0.13,0.27,0.8334),Vector3(x-side*0.18,1.985,z),green)
-            box(Vector3(0.025,2.07,0.012),Vector3(x-side*0.24,2.885,z-0.4167),seam)
+            box(Vector3(0.025,1.80,0.012),Vector3(x-side*0.24,3.02,z-0.4167),seam)
+        # A single enamel band, independent of the photographic artwork and columns.
+        box(Vector3(0.13,0.27,105),Vector3(x-side*0.18,1.985,MID),wall_band)
         # Six adjoining botanical bays on each side continue the same photographic panel.
         # All enamel uses the same finish; no independent coloured picture backplates.
         var centre=float(layout.ornamental_wall_centre_z_m)
@@ -119,7 +121,7 @@ func _walls() -> void:
         box(Vector3(0.02,0.025,105),Vector3(x-side*0.25,3.76,MID),seam)
         for h in [3.86,3.93]:rod(Vector3(x-side*0.22,float(h),ZA),Vector3(x-side*0.22,float(h),ZB),0.014,black)
         for z in [-1.0,13.0,66.0,80.0]:picture("wall_arrival.svg" if side>0.0 else "wall_departure.svg",Vector2(4.3,1.05),Vector3(x-side*0.27,2.89,float(z)),-side*PI/2.0,true)
-        _wall_name(Vector3(x-side*0.29,2.89,float(layout.ornamental_wall_centre_z_m)),-side*PI/2.0)
+        _wall_name(Vector3(x-side*0.29,3.02,float(layout.ornamental_wall_centre_z_m)),-side*PI/2.0)
 
 func _roof() -> void:
     var soffit=float(layout.soffit_y_m);var central=float(layout.central_ceiling_y_m)
@@ -211,7 +213,8 @@ func _strip(a: Vector3,b: Vector3,width: float) -> void:
     var count=maxi(1,int(ceilf(length/1.50)));var pitch=length/float(count)
     for i in range(count):
         var p=a+direction*(float(i)+0.5)*pitch
-        box(Vector3(width+0.05,0.085,pitch-0.018),p+Vector3(0,0.025,0),cream,basis)
+        # Housing must end ABOVE the diffuser: the former box enclosed it entirely.
+        box(Vector3(width+0.05,0.085,pitch-0.018),p+Vector3(0,0.060,0),cream,basis)
         box(Vector3(width,0.033,maxf(0.02,pitch-0.15)),p,glow,basis)
         for d in [-0.5,0.5]:box(Vector3(width+0.06,0.08,0.035),p+direction*(float(d)*(pitch-0.15)),cream,basis)
 
@@ -223,7 +226,7 @@ func _wall_name(p: Vector3,yaw: float) -> void:
     if name_mesh==null:
         var image=(load(ART+"name_height.png") as Texture2D).get_image()
         if image.is_compressed():image.decompress()
-        var nx=image.get_width();var ny=image.get_height();var size=Vector2(float(layout.ornamental_wall_length_m),2.06)
+        var nx=image.get_width();var ny=image.get_height();var size=Vector2(float(layout.ornamental_wall_length_m),1.80)
         var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
         for y in range(ny-1):
             for x in range(nx-1):
@@ -528,28 +531,19 @@ func _portal_closure(direction: float) -> void:
     _solid(Vector3(4.32,0.92,0.20),Vector3(CX,6.11,z+direction*0.05),cream)
 
 func _wall_panel_material() -> ShaderMaterial:
-    # Clean enamel above the raised letters in the preserved central photograph.
-    # This same texture drives every wall bay and the photographic artwork backgrounds.
-    var image=(load(ART+"name_wall.jpg") as Texture2D).get_image()
-    if image.is_compressed():image.decompress()
-    var region=Rect2i(int(float(image.get_width())*0.45),int(float(image.get_height())*0.10),int(float(image.get_width())*0.055),int(float(image.get_height())*0.15))
-    var patch=image.get_region(region)
-    var texture=ImageTexture.create_from_image(patch)
-    wall_finish=texture
+    # Blank bays and decorated bays use exactly the same milk enamel shader.
     return _panel_art_material(Vector2(0,1),false,false,0.8334,true)
 
-func _panel_art_material(crop: Vector2,central: bool,flipped: bool,width: float,plain: bool=false) -> ShaderMaterial:
+func _panel_art_material(crop: Vector2,central: bool,flipped: bool,_width: float,plain: bool=false) -> ShaderMaterial:
     var material=ShaderMaterial.new()
     material.shader=preload("res://modules/stations/malinovka/art/unified_wall.gdshader")
     material.set_shader_parameter("artwork",load(ART+"name_wall.jpg"))
     material.set_shader_parameter("letter_relief",load(ART+"name_height.png"))
-    material.set_shader_parameter("wall_finish",wall_finish)
     material.set_shader_parameter("plain_panel",plain)
     material.set_shader_parameter("crop",crop)
     material.set_shader_parameter("central",central)
     material.set_shader_parameter("flip_pattern",flipped)
-    material.set_shader_parameter("panel_width",width)
-    material.set_shader_parameter("lower_green",green.albedo_color)
+    material.set_shader_parameter("enamel",Color("#e5dfc6"))
     return material
 
 func _botanical_panel(p: Vector3,yaw: float,index: int,direction: float) -> void:

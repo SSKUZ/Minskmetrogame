@@ -109,7 +109,7 @@
     "total_columns": 24,
     "carved_columns_per_row": 3,
     "berry_sections_per_wall": 12,
-    "wall_background": "Identical unified_wall shader for blank and photographic panels, sharing a single sampled milk-cream enamel texture; dark pigment separated from photographic background. Lower green band continuous.",
+    "wall_background": "One milk enamel colour #e5dfc6 and fine world-space grain on blank and decorated bays across both 105 m walls. Raspberry artwork ends after six 1.32 m bays on each side of the central name; remaining panels are plain enamel.",
     "north_lift_side": "+X, passenger path 2 arrival/no boarding",
     "passenger_paths": {
       "+X": {
@@ -141,8 +141,16 @@
       "fascia_relative_x_m": 4.98
     },
     "carved_column_lighting": "18 amber crown points, luminous inner ring and three warm downlights per carved column",
-    "station_name_finish": "Dark wenge-brown treatment selected only by original name_height.png letter relief mask",
-    "edge_lighting": "Two luminous diffuser rows per edge plus 18 downward lights per side and retained broad fill"
+    "station_name_finish": "Preserved name_wall.jpg brown-bronze photographic letters and name_height.png raised relief; artificial wenge darkening removed. Name panel 8.8 x 1.80 m, centred at y=3.02 m, above the separate continuous green band.",
+    "edge_lighting": "Existing two diffuser rows and downlights retained per side; opaque strip housing lifted above diffuser so luminous faces are exposed along the full length.",
+    "wall_green_band": {
+      "colour": "#50673c",
+      "centre_y_m": 1.985,
+      "height_m": 0.27,
+      "length_m": 105,
+      "pieces_per_wall": 1,
+      "photographic_band": false
+    }
   },
   "bench_axis": "Z",
   "bench_note": "Bench centres and section count retained; native timber/steel benches now run longitudinally, matching the latest platform photo.",

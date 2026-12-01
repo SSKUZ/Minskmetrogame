@@ -740,11 +740,11 @@
     },
     {
       "code": "new_finishes_and_navigation",
-      "detail": "Original central artwork and bird meshes retained; cream is sampled from bright background pixels of the existing name texture. New fine-grained stone/oak maps and transparent botanical/wayfinding SVGs have reproducible source generators. Station 110 current yellow; path 1 towards Uruchye blue/purple, path 2 no boarding and all other stations grey. Mirror adapter and ceiling-wash shader require Roblox adaptation. No game, visual or performance tests, no export."
+      "detail": "Original central artwork and bird meshes retained; wall enamel uses one explicit milk colour #e5dfc6, independent of photographic exposure. New fine-grained stone/oak maps and transparent botanical/wayfinding SVGs have reproducible source generators. Station 110 current yellow; path 1 towards Uruchye blue/purple, path 2 no boarding and all other stations grey. Mirror adapter and ceiling-wash shader require Roblox adaptation. No game, visual or performance tests, no export."
     },
     {
       "code": "unified_photographic_panels",
-      "detail": "Both walls share one enamel patch from preserved name_wall.jpg. Raspberry extensions sample isolated stems from this source, with a continuous lower green band. Six extension bays on each side of the name per wall; their ordering outside the central photograph is inferred. unified_wall.gdshader normalization and triplanar enamel mapping need baking/adaptation for Roblox. Crown lights are three downward warm washes per carved column."
+      "detail": "Both 105 m walls share #e5dfc6 enamel and identical fine world-space grain in unified_wall.gdshader. Only raspberry pigment and original brown-bronze lettering come from preserved name_wall.jpg; original name_height.png relief retained. Six 1.32 m botanical bays extend on each side of the central 8.8 m name, followed by blank milk panels. One separate 105 x 0.27 m #50673c green strip per wall; no photographic green overlay. Housing sits above exposed emissive diffusers; existing lighting nodes retained. Grain/pigment shader needs baking/adaptation for Roblox; source photograph, relief and geometry remain accessible. Artwork placement outside central photograph remains inferred. Column geometry, materials and crown lighting unchanged."
     },
     {
       "code": "near_column_audio",
