@@ -34387,6 +34387,7 @@
       "res://modules/props/passenger_phone/art/owner_reference.jpg.remap",
       "res://modules/props/passenger_phone/art/route.svg.import",
       "res://modules/props/passenger_phone/art/route.svg.remap",
+      "res://modules/props/passenger_phone/art/skin_edge.gdshader",
       "res://modules/props/passenger_phone/art/weather.svg.import",
       "res://modules/props/passenger_phone/art/weather.svg.remap",
       "res://modules/props/passenger_phone/hand_profile.json",
@@ -34395,6 +34396,7 @@
       "res://modules/props/passenger_phone/owner_hand_phone_0.jpg.import",
       "res://modules/props/passenger_phone/owner_hand_phone_0.jpg.remap",
       "res://modules/props/passenger_phone/passenger_phone.tscn",
+      "res://modules/props/passenger_phone/phone_refinement.gd",
       "res://modules/props/passenger_phone/phone_visual.gd",
       "res://modules/props/passenger_phone/portable_module.json",
       "res://modules/props/passenger_phone/source/build_owner_hand.py"
