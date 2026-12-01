@@ -7,8 +7,8 @@ const UPPER := FY+5.472
 const UPPER_ROOF := 9.65
 var layout: Dictionary
 var navigation: Dictionary
-var floor_light: StandardMaterial3D
-var floor_dark: StandardMaterial3D
+var floor_light: ShaderMaterial
+var floor_dark: ShaderMaterial
 var wall_dark: StandardMaterial3D
 var wall_marble: StandardMaterial3D
 var stair_stone: StandardMaterial3D
@@ -21,6 +21,10 @@ var yellow: StandardMaterial3D
 var joint: StandardMaterial3D
 var lamp_case: StandardMaterial3D
 var relief_meshes: Dictionary={}
+var _floor_emitters: Array[Dictionary]=[]
+var track_panel: StandardMaterial3D
+var track_foundation: StandardMaterial3D
+var track_header: StandardMaterial3D
 
 func _ready() -> void:
     super._ready()
@@ -29,13 +33,17 @@ func _ready() -> void:
     navigation=JSON.parse_string(FileAccess.get_file_as_string(ART+"wayfinding_source.json"))
     for child in get_children():
         if child is OmniLight3D:child.queue_free()
-    floor_light=_photo("floor_light.jpg",Vector2(0.6,0.6),0.31)
-    floor_dark=_photo("floor_dark.jpg",Vector2(0.6,0.6),0.28)
-    wall_dark=_photo("wall_granite.jpg",Vector2(1.2,0.6),0.38)
-    wall_marble=_photo("wall_marble.jpg",Vector2(0.6,0.6),0.34)
-    stair_stone=_photo("stair_granite.jpg",Vector2(1.0,0.3),0.57)
+    floor_light=_polished_granite("granite_light.png",0.13)
+    floor_dark=_polished_granite("granite_dark.png",0.15)
+    wall_dark=_photo("wall_granite_clean.png",Vector2(0.8,0.8),0.24)
+    wall_marble=_photo("wall_marble_clean.png",Vector2(0.9,0.9),0.25)
+    stair_stone=_photo("stair_granite_clean.png",Vector2(0.6,0.6),0.28)
     seat_wood=_photo("seat_wood.jpg",Vector2(0.52,0.85),0.36)
     cream=_material(Color("#e2ddc5"),0.12,0.24)
+    track_panel=_material(Color("#e8d8ba"),0.0,0.26)
+    track_panel.metallic_specular=0.75
+    track_foundation=_material(Color("#59564d"),0.0,0.72)
+    track_header=_material(Color("#23242a"),0.0,0.42)
     navy=_material(Color("#1e2537"),0.12,0.64)
     burgundy=_material(Color("#302231"),0.28,0.25)
     yellow=_material(Color("#dfba39"),0.0,0.65)
@@ -56,6 +64,35 @@ func _ready() -> void:
     for stair in layout.stairs:_stair_node(stair)
     _lift();_service_core();_mezzanine();_railway();_equipment();_driver_mirrors();_anchors()
     flush()
+    _start_floor_reflections()
+
+func _polished_granite(file: String,roughness: float) -> ShaderMaterial:
+    var material := ShaderMaterial.new()
+    material.shader=preload("res://modules/stations/mihalovo/art/polished_floor.gdshader")
+    material.set_shader_parameter("grain_map",load(ART+file))
+    material.set_shader_parameter("stone_roughness",roughness)
+    material.set_shader_parameter("floor_y",FY)
+    material.set_shader_parameter("module_inverse",global_transform.affine_inverse())
+    return material
+
+func _start_floor_reflections() -> void:
+    # flush() duplicates surface materials; update those copies as well as MultiMesh materials.
+    var materials: Array[ShaderMaterial]=[]
+    for child in get_children():
+        var mesh: Mesh=null
+        if child is MeshInstance3D:mesh=child.mesh
+        elif child is MultiMeshInstance3D and child.multimesh!=null:mesh=child.multimesh.mesh
+        if mesh==null:continue
+        for index in range(mesh.get_surface_count()):
+            var material := mesh.surface_get_material(index) as ShaderMaterial
+            if material==null or material.shader!=floor_light.shader:continue
+            if not materials.has(material):materials.append(material)
+    var reflection := Node3D.new()
+    reflection.set_script(preload("res://modules/stations/mihalovo/floor_reflections.gd"))
+    reflection.name="PolishedGraniteLightReflections"
+    reflection.set("materials",materials)
+    reflection.set("emitters",_floor_emitters)
+    add_child(reflection)
 
 func _photo(file: String,metres: Vector2,roughness: float) -> StandardMaterial3D:
     var m = StandardMaterial3D.new()
@@ -75,7 +112,7 @@ func _platform() -> void:
     _solid(Vector3(10,0.2,105),Vector3(CX,FY-0.1,MID),floor_light)
     for row in range(175):
         for col in range(16):
-            box(Vector3(0.598,0.009,0.598),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),floor_light)
+            box(Vector3(0.5993,0.009,0.5993),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),floor_light)
     # Broad triangular grey-granite fields are geometry; the material contains only stone grain.
     for z in layout.benches_z_m:
         var y = FY+0.023
@@ -102,17 +139,19 @@ func _platform() -> void:
 func _track_walls() -> void:
     for side in [-1.0,1.0]:
         var x = CX+side*8.56
-        _solid(Vector3(0.24,1.85,105),Vector3(x,0.925,MID),wall_dark)
+        # Lower service foundation is separate from the 0.60 m decorative granite belt.
+        _solid(Vector3(0.24,0.90,105),Vector3(x,0.45,MID),track_foundation)
+        _solid(Vector3(0.24,0.60,105),Vector3(x,1.20,MID),wall_dark)
         # Warm cream panels curve gently towards the inward rolled ceiling return.
         for i in range(126):
             var z = ZA+(float(i)+0.5)*105.0/126.0
             for j in range(8):
-                var y0 = 1.85+float(j)*0.245;var y1 = y0+0.245
+                var y0 = 1.50+float(j)*0.28875;var y1 = y0+0.28875
                 var x0 = x-side*0.075*pow(float(j)/8.0,2.0)
                 var x1 = x-side*0.075*pow(float(j+1)/8.0,2.0)
-                quad(Vector3(x0,y0,z-0.416),Vector3(x1,y1,z-0.416),Vector3(x1,y1,z+0.416),Vector3(x0,y0,z+0.416),cream,Vector3(-side,0,0))
-            box(Vector3(0.025,1.96,0.015),Vector3(x-side*0.09,2.83,z-0.417),joint)
-        box(Vector3(0.26,0.58,105),Vector3(x-side*0.08,4.10,MID),navy)
+                quad(Vector3(x0,y0,z-0.416),Vector3(x1,y1,z-0.416),Vector3(x1,y1,z+0.416),Vector3(x0,y0,z+0.416),track_panel,Vector3(-side,0,0))
+            box(Vector3(0.025,2.31,0.008),Vector3(x-side*0.09,2.655,z-0.417),joint)
+        box(Vector3(0.26,0.60,105),Vector3(x-side*0.08,4.11,MID),track_header)
         for z in [-3.0,16.0,35.0,54.0,73.0,88.0]:
             _relief("name",Vector2(3.35,0.53),Vector3(x-side*0.15,2.78,float(z)),-side*PI/2.0)
         for z in [6.5,25.5,44.5,63.5,82.5]:
@@ -156,6 +195,8 @@ func _roof() -> void:
 
 func _light_strip(a: Vector3,b: Vector3,width: float) -> void:
     var length = a.distance_to(b)
+    if maxf(a.y,b.y)<UPPER:
+        _floor_emitters.append({"a":a,"b":b,"width":width,"pitch":length/float(maxi(1,int(ceilf(length/1.60))))})
     var basis = Basis(Vector3.UP,atan2((b-a).x,(b-a).z))
     # Physical fluorescent housings and short opaque couplers, visible in 170455.
     var count = maxi(1,int(ceilf(length/1.60)))

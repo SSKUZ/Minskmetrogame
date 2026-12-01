@@ -92,7 +92,9 @@
         0.945,
         0.65
       ],
-      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring"
+      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring",
+      "superseded_by": "granite_light.png",
+      "status": "Original photo crop retained; runtime now uses fine seeded stone grain defined in build_stone_textures.py."
     },
     "floor_dark": {
       "photo": "20261122_170312.jpg",
@@ -102,7 +104,9 @@
         0.77,
         0.95
       ],
-      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring"
+      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring",
+      "superseded_by": "granite_dark.png",
+      "status": "Original photo crop retained; runtime now uses fine seeded stone grain defined in build_stone_textures.py."
     },
     "wall_granite": {
       "photo": "20261122_170312.jpg",
@@ -112,7 +116,9 @@
         0.77,
         0.95
       ],
-      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring"
+      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring",
+      "superseded_by": "wall_granite_clean.png",
+      "status": "Original photo crop retained; runtime now uses fine seeded stone grain defined in build_stone_textures.py."
     },
     "wall_marble": {
       "photo": "20261122_170513.jpg",
@@ -122,7 +128,9 @@
         0.28,
         0.48
       ],
-      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring"
+      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring",
+      "superseded_by": "wall_marble_clean.png",
+      "status": "Original photo crop retained; runtime now uses fine seeded stone grain defined in build_stone_textures.py."
     },
     "stair_granite": {
       "photo": "20261122_170736.jpg",
@@ -132,7 +140,9 @@
         0.63,
         0.54
       ],
-      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring"
+      "processing": "single crop, remove captured illumination gradient, neutral exposure calibration, periodic boundary correction; no mirroring",
+      "superseded_by": "stair_granite_clean.png",
+      "status": "Original photo crop retained; runtime now uses fine seeded stone grain defined in build_stone_textures.py."
     },
     "seat_wood": {
       "photo": "20261122_170312.jpg",
@@ -341,7 +351,6 @@
   "driver_equipment": {
     "stop_z_m": 9.603,
     "cab_eye_offset_z_m": -8.6,
-    "mirror_ahead_of_eye_m": 1.2,
     "platform_offset_x_m": 4.58,
     "height_above_platform_m": 1.42,
     "mirror_surface_size_m": [
@@ -354,8 +363,8 @@
         "passenger_path": 2,
         "side": 1,
         "departure_axis": "-Z",
-        "z_m": -0.197,
-        "yaw_radians": 0.42,
+        "z_m": -12.038,
+        "yaw_radians": 0.06,
         "clock_node": "Track1Portal1Clock"
       },
       {
@@ -363,12 +372,41 @@
         "passenger_path": 1,
         "side": -1,
         "departure_axis": "+Z",
-        "z_m": 79.421,
-        "yaw_radians": 3.561592653589793,
+        "z_m": 91.262,
+        "yaw_radians": 3.201592653589793,
         "clock_node": "Track2Portal2Clock"
       }
     ],
-    "source": "Station Base STOP_Z=9.603 and MID=39.612; cab_v106_adapter.gd CAB_EYE.z=-8.6; reverse placement reflected about station midpoint. Surface tilted towards cab and platform. No train or cab pose changes.",
-    "clocks": "Only internal track 1 negative-Z head portal and internal track 2 positive-Z head portal are generated. Tail clock meshes/displays are not created."
+    "source": "Owner correction 2026-12-01: mirrors at departure tunnel portals, 0.85 m inside the retained Station Base ends. Surface faces back along platform with 0.06 rad cab-side cant. Train STOP_Z, cab eye and controls unchanged.",
+    "clocks": "Only internal track 1 negative-Z head portal and internal track 2 positive-Z head portal are generated. Tail clock meshes/displays are not created.",
+    "portal_setback_m": 0.85
+  },
+  "surface_finish": {
+    "reference_files": [
+      "10640.jpg",
+      "10638.jpg",
+      "10636.jpg",
+      "10634.jpg",
+      "10632.jpg",
+      "10630.jpg",
+      "10628.jpg"
+    ],
+    "floor_texture": "granite_light.png",
+    "dark_floor_texture": "granite_dark.png",
+    "floor_roughness": 0.13,
+    "dark_floor_roughness": 0.15,
+    "floor_tile_pitch_m": 0.6,
+    "floor_tile_joint_m": 0.0007,
+    "track_foundation_top_y_m": 0.9,
+    "track_granite_belt_y_m": [
+      0.9,
+      1.5
+    ],
+    "track_header_y_m": [
+      3.81,
+      4.41
+    ],
+    "track_panel_color_srgb": "#e8d8ba",
+    "method": "Fine isotropic seeded stone grain, no architectural or joint pattern in texture. Native tile/triangle geometry retained. Lower floor uses PBR polish plus analytic view-dependent reflection of the actual lower-ceiling fixture segments; no screen-space reflections or extra floor viewport. Hidden lamp occlusion and full scene reflections are not simulated."
   }
 }

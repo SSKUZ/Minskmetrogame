@@ -72,7 +72,9 @@
         "directional_wayfinding_resource": "res://modules/stations/mihalovo/art/wayfinding_source.json",
         "stair_glass_junction_key": "stair_glass_junctions",
         "material_partition_key": "material_partitions",
-        "driver_equipment_key": "driver_equipment"
+        "driver_equipment_key": "driver_equipment",
+        "surface_finish_key": "surface_finish",
+        "stone_texture_generator": "res://modules/stations/mihalovo/art/build_stone_textures.py"
       }
     },
     {
@@ -114,6 +116,13 @@
       "id": "mihalovo_driver_mirror_reflection",
       "kind": "generator",
       "path": "res://modules/stations/mihalovo/driver_mirrors.gd",
+      "requires_initialization": true,
+      "status": "unassessed"
+    },
+    {
+      "id": "mihalovo_floor_light_reflection",
+      "kind": "generator",
+      "path": "res://modules/stations/mihalovo/floor_reflections.gd",
       "requires_initialization": true,
       "status": "unassessed"
     }
@@ -168,6 +177,16 @@
       "id": "fluorescent_housings",
       "source_class": "StandardMaterial3D",
       "source_path": "res://modules/stations/mihalovo/mihalovo.gd"
+    },
+    {
+      "id": "polished_granite_floor",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/mihalovo/art/polished_floor.gdshader"
+    },
+    {
+      "id": "warm_track_panels",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/mihalovo/mihalovo.gd"
     }
   ],
   "textures": [
@@ -186,13 +205,13 @@
     {
       "id": "floor_dark",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/floor_dark.jpg",
+      "path": "res://modules/stations/mihalovo/art/granite_dark.png",
       "usage": "albedo"
     },
     {
       "id": "floor_light",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/floor_light.jpg",
+      "path": "res://modules/stations/mihalovo/art/granite_light.png",
       "usage": "albedo"
     },
     {
@@ -222,19 +241,19 @@
     {
       "id": "stair_granite",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/stair_granite.jpg",
+      "path": "res://modules/stations/mihalovo/art/stair_granite_clean.png",
       "usage": "albedo"
     },
     {
       "id": "wall_granite",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/wall_granite.jpg",
+      "path": "res://modules/stations/mihalovo/art/wall_granite_clean.png",
       "usage": "albedo"
     },
     {
       "id": "wall_marble",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/wall_marble.jpg",
+      "path": "res://modules/stations/mihalovo/art/wall_marble_clean.png",
       "usage": "albedo"
     },
     {
@@ -677,21 +696,21 @@
       "role": "waypoint",
       "node_path": "HeadDriverMirrorTrack1",
       "transform": [
-        0.9130889403123083,
+        0.9982005399352042,
         0,
-        -0.40776045305957015,
+        -0.059964006479444595,
         0,
         0,
         1,
         0,
         0,
-        0.40776045305957015,
+        0.059964006479444595,
         0,
-        0.9130889403123083,
+        0.9982005399352042,
         0,
         -0.79,
         2.6005000000000003,
-        -0.197,
+        -12.038,
         1
       ]
     },
@@ -700,21 +719,21 @@
       "role": "waypoint",
       "node_path": "HeadDriverMirrorTrack2",
       "transform": [
-        -0.9130889403123084,
+        -0.9982005399352042,
         0,
-        0.40776045305957,
+        0.05996400647944453,
         0,
         0,
         1,
         0,
         0,
-        -0.40776045305957,
+        -0.05996400647944453,
         0,
-        -0.9130889403123084,
+        -0.9982005399352042,
         0,
         -9.95,
         2.6005000000000003,
-        79.421,
+        91.262,
         1
       ]
     }
@@ -779,7 +798,7 @@
     },
     {
       "code": "material_reconstruction",
-      "detail": "Six clean photographed material crops replace mirrored architectural fragments. Crops, source photo names and exposure/periodic edge processing are recorded in station_layout.json. Smoked glazing is alpha material without realtime reflections."
+      "detail": "Fine isotropic seeded granite/marble maps replace woven-looking cropped finishes. Original photos/crops remain in source history; current asset generator and colour/roughness parameters are retained. Materials are photo-based estimates, not measured samples. Floor polish uses standard PBR plus analytic fixture highlights; full scene floor reflection/occlusion is not simulated. Smoked glazing remains alpha material."
     },
     {
       "code": "future_portability",
@@ -807,7 +826,11 @@
     },
     {
       "code": "driver_mirrors",
-      "detail": "Two native framed mirrors at V106 head-stop positions, with a station-local copy of the existing nearest-mirror reflection adapter. One nearest visible reflection updates at six fps. SubViewport reflection logic requires a platform-specific Roblox implementation; frame/pole/surface geometry, poses and sizes remain transferable. No game execution or visual verification performed."
+      "detail": "Two framed driver mirrors at departure tunnel portals, 0.85 m inside Station Base ends. Physical plane clips virtual camera near plane; nearest visible actual scene reflection updates at six fps. SubViewport needs a platform-specific Roblox implementation; native frame/pole/surface geometry, poses and sizes remain transferable. No game execution or visual verification."
+    },
+    {
+      "code": "floor_light_reflection",
+      "detail": "Portable stone albedo PNG maps, native meshes and layout material parameters are retained. View-dependent analytic fluorescent reflections use the actual fixture segment endpoints, capped at 12 nearest strips per module; shader/selection code needs Roblox adaptation. No shader baking, export, game execution or visual/performance test performed."
     }
   ]
 }

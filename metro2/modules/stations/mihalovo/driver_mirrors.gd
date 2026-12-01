@@ -39,8 +39,9 @@ func _process(delta: float) -> void:
     var distance := maxf(0.10,local_eye.z)
     _camera.global_transform=Transform3D(global_basis*Basis(Vector3.UP,PI),to_global(Vector3(local_eye.x,local_eye.y,-local_eye.z)))
     var size: Vector2=get_meta("mirror_size",Vector2(0.55,1.53))
-    var near := 0.05
-    _camera.set_frustum(size.y*near/distance,Vector2(local_eye.x,-local_eye.y)*near/distance,near,140.0)
+    # Clip at the physical mirror plane, excluding the portal behind the virtual eye.
+    var near := distance+0.02
+    _camera.set_frustum(size.y*near/distance,Vector2(local_eye.x,-local_eye.y)*near/distance,near,distance+140.0)
     _view.render_target_update_mode=SubViewport.UPDATE_ONCE
     if not _has_frame:
         _material.albedo_texture=_view.get_texture()

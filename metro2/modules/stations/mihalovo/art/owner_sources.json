@@ -116,5 +116,20 @@
     "datum": "STOP_Z 9.603 + CAB_EYE.z -8.6; mirror 1.2 m ahead of cab eye; reverse pose reflected about MID 39.612. Mirrors lie on platform edge at x offsets +/-4.58.",
     "reflection_source": "Reused existing grushevka/driver_mirrors.gd as a separate Mihalovo-local adapter; no dependency on the Grushevka package.",
     "scope": "No changes to other stations, train placement, controls, previous stair/column fixes or side-wall diagram typography. No game launch, visual tests or local Godot export."
+  },
+  "polished_stone_and_portal_mirrors": {
+    "base_commit": "37a962b2d48d7d7fdb27779790a427a0784a2dab",
+    "references": [
+      "10640.jpg",
+      "10638.jpg",
+      "10636.jpg",
+      "10634.jpg",
+      "10632.jpg",
+      "10630.jpg",
+      "10628.jpg"
+    ],
+    "changed": "Replace repeated woven material crops with fine isotropic stone textures, warmer ivory/cappuccino track panels, thin subtle floor joints, lower equal-height decorative dark belts. Both mirrors move to departure tunnel mouths; mirror camera near plane clips at reflective surface. PBR floor polish and view-dependent analytical fluorescent-strip highlights.",
+    "preserved": "Station Base datum/size, trains, controls, navigation, stairs, glass joints, supports, bench directions and head-only clocks. Original image sources remain in repository.",
+    "limits": "Material colours and belt dimensions are photo-based estimates. Analytical floor highlights represent light fixtures, not a full scene reflection or occlusion solution. Mirror uses actual SubViewport platform reflection. No Godot run, visual test, local import/export or performance claim."
   }
 }
