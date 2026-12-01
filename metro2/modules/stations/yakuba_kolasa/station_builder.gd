@@ -7,6 +7,10 @@ const ZB := 92.112
 const MID := 39.612
 var batches: Dictionary = {}
 var surfaces: Dictionary = {}
+# Identical signage uses one material/quad resource instead of allocating duplicates.
+# Cache is local to this station instance and preserves all original textures.
+var _picture_material_cache: Dictionary = {}
+var _picture_mesh_cache: Dictionary = {}
 var white: StandardMaterial3D
 var metal: StandardMaterial3D
 var brass: StandardMaterial3D
@@ -148,16 +152,25 @@ func flush() -> void:
     batches.clear();surfaces.clear()
 
 func picture(file: String,size: Vector2,p: Vector3,yaw: float,cutout: bool=false) -> void:
-    var m := StandardMaterial3D.new()
-    m.albedo_texture=load(get_script().resource_path.get_base_dir()+"/art/"+file)
-    m.roughness=0.55
-    m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-    if cutout:m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-    else:m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    var q := QuadMesh.new()
-    q.size=size;q.material=m
+    var material_key := file + (":cutout" if cutout else ":unshaded")
+    if not _picture_material_cache.has(material_key):
+        var material := StandardMaterial3D.new()
+        material.albedo_texture=load(get_script().resource_path.get_base_dir()+"/art/"+file)
+        material.roughness=0.55
+        material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+        if cutout:material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+        else:material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+        _picture_material_cache[material_key]=material
+    var mesh_key := material_key+":"+str(size.x)+":"+str(size.y)
+    if not _picture_mesh_cache.has(mesh_key):
+        var quad := QuadMesh.new()
+        quad.size=size
+        quad.material=_picture_material_cache[material_key]
+        _picture_mesh_cache[mesh_key]=quad
     var n := MeshInstance3D.new()
-    n.mesh=q;n.position=p;n.rotation.y=yaw
+    n.mesh=_picture_mesh_cache[mesh_key]
+    n.position=p
+    n.rotation.y=yaw
     n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(n)
 
