@@ -166,6 +166,10 @@
     {
       "code": "industrial_detail",
       "detail": "Native static S-crossovers, rail profiles, sleeper plates, bolts, lantern brackets/cages, veined stone coping and plinths. Column row at Z=18 removed to clear the throat. Crossovers are scenery with no switch operation or routing logic. Industrial material noise/normal mapping and transparent light shafts require baking/adaptation for Roblox; metre geometry and shader source are retained. Light shafts are a Web-compatible visual mesh, not volumetric fog."
+    },
+    {
+      "code": "structural_shadows_and_mounts",
+      "detail": "Warm chamfered concrete column skins are separate native meshes; cool rough wall panels use distinct finish parameters and recessed joints. Six broad ceiling spots cast actual structural shadows. First PK cabinet moved from removed Z=18 column row to existing Z=30 column; all PK cabinets have touching steel backplates and fixing details. Noise finishes and Godot shadow lights need Roblox adaptation."
     }
   ]
 }

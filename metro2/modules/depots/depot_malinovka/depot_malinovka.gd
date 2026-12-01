@@ -22,6 +22,8 @@ func _ready() -> void:
     _services()
     _turnouts()
     _stone_finishes()
+    _structural_shadows()
+    _wall_joints()
     for data in layout.parked_consists:
         _parked_train(data)
     _markers()
@@ -60,6 +62,8 @@ func _materials() -> void:
     _mat("red_light",Color("#c34a39"),0.1,0.3,1.0)
 
     _surface("concrete",Color("#ccc6b8"),0,0.68)
+    _surface("column",Color("#d2c4ac"),5,0.70)
+    _surface("wall",Color("#929e9b"),6,0.87)
     _surface("beam",Color("#dad5c8"),0,0.64)
     _surface("floor",Color("#b9b8ad"),3,0.35)
     _surface("stone",Color("#343c39"),2,0.32)
@@ -123,9 +127,9 @@ func _hall() -> void:
         _solid(Vector3(b-a,0.24,144),Vector3((a+b)*0.5,-0.20,72),"floor")
         for z in range(0,145,3):_box(Vector3(b-a,0.002,0.009),Vector3((a+b)*0.5,-0.078,float(z)),"pit")
     _solid(Vector3(0.35,9.6,144),Vector3(-4.175,3.0,72),"mortar")
-    _solid(Vector3(0.35,9.6,144),Vector3(22.175,3.0,72),"concrete")
+    _solid(Vector3(0.35,9.6,144),Vector3(22.175,3.0,72),"wall")
     _solid(Vector3(26.7,0.28,144.5),Vector3(9,7.74,72),"beam")
-    _solid(Vector3(26.7,9.6,0.35),Vector3(9,3.0,144.175),"concrete")
+    _solid(Vector3(26.7,9.6,0.35),Vector3(9,3.0,144.175),"wall")
     # Individual brick courses use instancing; no dependency on another module's art.
     for row in range(25):
         for j in range(288):
@@ -141,7 +145,8 @@ func _hall() -> void:
         for x in layout.hall.column_rows:
             if z==18:continue # Clear the crossover throat, never run rails through columns.
             var xx=float(x)
-            _solid(Vector3(0.85,7.15,0.85),Vector3(xx,3.495,float(z)),"concrete")
+            _solid(Vector3(0.77,7.15,0.77),Vector3(xx,3.495,float(z)),"column")
+            _column_shell(xx,float(z))
             _box(Vector3(1.05,0.45,1.05),Vector3(xx,0.145,float(z)),"pit")
             _hazard(xx,float(z))
             # Haunched concrete beam knees carry the transverse beams.
@@ -158,7 +163,7 @@ func _hall() -> void:
                 for dx in [-0.20,0.20]:_instance("cylinder",Vector3(0.018,0.008,0.018),Vector3(x+float(dx),6.895,float(z)+float(dz)),"bolt")
             for dz in [-1.25,1.25]:_rod(Vector3(x,7.04,float(z)+dz),Vector3(x,7.60,float(z)+dz),0.012,"steel")
     for z in range(10,140,16):
-        for x in [1.0,14.0]:_light(Vector3(float(x),6.55,float(z)),2.0,18.0)
+        for x in [1.0,14.0]:_light(Vector3(float(x),6.55,float(z)),1.10,14.0)
     for x in [0.992,6.6,12.2,17.8]:
         _box(Vector3(3.55,4.4,0.12),Vector3(float(x),2.12,143.94),"steel")
         for y in range(15):_box(Vector3(3.48,0.012,0.018),Vector3(float(x),0.20+float(y)*0.27,143.865),"pit")
@@ -240,8 +245,15 @@ func _services() -> void:
         for dx in [-0.16,-0.05,0.08,0.18]:_rod(Vector3(float(x)+float(dx),6.70,2),Vector3(float(x)+float(dx),6.70,142),0.014,"dark")
     for tx in [6.6,12.2,17.8]:
         for side in [-1.0,1.0]:_guard(Vector3(float(tx)+side*1.72,-0.07,38),Vector3(float(tx)+side*1.72,-0.07,126))
-    for z in [18.0,54.0,90.0,126.0]:
+    for z in [30.0,54.0,90.0,126.0]:
+        # Backplate touches the face of an existing column, including the first at Z=30.
+        _box(Vector3(0.49,0.79,0.045),Vector3(3.8,1.9,float(z)+0.4475),"fixture")
         _box(Vector3(0.42,0.72,0.20),Vector3(3.8,1.9,float(z)+0.55),"red")
+        _box(Vector3(0.34,0.63,0.015),Vector3(3.8,1.9,float(z)+0.6575),"red")
+        for dx in [-0.195,0.195]:
+            for dy in [-0.30,0.30]:
+                _instance("sphere",Vector3(0.025,0.025,0.012),Vector3(3.8+float(dx),1.9+float(dy),float(z)+0.66),"bolt")
+        _rod(Vector3(3.93,1.84,float(z)+0.675),Vector3(3.93,1.98,float(z)+0.675),0.012,"steel")
         _label("ПК",Vector3(3.8,2.02,float(z)+0.66),0.0,0.004)
         _box(Vector3(0.65,1.25,0.40),Vector3(21.3,0.55,float(z)),"steel")
         _box(Vector3(0.56,1.10,0.02),Vector3(21.3,0.57,float(z)-0.21),"beam")
@@ -494,3 +506,47 @@ func _turnouts() -> void:
             _rod(Vector3(source-1.55,-0.01,float(z)),Vector3(source+0.90,-0.01,float(z)),0.022,"steel")
         _rod(drive+Vector3(0,0.12,0),drive+Vector3(0,0.48,0),0.025,"steel")
         _box(Vector3(0.18,0.20,0.035),drive+Vector3(0,0.50,0),"yellow")
+
+func _column_shell(x: float,z: float) -> void:
+    # Separate chamfered faces receive local lights instead of one hall-wide material batch.
+    var section=[Vector2(-0.385,-0.425),Vector2(0.385,-0.425),Vector2(0.425,-0.385),Vector2(0.425,0.385),Vector2(0.385,0.425),Vector2(-0.385,0.425),Vector2(-0.425,0.385),Vector2(-0.425,-0.385)]
+    var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(section.size()):
+        var a: Vector2=section[i]
+        var b: Vector2=section[(i+1)%section.size()]
+        var normal=Vector3(b.y-a.y,0,a.x-b.x).normalized()
+        var points=[Vector3(a.x,-0.08,a.y),Vector3(b.x,-0.08,b.y),Vector3(b.x,7.07,b.y),Vector3(a.x,7.07,a.y)]
+        for index in [0,1,2,0,2,3]:
+            var p: Vector3=points[index]
+            st.set_normal(normal);st.set_uv(Vector2(p.x+p.z,p.y));st.add_vertex(p)
+    var mesh=st.commit();mesh.surface_set_material(0,mats["column"])
+    var node=MeshInstance3D.new();node.name="ChamferedWarmConcreteColumn"
+    node.mesh=mesh;node.position=Vector3(x,0,z)
+    node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    add_child(node)
+
+func _structural_shadows() -> void:
+    # Broad ceiling luminaires cast directional column/beam shadows across the aisles.
+    for i in range(6):
+        var z=12.0+float(i)*24.0
+        var left=i%2==0
+        var p=Vector3(7.8 if left else 17.6,6.78,z)
+        var target=Vector3(16.2 if left else 4.0,0.15,z+2.2)
+        var lamp=SpotLight3D.new();lamp.name="CeilingStructuralShadowLight"
+        lamp.position=p;lamp.basis=Basis.looking_at(target-p)
+        lamp.light_color=Color(1.0,0.96,0.87);lamp.light_energy=2.8
+        lamp.spot_angle=57.0;lamp.spot_range=19.0;lamp.spot_attenuation=0.85
+        lamp.shadow_enabled=true;lamp.shadow_bias=0.025;lamp.shadow_normal_bias=0.12
+        add_child(lamp)
+
+func _wall_joints() -> void:
+    # Cool cast wall panels contrast with the warmer fine-aggregate columns.
+    for z in range(3,144,3):
+        _box(Vector3(0.009,6.42,0.009),Vector3(21.996,3.89,float(z)),"pit")
+        for h in [1.25,2.45,3.65,4.85,6.05]:
+            for dz in [-0.14,0.14]:
+                _instance("sphere",Vector3(0.010,0.025,0.025),Vector3(21.991,float(h),float(z)+float(dz)),"pit")
+    for h in [1.20,2.40,3.60,4.80,6.00,7.20]:
+        _box(Vector3(0.009,0.006,143.5),Vector3(21.995,float(h),72),"pit")
+    for x in range(-3,22,3):
+        _box(Vector3(0.009,6.45,0.009),Vector3(float(x),3.88,143.995),"pit")

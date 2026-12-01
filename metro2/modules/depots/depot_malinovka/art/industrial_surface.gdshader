@@ -40,6 +40,15 @@ void fragment(){
         c*=0.88+aggregate*0.15;
         float wear=noise3(p*0.6);
         rough=0.26+wear*0.16;
+    }else if(finish==5){
+        float aggregate=noise3(p*vec3(70.0,85.0,70.0));
+        float casting=noise3(p*vec3(15.0,0.65,15.0));
+        c=base_color.rgb*(0.91+aggregate*0.10+casting*0.07);
+        rough=0.65+aggregate*0.13;
+    }else if(finish==6){
+        float boards=noise3(p*vec3(4.0,7.0,0.6));
+        c=base_color.rgb*(0.88+boards*0.17+fine*0.045);
+        rough=0.82+fine*0.12;
     }else{
         c=base_color.rgb*(0.97+fine*0.045);
         rough=base_roughness+noise3(p*35.0)*0.07;
@@ -48,5 +57,6 @@ void fragment(){
     float dx=microheight(p+vec3(0.002,0,0))-fine;
     float dy=microheight(p+vec3(0,0.002,0.002))-fine;
     NORMAL_MAP=normalize(vec3(-dx*0.45,-dy*0.45,1.0))*0.5+0.5;
+    AO=finish==5 ? mix(0.68,1.0,smoothstep(0.15,0.85,p.y)) : 1.0;
     ALBEDO=c;ROUGHNESS=rough;METALLIC=finish==4 ? 0.42 : (finish==2 ? 0.08 : 0.02);
 }

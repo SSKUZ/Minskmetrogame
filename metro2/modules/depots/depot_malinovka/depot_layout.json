@@ -108,6 +108,38 @@
     ],
     "crossovers_operable": false,
     "removed_column_row_z_m": 18,
-    "contact_rail_and_guard_start_z_m": 34
+    "contact_rail_and_guard_start_z_m": 34,
+    "structure_separation": {
+      "columns": {
+        "finish": "warm fine-aggregate cast concrete",
+        "hex": "#d2c4ac",
+        "chamfer_m": 0.04,
+        "individual_shadow_receiving_meshes": true
+      },
+      "walls": {
+        "finish": "cool rough board-formed concrete",
+        "hex": "#929e9b",
+        "panel_joints_m": [
+          3,
+          1.2
+        ]
+      },
+      "shadow_lights": {
+        "count": 6,
+        "type": "ceiling spot",
+        "energy": 2.8,
+        "range_m": 19
+      },
+      "fire_cabinets": {
+        "column_x_m": 3.8,
+        "column_z_m": [
+          30,
+          54,
+          90,
+          126
+        ],
+        "mounting": "steel backplates against existing column faces"
+      }
+    }
   }
 }
