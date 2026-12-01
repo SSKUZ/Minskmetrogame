@@ -24,6 +24,7 @@ func _ready() -> void:
     _stone_finishes()
     _structural_shadows()
     _wall_joints()
+    _ceiling_detail()
     for data in layout.parked_consists:
         _parked_train(data)
     _markers()
@@ -64,7 +65,8 @@ func _materials() -> void:
     _surface("concrete",Color("#ccc6b8"),0,0.68)
     _surface("column",Color("#d2c4ac"),5,0.70)
     _surface("wall",Color("#929e9b"),6,0.87)
-    _surface("beam",Color("#dad5c8"),0,0.64)
+    _surface("beam",Color("#c8bdab"),0,0.78)
+    _surface("ceiling",Color("#b9b3a5"),7,0.88)
     _surface("floor",Color("#b9b8ad"),3,0.35)
     _surface("stone",Color("#343c39"),2,0.32)
     _surface("blue",Color("#235381"),4,0.29)
@@ -89,12 +91,20 @@ func _surface(id: String,colour: Color,finish: int,roughness: float) -> void:
     mats[id]=material
 
 func _instance(kind: String,size: Vector3,p: Vector3,material: String,basis: Basis=Basis.IDENTITY) -> void:
-    var key=kind+":"+material
+    # Compatibility lights are selected per geometry instance, so keep local bounds.
+    var key=kind+":"+material+":%d:%d" % [int(floor(p.x/6.0)),int(floor(p.z/12.0))]
     if not batches.has(key):batches[key]={"kind":kind,"material":material,"poses":[]}
     batches[key].poses.append(Transform3D(basis*Basis.from_scale(size),p))
 
 func _box(size: Vector3,p: Vector3,material: String) -> void:
-    _instance("box",size,p,material)
+    # Subdivide long visible slabs/walls so distant lamps cannot consume local light slots.
+    var nx=maxi(1,int(ceilf(size.x/6.0)))
+    var nz=maxi(1,int(ceilf(size.z/12.0)))
+    var cell=Vector3(size.x/float(nx),size.y,size.z/float(nz))
+    for ix in range(nx):
+        for iz in range(nz):
+            var centre=p+Vector3(-size.x*0.5+(float(ix)+0.5)*cell.x,0,-size.z*0.5+(float(iz)+0.5)*cell.z)
+            _instance("box",cell,centre,material)
 
 func _rod(a: Vector3,b: Vector3,r: float,material: String) -> void:
     var vector=b-a
@@ -128,7 +138,7 @@ func _hall() -> void:
         for z in range(0,145,3):_box(Vector3(b-a,0.002,0.009),Vector3((a+b)*0.5,-0.078,float(z)),"pit")
     _solid(Vector3(0.35,9.6,144),Vector3(-4.175,3.0,72),"mortar")
     _solid(Vector3(0.35,9.6,144),Vector3(22.175,3.0,72),"wall")
-    _solid(Vector3(26.7,0.28,144.5),Vector3(9,7.74,72),"beam")
+    _solid(Vector3(26.7,0.28,144.5),Vector3(9,7.74,72),"ceiling")
     _solid(Vector3(26.7,9.6,0.35),Vector3(9,3.0,144.175),"wall")
     # Individual brick courses use instancing; no dependency on another module's art.
     for row in range(25):
@@ -162,22 +172,39 @@ func _hall() -> void:
                 _box(Vector3(0.52,0.08,0.055),Vector3(x,6.94,float(z)+float(dz)),"fixture")
                 for dx in [-0.20,0.20]:_instance("cylinder",Vector3(0.018,0.008,0.018),Vector3(x+float(dx),6.895,float(z)+float(dz)),"bolt")
             for dz in [-1.25,1.25]:_rod(Vector3(x,7.04,float(z)+dz),Vector3(x,7.60,float(z)+dz),0.012,"steel")
-    for z in range(10,140,16):
-        for x in [1.0,14.0]:_light(Vector3(float(x),6.55,float(z)),1.10,14.0)
+    # Neutral ceiling pools overlap gently; warm wall lanterns remain distinct.
+    for z in range(8,140,8):
+        for x in layout.tracks:_light(Vector3(float(x),6.68,float(z)),1.35,8.5)
     for x in [0.992,6.6,12.2,17.8]:
         _box(Vector3(3.55,4.4,0.12),Vector3(float(x),2.12,143.94),"steel")
         for y in range(15):_box(Vector3(3.48,0.012,0.018),Vector3(float(x),0.20+float(y)*0.27,143.865),"pit")
         for dx in [-0.95,-0.32,0.32,0.95]:_box(Vector3(0.58,0.38,0.025),Vector3(float(x)+float(dx),2.65,143.855),"glass_glint")
-    _label("ДЕПО МАЛИНОВКА",Vector3(8.7,5.25,143.90),PI,0.016)
-    _label("ПОДЗЕМНЫЙ ОТСТОЙ · СЛУЖЕБНАЯ ЗОНА",Vector3(8.7,4.70,143.89),PI,0.007)
 
 func _hazard(x: float,z: float) -> void:
-    # Narrow native diagonal paint strips sit on a contrasting waist band.
-    for side in [-1.0,1.0]:
-        _box(Vector3(0.858,0.64,0.008),Vector3(x,0.83,z+side*0.43),"dark")
-        for i in range(5):
-            _instance("box",Vector3(0.10,0.62,0.009),Vector3(x-0.31+float(i)*0.155,0.83,z+side*0.436),"yellow",Basis(Vector3.FORWARD,-0.30))
-        _box(Vector3(0.008,0.64,0.858),Vector3(x+side*0.43,0.83,z),"yellow")
+    # One continuous UV unwrap across all eight faces, including chamfered corners.
+    if not mats.has("hazard"):
+        var paint=StandardMaterial3D.new()
+        paint.albedo_texture=preload("res://modules/depots/depot_malinovka/art/hazard_wrap.svg")
+        paint.roughness=0.56;paint.texture_repeat=true
+        mats["hazard"]=paint
+    var section=[Vector2(-0.386,-0.427),Vector2(0.386,-0.427),Vector2(0.427,-0.386),Vector2(0.427,0.386),Vector2(0.386,0.427),Vector2(-0.386,0.427),Vector2(-0.427,0.386),Vector2(-0.427,-0.386)]
+    var perimeter=0.0
+    for i in range(section.size()):perimeter+=section[i].distance_to(section[(i+1)%section.size()])
+    var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var distance=0.0
+    var period=perimeter/8.0
+    for i in range(section.size()):
+        var a: Vector2=section[i];var b: Vector2=section[(i+1)%section.size()]
+        var length=a.distance_to(b)
+        var normal=Vector3(b.y-a.y,0,a.x-b.x).normalized()
+        var points=[Vector3(a.x,0.53,a.y),Vector3(b.x,0.53,b.y),Vector3(b.x,1.17,b.y),Vector3(a.x,1.17,a.y)]
+        var uvs=[Vector2(distance/period,0.64/period),Vector2((distance+length)/period,0.64/period),Vector2((distance+length)/period,0),Vector2(distance/period,0)]
+        for index in [0,1,2,0,2,3]:
+            st.set_normal(normal);st.set_uv(uvs[index]);st.add_vertex(points[index])
+        distance+=length
+    var mesh=st.commit();mesh.surface_set_material(0,mats["hazard"])
+    var node=MeshInstance3D.new();node.name="ContinuousDiagonalColumnSafetyBand"
+    node.mesh=mesh;node.position=Vector3(x,0,z);add_child(node)
 
 func _tracks() -> void:
     for tx in layout.tracks:
@@ -225,7 +252,6 @@ func _entrance() -> void:
     for z in [-28.0,-20.0,-12.0,-4.0]:
         _box(Vector3(0.32,0.05,1.1),Vector3(x,4.40,float(z)),"white_light")
         _light(Vector3(x,3.8,float(z)),0.65,9.5)
-    _label("МАЛИНОВКА · ДЕПО",Vector3(x,5.25,0.04),PI,0.009)
 
 func _guard(a: Vector3,b: Vector3) -> void:
     var count=maxi(1,int(ceilf(a.distance_to(b)/1.8)))
@@ -254,10 +280,8 @@ func _services() -> void:
             for dy in [-0.30,0.30]:
                 _instance("sphere",Vector3(0.025,0.025,0.012),Vector3(3.8+float(dx),1.9+float(dy),float(z)+0.66),"bolt")
         _rod(Vector3(3.93,1.84,float(z)+0.675),Vector3(3.93,1.98,float(z)+0.675),0.012,"steel")
-        _label("ПК",Vector3(3.8,2.02,float(z)+0.66),0.0,0.004)
         _box(Vector3(0.65,1.25,0.40),Vector3(21.3,0.55,float(z)),"steel")
         _box(Vector3(0.56,1.10,0.02),Vector3(21.3,0.57,float(z)-0.21),"beam")
-        _label("ОТКЛЮЧЕНО",Vector3(21.3,0.95,float(z)-0.235),PI,0.002)
         for dx in [-0.16,0,0.16]:_instance("sphere",Vector3(0.04,0.04,0.02),Vector3(21.3+float(dx),0.6,float(z)-0.23),"red_light")
     for i in range(4):
         _box(Vector3(2.6,0.20,1.8),Vector3(20.3,0.0,16+float(i)*28),"pit")
@@ -378,7 +402,10 @@ func _flush() -> void:
         var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D
         mm.mesh=mesh;mm.instance_count=data.poses.size()
         for i in range(mm.instance_count):mm.set_instance_transform(i,data.poses[i])
-        var node=MultiMeshInstance3D.new();node.name="Depot_"+key.replace(":","_");node.multimesh=mm;add_child(node)
+        var node=MultiMeshInstance3D.new();node.name="Depot_"+key.replace(":","_");node.multimesh=mm
+        if data.material in ["white_light","warm_light","red_light"]:
+            node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        add_child(node)
     batches.clear()
 
 
@@ -527,15 +554,18 @@ func _column_shell(x: float,z: float) -> void:
 
 func _structural_shadows() -> void:
     # Broad ceiling luminaires cast directional column/beam shadows across the aisles.
-    for i in range(6):
-        var z=12.0+float(i)*24.0
+    for i in range(12):
+        var z=8.0+float(i)*12.0
         var left=i%2==0
-        var p=Vector3(7.8 if left else 17.6,6.78,z)
+        var p=Vector3(6.6 if left else 17.8,6.78,z)
+        if i%2==1:
+            _box(Vector3(0.55,0.10,1.55),Vector3(p.x,6.99,z),"fixture")
+            _box(Vector3(0.46,0.025,1.42),Vector3(p.x,6.925,z),"white_light")
         var target=Vector3(16.2 if left else 4.0,0.15,z+2.2)
         var lamp=SpotLight3D.new();lamp.name="CeilingStructuralShadowLight"
         lamp.position=p;lamp.basis=Basis.looking_at(target-p)
-        lamp.light_color=Color(1.0,0.96,0.87);lamp.light_energy=2.8
-        lamp.spot_angle=57.0;lamp.spot_range=19.0;lamp.spot_attenuation=0.85
+        lamp.light_color=Color(1.0,0.96,0.87);lamp.light_energy=3.6
+        lamp.spot_angle=57.0;lamp.spot_range=15.0;lamp.spot_attenuation=0.85
         lamp.shadow_enabled=true;lamp.shadow_bias=0.025;lamp.shadow_normal_bias=0.12
         add_child(lamp)
 
@@ -550,3 +580,18 @@ func _wall_joints() -> void:
         _box(Vector3(0.009,0.006,143.5),Vector3(21.995,float(h),72),"pit")
     for x in range(-3,22,3):
         _box(Vector3(0.009,6.45,0.009),Vector3(float(x),3.88,143.995),"pit")
+
+func _ceiling_detail() -> void:
+    # Concrete coffers: panel seams, slight edge recesses, bearing shadows and tie holes.
+    for z in range(0,144,3):
+        _box(Vector3(26.0,0.012,0.018),Vector3(9,7.592,float(z)),"pit")
+    for x in [-2.0,3.8,9.4,15.0,20.0]:
+        _box(Vector3(0.018,0.012,143.8),Vector3(float(x),7.592,72),"pit")
+    for z in range(6,145,12):
+        for x in range(-3,22,3):
+            for dz in [-0.38,0.38]:
+                _box(Vector3(0.09,0.035,0.05),Vector3(float(x),7.505,float(z)+float(dz)),"pit")
+    # Shallow, dark beam/slab reveals are geometry and survive future mesh extraction.
+    for z in range(6,145,12):
+        for side in [-1.0,1.0]:
+            _box(Vector3(25.8,0.035,0.022),Vector3(9,7.565,float(z)+side*0.35),"pit")

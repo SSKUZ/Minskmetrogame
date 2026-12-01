@@ -40,6 +40,14 @@ void fragment(){
         c*=0.88+aggregate*0.15;
         float wear=noise3(p*0.6);
         rough=0.26+wear*0.16;
+    }else if(finish==7){
+        // Coarser slab soffit: board impressions, laitance and fine concrete pores.
+        float board=fract(p.z/0.24);
+        float edge=1.0-smoothstep(0.006,0.025,min(board,1.0-board));
+        float grain=noise3(p*vec3(3.0,14.0,65.0));
+        float stain=noise3(p*vec3(0.7,1.0,0.28));
+        c=base_color.rgb*(0.82+0.12*grain+0.16*stain)*(1.0-edge*0.11);
+        rough=0.84+0.12*fine;
     }else if(finish==5){
         float aggregate=noise3(p*vec3(70.0,85.0,70.0));
         float casting=noise3(p*vec3(15.0,0.65,15.0));
@@ -47,7 +55,10 @@ void fragment(){
         rough=0.65+aggregate*0.13;
     }else if(finish==6){
         float boards=noise3(p*vec3(4.0,7.0,0.6));
-        c=base_color.rgb*(0.88+boards*0.17+fine*0.045);
+        float pores=smoothstep(0.74,0.91,noise3(p*110.0));
+        float drip=noise3(p*vec3(1.0,0.32,12.0));
+        c=base_color.rgb*(0.84+boards*0.18+fine*0.055)*(1.0-pores*0.13);
+        c*=0.96+0.055*drip;
         rough=0.82+fine*0.12;
     }else{
         c=base_color.rgb*(0.97+fine*0.045);

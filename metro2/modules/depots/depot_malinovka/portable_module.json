@@ -57,6 +57,12 @@
         "source": "res://modules/depots/depot_malinovka/art/industrial_surface.gdshader",
         "controls": "base_color,finish,base_roughness; concrete,brick,stone,floor,enamel"
       }
+    },
+    {
+      "id": "hazard_wrap",
+      "source": "file",
+      "path": "res://modules/depots/depot_malinovka/art/hazard_wrap.svg",
+      "usage": "albedo"
     }
   ],
   "points": [
@@ -170,6 +176,10 @@
     {
       "code": "structural_shadows_and_mounts",
       "detail": "Warm chamfered concrete column skins are separate native meshes; cool rough wall panels use distinct finish parameters and recessed joints. Six broad ceiling spots cast actual structural shadows. First PK cabinet moved from removed Z=18 column row to existing Z=30 column; all PK cabinets have touching steel backplates and fixing details. Noise finishes and Godot shadow lights need Roblox adaptation."
+    },
+    {
+      "code": "lighting_finish_revision",
+      "detail": "Continuous 45-degree safety paint is an eight-face native ArrayMesh with metre-based perimeter UVs and retained SVG albedo. Concrete ceiling finish 7 adds board impressions; native slab and beam reveals remain extractable. Twelve ceiling shadow spots plus neutral fixture pools and warm lanterns; spatial mesh batches limit Web light selection bounds. Godot lighting and procedural finishes require adaptation or baking for Roblox."
     }
   ]
 }

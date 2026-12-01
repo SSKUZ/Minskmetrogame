@@ -52,8 +52,6 @@ func _ready() -> void:
     b.box(concrete,Vector3(x0,8.6,96.1),Vector3(16.0,0.25,2.2))
     b.box(steel,Vector3(x0,9.78,96.2),Vector3(15.0,0.05,0.05))
     b.box(steel,Vector3(x0,9.23,96.2),Vector3(15.0,0.04,0.04))
-    b.label("МИНСК • СЛУЖЕБНЫЙ ТОННЕЛЬ",Vector3(x0,7.95,97.045),0.011)
-    b.label("ГАБАРИТ • КОНТАКТНЫЙ РЕЛЬС",Vector3(x0+5.65,3.6,97.045),0.0045,0.0,Color("#dec076"))
     b.flush()
 
 func _smooth_profile(t: float) -> Vector2:
