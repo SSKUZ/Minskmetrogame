@@ -30,6 +30,7 @@ var _station_letter_meshes: Dictionary={}
 var _station_letter_advances: Dictionary={}
 var _bench_frame_material: StandardMaterial3D
 var _television_screen_material: StandardMaterial3D
+var _local_rod_mesh_cache: Dictionary={}
 
 func _ready() -> void:
     var line_work: RefCounted=_line_work()
@@ -594,8 +595,14 @@ func _portal_equipment() -> void:
             _camera_box(Vector3(CX+side*3.95,4.56,end-direction*0.35),yaw)
 
 func _local_rod(parent: Node3D,a: Vector3,b: Vector3,r: float,mat: Material) -> void:
-    var mesh := CylinderMesh.new();mesh.top_radius=r;mesh.bottom_radius=r;mesh.height=a.distance_to(b);mesh.radial_segments=10;mesh.material=mat
-    var n := MeshInstance3D.new();n.mesh=mesh;n.position=(a+b)*0.5
+    var height := a.distance_to(b)
+    var key := str(mat.get_instance_id())+":"+str(r)+":"+str(height)
+    if not _local_rod_mesh_cache.has(key):
+        var cylinder_mesh := CylinderMesh.new()
+        cylinder_mesh.top_radius=r;cylinder_mesh.bottom_radius=r
+        cylinder_mesh.height=height;cylinder_mesh.radial_segments=10;cylinder_mesh.material=mat
+        _local_rod_mesh_cache[key]=cylinder_mesh
+    var n := MeshInstance3D.new();n.mesh=_local_rod_mesh_cache[key];n.position=(a+b)*0.5
     var d := (b-a).normalized();var axis := Vector3.UP.cross(d)
     if axis.length_squared()>0.00001:n.basis=Basis(axis.normalized(),Vector3.UP.angle_to(d))
     parent.add_child(n)
