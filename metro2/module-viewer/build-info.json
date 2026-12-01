@@ -1434,9 +1434,9 @@
       ]
     },
     "mihalovo": {
-      "file": "mihalovo-8929b69b2a174abfcd9d.pck",
-      "sha256": "8929b69b2a174abfcd9de8583aad6766002b2dab48ccb62ab09676d06f1ca703",
-      "bytes": 3011936,
+      "file": "mihalovo-b2367a79d98f823ffbd1.pck",
+      "sha256": "b2367a79d98f823ffbd11b299bce1531f5a80ff91d9103b02ce0f9a58f864a77",
+      "bytes": 3400960,
       "warmup": [
         "res://modules/stations/mihalovo/art/birds_panorama.jpg",
         "res://modules/stations/mihalovo/art/exit.svg",
@@ -1444,6 +1444,8 @@
         "res://modules/stations/mihalovo/art/exit_right.svg",
         "res://modules/stations/mihalovo/art/floor_dark.jpg",
         "res://modules/stations/mihalovo/art/floor_light.jpg",
+        "res://modules/stations/mihalovo/art/granite_dark.png",
+        "res://modules/stations/mihalovo/art/granite_light.png",
         "res://modules/stations/mihalovo/art/lift.svg",
         "res://modules/stations/mihalovo/art/nameplate.jpg",
         "res://modules/stations/mihalovo/art/no_smoking.svg",
@@ -1451,8 +1453,11 @@
         "res://modules/stations/mihalovo/art/platform_south.svg",
         "res://modules/stations/mihalovo/art/seat_wood.jpg",
         "res://modules/stations/mihalovo/art/stair_granite.jpg",
+        "res://modules/stations/mihalovo/art/stair_granite_clean.png",
         "res://modules/stations/mihalovo/art/wall_granite.jpg",
+        "res://modules/stations/mihalovo/art/wall_granite_clean.png",
         "res://modules/stations/mihalovo/art/wall_marble.jpg",
+        "res://modules/stations/mihalovo/art/wall_marble_clean.png",
         "res://modules/stations/mihalovo/art/wall_route.svg",
         "res://modules/stations/mihalovo/art/wall_to_malinovka.svg",
         "res://modules/stations/mihalovo/art/wall_to_uruchye.svg"
