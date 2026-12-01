@@ -58,20 +58,20 @@
   "stair_width_m": 5.8,
   "ornamental_wall_centre_z_m": 39.612,
   "ornamental_wall_length_m": 8.8,
-  "ornamental_wall_band_min_z_m": 23.0,
-  "ornamental_wall_band_max_z_m": 58.0,
+  "ornamental_wall_band_min_z_m": 23,
+  "ornamental_wall_band_max_z_m": 58,
   "estimated_dimensions": true,
   "berry_panel_z_m": [
     23.9,
-    28.0,
+    28,
     32.1,
     47.1,
     51.2,
     55.3
   ],
   "malinovka_head": {
-    "corridor_front_z_m": -9.288,
-    "corridor_back_z_m": -14.888,
+    "corridor_front_z_m": -12.238,
+    "corridor_back_z_m": -17.838,
     "corridor_centre_offset_x_m": 3.76,
     "corridor_clear_height_m": 3.2,
     "corridor_clear_width_m": 1.2,
@@ -82,16 +82,16 @@
       "name": "MalinovkaHeadDriverMirror",
       "engine_track": 1,
       "departure_axis": "-Z",
-      "x_m": -0.67,
-      "z_m": -8.538,
+      "x_m": -0.8,
+      "z_m": -11.038,
       "yaw_radians": 0.06
     },
     {
       "name": "UruchyeHeadDriverMirror",
       "engine_track": 2,
       "departure_axis": "+Z",
-      "x_m": -10.07,
-      "z_m": 88.362,
+      "x_m": -9.94,
+      "z_m": 87.912,
       "yaw_radians": 3.201592653589793
     }
   ],
@@ -121,7 +121,19 @@
       }
     },
     "ceiling": "Shallow raised vault with soft neutral spectral-white edge wash; no saturated green emission",
-    "limits": "Architecture offsets/colours and unseen portions are proportional estimates within retained Station Base. Central artwork, carved geometry and bird models preserved. No lift travel or depot routing invented."
+    "limits": "Architecture offsets/colours and unseen portions are proportional estimates within retained Station Base. Central artwork, carved geometry and bird models preserved. No lift travel or depot routing invented.",
+    "track_portal": {
+      "shape": "rectangular",
+      "clear_width_m": 3.88,
+      "soffit_y_m": 4.45,
+      "ends": "both",
+      "clocks": "departure heads only"
+    },
+    "platform_edge_lighting": {
+      "relative_x_m": 4.83,
+      "y_m": 4.9,
+      "fascia_relative_x_m": 4.98
+    }
   },
   "bench_axis": "Z",
   "bench_note": "Bench centres and section count retained; native timber/steel benches now run longitudinally, matching the latest platform photo."

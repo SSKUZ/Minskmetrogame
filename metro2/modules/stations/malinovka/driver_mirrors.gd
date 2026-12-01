@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
     var local_eye := to_local(eye)
     var distance := maxf(0.10,local_eye.z)
     _camera.global_transform=Transform3D(global_basis*Basis(Vector3.UP,PI),to_global(Vector3(local_eye.x,local_eye.y,-local_eye.z)))
-    var size: Vector2=get_meta("mirror_size",Vector2(0.55,1.53))
+    var size: Vector2=get_meta("mirror_size",Vector2(0.70,2.80))
     # Clip at the physical mirror plane, excluding the portal behind the virtual eye.
     var near := distance+0.02
     _camera.set_frustum(size.y*near/distance,Vector2(local_eye.x,-local_eye.y)*near/distance,near,distance+140.0)
@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 func _create_reflection(viewer: Camera3D) -> void:
     _view=SubViewport.new()
     _view.name="NearestMirrorReflection"
-    _view.size=Vector2i(192,512)
+    _view.size=Vector2i(160,640)
     _view.world_3d=get_viewport().world_3d
     _view.handle_input_locally=false
     _view.render_target_update_mode=SubViewport.UPDATE_DISABLED

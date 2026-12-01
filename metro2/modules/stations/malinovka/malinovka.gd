@@ -126,24 +126,21 @@ func _roof() -> void:
         box(Vector3(0.14,0.06,105),Vector3(CX+side*(half-0.15),soffit+0.27,MID),cream)
         var cove=_material(Color("#f0f3eb"),0,0.7);cove.emission_enabled=true;cove.emission=Color(0.91,0.96,1.0);cove.emission_energy_multiplier=0.90
         box(Vector3(0.055,0.04,105),Vector3(CX+side*(half-0.13),soffit+0.25,MID),cove)
-        # Curved, vertically ribbed fascia above the putative track soffit.
-        for j in range(16):
-            var a=float(j)*PI/32.0;var b=float(j+1)*PI/32.0
-            var x0=CX+side*(6.45+0.7*(1-cos(a)));var x1=CX+side*(6.45+0.7*(1-cos(b)))
-            var y0=4.95+0.7*sin(a);var y1=4.95+0.7*sin(b)
-            quad(Vector3(x0,y0,ZA),Vector3(x1,y1,ZA),Vector3(x1,y1,ZB),Vector3(x0,y0,ZB),cream,Vector3(-side,-1,0))
+        # Slim flat fascia and luminous panels sit over the platform edge,
+        # laterally clear of the departure clocks and rectangular track portals.
+        var edge_x=CX+side*4.98
+        box(Vector3(0.08,0.64,105),Vector3(edge_x,soffit-0.32,MID),cream)
         for i in range(701):
             var z=ZA+float(i)*0.15
-            for j in range(8):
-                var a=float(j)*PI/16.0;var b=float(j+1)*PI/16.0
-                rod(Vector3(CX+side*(6.45+0.696*(1-cos(a))),4.95+0.696*sin(a),z),Vector3(CX+side*(6.45+0.696*(1-cos(b))),4.95+0.696*sin(b),z),0.004,black)
-        box(Vector3(0.20,0.10,105),Vector3(CX+side*6.46,4.92,MID),burgundy)
-        for dx in [-0.15,0.15]:_strip(Vector3(CX+side*6.46+float(dx),4.83,ZA),Vector3(CX+side*6.46+float(dx),4.83,ZB),0.12)
+            box(Vector3(0.006,0.62,0.007),Vector3(edge_x-side*0.044,soffit-0.32,z),seam)
+        box(Vector3(0.38,0.055,104.0),Vector3(CX+side*4.83,4.96,MID),metal)
+        for dx in [-0.10,0.10]:
+            _strip(Vector3(CX+side*4.83+float(dx),4.90,ZA+0.5),Vector3(CX+side*4.83+float(dx),4.90,ZB-0.5),0.10)
         for z in [2.0,23.0,44.0,65.0,85.0]:
-            var face=Vector3(CX+side*6.36,5.18,float(z))
+            var face=Vector3(edge_x-side*0.047,5.25,float(z))
             picture("side_exit.jpg",Vector2(4.1,0.45),face,-side*PI/2.0)
         for z in [12.0,40.0,73.0]:
-            picture("no_boarding_clear.svg" if side>0.0 else "departure_clear.svg",Vector2(3.6,0.54),Vector3(CX+side*6.34,5.15,float(z)),-side*PI/2.0)
+            picture("no_boarding_clear.svg" if side>0.0 else "departure_clear.svg",Vector2(3.6,0.54),Vector3(edge_x-side*0.049,5.25,float(z)),-side*PI/2.0)
         for i in range(12):_lamp(Vector3(CX+side*3.0,5.13,ZA+4.5+float(i)*8.75),1.65,10.5)
         for z in layout.column_z_m:
             cylinder(0.065,0.008,Vector3(CX+side*4.55,soffit-0.012,float(z)+1.8),black)
@@ -319,11 +316,8 @@ func _railway() -> void:
         var end=ZA if direction<0.0 else ZB
         for tx in [0.992,-11.732]:
             var centre=float(tx)
-            for j in range(24):
-                var a=float(j)*PI/24.0;var b=float(j+1)*PI/24.0
-                var x0=centre+1.94*cos(a);var x1=centre+1.94*cos(b)
-                var y0=2.65+2.10*sin(a);var y1=2.65+2.10*sin(b)
-                quad(Vector3(x0,y0,end),Vector3(x1,y1,end),Vector3(x1,y1,end+direction*10),Vector3(x0,y0,end+direction*10),wall_stone)
+            # Low rectangular concrete throat; no circular intrados at either end.
+            quad(Vector3(centre-1.94,4.45,end),Vector3(centre+1.94,4.45,end),Vector3(centre+1.94,4.45,end+direction*10.0),Vector3(centre-1.94,4.45,end+direction*10.0),wall_stone,Vector3.DOWN)
             for side in [-1.0,1.0]:
                 for h in [0.8,1.1,1.45,1.85]:rod(Vector3(centre+side*1.80,float(h),end),Vector3(centre+side*1.80,float(h),end+direction*10.0),0.022,black)
                 for j in range(13):box(Vector3(0.02,1.2,0.05),Vector3(centre+side*1.82,1.4,end+direction*(float(j)+0.5)*0.75),metal)
@@ -420,25 +414,25 @@ func _driver_mirrors() -> void:
 
 func _driver_mirror(data: Dictionary) -> void:
     var root=Node3D.new();root.name=str(data.name)
-    root.position=Vector3(float(data.x_m),FY+1.82,float(data.z_m))
+    root.position=Vector3(float(data.x_m),FY+1.89,float(data.z_m))
     root.rotation.y=float(data.yaw_radians);root.set_meta("engine_track",int(data.engine_track));root.set_meta("departure_axis",str(data.departure_axis))
     add_child(root)
     var surface=MeshInstance3D.new();surface.name="ReflectingSurface"
     surface.set_script(preload("res://modules/stations/malinovka/driver_mirrors.gd"))
-    var mesh=QuadMesh.new();mesh.size=Vector2(0.50,2.64)
+    var mesh=QuadMesh.new();mesh.size=Vector2(0.70,2.80)
     surface.mesh=mesh;surface.position.z=0.034;surface.set_meta("mirror_size",mesh.size)
     root.add_child(surface)
     var previous=construction_transform;construction_transform=previous*root.transform
-    box(Vector3(0.56,2.72,0.05),Vector3.ZERO,metal)
+    box(Vector3(0.78,2.88,0.05),Vector3.ZERO,metal)
     var outline: Array[Vector3]=[]
     for corner in range(4):
-        var centre=Vector2(0.22*(1.0 if corner in [0,3] else -1.0),1.30*(1.0 if corner in [0,1] else -1.0))
+        var centre=Vector2(0.33*(1.0 if corner in [0,3] else -1.0),1.38*(1.0 if corner in [0,1] else -1.0))
         for i in range(9):
             var a=float(corner)*PI/2.0+float(i)*PI/16.0
             outline.append(Vector3(centre.x+0.06*cos(a),centre.y+0.06*sin(a),0.039))
     for i in range(outline.size()):rod(outline[i],outline[(i+1)%outline.size()],0.013,metal)
-    cylinder(0.065,0.48,Vector3(0,-1.58,0),metal)
-    cylinder(0.16,0.035,Vector3(0,-1.8025,0),metal)
+    cylinder(0.065,0.48,Vector3(0,-1.67,0),metal)
+    cylinder(0.16,0.035,Vector3(0,-1.8725,0),metal)
     construction_transform=previous
 
 func _rounded_north_guard(a: Vector3,b: Vector3) -> void:
@@ -476,7 +470,9 @@ func _end_parapets(direction: float) -> void:
     var front=float(layout.malinovka_head.corridor_front_z_m) if north else float(layout.stairs[1].start_z_m)
     var side=1.0 if north else -1.0
     var return_z=front-direction*0.15
-    var approach_z=front-direction*1.65
+    # Rails stay behind the mirror plane, with a clear 0.30 m longitudinal gap.
+    var mirror_z=front-direction*1.20
+    var approach_z=mirror_z+direction*0.30
     var inner=4.42 if north else 3.56
     _glass_guard(Vector3(CX+side*4.90,FY,approach_z),Vector3(CX+side*4.90,FY,return_z))
     _glass_guard(Vector3(CX+side*4.90,FY,return_z),Vector3(CX+side*inner,FY,return_z))
@@ -490,16 +486,11 @@ func _portal_closure(direction: float) -> void:
     var concrete=_material(Color("#474b4d"),0.0,0.82)
     for track_x in [0.992,-11.732]:
         var x=float(track_x)
-        # Continuous spandrel above the actual arch, tied to the existing soffit.
-        for j in range(24):
-            var a=float(j)*PI/24.0;var b=float(j+1)*PI/24.0
-            var xa=x+1.94*cos(a);var xb=x+1.94*cos(b)
-            var ya=2.65+2.10*sin(a);var yb=2.65+2.10*sin(b)
-            quad(Vector3(xa,ya,z),Vector3(xb,yb,z),Vector3(xb,top,z),Vector3(xa,top,z),concrete,Vector3(0,0,-direction))
-        # Join lower walls and invert continuously to the arch without duplicate wall faces.
+        # Straight lintel across the rectangular opening; clock face stays on this fascia.
+        box(Vector3(3.88,top-4.45,0.20),Vector3(x,(top+4.45)*0.5,z+direction*0.05),concrete)
         for side in [-1.0,1.0]:
             var wall_x=x+side*1.94
-            quad(Vector3(wall_x,-0.42,end-direction*0.02),Vector3(wall_x,2.65,end-direction*0.02),Vector3(wall_x,2.65,end+direction*10.0),Vector3(wall_x,-0.42,end+direction*10.0),concrete,Vector3(-side,0,0))
+            quad(Vector3(wall_x,-0.42,end-direction*0.02),Vector3(wall_x,4.45,end-direction*0.02),Vector3(wall_x,4.45,end+direction*10.0),Vector3(wall_x,-0.42,end+direction*10.0),concrete,Vector3(-side,0,0))
         box(Vector3(3.90,0.18,10.05),Vector3(x,-0.50,end+direction*5.0),concrete)
     # Close only solid architectural bays; keep the stair and single lift corridor open.
     _solid(Vector3(0.27,top+0.42,0.20),Vector3(CX+8.435,(top-0.42)*0.5,z+direction*0.05),concrete)
