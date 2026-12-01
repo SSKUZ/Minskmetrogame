@@ -151,11 +151,18 @@
       "category": "module",
       "scene": "modules/depots/depot_malinovka/depot_malinovka.tscn",
       "dependencies": []
+    },
+    "startup_main_menu": {
+      "source_commit": "95df3bad3096783eac8a4bbcd0353b62b5f9fbc4",
+      "pack_sha256": "618b9eb8f108728930fd804891dc4cf27a43137985333c0cd546920973e9535f",
+      "category": "module",
+      "scene": "modules/startup_main_menu/startup_main_menu.tscn",
+      "dependencies": []
     }
   },
   "boot": {
-    "source_commit": "239dce7ee5bd0d4fa3031293687c58363c4b03cf",
-    "file": "boot-84d786798c16281650fc.pck",
-    "bytes": 156672
+    "source_commit": "95df3bad3096783eac8a4bbcd0353b62b5f9fbc4",
+    "file": "boot-d171c916a9b244091d00.pck",
+    "bytes": 157600
   }
 }
