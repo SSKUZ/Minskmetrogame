@@ -38,7 +38,9 @@
           "ClosedOwnerHand",
           "ForearmSleeve",
           "RoundedSmartphone"
-        ]
+        ],
+        "archival_only": true,
+        "instantiated_by_active_presentation": false
       }
     },
     {
@@ -49,11 +51,12 @@
       "status": "adaptation_required",
       "parameters": {
         "orientation": "portrait",
-        "skin": "owner reference projection",
+        "skin": "none; no hand",
         "depth": "inferred from single image",
         "screen_anchor": "InteractiveScreenCentre",
         "game_viewport_orientation": "landscape",
-        "phone_target_height_fraction": 0.7
+        "phone_target_height_fraction": 0.88,
+        "body_centred": true
       }
     },
     {
@@ -64,7 +67,7 @@
       "status": "adaptation_required",
       "parameters": {
         "source_glb_preserved": true,
-        "contour_smoothing_passes": 2,
+        "contour_smoothing_passes": 0,
         "maximum_shift_per_pass_m": 0.00018,
         "handset": "closed bevelled graphite case, separate rounded glass and bezel, front lens, grille, side keys",
         "screen_bounds_pixels": [
@@ -72,7 +75,9 @@
           187,
           1008,
           943
-        ]
+        ],
+        "hand_visible": false,
+        "active_geometry": "native closed portrait handset only; no source hand instantiation"
       }
     }
   ],
@@ -172,6 +177,10 @@
     {
       "code": "presentation_refinement",
       "detail": "Original glTF preserved. Initialized hand shell corrects corresponding front/back/edge vertices together; skin shader suppresses dark JPEG border fringe. Original photo handset is hidden and replaced with native closed rounded geometry. Sleeve tint harmonized. UI, anchor coordinates, view scale and raise/lower behaviour unchanged. Skin remains a one-photo relief reconstruction, not a fully rigged anatomical hand. Shader edge blending and overlay material order require target adaptation."
+    },
+    {
+      "code": "portrait_handset_without_hand",
+      "detail": "Active phone_visual creates an empty root and builds only native handset geometry. The original owner hand GLB and reference are retained as archival sources, not instantiated. Portrait phone occupies 88% of viewport height, centred by body bounds within landscape gameplay; width is capped for narrow windows. Existing weather/trip/news, touch ownership, availability, raise/lower and close behaviour unchanged."
     }
   ]
 }
