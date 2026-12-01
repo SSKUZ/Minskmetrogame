@@ -744,7 +744,7 @@
     },
     {
       "code": "unified_photographic_panels",
-      "detail": "Both 105 m walls share #e5dfc6 enamel and identical fine world-space grain in unified_wall.gdshader. Only raspberry pigment and original brown-bronze lettering come from preserved name_wall.jpg; original name_height.png relief retained. Six 1.32 m botanical bays extend on each side of the central 8.8 m name, followed by blank milk panels. One separate 105 x 0.27 m #50673c green strip per wall; no photographic green overlay. Housing sits above exposed emissive diffusers; existing lighting nodes retained. Grain/pigment shader needs baking/adaptation for Roblox; source photograph, relief and geometry remain accessible. Artwork placement outside central photograph remains inferred. Column geometry, materials and crown lighting unchanged."
+      "detail": "Two continuous 105 x 1.80 m smooth #e5dfc6 milk wall surfaces replace enamel section boxes and seam strips. Original name_wall.jpg and name_height.png retained. Botanical/name overlays discard paper and neutral seams, retain opaque green stems/leaves, burgundy berries and bronze letters. No generated grain or separate artwork background panels. Six 1.32 m botanical overlays on each side of the central name, then plain milk wall. One continuous #50673c green strip per side retained. Artwork outside the central photograph remains inferred. Cut-out shader requires baking/adaptation for Roblox; sources, relief and transforms remain available. Columns, lighting, tracks and other station systems unchanged."
     },
     {
       "code": "near_column_audio",

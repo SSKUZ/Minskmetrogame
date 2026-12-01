@@ -7,19 +7,11 @@ uniform bool central = false;
 uniform bool plain_panel = false;
 uniform bool flip_pattern = false;
 uniform vec4 enamel : source_color = vec4(0.898, 0.875, 0.776, 1.0);
-varying vec3 wall_position;
-
-void vertex() {
-    wall_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
 
 void fragment() {
-    // One subtle enamel grain at the same physical scale on BOTH wall types.
-    // No photographic background, baked panel seams or exposure gradients.
-    vec2 cell = floor(wall_position.zy * 900.0);
-    float grain = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-    vec3 finish = enamel.rgb * (0.997 + grain * 0.006);
-    ALBEDO = finish;
+    // The full-length backing is the ONLY milk background. Art meshes have
+    // cut-out backgrounds, so their rectangular bounds can never form panels.
+    ALBEDO = enamel.rgb;
     if (!plain_panel) {
         vec2 sample_uv = UV;
         if (!central) {
@@ -27,25 +19,32 @@ void fragment() {
             sample_uv.y = UV.y * 0.963;
         }
         vec3 photo = texture(artwork, sample_uv).rgb;
-        // Classify photographic pigment in display colour space; source_color
-        // has already decoded the sampled photograph into linear light.
-        vec3 pigment_rgb = pow(max(photo, vec3(0.0)), vec3(1.0 / 2.2));
-        float green_ink = smoothstep(1.08, 1.27,
-            (pigment_rgb.g + 0.003) / (pigment_rgb.r + 0.003));
-        float berry_ink = smoothstep(1.20, 1.48,
-            (pigment_rgb.r + 0.003) / (pigment_rgb.g + 0.003))
-            * (1.0 - smoothstep(0.42, 0.60, pigment_rgb.r));
-        float pigment = max(green_ink, berry_ink);
+        // Compare with clean enamel sampled through the SAME texture/sampler.
+        // No guessed gamma transform: ratios work in the active Web renderer.
+        vec3 paper = max(texture(artwork, vec2(0.50, 0.10)).rgb, vec3(0.001));
+        vec3 relative = photo / paper;
+        float darkness = 1.0 - smoothstep(0.78, 0.92,
+            max(relative.r, max(relative.g, relative.b)));
+        float leaf = step(1.025, relative.g / max(relative.r, 0.001))
+            * step(1.03, relative.g / max(relative.b, 0.001));
+        float berry = step(1.09, relative.r / max(relative.g, 0.001))
+            * step(1.13, relative.r / max(relative.b, 0.001));
+        float pigment = max(leaf, berry) * darkness;
         if (central) {
             float letter_zone = step(0.267, UV.x) * step(UV.x, 0.885)
                 * step(0.36, UV.y) * step(UV.y, 0.855);
             float relief = smoothstep(0.02, 0.18, texture(letter_relief, UV).r);
             pigment = max(pigment, relief * letter_zone);
-            // The source photograph includes a sliver of green at its foot.
-            // Only the separate continuous mesh supplies the station's band.
+            // Exclude the photograph's bottom green sliver; use the existing
+            // single, solid-colour green strip below the continuous milk wall.
             pigment *= 1.0 - step(0.963, UV.y);
         }
-        ALBEDO = mix(finish, photo, clamp(pigment, 0.0, 1.0));
+        if (pigment < 0.15) {
+            discard;
+        }
+        // Preserve the original opaque green leaves, stems, burgundy berries
+        // and bronze letters. Do not mix their colour with the milk background.
+        ALBEDO = photo;
     }
     ROUGHNESS = 0.46;
     METALLIC = 0.0;

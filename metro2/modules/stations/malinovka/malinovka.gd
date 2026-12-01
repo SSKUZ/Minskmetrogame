@@ -104,8 +104,8 @@ func _walls() -> void:
         for i in range(126):
             var z=ZA+(float(i)+0.5)*105.0/126.0
             box(Vector3(0.10,1.80,0.829),Vector3(x-side*0.16,0.95,z),wall_dark)
-            box(Vector3(0.12,2.07,0.8334),Vector3(x-side*0.17,2.885,z),wall_panel)
-            box(Vector3(0.025,1.80,0.012),Vector3(x-side*0.24,3.02,z-0.4167),seam)
+        # One smooth milk surface per wall: no individual enamel rectangles or seams.
+        box(Vector3(0.12,1.80,105),Vector3(x-side*0.17,3.02,MID),wall_panel)
         # A single enamel band, independent of the photographic artwork and columns.
         box(Vector3(0.13,0.27,105),Vector3(x-side*0.18,1.985,MID),wall_band)
         # Six adjoining botanical bays on each side continue the same photographic panel.
@@ -118,7 +118,6 @@ func _walls() -> void:
                 var z=centre+direction*(half_name+(float(index)+0.5)*width)
                 _botanical_panel(Vector3(x-side*0.292,3.0195,z),-side*PI/2.0,index,direction)
         for h in [0.60,1.20]:box(Vector3(0.012,0.004,105),Vector3(x-side*0.22,float(h),MID),black)
-        box(Vector3(0.02,0.025,105),Vector3(x-side*0.25,3.76,MID),seam)
         for h in [3.86,3.93]:rod(Vector3(x-side*0.22,float(h),ZA),Vector3(x-side*0.22,float(h),ZB),0.014,black)
         for z in [-1.0,13.0,66.0,80.0]:picture("wall_arrival.svg" if side>0.0 else "wall_departure.svg",Vector2(4.3,1.05),Vector3(x-side*0.27,2.89,float(z)),-side*PI/2.0,true)
         _wall_name(Vector3(x-side*0.29,3.02,float(layout.ornamental_wall_centre_z_m)),-side*PI/2.0)
@@ -239,7 +238,9 @@ func _wall_name(p: Vector3,yaw: float) -> void:
         var mat=_panel_art_material(Vector2(0,1),true,false,float(layout.ornamental_wall_length_m))
         name_mesh.surface_set_material(0,mat)
     var root=Node3D.new();root.name="RaspberryAndRaisedМАЛІНАЎКА";root.position=p;root.rotation.y=yaw;add_child(root)
-    var face=MeshInstance3D.new();face.mesh=name_mesh;root.add_child(face)
+    var face=MeshInstance3D.new();face.mesh=name_mesh
+    face.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    root.add_child(face)
     for x in [-0.65,1.45]:
         var bird=Bird.new();bird.name="BronzeBirdOnStationName";bird.variant=0 if float(x)<0 else 1
         bird.scale=Vector3.ONE*0.65;bird.position=Vector3(float(x),0.25,0.075);bird.rotation=Vector3(-0.15,0.8 if float(x)<0 else -0.7,0);root.add_child(bird)

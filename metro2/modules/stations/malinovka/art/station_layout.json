@@ -109,7 +109,7 @@
     "total_columns": 24,
     "carved_columns_per_row": 3,
     "berry_sections_per_wall": 12,
-    "wall_background": "One milk enamel colour #e5dfc6 and fine world-space grain on blank and decorated bays across both 105 m walls. Raspberry artwork ends after six 1.32 m bays on each side of the central name; remaining panels are plain enamel.",
+    "wall_background": "One smooth unsegmented 105 x 1.80 m milk surface per side, colour #e5dfc6. No enamel panel rectangles, vertical seams, internal horizontal seam or procedural grain. Botanical and name overlays discard their photographic backgrounds, exposing this same continuous surface.",
     "north_lift_side": "+X, passenger path 2 arrival/no boarding",
     "passenger_paths": {
       "+X": {
@@ -141,7 +141,7 @@
       "fascia_relative_x_m": 4.98
     },
     "carved_column_lighting": "18 amber crown points, luminous inner ring and three warm downlights per carved column",
-    "station_name_finish": "Preserved name_wall.jpg brown-bronze photographic letters and name_height.png raised relief; artificial wenge darkening removed. Name panel 8.8 x 1.80 m, centred at y=3.02 m, above the separate continuous green band.",
+    "station_name_finish": "Original opaque photographic brown-bronze lettering and name_height.png relief retained. Raspberry stems, leaves and berries use opaque source colours, without mixing into milk. Art backgrounds and neutral photographic seams are cut out. Name assembly does not cast a rectangular shadow onto the backing.",
     "edge_lighting": "Existing two diffuser rows and downlights retained per side; opaque strip housing lifted above diffuser so luminous faces are exposed along the full length.",
     "wall_green_band": {
       "colour": "#50673c",
