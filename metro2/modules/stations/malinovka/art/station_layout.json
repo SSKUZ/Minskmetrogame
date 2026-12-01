@@ -109,7 +109,7 @@
     "total_columns": 24,
     "carved_columns_per_row": 3,
     "berry_sections_per_wall": 12,
-    "wall_background": "One enamel texture sampled above lettering in name_wall.jpg across the full 105 m; same photographic raspberry stems in continuous central composition; green band at bottom only",
+    "wall_background": "Identical unified_wall shader for blank and photographic panels, sharing a single sampled milk-cream enamel texture; dark pigment separated from photographic background. Lower green band continuous.",
     "north_lift_side": "+X, passenger path 2 arrival/no boarding",
     "passenger_paths": {
       "+X": {
@@ -140,8 +140,29 @@
       "y_m": 4.9,
       "fascia_relative_x_m": 4.98
     },
-    "carved_column_lighting": "18 amber crown points, luminous inner ring and three warm downlights per carved column"
+    "carved_column_lighting": "18 amber crown points, luminous inner ring and three warm downlights per carved column",
+    "station_name_finish": "Dark wenge-brown treatment selected only by original name_height.png letter relief mask",
+    "edge_lighting": "Two luminous diffuser rows per edge plus 18 downward lights per side and retained broad fill"
   },
   "bench_axis": "Z",
-  "bench_note": "Bench centres and section count retained; native timber/steel benches now run longitudinally, matching the latest platform photo."
+  "bench_note": "Bench centres and section count retained; native timber/steel benches now run longitudinally, matching the latest platform photo.",
+  "column_birdsong": {
+    "source_upload": "birdsong-robin.wav",
+    "excerpt_start_s": 8,
+    "duration_s": 4,
+    "channels": 1,
+    "sample_rate_hz": 24000,
+    "codec": "Ogg Vorbis",
+    "bytes": 18637,
+    "relative_path": "audio/robin-near-column.ogg",
+    "carved_columns": 6,
+    "enter_radius_from_axis_m": 0.92,
+    "exit_radius_from_axis_m": 1.15,
+    "listener_height_above_floor_m": [
+      0.65,
+      2.35
+    ],
+    "level_db": -25,
+    "maximum_concurrent_sources": 1
+  }
 }

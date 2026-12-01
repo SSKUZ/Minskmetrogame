@@ -21,7 +21,8 @@ var truss_paint: StandardMaterial3D
 var amber: StandardMaterial3D
 var name_mesh: ArrayMesh
 var rounds: Dictionary={}
-var wall_panel: StandardMaterial3D
+var wall_panel: ShaderMaterial
+var wall_finish: Texture2D
 var parapet_glass: StandardMaterial3D
 
 func _ready() -> void:
@@ -37,13 +38,13 @@ func _ready() -> void:
     stair_stone=_photo("stair_clean.png",Vector2(0.6,0.6),0.30)
     seat_wood=_photo("oak_clean.png",Vector2(0.9,0.54),0.26)
     cream=_material(Color("#deded1"),0.10,0.30)
-    wall_panel=_wall_panel_material()
     floor_light.metallic_specular=0.78
     parapet_glass=_material(Color(0.36,0.42,0.41,0.27),0.05,0.11)
     parapet_glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
     parapet_glass.cull_mode=BaseMaterial3D.CULL_DISABLED
     column_enamel=_material(Color("#dfdfd0"),0.14,0.17)
     green=_material(Color("#50673c"),0.12,0.24)
+    wall_panel=_wall_panel_material()
     pale_green=_material(Color("#a1b5a3"),0.08,0.48)
     burgundy=_material(Color("#57313a"),0.15,0.40)
     yellow=_material(Color("#dfb62d"),0.0,0.58)
@@ -51,6 +52,8 @@ func _ready() -> void:
     truss_paint=cream
     amber=_material(Color("#ffae2b"),0.15,0.26);amber.emission_enabled=true
     amber.emission=Color(1,0.40,0.025);amber.emission_energy_multiplier=2.4
+    glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+    glow.emission_energy_multiplier=2.4
     _platform();_walls();_roof()
     for value in layout.column_z_m:
         var z=float(value);var carved=false
@@ -60,6 +63,7 @@ func _ready() -> void:
     for value in layout.bench_z_m:_bench(float(value))
     for data in layout.stairs:_stairs(data)
     _railway();_north_lift_corridor();_driver_mirrors();_portal_closure(-1.0);_portal_closure(1.0);_equipment();_anchors();_screens()
+    _column_birdsong()
     flush()
 
 func _photo(file: String,metres: Vector2,roughness: float) -> StandardMaterial3D:
@@ -142,13 +146,15 @@ func _roof() -> void:
             box(Vector3(0.006,0.62,0.007),Vector3(edge_x-side*0.044,soffit-0.32,z),seam)
         box(Vector3(0.38,0.055,104.0),Vector3(CX+side*4.83,4.96,MID),metal)
         for dx in [-0.10,0.10]:
-            _strip(Vector3(CX+side*4.83+float(dx),4.90,ZA+0.5),Vector3(CX+side*4.83+float(dx),4.90,ZB-0.5),0.10)
+            _strip(Vector3(CX+side*4.83+float(dx),4.90,ZA+0.5),Vector3(CX+side*4.83+float(dx),4.90,ZB-0.5),0.15)
+        for i in range(18):
+            _edge_downlight(side,ZA+3.0+float(i)*5.8)
         for z in [2.0,23.0,44.0,65.0,85.0]:
             var face=Vector3(edge_x-side*0.047,5.25,float(z))
             picture("side_exit.jpg",Vector2(4.1,0.45),face,-side*PI/2.0)
         for z in [12.0,40.0,73.0]:
             picture("no_boarding_clear.svg" if side>0.0 else "departure_clear.svg",Vector2(3.6,0.54),Vector3(edge_x-side*0.049,5.25,float(z)),-side*PI/2.0)
-        for i in range(12):_lamp(Vector3(CX+side*3.0,5.13,ZA+4.5+float(i)*8.75),1.65,10.5)
+        for i in range(12):_lamp(Vector3(CX+side*3.0,5.13,ZA+4.5+float(i)*8.75),1.85,10.5)
         for z in layout.column_z_m:
             cylinder(0.065,0.008,Vector3(CX+side*4.55,soffit-0.012,float(z)+1.8),black)
             annulus(Vector3(CX+side*4.55,0,float(z)+1.8),0.065,0.079,soffit-0.02,soffit-0.02,metal,32)
@@ -521,7 +527,7 @@ func _portal_closure(direction: float) -> void:
 
     _solid(Vector3(4.32,0.92,0.20),Vector3(CX,6.11,z+direction*0.05),cream)
 
-func _wall_panel_material() -> StandardMaterial3D:
+func _wall_panel_material() -> ShaderMaterial:
     # Clean enamel above the raised letters in the preserved central photograph.
     # This same texture drives every wall bay and the photographic artwork backgrounds.
     var image=(load(ART+"name_wall.jpg") as Texture2D).get_image()
@@ -529,18 +535,16 @@ func _wall_panel_material() -> StandardMaterial3D:
     var region=Rect2i(int(float(image.get_width())*0.45),int(float(image.get_height())*0.10),int(float(image.get_width())*0.055),int(float(image.get_height())*0.15))
     var patch=image.get_region(region)
     var texture=ImageTexture.create_from_image(patch)
-    var finish=_material(Color.WHITE,0.12,0.41)
-    finish.albedo_texture=texture
-    finish.uv1_triplanar=true;finish.uv1_world_triplanar=true
-    finish.uv1_scale=Vector3(1,1,1)
-    finish.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-    return finish
+    wall_finish=texture
+    return _panel_art_material(Vector2(0,1),false,false,0.8334,true)
 
-func _panel_art_material(crop: Vector2,central: bool,flipped: bool,width: float) -> ShaderMaterial:
+func _panel_art_material(crop: Vector2,central: bool,flipped: bool,width: float,plain: bool=false) -> ShaderMaterial:
     var material=ShaderMaterial.new()
     material.shader=preload("res://modules/stations/malinovka/art/unified_wall.gdshader")
     material.set_shader_parameter("artwork",load(ART+"name_wall.jpg"))
-    material.set_shader_parameter("wall_finish",wall_panel.albedo_texture)
+    material.set_shader_parameter("letter_relief",load(ART+"name_height.png"))
+    material.set_shader_parameter("wall_finish",wall_finish)
+    material.set_shader_parameter("plain_panel",plain)
     material.set_shader_parameter("crop",crop)
     material.set_shader_parameter("central",central)
     material.set_shader_parameter("flip_pattern",flipped)
@@ -557,3 +561,21 @@ func _botanical_panel(p: Vector3,yaw: float,index: int,direction: float) -> void
     node.mesh=mesh;node.position=p;node.rotation.y=yaw
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(node)
+
+func _edge_downlight(side: float,z: float) -> void:
+    var light=SpotLight3D.new();light.name="PlatformEdgeDiffuserDownlight"
+    light.position=Vector3(CX+side*4.65,4.82,z)
+    var target=Vector3(CX+side*2.3,FY,z)
+    light.basis=Basis.looking_at(target-light.position)
+    light.light_color=Color(1.0,0.98,0.92);light.light_energy=1.65
+    light.spot_angle=64.0;light.spot_range=7.8;light.spot_attenuation=0.8
+    light.shadow_enabled=false
+    add_child(light)
+
+func _column_birdsong() -> void:
+    var song=preload("res://modules/stations/malinovka/column_birdsong.gd").new()
+    song.name="SixCarvedColumnRobinSong"
+    for z in layout.carved_column_z_m:
+        for x in layout.column_rows_relative_x_m:
+            song.columns.append(Vector3(CX+float(x),FY+1.50,float(z)))
+    add_child(song)

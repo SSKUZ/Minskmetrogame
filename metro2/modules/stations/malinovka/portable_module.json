@@ -691,6 +691,12 @@
         "purpose": "other",
         "path": "res://modules/stations/malinovka/art/navigation_source.json",
         "format": "json"
+      },
+      {
+        "id": "near_column_birdsong",
+        "purpose": "other",
+        "path": "res://modules/stations/malinovka/art/station_layout.json",
+        "format": "json"
       }
     ],
     "routes": [],
@@ -739,6 +745,10 @@
     {
       "code": "unified_photographic_panels",
       "detail": "Both walls share one enamel patch from preserved name_wall.jpg. Raspberry extensions sample isolated stems from this source, with a continuous lower green band. Six extension bays on each side of the name per wall; their ordering outside the central photograph is inferred. unified_wall.gdshader normalization and triplanar enamel mapping need baking/adaptation for Roblox. Crown lights are three downward warm washes per carved column."
+    },
+    {
+      "code": "near_column_audio",
+      "detail": "One 4-second mono 24 kHz Vorbis excerpt from owner birdsong-robin.wav (8–12 s), shared by all six carved columns. Runtime picks nearest column only, 0.92 m enter/1.15 m exit from column axis, -25 dB spatial playback with fades. Current camera ears represent driver/passenger proximity; loop, distance and fade logic need Luau adaptation. No global audio changes."
     }
   ]
 }
