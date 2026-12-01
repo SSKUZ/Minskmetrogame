@@ -1639,9 +1639,9 @@
       "world_files": []
     },
     "passenger_phone": {
-      "file": "passenger_phone-3eb69fb12ada183f2b5c.pck",
-      "sha256": "3eb69fb12ada183f2b5c327b4cd644b9a621783102d1835cd580e64e4941d491",
-      "bytes": 2752448,
+      "file": "passenger_phone-db9cec7afd42ecb31c00.pck",
+      "sha256": "db9cec7afd42ecb31c00265f651fd1a1381e21637cadb5de826ad2c5698b362a",
+      "bytes": 2752128,
       "warmup": [
         "res://modules/props/passenger_phone/art/news.svg",
         "res://modules/props/passenger_phone/art/owner_reference.jpg",

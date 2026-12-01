@@ -139,8 +139,8 @@
       "dependencies": []
     },
     "passenger_phone": {
-      "source_commit": "90a621dfe9faa2ba94c423bd5a4df7cafb8e36d0",
-      "pack_sha256": "3eb69fb12ada183f2b5c327b4cd644b9a621783102d1835cd580e64e4941d491",
+      "source_commit": "e180c488b0ab359c4f15fe2ff4d2e63b9034d59d",
+      "pack_sha256": "db9cec7afd42ecb31c00265f651fd1a1381e21637cadb5de826ad2c5698b362a",
       "category": "module",
       "scene": "modules/props/passenger_phone/passenger_phone.tscn",
       "dependencies": []
