@@ -130,8 +130,10 @@ func flush() -> void:
         var mm := MultiMesh.new()
         mm.transform_format=MultiMesh.TRANSFORM_3D
         mm.mesh=mesh;mm.instance_count=data.poses.size()
+        # Preserve cooperative streaming without yielding once per tiny instance.
+        # A bounded group of 64 transforms keeps cancellation responsive.
         for i in range(mm.instance_count):
-            if not await _line_checkpoint(): return
+            if i%64==0 and not await _line_checkpoint(): return
             mm.set_instance_transform(i,data.poses[i])
         var n := MultiMeshInstance3D.new()
         n.name="Repeated"+str(data.kind)
