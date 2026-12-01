@@ -41,5 +41,13 @@
   "source_encoding": "image/jpeg",
   "game_viewport_orientation": "landscape",
   "phone_target_height_fraction": 0.7,
-  "phone_target_width_limit": 0.72
+  "phone_target_width_limit": 0.72,
+  "presentation_refinement": {
+    "source_model_preserved": true,
+    "case_generator": "phone_refinement.gd",
+    "skin_edge_shader": "art/skin_edge.gdshader",
+    "silhouette_shift_limit_per_pass_m": 0.00018,
+    "smoothing_passes": 2,
+    "screen_anchor_preserved": true
+  }
 }

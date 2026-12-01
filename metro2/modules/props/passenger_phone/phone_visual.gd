@@ -10,6 +10,8 @@ var _asset: Node3D
 func _ready() -> void:
     profile=JSON.parse_string(FileAccess.get_file_as_string(PROFILE))
     _asset=SOURCE.instantiate();_asset.name="OwnerReferenceHandAndPhone";add_child(_asset)
+    var refiner=preload("res://modules/props/passenger_phone/phone_refinement.gd").new()
+    refiner.apply(_asset,profile)
     _prepare_meshes(_asset)
     var rect: Array=profile.screen_bounds_pixels
     for px in [Vector2(float(rect[0]),float(rect[1])),Vector2(float(rect[2]),float(rect[1])),Vector2(float(rect[2]),float(rect[3])),Vector2(float(rect[0]),float(rect[3]))]:
@@ -25,12 +27,19 @@ func _prepare_meshes(node: Node) -> void:
     if node is MeshInstance3D:
         var mesh=node as MeshInstance3D
         mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        if mesh.has_meta("refined_phone_surface"):return
         for surface in range(mesh.mesh.get_surface_count()):
             var original=mesh.get_active_material(surface)
             if original is BaseMaterial3D:
                 var material=original.duplicate() as BaseMaterial3D
                 # First-person prop cannot disappear inside nearby platform/train walls.
                 material.no_depth_test=true;material.render_priority=100
+                material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+                if "Sleeve" in str(node.name):
+                    material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+                    material.albedo_color=Color("#b18450")
+                    material.roughness=0.93
+                    material.render_priority=102
                 mesh.set_surface_override_material(surface,material)
     for child in node.get_children():_prepare_meshes(child)
 

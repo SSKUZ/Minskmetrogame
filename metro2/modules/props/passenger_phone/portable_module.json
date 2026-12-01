@@ -55,6 +55,25 @@
         "game_viewport_orientation": "landscape",
         "phone_target_height_fraction": 0.7
       }
+    },
+    {
+      "id": "refined_handset_and_closed_edges",
+      "kind": "generator",
+      "path": "res://modules/props/passenger_phone/phone_refinement.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "source_glb_preserved": true,
+        "contour_smoothing_passes": 2,
+        "maximum_shift_per_pass_m": 0.00018,
+        "handset": "closed bevelled graphite case, separate rounded glass and bezel, front lens, grille, side keys",
+        "screen_bounds_pixels": [
+          609,
+          187,
+          1008,
+          943
+        ]
+      }
     }
   ],
   "materials": [
@@ -149,6 +168,10 @@
     {
       "code": "future_portability",
       "detail": "Actual authored geometry retained as standard glTF 2.0 GLB. Roblox import/rendering/UI are not tested or certified."
+    },
+    {
+      "code": "presentation_refinement",
+      "detail": "Original glTF preserved. Initialized hand shell corrects corresponding front/back/edge vertices together; skin shader suppresses dark JPEG border fringe. Original photo handset is hidden and replaced with native closed rounded geometry. Sleeve tint harmonized. UI, anchor coordinates, view scale and raise/lower behaviour unchanged. Skin remains a one-photo relief reconstruction, not a fully rigged anatomical hand. Shader edge blending and overlay material order require target adaptation."
     }
   ]
 }
