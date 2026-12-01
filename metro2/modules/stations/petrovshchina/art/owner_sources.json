@@ -749,5 +749,31 @@
     "inferred": "All new dimensions proportional to photos within retained Station Base. Walk-in corridor reaches static lift doors; no lift travel or concealed upper passage invented.",
     "sign_text": "Photo 9007: проспект Дзержинского; улица Семашко; улица Голубева; проспект газеты «Правда»; микрорайон Юго-Запад. Vector glyph outlines retained to avoid runtime font substitution.",
     "execution": "Source and asset preparation only. No game execution, visual test, screenshot, local Godot import/export or additional build."
+  },
+  "both_ends_materials_benches_navigation": {
+    "base_commit": "442fb85e4f5b6ef1e0001ea50ad73fbbf51eadbd",
+    "owner_photos": [
+      "10642.jpg",
+      "9017.jpg",
+      "9016.jpg",
+      "9024.jpg",
+      "9014.jpg",
+      "9015.jpg",
+      "8974.jpg",
+      "8972.jpg",
+      "8975.jpg"
+    ],
+    "changed": "Mirror moved in front of lift passage; second opposite head mirror; rounded steel/glass parapets at all four stair-side platform ends. Continuous portal spandrels, lower shell and invert at both ends. Two ten-section longitudinal oak benches, nine metal separators, contoured steel plinth and matching stone borders. Fine pale granite albedo instead of woven-looking crops; unified milk-coffee panel band; nameplate and diagram visible tops aligned. Different south exit sign including Belarusbank, route-specific fascia diagrams alternating with street exits, brighter stairs with yellow marked zones, two off screens and opposite white ceiling devices.",
+    "photo_sign_text": {
+      "south": [
+        "вуліца Чыгуначная / улица Железнодорожная",
+        "вуліца Пятроўшчына / улица Петровщина",
+        "ААБ «Беларусбанк» / АСБ «Беларусбанк»"
+      ],
+      "path_1": "Uruchye ahead; current Petrovshchina 111 at yellow end of fascia diagram",
+      "path_2": "Malinovka 110 ahead; current Petrovshchina 111 yellow"
+    },
+    "retained": "Station Base 105x10 m and all rail/train coordinates, star vault, trusses, stair rise/run and one lift corridor. Native portable geometry and material generators retained.",
+    "uncertainty": "Photo-scaled positions/material colours, not surveyed or calibrated. White device purpose unknown. Static screens off; no ads or lift motion. SubViewport mirror needs Roblox-specific adaptation. No game execution, visual test, screenshot, local Godot import/export or additional build."
   }
 }
