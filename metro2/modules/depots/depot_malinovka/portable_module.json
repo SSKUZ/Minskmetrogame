@@ -1,0 +1,158 @@
+{
+  "format_version": 1,
+  "module": {
+    "id": "depot_malinovka",
+    "type": "depot",
+    "scene": "res://modules/depots/depot_malinovka/depot_malinovka.tscn"
+  },
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "-Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "geometry_sources": [
+    {
+      "id": "underground_depot",
+      "kind": "generator",
+      "path": "res://modules/depots/depot_malinovka/depot_malinovka.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "layout": "res://modules/depots/depot_malinovka/depot_layout.json",
+        "native_geometry": "BoxMesh, CylinderMesh, SphereMesh and MultiMesh; static train geometry in same source"
+      }
+    }
+  ],
+  "materials": [],
+  "textures": [
+    {
+      "id": "concrete",
+      "source": "file",
+      "path": "res://modules/depots/depot_malinovka/art/concrete.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "floor",
+      "source": "file",
+      "path": "res://modules/depots/depot_malinovka/art/floor.svg",
+      "usage": "albedo"
+    }
+  ],
+  "points": [
+    {
+      "id": "TunnelEntry",
+      "role": "connection",
+      "node_path": "Connections/TunnelEntry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        0,
+        -32,
+        1
+      ]
+    },
+    {
+      "id": "TrainStop",
+      "role": "stop",
+      "node_path": "Connections/TrainStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        0,
+        124,
+        1
+      ]
+    },
+    {
+      "id": "ViewerStart",
+      "role": "camera",
+      "node_path": "Connections/ViewerStart",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        2.6,
+        -7,
+        1
+      ]
+    }
+  ],
+  "zones": [],
+  "data": {
+    "parameters": [
+      {
+        "id": "authored_layout",
+        "purpose": "other",
+        "path": "res://modules/depots/depot_malinovka/depot_layout.json",
+        "format": "json"
+      }
+    ],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": []
+  },
+  "adapter_hints": [],
+  "limitations": [
+    {
+      "code": "concept_reference",
+      "detail": "Fictional underground depot inspired by the owner's 10690.png concept, not a reconstruction of a documented real depot. Dimensions and hidden services authored."
+    },
+    {
+      "code": "standalone_module",
+      "detail": "No automatic line routing, passenger unloading or terminal menu installed. Explicit arm_terminal_arrival hook requires an empty train and driver, then emits terminal_arrival after a two-second stop. Route integration and menu deferred."
+    },
+    {
+      "code": "decorative_consists",
+      "detail": "Two native four-car blue numbered-train-inspired scenery consists; no interior, moving doors or player control. Separate from original V106 models. No pedestrian access intended."
+    },
+    {
+      "code": "future_portability",
+      "detail": "Meshes, metre transforms, layout and SVG textures retained. Triplanar mapping, Godot lights, Label3D text and arrival hook need adaptation in Roblox. No export or compatibility certification."
+    }
+  ]
+}

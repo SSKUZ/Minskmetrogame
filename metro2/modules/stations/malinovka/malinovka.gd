@@ -99,11 +99,18 @@ func _walls() -> void:
         for i in range(126):
             var z=ZA+(float(i)+0.5)*105.0/126.0
             box(Vector3(0.10,1.80,0.829),Vector3(x-side*0.16,0.95,z),wall_dark)
-            box(Vector3(0.12,2.07,0.825),Vector3(x-side*0.17,2.885,z),wall_panel)
-            box(Vector3(0.13,0.27,0.825),Vector3(x-side*0.18,1.985,z),green)
+            box(Vector3(0.12,2.07,0.8334),Vector3(x-side*0.17,2.885,z),wall_panel)
+            box(Vector3(0.13,0.27,0.8334),Vector3(x-side*0.18,1.985,z),green)
             box(Vector3(0.025,2.07,0.012),Vector3(x-side*0.24,2.885,z-0.4167),seam)
-        for index in range(layout.berry_panel_z_m.size()):
-            picture("berry_%d.svg" % (index%3),Vector2(3.4,1.79),Vector3(x-side*0.252,3.015,float(layout.berry_panel_z_m[index])),-side*PI/2.0,true)
+        # Six adjoining botanical bays on each side continue the same photographic panel.
+        # All enamel uses the same finish; no independent coloured picture backplates.
+        var centre=float(layout.ornamental_wall_centre_z_m)
+        var half_name=float(layout.ornamental_wall_length_m)*0.5
+        for direction in [-1.0,1.0]:
+            for index in range(6):
+                var width=1.32
+                var z=centre+direction*(half_name+(float(index)+0.5)*width)
+                _botanical_panel(Vector3(x-side*0.292,3.0195,z),-side*PI/2.0,index,direction)
         for h in [0.60,1.20]:box(Vector3(0.012,0.004,105),Vector3(x-side*0.22,float(h),MID),black)
         box(Vector3(0.02,0.025,105),Vector3(x-side*0.25,3.76,MID),seam)
         for h in [3.86,3.93]:rod(Vector3(x-side*0.22,float(h),ZA),Vector3(x-side*0.22,float(h),ZB),0.014,black)
@@ -171,10 +178,19 @@ func _column(x: float,z: float,carved: bool) -> void:
         _torus(Vector3(x,soffit-0.032,z),0.727,0.751,metal)
         for i in range(18):
             var angle=float(i)*TAU/18.0
-            sphere(Vector3(0.030,0.014,0.030),Vector3(x+sin(angle)*0.65,soffit-0.05,z+cos(angle)*0.65),amber)
-        var light=SpotLight3D.new();light.name="AmberCarvingLight";light.position=Vector3(x+0.69,soffit-0.12,z)
-        light.rotation.x=-PI/2.0;light.light_color=Color(1.0,0.57,0.19);light.light_energy=1.1
-        light.spot_range=4.8;light.spot_angle=27;light.spot_attenuation=0.9;light.shadow_enabled=true;light.shadow_bias=0.025;add_child(light)
+            sphere(Vector3(0.044,0.020,0.044),Vector3(x+sin(angle)*0.65,soffit-0.05,z+cos(angle)*0.65),amber)
+        _torus(Vector3(x,soffit-0.058,z),0.552,0.576,amber)
+        for lamp_index in range(3):
+            var angle=float(lamp_index)*TAU/3.0
+            var radial=Vector3(sin(angle),0,cos(angle))
+            var light=SpotLight3D.new();light.name="WarmCrownReliefWash"
+            light.position=Vector3(x,soffit-0.10,z)+radial*0.69
+            var target=Vector3(x,soffit-1.55,z)+radial*0.42
+            light.basis=Basis.looking_at(target-light.position)
+            light.light_color=Color(1.0,0.68,0.32);light.light_energy=0.72
+            light.spot_range=3.6;light.spot_angle=38.0;light.spot_attenuation=1.25
+            light.shadow_enabled=false
+            add_child(light)
     else:
         _round(0.50,soffit-FY-h,Vector3(x,(soffit+FY+h)*0.5,z),column_enamel,"SmoothCreamColumn")
         _torus(Vector3(x,FY+1.80,z),0.499,0.503,seam)
@@ -211,7 +227,7 @@ func _wall_name(p: Vector3,yaw: float) -> void:
                     var dy=(image.get_pixel(ix,mini(iy+1,ny-1)).r-image.get_pixel(ix,maxi(iy-1,0)).r)*0.055*float(ny)/size.y
                     st.set_normal(Vector3(-dx,dy,1).normalized());st.set_uv(Vector2(u,v));st.add_vertex(Vector3((u-0.5)*size.x,(0.5-v)*size.y,image.get_pixel(ix,iy).r*0.055))
         st.index();name_mesh=st.commit()
-        var mat=StandardMaterial3D.new();mat.albedo_texture=load(ART+"name_wall.jpg");mat.metallic=0.12;mat.roughness=0.41;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+        var mat=_panel_art_material(Vector2(0,1),true,false,float(layout.ornamental_wall_length_m))
         name_mesh.surface_set_material(0,mat)
     var root=Node3D.new();root.name="RaspberryAndRaisedМАЛІНАЎКА";root.position=p;root.rotation.y=yaw;add_child(root)
     var face=MeshInstance3D.new();face.mesh=name_mesh;root.add_child(face)
@@ -506,15 +522,38 @@ func _portal_closure(direction: float) -> void:
     _solid(Vector3(4.32,0.92,0.20),Vector3(CX,6.11,z+direction*0.05),cream)
 
 func _wall_panel_material() -> StandardMaterial3D:
-    # Match the preserved name-panel photograph, excluding dark lettering/leaves.
+    # Clean enamel above the raised letters in the preserved central photograph.
+    # This same texture drives every wall bay and the photographic artwork backgrounds.
     var image=(load(ART+"name_wall.jpg") as Texture2D).get_image()
     if image.is_compressed():image.decompress()
-    var sum=Color(0,0,0,1);var count=0
-    for y in range(8):
-        for x in range(16):
-            var colour=image.get_pixel(int((float(x)+0.5)*image.get_width()/16.0),int((float(y)+0.5)*image.get_height()/8.0))
-            if colour.r>0.64 and colour.g>0.61 and colour.b>0.49 and colour.r>colour.b*1.05:
-                sum.r+=colour.r;sum.g+=colour.g;sum.b+=colour.b;count+=1
-    var tint=Color("#e9dfc7")
-    if count>0:tint=Color(sum.r/float(count),sum.g/float(count),sum.b/float(count),1)
-    return _material(tint,0.12,0.41)
+    var region=Rect2i(int(float(image.get_width())*0.45),int(float(image.get_height())*0.10),int(float(image.get_width())*0.055),int(float(image.get_height())*0.15))
+    var patch=image.get_region(region)
+    var texture=ImageTexture.create_from_image(patch)
+    var finish=_material(Color.WHITE,0.12,0.41)
+    finish.albedo_texture=texture
+    finish.uv1_triplanar=true;finish.uv1_world_triplanar=true
+    finish.uv1_scale=Vector3(1,1,1)
+    finish.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    return finish
+
+func _panel_art_material(crop: Vector2,central: bool,flipped: bool,width: float) -> ShaderMaterial:
+    var material=ShaderMaterial.new()
+    material.shader=preload("res://modules/stations/malinovka/art/unified_wall.gdshader")
+    material.set_shader_parameter("artwork",load(ART+"name_wall.jpg"))
+    material.set_shader_parameter("wall_finish",wall_panel.albedo_texture)
+    material.set_shader_parameter("crop",crop)
+    material.set_shader_parameter("central",central)
+    material.set_shader_parameter("flip_pattern",flipped)
+    material.set_shader_parameter("panel_width",width)
+    material.set_shader_parameter("lower_green",green.albedo_color)
+    return material
+
+func _botanical_panel(p: Vector3,yaw: float,index: int,direction: float) -> void:
+    # Photographic raspberry stems and serrated leaves, not unrelated vector drawings.
+    var crops=[Vector2(0.065,0.202),Vector2(0.065,0.202),Vector2(0.875,0.982)]
+    var mesh=QuadMesh.new();mesh.size=Vector2(1.32,1.801)
+    mesh.material=_panel_art_material(crops[index%3],false,direction<0.0 and index%2==1,1.32)
+    var node=MeshInstance3D.new();node.name="ContinuousRaspberryPanel"
+    node.mesh=mesh;node.position=p;node.rotation.y=yaw
+    node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(node)

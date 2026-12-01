@@ -386,24 +386,6 @@
       "usage": "albedo"
     },
     {
-      "id": "berry_0",
-      "source": "file",
-      "path": "res://modules/stations/malinovka/art/berry_0.svg",
-      "usage": "albedo"
-    },
-    {
-      "id": "berry_2",
-      "source": "file",
-      "path": "res://modules/stations/malinovka/art/berry_2.svg",
-      "usage": "albedo"
-    },
-    {
-      "id": "berry_1",
-      "source": "file",
-      "path": "res://modules/stations/malinovka/art/berry_1.svg",
-      "usage": "albedo"
-    },
-    {
       "id": "departure_clear",
       "source": "file",
       "path": "res://modules/stations/malinovka/art/departure_clear.svg",
@@ -753,6 +735,10 @@
     {
       "code": "new_finishes_and_navigation",
       "detail": "Original central artwork and bird meshes retained; cream is sampled from bright background pixels of the existing name texture. New fine-grained stone/oak maps and transparent botanical/wayfinding SVGs have reproducible source generators. Station 110 current yellow; path 1 towards Uruchye blue/purple, path 2 no boarding and all other stations grey. Mirror adapter and ceiling-wash shader require Roblox adaptation. No game, visual or performance tests, no export."
+    },
+    {
+      "code": "unified_photographic_panels",
+      "detail": "Both walls share one enamel patch from preserved name_wall.jpg. Raspberry extensions sample isolated stems from this source, with a continuous lower green band. Six extension bays on each side of the name per wall; their ordering outside the central photograph is inferred. unified_wall.gdshader normalization and triplanar enamel mapping need baking/adaptation for Roblox. Crown lights are three downward warm washes per carved column."
     }
   ]
 }

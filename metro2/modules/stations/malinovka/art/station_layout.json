@@ -62,12 +62,18 @@
   "ornamental_wall_band_max_z_m": 58,
   "estimated_dimensions": true,
   "berry_panel_z_m": [
-    23.9,
-    28,
-    32.1,
-    47.1,
-    51.2,
-    55.3
+    34.552,
+    33.232,
+    31.912,
+    30.592000000000002,
+    29.272000000000002,
+    27.952,
+    44.672000000000004,
+    45.992000000000004,
+    47.312000000000005,
+    48.632000000000005,
+    49.952,
+    51.272000000000006
   ],
   "malinovka_head": {
     "corridor_front_z_m": -12.238,
@@ -102,8 +108,8 @@
     ],
     "total_columns": 24,
     "carved_columns_per_row": 3,
-    "berry_sections_per_wall": 6,
-    "wall_background": "Sample cream background from preserved name_wall.jpg; transparent berry vectors over same material",
+    "berry_sections_per_wall": 12,
+    "wall_background": "One enamel texture sampled above lettering in name_wall.jpg across the full 105 m; same photographic raspberry stems in continuous central composition; green band at bottom only",
     "north_lift_side": "+X, passenger path 2 arrival/no boarding",
     "passenger_paths": {
       "+X": {
@@ -133,7 +139,8 @@
       "relative_x_m": 4.83,
       "y_m": 4.9,
       "fascia_relative_x_m": 4.98
-    }
+    },
+    "carved_column_lighting": "18 amber crown points, luminous inner ring and three warm downlights per carved column"
   },
   "bench_axis": "Z",
   "bench_note": "Bench centres and section count retained; native timber/steel benches now run longitudinally, matching the latest platform photo."
