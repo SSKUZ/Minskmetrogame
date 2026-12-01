@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://modules/startup_main_menu/screens/menu_screen.gd" id="1"]
+
+[node name="ModeScreen" type="VBoxContainer"]
+script = ExtResource("1")
+eyebrow = "МИНСКОЕ МЕТРО 2.0"
+heading = "ВАШ ГОРОД. ВАШ МАРШРУТ."
+caption = "Выберите, с какой стороны увидеть метрополитен."

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Startup selection v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "place_id",
+    "place_kind",
+    "line_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "mode": {
+      "enum": [
+        "driver",
+        "passenger"
+      ]
+    },
+    "place_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "place_kind": {
+      "enum": [
+        "depot",
+        "station"
+      ]
+    },
+    "line_id": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "driver"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "place_kind": {
+            "const": "depot"
+          },
+          "place_id": {
+            "enum": [
+              "depot",
+              "depot_malinovka"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "place_kind": {
+            "const": "station"
+          },
+          "place_id": {
+            "enum": [
+              "uruchye",
+              "borisovsky_trakt",
+              "vostok",
+              "moskovskaya",
+              "park_chelyuskintsev",
+              "akademiya_nauk",
+              "yakuba_kolasa",
+              "ploshchad_pobedy",
+              "oktyabrskaya",
+              "ploshchad_lenina",
+              "institut_kultury",
+              "grushevka",
+              "mihalovo",
+              "petrovshchina",
+              "malinovka"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

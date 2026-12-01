@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "module_id": "startup_main_menu",
+  "line": {
+    "id": "moskovskaya",
+    "title": "Московская линия",
+    "color": "529fff"
+  },
+  "animation": {
+    "large_interval_seconds": 0.2,
+    "large_duration_seconds": 0.42,
+    "station_interval_seconds": 0.07,
+    "station_duration_seconds": 0.25,
+    "screen_duration_seconds": 0.18
+  },
+  "layout": {
+    "reference_width": 1440,
+    "reference_height": 810,
+    "station_columns": 5,
+    "station_rows": 3,
+    "minimum_touch_height": 58
+  },
+  "modes": [
+    {
+      "id": "driver",
+      "title": "МАШИНИСТ",
+      "description": "Управляйте поездом Минского метрополитена",
+      "image": "cab",
+      "tag": "01  /  В КАБИНЕ",
+      "color": "dc354a"
+    },
+    {
+      "id": "passenger",
+      "title": "ПАССАЖИР",
+      "description": "Исследуйте станции и путешествуйте по метрополитену",
+      "image": "malinovka",
+      "tag": "02  /  В ГОРОДЕ",
+      "color": "529fff"
+    }
+  ],
+  "depots": [
+    {
+      "id": "depot",
+      "title": "Электродепо «Уручье»",
+      "description": "Начните рейс из электродепо «Уручье»",
+      "line_id": "moskovskaya",
+      "image": "depot",
+      "color": "dc354a",
+      "image_status": "unavailable",
+      "fallback_symbol": "У"
+    },
+    {
+      "id": "depot_malinovka",
+      "title": "Электродепо «Малиновка»",
+      "description": "Начните рейс из электродепо «Малиновка»",
+      "line_id": "moskovskaya",
+      "image": "depot_malinovka",
+      "color": "dc354a",
+      "image_status": "unavailable",
+      "fallback_symbol": "М"
+    }
+  ],
+  "stations": [
+    {
+      "id": "uruchye",
+      "title": "Уручье",
+      "line_id": "moskovskaya",
+      "image": "uruchye",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "borisovsky_trakt",
+      "title": "Борисовский тракт",
+      "line_id": "moskovskaya",
+      "image": "borisovsky_trakt",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "vostok",
+      "title": "Восток",
+      "line_id": "moskovskaya",
+      "image": "vostok",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "moskovskaya",
+      "title": "Московская",
+      "line_id": "moskovskaya",
+      "image": "moskovskaya",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "park_chelyuskintsev",
+      "title": "Парк Челюскинцев",
+      "line_id": "moskovskaya",
+      "image": "park_chelyuskintsev",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "akademiya_nauk",
+      "title": "Академия наук",
+      "line_id": "moskovskaya",
+      "image": "akademiya_nauk",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "yakuba_kolasa",
+      "title": "Площадь Якуба Коласа",
+      "line_id": "moskovskaya",
+      "image": "yakuba_kolasa",
+      "color": "529fff",
+      "image_status": "unavailable"
+    },
+    {
+      "id": "ploshchad_pobedy",
+      "title": "Площадь Победы",
+      "line_id": "moskovskaya",
+      "image": "ploshchad_pobedy",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "oktyabrskaya",
+      "title": "Октябрьская",
+      "line_id": "moskovskaya",
+      "image": "oktyabrskaya",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "ploshchad_lenina",
+      "title": "Площадь Ленина",
+      "line_id": "moskovskaya",
+      "image": "ploshchad_lenina",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    },
+    {
+      "id": "institut_kultury",
+      "title": "Институт культуры",
+      "line_id": "moskovskaya",
+      "image": "institut_kultury",
+      "color": "529fff",
+      "image_status": "unavailable"
+    },
+    {
+      "id": "grushevka",
+      "title": "Грушевка",
+      "line_id": "moskovskaya",
+      "image": "grushevka",
+      "color": "529fff",
+      "image_status": "unavailable"
+    },
+    {
+      "id": "mihalovo",
+      "title": "Михалово",
+      "line_id": "moskovskaya",
+      "image": "mihalovo",
+      "color": "529fff",
+      "image_status": "unavailable"
+    },
+    {
+      "id": "petrovshchina",
+      "title": "Петровщина",
+      "line_id": "moskovskaya",
+      "image": "petrovshchina",
+      "color": "529fff",
+      "image_status": "unavailable"
+    },
+    {
+      "id": "malinovka",
+      "title": "Малиновка",
+      "line_id": "moskovskaya",
+      "image": "malinovka",
+      "color": "529fff",
+      "image_status": "real_reference_photo"
+    }
+  ],
+  "artwork_policy": {
+    "missing_thumbnail": "neutral_identity_card",
+    "no_runtime_world_loading": true,
+    "photo_attribution": "res://modules/startup_main_menu/images/sources.json",
+    "missing_depot_images": [
+      "depot",
+      "depot_malinovka"
+    ]
+  }
+}

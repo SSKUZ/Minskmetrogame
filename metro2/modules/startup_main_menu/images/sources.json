@@ -1,0 +1,131 @@
+[
+  {
+    "id": "uruchye",
+    "path": "res://modules/startup_main_menu/images/uruchye.jpg",
+    "title": "Minsk-Metro-Uruch'e-01.jpg",
+    "author": "Redline",
+    "license": "Public domain",
+    "license_url": "",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Minsk-Metro-Uruch%27e-01.jpg",
+    "source_sha256": "8f1cfcef066d693413a46d4db8e0d1a2d23236a1ca7fecdfbf0c629cb862a591",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "vostok",
+    "path": "res://modules/startup_main_menu/images/vostok.jpg",
+    "title": "Minsk-Metro-Vostok-01.jpg",
+    "author": "Redline",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Minsk-Metro-Vostok-01.jpg",
+    "source_sha256": "58a3d2c3c43e289c44851f174fb85a643227bed23db9cf65d756e5477a51b69c",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "moskovskaya",
+    "path": "res://modules/startup_main_menu/images/moskovskaya.jpg",
+    "title": "Maskousk 06.jpg",
+    "author": "Antares 610",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Maskousk_06.jpg",
+    "source_sha256": "a4d3fdd1f5bbe8a9137436872c4fe3afa8767457386f3df6120151f1df563ef2",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "park_chelyuskintsev",
+    "path": "res://modules/startup_main_menu/images/park_chelyuskintsev.jpg",
+    "title": "Pchelus 03.jpg",
+    "author": "Antares 610",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Pchelus_03.jpg",
+    "source_sha256": "fef4c2fb7497a06f52af1bc44be066baa639330338fa38f4247ae32664647b6e",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "akademiya_nauk",
+    "path": "res://modules/startup_main_menu/images/akademiya_nauk.jpg",
+    "title": "Minsk metro Akademiya Nauk.JPG",
+    "author": "Redline",
+    "license": "Public domain",
+    "license_url": "",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Minsk_metro_Akademiya_Nauk.JPG",
+    "source_sha256": "f7cfd4e0b2c2156cbc00f44f069e8803bbf7efcb8ab7b6792014a1fa851ac984",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "ploshchad_pobedy",
+    "path": "res://modules/startup_main_menu/images/ploshchad_pobedy.jpg",
+    "title": "Ppobedy 03.jpg",
+    "author": "Antares 610",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ppobedy_03.jpg",
+    "source_sha256": "b739b59d1b4072cc5a145fcf74b9814a23c280abdbcabcfcc0ae65bd39b9d632",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "oktyabrskaya",
+    "path": "res://modules/startup_main_menu/images/oktyabrskaya.jpg",
+    "title": "Minsk-Metro-Oktyabrskaya-02.jpg",
+    "author": "Redline",
+    "license": "CC BY-SA 2.5",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.5/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Minsk-Metro-Oktyabrskaya-02.jpg",
+    "source_sha256": "a0bca3c7a4ec7564d01d78d53f672e9c985109b6b5729f63de87d744d007e596",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "ploshchad_lenina",
+    "path": "res://modules/startup_main_menu/images/ploshchad_lenina.jpg",
+    "title": "Ploshad Lenina.jpg",
+    "author": "BelSatWiki (own image)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ploshad_Lenina.jpg",
+    "source_sha256": "291088d93b1e4acd1216ff575053c0aa988c01a14c65ed10fc99efa93d232103",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop."
+  },
+  {
+    "id": "train",
+    "path": "res://modules/startup_main_menu/images/train.jpg",
+    "title": "81-717 714 metro car in Minsk - 1.jpg",
+    "author": "Homoatrox",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:81-717_714_metro_car_in_Minsk_-_1.jpg",
+    "changes": "Resized and JPEG recompressed; displayed with aspect-fill crop.",
+    "asset_sha256": "6875c5823a29f9e3a16c71cb2348341c56f1d5a88116b99a0145d8d0545b77ec"
+  },
+  {
+    "id": "cab",
+    "path": "res://modules/startup_main_menu/images/cab.jpg",
+    "title": "81-717-714 train driver in Minsk Metro.webm",
+    "author": "MinskMetroNet",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:81-717-714_train_driver_in_Minsk_Metro.webm",
+    "changes": "Single reference video frame at 30 seconds; JPEG encoded; aspect-fill crop."
+  },
+  {
+    "id": "malinovka",
+    "path": "res://modules/startup_main_menu/images/malinovka.jpg",
+    "title": "8683.jpg",
+    "author": "Project owner",
+    "license": "Owner-provided project reference",
+    "source_url": "",
+    "changes": "Original owner photograph."
+  },
+  {
+    "id": "borisovsky_trakt",
+    "path": "res://modules/startup_main_menu/images/borisovsky_trakt.jpg",
+    "title": "Борисовский тракт · исходные материалы станции",
+    "author": "Project owner",
+    "license": "Owner-provided project reference",
+    "source_url": "",
+    "source_repository_path": "metro2/modules/stations/borisovsky_trakt/references_v69/frame_0331.jpg",
+    "asset_sha256": "8f8961341544b58e64636bee05c2aa82db7a273984c06ea1d7eae7d18341402d",
+    "changes": "Existing reference video frame copied without edits."
+  }
+]

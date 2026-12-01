@@ -120,5 +120,8 @@
       "oktyabrskaya",
       "ploshchad_lenina"
     ]
+  },
+  "branch_scope_aliases": {
+    "main-menu": "startup_main_menu"
   }
 }

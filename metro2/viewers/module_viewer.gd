@@ -102,7 +102,7 @@ func _build_ui() -> void:
     _menu_scroll.add_child(list)
     for group in [
         ["ИГРА",[["Депо — Площадь Ленина","full_line"]]],
-        ["ИНТЕРАКТИВНЫЕ МОДУЛИ",[["Смартфон пассажира · предпросмотр","passenger_phone"]]],
+        ["ИНТЕРАКТИВНЫЕ МОДУЛИ",[["Главное меню · ТЗ №66","startup_main_menu"],["Смартфон пассажира · предпросмотр","passenger_phone"]]],
         ["ПОЕЗДА",[["Состав V106 · 4 вагона","v106"],["Вагон №1","car1"],["Вагон №2","car2"],["Вагон №3","car3"],["Вагон №4","car4"]]],
         ["СТАНЦИИ",[["Уручье","uruchye"],["Борисовский тракт","borisovsky_trakt"],["Восток","vostok"],["Московская","moskovskaya"],["Парк Челюскинцев","park_chelyuskintsev"],["Академия наук","akademiya_nauk"],["Площадь Якуба Коласа","yakuba_kolasa"],["Площадь Победы","ploshchad_pobedy"],["Октябрьская","oktyabrskaya"],["Площадь Ленина","ploshchad_lenina"],["Институт культуры","institut_kultury"],["Грушевка","grushevka"],["Михалово","mihalovo"],["Петровщина","petrovshchina"],["Малиновка","malinovka"]]],
         ["ТОННЕЛИ",[["Стандартный участок · 16 м","tunnel_16m"]]],
@@ -195,7 +195,23 @@ func open_module(key: String) -> void:
         return
     active_key = key
     if key=="full_line": active_module.set("pack_loader",_pack_loader)
+    if key=="startup_main_menu":
+        active_module.set("viewer_embedded",true)
+        active_module.connect("exit_requested",_close_startup_menu)
     add_child(active_module)
+    if key=="startup_main_menu":
+        rig.enabled=false
+        rig.clear_gestures()
+        _joystick.hide()
+        _train_tools.hide()
+        _hint.hide()
+        _diagnostics.hide()
+        _status.hide()
+        _toolbar.hide()
+        _menu.hide()
+        busy=false
+        _publish_state()
+        return
     if active_module.has_method("static_loading_complete"):
         while is_instance_valid(active_module) and not bool(active_module.call("static_loading_complete")):
             await get_tree().process_frame
@@ -297,6 +313,17 @@ func open_module(key: String) -> void:
     _set_status("Открыт: " + key + " · Свободный полёт")
     _publish_state()
 
+func _close_startup_menu() -> void:
+    if active_key!="startup_main_menu" or busy: return
+    busy=true
+    await unload_module()
+    _toolbar.show()
+    _status.show()
+    _menu.show()
+    _set_status("Выберите модуль для осмотра")
+    busy=false
+    _publish_state()
+
 func unload_module() -> void:
     rig.enabled = false
     rig.clear_gestures()
@@ -364,7 +391,7 @@ func inspect_interior(kind: String) -> void:
 
 func reset_view() -> void:
     if not is_instance_valid(active_module) or busy: return
-    if active_key=="full_line": return
+    if active_key in ["full_line","startup_main_menu"]: return
     _view_kind = "external"
     _set_status("Свободный полёт · джойстик и жесты")
     _joystick.reset()

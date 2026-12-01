@@ -230,6 +230,8 @@ def plan():
                 chosen.add(key)
                 static_modules.add(key)
     branch=os.environ['GITHUB_REF_NAME'];scope='integration' if branch==POLICY['source_branch'] else branch.removeprefix(POLICY['branch_prefix']).split('/')[0]
+    # Authored branch package names may use hyphens; catalog IDs remain canonical.
+    scope=POLICY.get('branch_scope_aliases',{}).get(scope,scope)
     if not branch.startswith(POLICY['branch_prefix']) and branch!=POLICY['source_branch']:raise RuntimeError('Branch is not opted into automatic publication')
     _,_,cfg=boot_config(ref)
     if 'boot' in chosen:
