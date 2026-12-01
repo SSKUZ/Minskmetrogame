@@ -1,0 +1,52 @@
+shader_type spatial;
+uniform vec4 base_color : source_color = vec4(0.7,0.68,0.63,1.0);
+uniform int finish = 0;
+uniform float base_roughness = 0.65;
+varying vec3 world_p;
+varying vec3 world_n;
+float hash3(vec3 p){p=fract(p*0.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float noise3(vec3 p){
+    vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+    return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+    mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float microheight(vec3 p){
+    return noise3(p*95.0)*0.45+noise3(p*220.0)*0.18+noise3(p*9.0)*0.37;
+}
+void vertex(){world_p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;world_n=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
+void fragment(){
+    vec3 p=world_p;
+    float fine=microheight(p),broad=noise3(p*1.9);
+    vec3 c=base_color.rgb*(0.90+0.13*broad+0.08*fine);
+    float rough=base_roughness;
+    if(finish==0){
+        float pores=smoothstep(0.79,0.94,noise3(p*140.0));
+        c*=1.0-pores*0.24;
+        float form_line=1.0-smoothstep(0.003,0.012,abs(fract(p.y/1.2)-0.5));
+        c*=1.0-form_line*0.07;
+    }else if(finish==1){
+        float fired=noise3(p*vec3(28.0,17.0,3.8));
+        c*=0.80+0.28*fired;
+        c=mix(c,vec3(0.15,0.11,0.08),smoothstep(0.78,0.95,fine)*0.16);
+        rough=0.78+0.12*fine;
+    }else if(finish==2){
+        float vein=abs(sin(p.x*3.1+p.y*4.5+p.z*2.7+noise3(p*2.0)*5.5));
+        float lace=1.0-smoothstep(0.015,0.065,vein);
+        c=mix(c,vec3(0.68,0.69,0.65),lace*0.63);
+        c*=0.82+0.23*noise3(p*45.0);
+        rough=0.29+fine*0.10;
+    }else if(finish==3){
+        float aggregate=smoothstep(0.43,0.75,noise3(p*85.0));
+        c*=0.88+aggregate*0.15;
+        float wear=noise3(p*0.6);
+        rough=0.26+wear*0.16;
+    }else{
+        c=base_color.rgb*(0.97+fine*0.045);
+        rough=base_roughness+noise3(p*35.0)*0.07;
+    }
+    // A small tangent-space microrelief complements the real brick bevel geometry.
+    float dx=microheight(p+vec3(0.002,0,0))-fine;
+    float dy=microheight(p+vec3(0,0.002,0.002))-fine;
+    NORMAL_MAP=normalize(vec3(-dx*0.45,-dy*0.45,1.0))*0.5+0.5;
+    ALBEDO=c;ROUGHNESS=rough;METALLIC=finish==4 ? 0.42 : (finish==2 ? 0.08 : 0.02);
+}

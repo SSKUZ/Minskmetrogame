@@ -48,6 +48,15 @@
       "source": "file",
       "path": "res://modules/depots/depot_malinovka/art/floor.svg",
       "usage": "albedo"
+    },
+    {
+      "id": "industrial_finish",
+      "source": "procedural",
+      "usage": "albedo",
+      "parameters": {
+        "source": "res://modules/depots/depot_malinovka/art/industrial_surface.gdshader",
+        "controls": "base_color,finish,base_roughness; concrete,brick,stone,floor,enamel"
+      }
     }
   ],
   "points": [
@@ -153,6 +162,10 @@
     {
       "code": "future_portability",
       "detail": "Meshes, metre transforms, layout and SVG textures retained. Triplanar mapping, Godot lights, Label3D text and arrival hook need adaptation in Roblox. No export or compatibility certification."
+    },
+    {
+      "code": "industrial_detail",
+      "detail": "Native static S-crossovers, rail profiles, sleeper plates, bolts, lantern brackets/cages, veined stone coping and plinths. Column row at Z=18 removed to clear the throat. Crossovers are scenery with no switch operation or routing logic. Industrial material noise/normal mapping and transparent light shafts require baking/adaptation for Roblox; metre geometry and shader source are retained. Light shafts are a Web-compatible visual mesh, not volumetric fog."
     }
   ]
 }

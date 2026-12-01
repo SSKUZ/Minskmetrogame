@@ -20,6 +20,8 @@ func _ready() -> void:
     _tracks()
     _entrance()
     _services()
+    _turnouts()
+    _stone_finishes()
     for data in layout.parked_consists:
         _parked_train(data)
     _markers()
@@ -57,15 +59,30 @@ func _materials() -> void:
     _mat("warm_light",Color(1.0,0.67,0.28),0.0,0.3,2.4)
     _mat("red_light",Color("#c34a39"),0.1,0.3,1.0)
 
-    for id in ["concrete","beam"]:
-        var finish: StandardMaterial3D=mats[id]
-        finish.albedo_texture=preload("res://modules/depots/depot_malinovka/art/concrete.svg")
-        finish.uv1_triplanar=true;finish.uv1_world_triplanar=true
-        finish.uv1_scale=Vector3(0.7,0.7,0.7)
-    var floor_finish: StandardMaterial3D=mats["floor"]
-    floor_finish.albedo_texture=preload("res://modules/depots/depot_malinovka/art/floor.svg")
-    floor_finish.uv1_triplanar=true;floor_finish.uv1_world_triplanar=true
-    floor_finish.uv1_scale=Vector3(0.5,0.5,0.5)
+    _surface("concrete",Color("#ccc6b8"),0,0.68)
+    _surface("beam",Color("#dad5c8"),0,0.64)
+    _surface("floor",Color("#b9b8ad"),3,0.35)
+    _surface("stone",Color("#343c39"),2,0.32)
+    _surface("blue",Color("#235381"),4,0.29)
+    _surface("blue_dark",Color("#193c60"),4,0.34)
+    _surface("brick0",Color("#9a5c3c"),1,0.86)
+    _surface("brick1",Color("#aa6843"),1,0.83)
+    _surface("brick2",Color("#8d543c"),1,0.87)
+    _mat("brick_edge",Color("#684b38"),0.0,0.92)
+    _mat("fixture",Color("#434b4c"),0.65,0.32)
+    _mat("bolt",Color("#6a6f6b"),0.78,0.33)
+    _mat("lantern_glass",Color(0.95,0.78,0.46,0.22),0.05,0.12)
+    var glass: StandardMaterial3D=mats["lantern_glass"]
+    glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.cull_mode=BaseMaterial3D.CULL_DISABLED
+
+func _surface(id: String,colour: Color,finish: int,roughness: float) -> void:
+    var material=ShaderMaterial.new()
+    material.shader=preload("res://modules/depots/depot_malinovka/art/industrial_surface.gdshader")
+    material.set_shader_parameter("base_color",colour)
+    material.set_shader_parameter("finish",finish)
+    material.set_shader_parameter("base_roughness",roughness)
+    mats[id]=material
 
 func _instance(kind: String,size: Vector3,p: Vector3,material: String,basis: Basis=Basis.IDENTITY) -> void:
     var key=kind+":"+material
@@ -114,10 +131,15 @@ func _hall() -> void:
         for j in range(288):
             var z=(float(j)+0.5)*0.50+(0.25 if row%2==1 else 0.0)
             if z>143.99:continue
-            _box(Vector3(0.035,0.185,0.48),Vector3(-3.983,0.10+float(row)*0.20,z),"brick%d" % ((j*7+row*11)%3))
+            var y=0.10+float(row)*0.20
+            # Recessed mortar, dark shoulders and a shallow irregular fired face.
+            _box(Vector3(0.050,0.185,0.48),Vector3(-3.981,y,z),"brick_edge")
+            var face_y=y+sin(float(j*17+row*13))*0.002
+            _box(Vector3(0.016,0.171,0.466),Vector3(-3.949,face_y,z),"brick%d" % ((j*7+row*11)%3))
     for z in range(6,145,12):
         _box(Vector3(26,0.55,0.65),Vector3(9,7.24,float(z)),"beam")
         for x in layout.hall.column_rows:
+            if z==18:continue # Clear the crossover throat, never run rails through columns.
             var xx=float(x)
             _solid(Vector3(0.85,7.15,0.85),Vector3(xx,3.495,float(z)),"concrete")
             _box(Vector3(1.05,0.45,1.05),Vector3(xx,0.145,float(z)),"pit")
@@ -130,6 +152,10 @@ func _hall() -> void:
             var x=float(tx)
             _box(Vector3(0.55,0.10,3.2),Vector3(x,6.99,float(z)),"steel")
             _box(Vector3(0.46,0.025,3.05),Vector3(x,6.925,float(z)),"white_light")
+            for dx in [-0.255,0.255]:_box(Vector3(0.025,0.075,3.22),Vector3(x+float(dx),6.94,float(z)),"fixture")
+            for dz in [-1.57,1.57]:
+                _box(Vector3(0.52,0.08,0.055),Vector3(x,6.94,float(z)+float(dz)),"fixture")
+                for dx in [-0.20,0.20]:_instance("cylinder",Vector3(0.018,0.008,0.018),Vector3(x+float(dx),6.895,float(z)+float(dz)),"bolt")
             for dz in [-1.25,1.25]:_rod(Vector3(x,7.04,float(z)+dz),Vector3(x,7.60,float(z)+dz),0.012,"steel")
     for z in range(10,140,16):
         for x in [1.0,14.0]:_light(Vector3(float(x),6.55,float(z)),2.0,18.0)
@@ -161,9 +187,9 @@ func _tracks() -> void:
             for z in range(1,144):
                 _box(Vector3(0.23,0.025,0.16),Vector3(x+side*0.762,-0.03,float(z)),"steel")
             # Covered and sectionalised contact rail with ceramic supports.
-            _box(Vector3(0.09,0.11,136),Vector3(x+side*1.52,0.20,70),"steel")
-            _box(Vector3(0.21,0.045,136),Vector3(x+side*1.52,0.29,70),"pit")
-            for z in range(4,138,3):_instance("cylinder",Vector3(0.10,0.15,0.10),Vector3(x+side*1.52,0.08,float(z)),"cream")
+            _box(Vector3(0.09,0.11,104),Vector3(x+side*1.52,0.20,86),"steel")
+            _box(Vector3(0.21,0.045,104),Vector3(x+side*1.52,0.29,86),"pit")
+            for z in range(34,138,3):_instance("cylinder",Vector3(0.10,0.15,0.10),Vector3(x+side*1.52,0.08,float(z)),"cream")
         for z in [20.0,70.0,120.0]:
             for dx in [-0.24,0.24]:_rod(Vector3(x+float(dx),-1.52,float(z)),Vector3(x+float(dx),-0.10,float(z)),0.023,"yellow")
             for rung in range(5):_rod(Vector3(x-0.24,-1.40+float(rung)*0.28,float(z)),Vector3(x+0.24,-1.40+float(rung)*0.28,float(z)),0.018,"yellow")
@@ -206,17 +232,14 @@ func _guard(a: Vector3,b: Vector3) -> void:
 
 func _services() -> void:
     for z in range(4,142,8):
-        _rod(Vector3(-3.75,2.55,float(z)),Vector3(-3.24,2.55,float(z)),0.023,"steel")
-        _instance("sphere",Vector3(0.18,0.34,0.18),Vector3(-3.23,2.45,float(z)),"warm_light")
-        for dx in [-0.10,0.10]:_rod(Vector3(-3.23+float(dx),2.24,float(z)),Vector3(-3.23+float(dx),2.66,float(z)),0.009,"steel")
-        _light(Vector3(-3.0,2.45,float(z)),0.24,4.5,true)
+        _wall_lantern(float(z))
     for h in [1.0,1.18,3.75,4.0,4.2]:_rod(Vector3(-3.80,float(h),0),Vector3(-3.80,float(h),144),0.035,"steel")
     for x in [3.8,9.4,15.0]:
         for dx in [-0.28,0.28]:_box(Vector3(0.045,0.13,140),Vector3(float(x)+float(dx),6.65,72),"steel")
         for z in range(2,143):_box(Vector3(0.56,0.025,0.035),Vector3(float(x),6.62,float(z)),"steel")
         for dx in [-0.16,-0.05,0.08,0.18]:_rod(Vector3(float(x)+float(dx),6.70,2),Vector3(float(x)+float(dx),6.70,142),0.014,"dark")
     for tx in [6.6,12.2,17.8]:
-        for side in [-1.0,1.0]:_guard(Vector3(float(tx)+side*1.72,-0.07,24),Vector3(float(tx)+side*1.72,-0.07,126))
+        for side in [-1.0,1.0]:_guard(Vector3(float(tx)+side*1.72,-0.07,38),Vector3(float(tx)+side*1.72,-0.07,126))
     for z in [18.0,54.0,90.0,126.0]:
         _box(Vector3(0.42,0.72,0.20),Vector3(3.8,1.9,float(z)+0.55),"red")
         _label("ПК",Vector3(3.8,2.02,float(z)+0.66),0.0,0.004)
@@ -345,3 +368,129 @@ func _flush() -> void:
         for i in range(mm.instance_count):mm.set_instance_transform(i,data.poses[i])
         var node=MultiMeshInstance3D.new();node.name="Depot_"+key.replace(":","_");node.multimesh=mm;add_child(node)
     batches.clear()
+
+
+func _wall_lantern(z: float) -> void:
+    var p=Vector3(-3.52,2.55,z)
+    _box(Vector3(0.055,0.42,0.24),Vector3(-3.916,2.78,z),"fixture")
+    for dz in [-0.08,0.08]:
+        _rod(Vector3(-3.87,2.88,z+float(dz)),Vector3(-3.52,2.88,z+float(dz)),0.018,"fixture")
+    _instance("sphere",Vector3(0.37,0.14,0.37),p+Vector3.UP*0.26,"fixture")
+    _instance("cylinder",Vector3(0.30,0.045,0.30),p-Vector3.UP*0.245,"fixture")
+    _instance("sphere",Vector3(0.20,0.37,0.20),p,"warm_light")
+    _instance("sphere",Vector3(0.26,0.43,0.26),p,"lantern_glass")
+    for i in range(8):
+        var angle=float(i)*TAU/8.0
+        var offset=Vector3(sin(angle)*0.145,0,cos(angle)*0.145)
+        _rod(p+offset-Vector3.UP*0.21,p+offset+Vector3.UP*0.20,0.008,"fixture")
+    for h in [-0.21,0.0,0.20]:
+        for i in range(20):
+            var a=float(i)*TAU/20.0;var b=float(i+1)*TAU/20.0
+            _rod(p+Vector3(sin(a)*0.147,float(h),cos(a)*0.147),p+Vector3(sin(b)*0.147,float(h),cos(b)*0.147),0.008,"fixture")
+    for dz in [-0.09,0.09]:
+        _instance("sphere",Vector3(0.028,0.028,0.028),Vector3(-3.88,2.66,z+float(dz)),"bolt")
+    var origin=p+Vector3(0.10,-0.17,0)
+    var target=Vector3(-2.10,-0.07,z)
+    var light=SpotLight3D.new();light.name="CagedLanternDownlight"
+    light.position=origin;light.basis=Basis.looking_at(target-origin)
+    light.light_color=Color(1.0,0.74,0.44);light.light_energy=1.65
+    light.spot_angle=43.0;light.spot_range=5.1;light.spot_attenuation=1.1
+    light.shadow_enabled=int(z)%24==4;light.shadow_bias=0.035
+    add_child(light)
+    _light(p+Vector3(0.16,0,0),0.38,4.0,true)
+    _light_shaft(origin,target,1.10)
+
+func _light_shaft(a: Vector3,b: Vector3,radius: float) -> void:
+    if not mats.has("shaft"):
+        var material=ShaderMaterial.new()
+        material.shader=preload("res://modules/depots/depot_malinovka/art/light_shaft.gdshader")
+        mats["shaft"]=material
+    var y=(a-b).normalized()
+    var x=Vector3.FORWARD.cross(y).normalized()
+    var z=x.cross(y).normalized()
+    var mesh=CylinderMesh.new()
+    mesh.top_radius=0.035;mesh.bottom_radius=radius;mesh.height=a.distance_to(b)
+    mesh.radial_segments=32;mesh.rings=8;mesh.cap_top=false;mesh.cap_bottom=false
+    mesh.material=mats["shaft"]
+    var node=MeshInstance3D.new();node.name="SoftLanternLightShaft"
+    node.mesh=mesh;node.transform=Transform3D(Basis(x,y,z),(a+b)*0.5)
+    node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(node)
+
+func _stone_finishes() -> void:
+    # Stone base courses and coping are discrete native blocks with recessed joints.
+    for i in range(96):
+        var z=(float(i)+0.5)*1.5
+        _box(Vector3(0.08,0.68,1.49),Vector3(-3.884,0.26,z),"stone")
+        _box(Vector3(0.08,0.68,1.49),Vector3(21.948,0.26,z),"stone")
+        _box(Vector3(0.12,0.045,1.495),Vector3(-3.86,0.62,z),"steel")
+        _box(Vector3(0.38,0.07,1.49),Vector3(-1.35,-0.035,z),"stone")
+    for z in range(6,145,12):
+        if z==18:continue
+        for xx in layout.hall.column_rows:
+            var x=float(xx)
+            for side in [-1.0,1.0]:
+                _box(Vector3(1.10,0.43,0.035),Vector3(x,0.145,float(z)+side*0.545),"stone")
+                _box(Vector3(0.035,0.43,1.10),Vector3(x+side*0.545,0.145,float(z)),"stone")
+            for h in [1.50,2.70,3.90,5.10,6.30]:
+                for side in [-1.0,1.0]:
+                    _instance("sphere",Vector3(0.032,0.032,0.008),Vector3(x+side*0.24,float(h),float(z)-0.427),"pit")
+    for tx in layout.tracks:
+        for side in [-1.0,1.0]:
+            for z in range(36,144):
+                _box(Vector3(0.16,0.03,0.32),Vector3(float(tx)+side*0.91,-0.04,float(z)),"steel")
+                for dz in [-0.10,0.10]:
+                    _instance("cylinder",Vector3(0.032,0.022,0.032),Vector3(float(tx)+side*0.91,-0.014,float(z)+float(dz)),"bolt")
+
+func _turnout_point(from_x: float,to_x: float,t: float) -> Vector3:
+    var ease=t*t*(3.0-2.0*t)
+    return Vector3(lerpf(from_x,to_x,ease),0,3.0+t*28.0)
+
+func _rail_piece(a: Vector3,b: Vector3,head_width: float=0.075) -> void:
+    var direction=(b-a).normalized()
+    var basis=Basis(Vector3.UP,atan2(direction.x,direction.z))
+    var middle=(a+b)*0.5
+    var length=a.distance_to(b)+0.003
+    _instance("box",Vector3(0.13,0.027,length),middle+Vector3(0,-0.066,0),"steel",basis)
+    _instance("box",Vector3(0.032,0.11,length),middle,"steel",basis)
+    _instance("box",Vector3(head_width,0.040,length),middle+Vector3(0,0.067,0),"rail",basis)
+
+func _turnouts() -> void:
+    # Static maintenance crossovers, not a dispatch or moving-switch implementation.
+    # A continuous concrete throat closes pit openings only in the first 34 metres.
+    for tx in layout.tracks:
+        _solid(Vector3(1.24,0.24,34),Vector3(float(tx),-0.20,17),"floor")
+    for pair in range(3):
+        var source=float(layout.tracks[pair]);var destination=float(layout.tracks[pair+1])
+        for i in range(64):
+            var t0=float(i)/64.0;var t1=float(i+1)/64.0
+            var a=_turnout_point(source,destination,t0)
+            var b=_turnout_point(source,destination,t1)
+            var tangent=(b-a).normalized();var across=Vector3(tangent.z,0,-tangent.x)
+            for side in [-1.0,1.0]:
+                var taper=clampf(minf(t0+0.02,1.02-t1)*12.0,0.16,1.0)
+                _rail_piece(a+across*side*0.762,b+across*side*0.762,0.075*taper)
+        for i in range(48):
+            var t=(float(i)+0.5)/48.0
+            var p=_turnout_point(source,destination,t)
+            var tangent=(_turnout_point(source,destination,minf(t+0.002,1.0))-_turnout_point(source,destination,maxf(t-0.002,0.0))).normalized()
+            var across=Vector3(tangent.z,0,-tangent.x)
+            var basis=Basis(Vector3.UP,atan2(tangent.x,tangent.z))
+            _instance("box",Vector3(2.45,0.10,0.20),p+Vector3(0,-0.115,0),"pit",basis)
+            for side in [-1.0,1.0]:
+                var pad=p+across*side*0.762
+                _instance("box",Vector3(0.28,0.025,0.24),pad+Vector3(0,-0.057,0),"steel",basis)
+                for shift in [-0.12,0.12]:
+                    _instance("cylinder",Vector3(0.032,0.022,0.032),pad+across*float(shift)+Vector3(0,-0.032,0),"bolt")
+        # Paired wing/check rails at both crossings and tapered switch tongues.
+        for data in [[source+0.762,12.55,1.0],[destination-0.762,21.45,-1.0]]:
+            var x=float(data[0]);var z=float(data[1]);var sign=float(data[2])
+            _rail_piece(Vector3(x,0,z-1.15),Vector3(x+sign*0.18,0,z),0.055)
+            _rail_piece(Vector3(x+sign*0.18,0,z),Vector3(x+sign*0.40,0,z+1.15),0.055)
+            _rail_piece(Vector3(x-sign*0.12,0,z-1.2),Vector3(x-sign*0.12,0,z+1.2),0.045)
+        var drive=Vector3(source-1.85,0.08,5.6)
+        _box(Vector3(0.45,0.18,0.62),drive,"fixture")
+        for z in [4.8,5.4]:
+            _rod(Vector3(source-1.55,-0.01,float(z)),Vector3(source+0.90,-0.01,float(z)),0.022,"steel")
+        _rod(drive+Vector3(0,0.12,0),drive+Vector3(0,0.48,0),0.025,"steel")
+        _box(Vector3(0.18,0.20,0.035),drive+Vector3(0,0.50,0),"yellow")

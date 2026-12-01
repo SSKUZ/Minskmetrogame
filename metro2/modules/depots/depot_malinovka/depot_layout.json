@@ -66,5 +66,48 @@
       "end_game",
       "new_game"
     ]
+  },
+  "visual_detail": {
+    "lighting": {
+      "wall_lanterns": {
+        "bracket": true,
+        "protective_cage": true,
+        "glass": true,
+        "downlight": true,
+        "soft_shaft": true,
+        "spacing_m": 8
+      },
+      "beam_model": "native transparent shaft mesh plus SpotLight3D; Web renderer",
+      "ceiling_fixture_frames": true
+    },
+    "surfaces": {
+      "concrete": "pores, aggregate and formwork courses",
+      "brick": "recessed mortar, shoulder bevels, fired face variation",
+      "stone": "dark veined coping and column/wall plinths",
+      "train_paint": "fine enamel roughness"
+    },
+    "static_crossovers": [
+      {
+        "from_track": 0,
+        "to_track": 1,
+        "start_z_m": 3,
+        "end_z_m": 31
+      },
+      {
+        "from_track": 1,
+        "to_track": 2,
+        "start_z_m": 3,
+        "end_z_m": 31
+      },
+      {
+        "from_track": 2,
+        "to_track": 3,
+        "start_z_m": 3,
+        "end_z_m": 31
+      }
+    ],
+    "crossovers_operable": false,
+    "removed_column_row_z_m": 18,
+    "contact_rail_and_guard_start_z_m": 34
   }
 }
