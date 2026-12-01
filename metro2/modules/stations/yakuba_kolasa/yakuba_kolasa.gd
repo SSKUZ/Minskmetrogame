@@ -276,23 +276,37 @@ func _relief_panel(asset: String,size: Vector2,depth: float,p: Vector3,yaw: floa
         mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
         _relief_materials[key]=mat
         var values: Array=_depths[asset]
-        var st := SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+        var st := SurfaceTool.new()
+        st.begin(Mesh.PRIMITIVE_TRIANGLES)
+        # One vertex per grid point rather than six duplicates per cell.
+        # Preserve the original coordinates, normals, UVs and triangle winding.
+        for row in range(49):
+            if not await _line_checkpoint(): return
+            for col in range(41):
+                if not await _line_checkpoint(): return
+                var u: float=float(col)/40.0
+                var v: float=float(row)/48.0
+                var index: int=row*41+col
+                var h: float=float(values[index])
+                var left: float=float(values[row*41+maxi(0,col-1)])
+                var right: float=float(values[row*41+mini(40,col+1)])
+                var up: float=float(values[maxi(0,row-1)*41+col])
+                var down: float=float(values[mini(48,row+1)*41+col])
+                st.set_normal(Vector3(-(right-left)*depth*20.0/size.x,-(up-down)*depth*24.0/size.y,1.0).normalized())
+                st.set_uv(Vector2(u,v))
+                st.add_vertex(Vector3((u-0.5)*size.x,(0.5-v)*size.y,(h-0.5)*depth))
         for row in range(48):
             if not await _line_checkpoint(): return
             for col in range(40):
                 if not await _line_checkpoint(): return
-                for corner in [Vector2i(col,row),Vector2i(col+1,row),Vector2i(col,row+1),Vector2i(col+1,row),Vector2i(col+1,row+1),Vector2i(col,row+1)]:
-                    if not await _line_checkpoint(): return
-                    var u: float=float(corner.x)/40.0;var v: float=float(corner.y)/48.0
-                    var index: int=corner.y*41+corner.x
-                    var h: float=float(values[index])
-                    var left: float=float(values[corner.y*41+maxi(0,corner.x-1)])
-                    var right: float=float(values[corner.y*41+mini(40,corner.x+1)])
-                    var up: float=float(values[maxi(0,corner.y-1)*41+corner.x])
-                    var down: float=float(values[mini(48,corner.y+1)*41+corner.x])
-                    st.set_normal(Vector3(-(right-left)*depth*20.0/size.x,-(up-down)*depth*24.0/size.y,1.0).normalized())
-                    st.set_uv(Vector2(u,v))
-                    st.add_vertex(Vector3((u-0.5)*size.x,(0.5-v)*size.y,(h-0.5)*depth))
+                var top_left: int=row*41+col
+                var bottom_left: int=(row+1)*41+col
+                st.add_index(top_left)
+                st.add_index(top_left+1)
+                st.add_index(bottom_left)
+                st.add_index(top_left+1)
+                st.add_index(bottom_left+1)
+                st.add_index(bottom_left)
         st.generate_tangents()
         var mesh := st.commit();mesh.surface_set_material(0,mat);_relief_meshes[key]=mesh
     var label := "Relief"+asset
