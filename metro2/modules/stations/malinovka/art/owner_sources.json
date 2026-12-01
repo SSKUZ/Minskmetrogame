@@ -761,5 +761,24 @@
       ]
     }
   ],
-  "spatial_interpretation": "Two column rows. Smooth glossy cream end columns with green bases and stainless foot rings. Eight authored central carved tree columns, sculptural bronze birds and amber capital rings. Pale slatted side soffits; raised central ceiling with pale green cove. Cream/green track-wall panels, black granite plinth; raspberry plants and bronze station name in central wall band. Stairs and lift recesses at both ends. Counts, hidden sides and metric architectural dimensions inferred proportionally; Station Base rail/platform datum retained."
+  "spatial_interpretation": "Two column rows. Smooth glossy cream end columns with green bases and stainless foot rings. Eight authored central carved tree columns, sculptural bronze birds and amber capital rings. Pale slatted side soffits; raised central ceiling with pale green cove. Cream/green track-wall panels, black granite plinth; raspberry plants and bronze station name in central wall band. Stairs and lift recesses at both ends. Counts, hidden sides and metric architectural dimensions inferred proportionally; Station Base rail/platform datum retained.",
+  "owner_correction_2026_12_01": {
+    "base_commit": "1632153848c868f0dd4e89dc40d1518282b1e482",
+    "photos": [
+      "8707.jpg",
+      "8708.jpg",
+      "8701.jpg",
+      "8684.jpg",
+      "8686.jpg",
+      "8668.jpg",
+      "8662.jpg",
+      "8692.jpg",
+      "8693.jpg",
+      "8705.jpg"
+    ],
+    "changed": "Remove the two extreme support pairs (four columns total), retain three carved/bird columns per row. Preserve central name/floral relief and actual bird meshes. Match all wall-panel cream to preserved name artwork; replace repeated photo fragments with six transparent berry sections per wall. Distinct grey arrival/path-2 no-boarding and blue departure/path-1 Uruchye diagrams. One walkable lift passage at arrival head, two head-only mirrors advanced in front of approaches, head-only clocks, framed glass guards and closed portal shells at both ends. Fine pale granite finish, longitudinal existing benches and raised shallow vault with soft neutral spectral-white edge wash; brighter neutral fills.",
+    "preserved": "Station Base 105x10 m, rail axes, train/stop datum, carved meshes, hidden carving profiles, bird geometry, stair width/rise/run, original images and existing bench placement/count. No gameplay or depot route added.",
+    "inferred": "New corridor/shell/mirror positions and colour/light balance are photo-proportional estimates. North stair shifted only 0.10 m across platform to allow 1.20 m corridor. Hidden lift machinery and upper street route remain unmodelled.",
+    "execution": "Source and static asset development only. No game execution, visual test, screenshot, local Godot import/export, extra build or FPS claim."
+  }
 }
