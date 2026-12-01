@@ -371,7 +371,7 @@ func _north_lift_corridor() -> void:
     var ribbed=_material(Color("#b9b8ac"),0.38,0.34)
     # The existing shifted stair wall is the full-height separating wall on the left.
     # New surfaces sit beyond it, rather than sharing its face and causing flicker.
-    _solid(Vector3(1.30,0.20,length+0.12),Vector3(x+0.01,FY-0.10,middle),floor_stone)
+    _solid(Vector3(1.30,0.20,length+0.12),Vector3(x+0.01,FY-0.10,middle),floor_light)
     _solid(Vector3(0.10,height,length),Vector3(CX+4.37,FY+height*0.5,middle),ribbed)
     _solid(Vector3(1.30,0.16,length+0.12),Vector3(x+0.01,FY+height+0.08,middle),cream)
     _solid(Vector3(1.30,height,0.18),Vector3(x+0.01,FY+height*0.5,back-0.09),wall_stone)
@@ -400,7 +400,7 @@ func _north_lift_corridor() -> void:
     for side in [-1.0,1.0]:
         box(Vector3(0.475,2.18,0.035),Vector3(x+side*0.24,FY+1.13,back+0.112),metal)
     box(Vector3(0.08,0.20,0.025),Vector3(x+0.57,FY+1.12,back+0.115),black)
-    sphere(Vector3(0.025,0.025,0.013),Vector3(x+0.57,FY+1.12,back+0.136),star_blue)
+    sphere(Vector3(0.025,0.025,0.013),Vector3(x+0.57,FY+1.12,back+0.136),_material(Color("#4988b8"),0.0,0.25))
     box(Vector3(1.25,0.045,0.10),Vector3(x,FY+0.018,back+0.18),metal)
     # Single front-facing corridor sign; no duplicate lift entrance at the far station end.
     box(Vector3(1.19,0.50,0.06),Vector3(x,FY+2.73,front-0.05),metal)
