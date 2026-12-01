@@ -79,8 +79,8 @@
       "dependencies": []
     },
     "depot": {
-      "source_commit": "e002fad981b87776192c0e146f19129151df6f37",
-      "pack_sha256": "7144658f5acaded16dbe7addd7fdfc4bbdf495ca68710984aaa7fc4bd129df13",
+      "source_commit": "bc647c3498f26d99686f0fcae3533613f2f7869b",
+      "pack_sha256": "0cb935c3287f16099311dd96c4636792475c2761503ab9bb5584871474801b78",
       "category": "module",
       "scene": "modules/depot/depot.tscn",
       "dependencies": [
@@ -146,8 +146,8 @@
       "dependencies": []
     },
     "depot_malinovka": {
-      "source_commit": "f2ee14cf422649b3b1bf33e7ec885060333d547b",
-      "pack_sha256": "ef313e6b48a8dd8d0b95a56334d128ab1f63f97ac04d58cdea54eb057701db39",
+      "source_commit": "bc647c3498f26d99686f0fcae3533613f2f7869b",
+      "pack_sha256": "c8e5d577e4d3cd14970e0ba3f40761910c09156c47f578de597665a9e94d0337",
       "category": "module",
       "scene": "modules/depots/depot_malinovka/depot_malinovka.tscn",
       "dependencies": []

@@ -14,10 +14,11 @@
   "before_initial_bytes": 83793524,
   "module_packs": {
     "depot": {
-      "file": "depot-7144658f5acaded16dbe.pck",
-      "sha256": "7144658f5acaded16dbe7addd7fdfc4bbdf495ca68710984aaa7fc4bd129df13",
-      "bytes": 10425536,
+      "file": "depot-0cb935c3287f16099311.pck",
+      "sha256": "0cb935c3287f16099311dd96c4636792475c2761503ab9bb5584871474801b78",
+      "bytes": 10429728,
       "warmup": [
+        "res://assets/depot/hazard_wrap.svg",
         "res://assets/passengers/textures/0033a27e6e9498d0.png",
         "res://assets/passengers/textures/32b0f29c89962499.jpg",
         "res://assets/passengers/textures/3e68f9ced2a90764.jpg",
@@ -1568,12 +1569,13 @@
       "world_files": []
     },
     "depot_malinovka": {
-      "file": "depot_malinovka-ef313e6b48a8dd8d0b95.pck",
-      "sha256": "ef313e6b48a8dd8d0b95a56334d128ab1f63f97ac04d58cdea54eb057701db39",
-      "bytes": 80800,
+      "file": "depot_malinovka-c8e5d577e4d3cd14970e.pck",
+      "sha256": "c8e5d577e4d3cd14970e0ba3f40761910c09156c47f578de597665a9e94d0337",
+      "bytes": 86176,
       "warmup": [
         "res://modules/depots/depot_malinovka/art/concrete.svg",
-        "res://modules/depots/depot_malinovka/art/floor.svg"
+        "res://modules/depots/depot_malinovka/art/floor.svg",
+        "res://modules/depots/depot_malinovka/art/hazard_wrap.svg"
       ],
       "world_files": []
     }
