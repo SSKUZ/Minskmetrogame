@@ -553,9 +553,9 @@
       "embedded_station_archives": 1
     },
     "yakuba_kolasa": {
-      "file": "yakuba_kolasa-6dd89fd785cab527e19b.pck",
-      "sha256": "6dd89fd785cab527e19b00652825e5a8f52750eff447017f1d474c44e8e6ff89",
-      "bytes": 33550816,
+      "file": "yakuba_kolasa-8c2c387e49e36868ce20.pck",
+      "sha256": "8c2c387e49e36868ce2098f7a3150eeb641b2e71bb24618b9ca68d925a62c252",
+      "bytes": 23289472,
       "warmup": [
         "res://modules/stations/yakuba_kolasa/art/base_marble.jpg",
         "res://modules/stations/yakuba_kolasa/art/bench_oak.jpg",
