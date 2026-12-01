@@ -88,8 +88,8 @@
       ]
     },
     "full_line": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "524b7b6ed5757d932320ae41e0de5b447ae5ef0cd00f7923f3c69448a66ad34d",
+      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+      "pack_sha256": "63b31d74930cff6149ecd87a5c5f7eabb4691bba2f43241afd6bcc0b1aa6f949",
       "category": "module",
       "scene": "modules/line/full_line.tscn",
       "dependencies": [
@@ -100,8 +100,8 @@
       ]
     },
     "v106": {
-      "source_commit": "fea9e4812fca8046d829d0b35a25f79baadf37d7",
-      "pack_sha256": "a5ed12607dc799ce2e0b5a491f5166c93b7f9ff1e68a61a997e2485dea7e4ccf",
+      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+      "pack_sha256": "7c819d0daa8f8c1454be3d7cfca23c5d3ee5a6542e6bcc61fee7aa2381606ae9",
       "category": "train",
       "scene": "viewers/v106_inspection.tscn",
       "dependencies": [
@@ -109,8 +109,8 @@
       ]
     },
     "uruchye": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "9e10b526e8bf44aaf94de7acd4486f8fc1a193455a57327ca36a7680aa826716",
+      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+      "pack_sha256": "bd9ab2a1236fbd9ca60b7a9b76ea0608012425c624e9f626878a08f5de97c7a6",
       "category": "station",
       "scene": "modules/stations/uruchye/uruchye.tscn",
       "dependencies": [
@@ -132,8 +132,8 @@
       "dependencies": []
     },
     "malinovka": {
-      "source_commit": "8ae17c74bfab2f6a34c371da84b752c225b650ab",
-      "pack_sha256": "f33c7dc2a8720e406636ab03edd44b8fe3b46961207b860517b46a1d5b9abf36",
+      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+      "pack_sha256": "7292cb4c11f512150567b47e03cf227698577e7e1fcb291ba979ae900e0643dd",
       "category": "station",
       "scene": "modules/stations/malinovka/malinovka.tscn",
       "dependencies": []
