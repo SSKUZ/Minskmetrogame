@@ -24,6 +24,9 @@ var bench_oak: StandardMaterial3D
 var _depths: Dictionary={}
 var _relief_meshes: Dictionary={}
 var _relief_materials: Dictionary={}
+# Shared per-character geometry: the same glyph is repeated on both track walls.
+var _station_letter_font: FontVariation
+var _station_letter_meshes: Dictionary={}
 
 func _ready() -> void:
     var line_work: RefCounted=_line_work()
@@ -176,8 +179,11 @@ func _walls() -> void:
 
 func _name(value: String,p: Vector3,yaw: float) -> void:
     if not await _line_checkpoint(): return
-    var font := FontVariation.new()
-    font.base_font=load(ART+"station_letters.ttf");font.variation_embolden=1.10
+    if _station_letter_font==null:
+        _station_letter_font=FontVariation.new()
+        _station_letter_font.base_font=load(ART+"station_letters.ttf")
+        _station_letter_font.variation_embolden=1.10
+    var font := _station_letter_font
     var frame := Node3D.new();frame.name="OutlinedMetalStationLetters";frame.position=p;frame.rotation.y=yaw;add_child(frame)
     var size := 0.0043
     var total: float=float(maxi(value.length()-1,0))*0.035
@@ -190,9 +196,17 @@ func _name(value: String,p: Vector3,yaw: float) -> void:
         var advance: float=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
         for face in range(2):
             if not await _line_checkpoint(): return
-            var mesh := TextMesh.new();mesh.font=font;mesh.text=letter;mesh.font_size=72;mesh.pixel_size=size;mesh.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-            mesh.depth=0.045 if face==0 else 0.007;mesh.material=station_letters_mat
-            var node := MeshInstance3D.new();node.mesh=mesh;node.position=Vector3(cursor+advance*0.5,0,0.0 if face==0 else 0.026)
+            var mesh_key := letter+":"+str(face)
+            if not _station_letter_meshes.has(mesh_key):
+                var glyph := TextMesh.new()
+                glyph.font=font;glyph.text=letter;glyph.font_size=72;glyph.pixel_size=size
+                glyph.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+                glyph.depth=0.045 if face==0 else 0.007
+                glyph.material=station_letters_mat
+                _station_letter_meshes[mesh_key]=glyph
+            var node := MeshInstance3D.new()
+            node.mesh=_station_letter_meshes[mesh_key]
+            node.position=Vector3(cursor+advance*0.5,0,0.0 if face==0 else 0.026)
             if face==1:node.scale=Vector3(0.98,0.98,1.0)
             frame.add_child(node)
         cursor+=advance+0.035
