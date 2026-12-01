@@ -131,9 +131,8 @@ func _floor() -> void:
         m.albedo_color=Color(0.91+float(i)*0.035,0.91+float(i)*0.035,0.89+float(i)*0.035)
         m.uv1_offset=Vector3(float(i)*0.37,0,float(i)*0.23);red.append(m)
     for row in range(88):
-        if not await _line_checkpoint(): return
+        if row%8==0 and not await _line_checkpoint(): return
         for col in range(14):
-            if not await _line_checkpoint(): return
             box(Vector3(0.598,0.008,1.194),Vector3(CX-3.90+float(col)*0.60,FY+0.005,ZA+0.6+float(row)*1.20),red[(row*3+col)%4])
     for x in [-4.05,-3.32,-2.05,-1.46,0.0,1.46,2.05,3.32,4.05]:
         if not await _line_checkpoint(): return
@@ -167,7 +166,7 @@ func _walls() -> void:
             var y: float=base+float(row)*0.65
             box(Vector3(0.006,0.0035,105),Vector3(x-side*0.144,y,MID),joint)
             for i in range(88):
-                if not await _line_checkpoint(): return
+                if i%16==0 and not await _line_checkpoint(): return
                 var z: float=ZA+float(i)*1.20
                 box(Vector3(0.006,0.65,0.0035),Vector3(x-side*0.145,y+0.325,z),joint)
         for y in [6.01,6.08]:
@@ -283,9 +282,8 @@ func _relief_panel(asset: String,size: Vector2,depth: float,p: Vector3,yaw: floa
         # One vertex per grid point rather than six duplicates per cell.
         # Preserve the original coordinates, normals, UVs and triangle winding.
         for row in range(49):
-            if not await _line_checkpoint(): return
+            if row%8==0 and not await _line_checkpoint(): return
             for col in range(41):
-                if not await _line_checkpoint(): return
                 var u: float=float(col)/40.0
                 var v: float=float(row)/48.0
                 var index: int=row*41+col
@@ -298,9 +296,8 @@ func _relief_panel(asset: String,size: Vector2,depth: float,p: Vector3,yaw: floa
                 st.set_uv(Vector2(u,v))
                 st.add_vertex(Vector3((u-0.5)*size.x,(0.5-v)*size.y,(h-0.5)*depth))
         for row in range(48):
-            if not await _line_checkpoint(): return
+            if row%8==0 and not await _line_checkpoint(): return
             for col in range(40):
-                if not await _line_checkpoint(): return
                 var top_left: int=row*41+col
                 var bottom_left: int=(row+1)*41+col
                 st.add_index(top_left)
