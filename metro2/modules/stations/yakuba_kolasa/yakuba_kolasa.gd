@@ -144,11 +144,12 @@ func _floor() -> void:
         if not await _line_checkpoint(): return
         box(Vector3(0.45,0.014,105),Vector3(CX+side*4.77,FY+0.011,MID),edge)
         box(Vector3(0.19,0.013,105),Vector3(CX+side*4.43,FY+0.017,MID),yellow)
+        # Tactile studs stay at their exact original coordinates; yield per
+        # 32 rows instead of per stud to avoid thousands of tiny awaits.
         for i in range(1312):
-            if not await _line_checkpoint(): return
+            if i%32==0 and not await _line_checkpoint(): return
             var z: float=ZA+0.04+float(i)*0.08
             for dx in [-0.058,0.0,0.058]:
-                if not await _line_checkpoint(): return
                 cylinder(0.011,0.004,Vector3(CX+side*4.43+float(dx),FY+0.026,z),yellow)
 
 func _walls() -> void:
