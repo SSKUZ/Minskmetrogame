@@ -146,8 +146,8 @@
       "dependencies": []
     },
     "depot_malinovka": {
-      "source_commit": "a44d092418a6519742e987a15762a7b5ce6ddde4",
-      "pack_sha256": "bee1f857c4cd1bc0105ae7628ee4cc59fe1db420bbacb7d718e1ebdda12f7489",
+      "source_commit": "f2ee14cf422649b3b1bf33e7ec885060333d547b",
+      "pack_sha256": "ef313e6b48a8dd8d0b95a56334d128ab1f63f97ac04d58cdea54eb057701db39",
       "category": "module",
       "scene": "modules/depots/depot_malinovka/depot_malinovka.tscn",
       "dependencies": []
