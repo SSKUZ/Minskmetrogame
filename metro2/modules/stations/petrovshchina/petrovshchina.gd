@@ -40,7 +40,7 @@ func _ready() -> void:
     _platform();_walls();_vault();_trusses()
     for z in layout.bench_z_m:_bench(float(z))
     for stair in layout.stairs:_stairs(stair)
-    _railway();_equipment();_anchors()
+    _railway();_north_lift_corridor();_north_driver_mirror();_north_portal_closure();_equipment();_anchors()
     flush()
 
 func _photo(file: String,scale_m: Vector2,roughness: float) -> StandardMaterial3D:
@@ -207,20 +207,21 @@ func _bench(z: float) -> void:
         rod(Vector3(CX-0.05,FY+0.04,z+side*0.69),Vector3(CX+0.05,FY+0.04,z+side*0.69),0.008,black)
 
 func _stairs(data: Dictionary) -> void:
+    var centre=CX+float(data.get("centre_offset_x_m",0.0))
     var direction=float(data.direction);var start=float(data.start_z_m);var width=float(layout.stair_width_m)
     var run=float(layout.stair_run_m);var rise=float(layout.stair_rise_m);var landing=float(layout.stair_landing_m)
     var upper=FY+float(layout.stairs_per_end)*rise
     for i in range(int(layout.stairs_per_end)):
         var h=float(i+1)*rise;var z=start+direction*(float(i)*run+(landing if i>=15 else 0.0))
-        _solid(Vector3(width,h,run+0.006),Vector3(CX,FY+h*0.5,z),stair_stone)
-        box(Vector3(width,0.014,0.045),Vector3(CX,FY+h+0.012,z-direction*0.13),yellow if i in [0,14,15,29] else metal)
-        for dz in [-0.10,-0.065,-0.03]:box(Vector3(width-0.25,0.003,0.006),Vector3(CX,FY+h+0.004,z+direction*float(dz)),dark_stone)
+        _solid(Vector3(width,h,run+0.006),Vector3(centre,FY+h*0.5,z),stair_stone)
+        box(Vector3(width,0.014,0.045),Vector3(centre,FY+h+0.012,z-direction*0.13),yellow if i in [0,14,15,29] else metal)
+        for dz in [-0.10,-0.065,-0.03]:box(Vector3(width-0.25,0.003,0.006),Vector3(centre,FY+h+0.004,z+direction*float(dz)),dark_stone)
     var mid=start+direction*(14.5*run+landing*0.5)
-    _solid(Vector3(width,0.20,landing),Vector3(CX,FY+15.0*rise-0.1,mid),stair_stone)
+    _solid(Vector3(width,0.20,landing),Vector3(centre,FY+15.0*rise-0.1,mid),stair_stone)
     var finish=start+direction*(29.5*run+landing)
-    _solid(Vector3(width,0.20,4.0),Vector3(CX,upper-0.1,finish+direction*2.0),floor_stone)
+    _solid(Vector3(width,0.20,4.0),Vector3(centre,upper-0.1,finish+direction*2.0),floor_stone)
     for side in [-1.0,1.0]:
-        var x=CX+side*(width*0.5+0.16)
+        var x=centre+side*(width*0.5+0.16)
         _solid(Vector3(0.32,7.3,14.5),Vector3(x,FY+3.65,start+direction*6.3),wall_stone)
         for j in range(24):box(Vector3(0.014,7.1,0.007),Vector3(x-side*0.17,FY+3.55,start-direction*0.8+direction*float(j)*0.6),seam)
         for j in range(11):box(Vector3(0.014,0.005,14.4),Vector3(x-side*0.17,FY+float(j)*0.6,start+direction*6.3),seam)
@@ -236,31 +237,29 @@ func _stairs(data: Dictionary) -> void:
             rod(a,b,0.025,metal);rod(b,c,0.025,metal);rod(c,d,0.025,metal)
             rod(d,d+Vector3(0,0,direction*3.4),0.025,metal)
             for p in [a,b,c,d]:rod(p,p+Vector3(side*0.10,-0.08,0),0.012,metal)
-        # Stainless end-of-platform safety gate beside each portal.
-        var gate_x=CX+side*4.15;var gate_z=start+direction*2.25
-        for dx in [-0.62,0.62]:rod(Vector3(gate_x+float(dx),FY,gate_z),Vector3(gate_x+float(dx),FY+1.0,gate_z),0.028,metal)
-        for h in [0.08,0.94]:rod(Vector3(gate_x-0.62,FY+float(h),gate_z),Vector3(gate_x+0.62,FY+float(h),gate_z),0.025,metal)
-        for j in range(7):rod(Vector3(gate_x-0.5+float(j)/6.0,FY+0.1,gate_z),Vector3(gate_x-0.5+float(j)/6.0,FY+0.92,gate_z),0.011,metal)
+        if direction>0.0:
+            # Existing opposite-end safety gate retained.
+            var gate_x=centre+side*4.15;var gate_z=start+direction*2.25
+            for dx in [-0.62,0.62]:rod(Vector3(gate_x+float(dx),FY,gate_z),Vector3(gate_x+float(dx),FY+1.0,gate_z),0.028,metal)
+            for h in [0.08,0.94]:rod(Vector3(gate_x-0.62,FY+float(h),gate_z),Vector3(gate_x+0.62,FY+float(h),gate_z),0.025,metal)
+            for j in range(7):rod(Vector3(gate_x-0.5+float(j)/6.0,FY+0.1,gate_z),Vector3(gate_x-0.5+float(j)/6.0,FY+0.92,gate_z),0.011,metal)
         var sign_z=start-direction*0.2
         picture("no_smoking.svg",Vector2(0.22,0.22),Vector3(x-side*0.18,FY+2.45,sign_z),-side*PI/2.0)
         picture("free_wifi.svg",Vector2(0.29,0.16),Vector3(x-side*0.18,FY+1.7,sign_z),-side*PI/2.0)
     # Vestibule ceiling rises above the stairs; no slab crosses the upper flight.
-    box(Vector3(width,0.18,12),Vector3(CX,upper+2.65,start+direction*7.0),cream)
+    box(Vector3(width,0.18,12),Vector3(centre,upper+2.65,start+direction*7.0),cream)
     for i in range(4):
         var z=start+direction*(3.0+float(i)*2.5)
-        _strip(Vector3(CX-3.05,upper+2.51,z),Vector3(CX+3.05,upper+2.51,z),0.08)
-        _lamp(Vector3(CX,upper+2.25,z),1.1,7.0)
-    var sign_z=start-direction*0.8
-    board(str(data.exit_art),Vector3(CX,4.63,sign_z),Vector2(5.2,0.64))
-    board("exit.svg",Vector3(CX,5.10,sign_z),Vector2(0.90,0.23))
-    # Visible side lift doorway in the approach recess, not a central platform shaft.
-    var lift_x=CX+3.91;var lift_z=start+direction*1.6
-    box(Vector3(1.08,2.55,0.18),Vector3(lift_x,FY+1.275,lift_z),seam)
-    for side in [-1.0,1.0]:box(Vector3(0.49,2.16,0.035),Vector3(lift_x+side*0.25,FY+1.11,lift_z-direction*0.12),metal)
-    board("lift.svg",Vector3(lift_x,FY+2.72,lift_z-direction*0.16),Vector2(0.98,0.36))
-    _point("StairApproach"+str(int(direction)),Vector3(CX,FY,start-direction*0.8),"waypoint")
-    _point("UpperLanding"+str(int(direction)),Vector3(CX,upper,finish+direction),"waypoint")
-    _point("LiftApproach"+str(int(direction)),Vector3(lift_x,FY,lift_z-direction*0.8),"waypoint")
+        _strip(Vector3(centre-3.05,upper+2.51,z),Vector3(centre+3.05,upper+2.51,z),0.08)
+        _lamp(Vector3(centre,upper+2.25,z),1.1,7.0)
+    if direction<0.0:
+        _north_exit_board(start,centre)
+    else:
+        var sign_z=start-direction*0.8
+        board(str(data.exit_art),Vector3(centre,4.63,sign_z),Vector2(5.2,0.64))
+        board("exit.svg",Vector3(centre,5.10,sign_z),Vector2(0.90,0.23))
+    _point("StairApproach"+str(int(direction)),Vector3(centre,FY,start-direction*0.8),"waypoint")
+    _point("UpperLanding"+str(int(direction)),Vector3(centre,upper,finish+direction),"waypoint")
 
 func _nameplate(p: Vector3,yaw: float) -> void:
     if name_mesh==null:
@@ -296,29 +295,34 @@ func _railway() -> void:
                 var y0=2.65+2.10*sin(a);var y1=2.65+2.10*sin(b)
                 quad(Vector3(x0,y0,end),Vector3(x1,y1,end),Vector3(x1,y1,end+direction*10),Vector3(x0,y0,end+direction*10),wall_stone)
             for side in [-1.0,1.0]:
-                box(Vector3(0.21,3.0,10.0),Vector3(centre+side*1.95,1.22,end+direction*5.0),wall_stone)
+                if direction>0.0:box(Vector3(0.21,3.0,10.0),Vector3(centre+side*1.95,1.22,end+direction*5.0),wall_stone)
                 for h in [0.8,1.1,1.45,1.85]:rod(Vector3(centre+side*1.80,float(h),end),Vector3(centre+side*1.80,float(h),end+direction*10.0),0.022,black)
                 for j in range(13):box(Vector3(0.02,1.2,0.05),Vector3(centre+side*1.82,1.4,end+direction*(float(j)+0.5)*0.75),metal)
             for j in range(14):
                 var z=end+direction*(float(j)+0.5)*0.7
                 rod(Vector3(centre-1.91,2.64,z),Vector3(centre-1.91,0.25,z),0.025,black)
                 rod(Vector3(centre+1.91,2.64,z),Vector3(centre+1.91,0.25,z),0.025,black)
-            box(Vector3(3.7,4.5,0.15),Vector3(centre,2.20,end+direction*9.9),black)
+            if direction<0.0:
+                box(Vector3(3.92,5.24,0.15),Vector3(centre,2.15,end+direction*9.9),black)
+            else:
+                box(Vector3(3.7,4.5,0.15),Vector3(centre,2.20,end+direction*9.9),black)
 
 func _equipment() -> void:
     for direction in [-1.0,1.0]:
-        var z=(ZA+1.0) if direction<0.0 else (ZB-1.0)
+        var z=float(layout.stairs[0].start_z_m)+1.2 if direction<0.0 else (ZB-1.0)
         for side in [-1.0,1.0]:
             var p=Vector3(CX+side*3.05,5.15,z)
             box(Vector3(0.20,0.15,0.33),p,cream)
             sphere(Vector3(0.09,0.07,0.03),p+Vector3(0,-0.015,-direction*0.18),black)
             box(Vector3(0.27,0.33,0.20),p+Vector3(side*0.18,-0.32,0),metal)
-        var cabinet=Vector3(CX-3.79,FY+0.65,z)
+        var cabinet=Vector3(CX-(4.26 if direction<0.0 else 3.79),FY+0.65,z)
         box(Vector3(0.68,1.3,0.22),cabinet,_material(Color("#a61f24"),0.25,0.36))
         rod(cabinet+Vector3(0.22,-0.08,-direction*0.13),cabinet+Vector3(0.22,0.10,-direction*0.13),0.012,metal)
     var infrastructure=get_node("StationInfrastructure")
     for child in infrastructure.get_children():
         if child is Node3D and "Portal" in str(child.name):child.position.y=4.74
+    var head_clock=infrastructure.get_node_or_null("Track1Portal1Clock") as Node3D
+    if head_clock!=null:head_clock.position.y=4.97
 
 func _point(label: String,p: Vector3,role: String,yaw: float=0.0) -> void:
     var node=Marker3D.new();node.name=label;node.position=p;node.rotation.y=yaw
@@ -330,3 +334,127 @@ func _anchors() -> void:
         _point("V106StopTrack"+str(1 if side>0 else 2),Vector3(tx,0,STOP_Z),"stop")
         for z in [0.0,12.0,24.0,36.0,48.0,60.0,72.0,84.0]:
             _point("Waiting_%s_%s" % [str(side),str(z)],Vector3(CX+side*3.9,FY,float(z)),"waiting")
+
+# Negative-Z departure head only: the other station end and all benches stay as authored.
+func _north_lift_corridor() -> void:
+    var data: Dictionary=layout.malinovka_head
+    var front=float(data.corridor_front_z_m);var back=float(data.corridor_back_z_m)
+    var length=front-back;var middle=(front+back)*0.5
+    var x=CX+float(data.corridor_centre_offset_x_m)
+    var height=float(data.corridor_clear_height_m)
+    var ribbed=_material(Color("#b9b8ac"),0.38,0.34)
+    # The existing shifted stair wall is the full-height separating wall on the left.
+    # New surfaces sit beyond it, rather than sharing its face and causing flicker.
+    _solid(Vector3(1.30,0.20,length+0.12),Vector3(x+0.01,FY-0.10,middle),floor_stone)
+    _solid(Vector3(0.10,height,length),Vector3(CX+4.37,FY+height*0.5,middle),ribbed)
+    _solid(Vector3(1.30,0.16,length+0.12),Vector3(x+0.01,FY+height+0.08,middle),cream)
+    _solid(Vector3(1.30,height,0.18),Vector3(x+0.01,FY+height*0.5,back-0.09),wall_stone)
+    box(Vector3(0.012,height,length),Vector3(CX+3.128,FY+height*0.5,middle),ribbed)
+    for i in range(int(ceilf(length/0.055))+1):
+        var z=back+float(i)*0.055
+        if z>front:break
+        for offset in [3.14,4.315]:
+            box(Vector3(0.008,height-0.04,0.009),Vector3(CX+float(offset),FY+height*0.5,z),seam)
+    var header_bottom=FY+height+0.15
+    _solid(Vector3(1.30,5.35-header_bottom,0.16),Vector3(x+0.01,(5.35+header_bottom)*0.5,front-0.08),cream)
+    # Two continuous stainless rails on both sides, with returned ends and wall brackets.
+    for side in [-1.0,1.0]:
+        var rail_x=x+side*0.51
+        for h in [0.70,0.95]:
+            var a=Vector3(rail_x,FY+float(h),front-0.15)
+            var b=Vector3(rail_x,FY+float(h),back+0.55)
+            rod(a,b,0.022,metal)
+            for end in [a,b]:rod(end,end+Vector3(side*0.075,0,0),0.022,metal)
+            for i in range(5):
+                var z=lerpf(front-0.3,back+0.65,float(i)/4.0)
+                rod(Vector3(rail_x,FY+float(h),z),Vector3(rail_x+side*0.07,FY+float(h)-0.07,z),0.010,metal)
+    # A recessed static lift door is at the far end of an actually walkable passage.
+    box(Vector3(1.12,2.38,0.05),Vector3(x,FY+1.19,back+0.03),seam)
+    box(Vector3(0.99,2.23,0.055),Vector3(x,FY+1.135,back+0.065),black)
+    for side in [-1.0,1.0]:
+        box(Vector3(0.475,2.18,0.035),Vector3(x+side*0.24,FY+1.13,back+0.112),metal)
+    box(Vector3(0.08,0.20,0.025),Vector3(x+0.57,FY+1.12,back+0.115),black)
+    sphere(Vector3(0.025,0.025,0.013),Vector3(x+0.57,FY+1.12,back+0.136),star_blue)
+    box(Vector3(1.25,0.045,0.10),Vector3(x,FY+0.018,back+0.18),metal)
+    # Single front-facing corridor sign; no duplicate lift entrance at the far station end.
+    box(Vector3(1.19,0.50,0.06),Vector3(x,FY+2.73,front-0.05),metal)
+    picture("head_lift.svg",Vector2(1.13,0.44),Vector3(x,FY+2.73,front-0.014),0.0)
+    for dx in [-0.40,0.40]:rod(Vector3(x+float(dx),FY+2.98,front-0.05),Vector3(x+float(dx),FY+height,front-0.05),0.013,metal)
+    _strip(Vector3(x,FY+height-0.08,back+0.35),Vector3(x,FY+height-0.08,front-0.25),0.07)
+    _lamp(Vector3(x,FY+height-0.25,middle),0.65,4.8)
+    _point("MalinovkaHeadLiftEntry",Vector3(x,FY,front+0.4),"waypoint")
+    _point("MalinovkaHeadLiftDoor",Vector3(x,FY,back+0.65),"waypoint")
+
+func _north_exit_board(start: float,centre: float) -> void:
+    var z=start+0.80
+    var p=Vector3(centre,4.62,z)
+    box(Vector3(5.43,0.73,0.09),p,metal)
+    for face in [-1.0,1.0]:
+        picture("head_exit.svg",Vector2(5.33,0.63),p+Vector3(0,0,face*0.052),0.0 if face>0.0 else PI)
+    for dx in [-2.20,2.20]:
+        box(Vector3(0.045,0.375,0.055),Vector3(centre+float(dx),5.1725,z),metal)
+
+func _rounded_north_guard(a: Vector3,b: Vector3) -> void:
+    # Rounded stainless top corners, one middle rail, open infill as in the owner close-ups.
+    var axis=(b-a).normalized();var r=0.11;var h=1.02
+    var left=a+Vector3(0,h-r,0);var right=b+Vector3(0,h-r,0)
+    rod(a,left,0.025,metal);rod(b,right,0.025,metal)
+    for i in range(8):
+        var u=float(i)*PI/16.0;var v=float(i+1)*PI/16.0
+        rod(left+axis*r*(1.0-cos(u))+Vector3.UP*r*sin(u),left+axis*r*(1.0-cos(v))+Vector3.UP*r*sin(v),0.025,metal)
+        rod(right-axis*r*(1.0-cos(u))+Vector3.UP*r*sin(u),right-axis*r*(1.0-cos(v))+Vector3.UP*r*sin(v),0.025,metal)
+    rod(a+axis*r+Vector3.UP*h,b-axis*r+Vector3.UP*h,0.025,metal)
+    rod(a+Vector3.UP*0.48,b+Vector3.UP*0.48,0.020,metal)
+    for end in [a,b]:cylinder(0.07,0.028,end+Vector3(0,0.014,0),metal)
+
+func _north_driver_mirror() -> void:
+    var data: Dictionary=layout.malinovka_head
+    var root=Node3D.new();root.name="MalinovkaHeadDriverMirror"
+    root.position=Vector3(CX+4.70,FY+1.82,float(data.mirror_z_m))
+    root.rotation.y=0.06;root.set_meta("engine_track",1);root.set_meta("departure_axis","-Z")
+    add_child(root)
+    var surface=MeshInstance3D.new();surface.name="ReflectingSurface"
+    surface.set_script(preload("res://modules/stations/petrovshchina/driver_mirrors.gd"))
+    var mesh=QuadMesh.new();mesh.size=Vector2(0.50,2.64)
+    surface.mesh=mesh;surface.position.z=0.034;surface.set_meta("mirror_size",mesh.size)
+    root.add_child(surface)
+    var previous=construction_transform;construction_transform=previous*root.transform
+    box(Vector3(0.56,2.72,0.05),Vector3.ZERO,metal)
+    var outline: Array[Vector3]=[]
+    for corner in range(4):
+        var centre=Vector2(0.22*(1.0 if corner in [0,3] else -1.0),1.30*(1.0 if corner in [0,1] else -1.0))
+        for i in range(9):
+            var a=float(corner)*PI/2.0+float(i)*PI/16.0
+            outline.append(Vector3(centre.x+0.06*cos(a),centre.y+0.06*sin(a),0.039))
+    for i in range(outline.size()):rod(outline[i],outline[(i+1)%outline.size()],0.013,metal)
+    cylinder(0.065,0.48,Vector3(0,-1.58,0),metal)
+    cylinder(0.16,0.035,Vector3(0,-1.8025,0),metal)
+    construction_transform=previous
+    # Right guard follows the track edge and returns outside the lift walking lane.
+    var z=ZA+0.15
+    _rounded_north_guard(Vector3(CX+4.90,FY,ZA+2.0),Vector3(CX+4.90,FY,z))
+    _rounded_north_guard(Vector3(CX+4.90,FY,z),Vector3(CX+4.45,FY,z))
+    _rounded_north_guard(Vector3(CX-4.91,FY,ZA+0.10),Vector3(CX-3.96,FY,ZA+0.10))
+
+func _north_portal_closure() -> void:
+    var z=ZA-0.035;var top=5.35
+    var concrete=_material(Color("#474b4d"),0.0,0.82)
+    for track_x in [0.992,-11.732]:
+        var x=float(track_x)
+        # Continuous spandrel above the actual arch, tied to the existing soffit.
+        for j in range(24):
+            var a=float(j)*PI/24.0;var b=float(j+1)*PI/24.0
+            var xa=x+1.94*cos(a);var xb=x+1.94*cos(b)
+            var ya=2.65+2.10*sin(a);var yb=2.65+2.10*sin(b)
+            quad(Vector3(xa,ya,z),Vector3(xb,yb,z),Vector3(xb,top,z),Vector3(xa,top,z),concrete,Vector3(0,0,1))
+        # Join lower walls and invert continuously to the arch without duplicate wall faces.
+        for side in [-1.0,1.0]:
+            var wall_x=x+side*1.94
+            quad(Vector3(wall_x,-0.42,ZA+0.02),Vector3(wall_x,2.65,ZA+0.02),Vector3(wall_x,2.65,ZA-10.0),Vector3(wall_x,-0.42,ZA-10.0),concrete,Vector3(-side,0,0))
+        box(Vector3(3.90,0.18,10.05),Vector3(x,-0.50,ZA-5.0),concrete)
+    # Close only solid architectural bays; keep the stair and single lift corridor open.
+    _solid(Vector3(0.27,5.35,0.20),Vector3(CX+8.435,top*0.5,z-0.05),concrete)
+    _solid(Vector3(0.27,5.35,0.20),Vector3(CX-8.435,top*0.5,z-0.05),concrete)
+    _solid(Vector3(0.502,5.35,0.20),Vector3(CX-4.171,top*0.5,z-0.05),wall_stone)
+    var beam_bottom=FY+float(layout.malinovka_head.corridor_clear_height_m)+0.15
+    _solid(Vector3(1.32,top-beam_bottom,0.20),Vector3(CX+3.78,(top+beam_bottom)*0.5,z-0.05),cream)

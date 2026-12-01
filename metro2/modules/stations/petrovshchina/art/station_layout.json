@@ -39,7 +39,8 @@
     {
       "direction": -1,
       "start_z_m": -9.888,
-      "exit_art": "exit_north.jpg"
+      "exit_art": "head_exit.svg",
+      "centre_offset_x_m": -0.4
     },
     {
       "direction": 1,
@@ -52,5 +53,88 @@
   "stair_run_m": 0.3,
   "stair_landing_m": 1.25,
   "stair_width_m": 6.4,
-  "architectural_dimensions_estimated": true
+  "architectural_dimensions_estimated": true,
+  "malinovka_head_end": {
+    "direction": "-Z",
+    "engine_track": 1,
+    "references": [
+      "8999.jpg",
+      "9000.jpg",
+      "9001.jpg",
+      "9002.jpg",
+      "9006.jpg",
+      "9003.jpg",
+      "9007.jpg",
+      "9010.jpg"
+    ],
+    "lift_access": {
+      "side": "+X",
+      "entry_z_m": -9.288,
+      "door_z_m": -14.888,
+      "clear_x_offsets_m": [
+        3.16,
+        4.36
+      ],
+      "clear_width_m": 1.2,
+      "clear_height_m": 3.2,
+      "floor_y_m": 1.1805,
+      "one_entrance_only": true,
+      "door_static": true,
+      "sign": "lift_north_clear.svg"
+    },
+    "mirror": {
+      "offset_x_m": 4.7,
+      "z_m": -12.188,
+      "centre_above_floor_m": 1.81,
+      "surface_size_m": [
+        0.5,
+        2.65
+      ],
+      "yaw_radians": 0.06,
+      "reflection": "nearest-visible SubViewport; physical-plane clipping"
+    },
+    "exit_board": {
+      "file": "exit_north_clear.svg",
+      "size_m": [
+        5.7,
+        0.67
+      ],
+      "centre_x_offset_m": -0.4,
+      "y_m": 4.59,
+      "z_m": -9.088
+    },
+    "portal_shell": {
+      "z_m": -12.888,
+      "tube_length_m": 10.0,
+      "arch_half_width_m": 1.94,
+      "arch_spring_y_m": 2.65,
+      "arch_rise_m": 2.1,
+      "closed_spandrel_y_m": 5.35,
+      "sidewall_bottom_y_m": -0.4
+    },
+    "authority": "Owner identifies this as Petrovshchina, Malinovka-bound head end only. Door is at the back of a real walk-in corridor beside the stair, with solid separation and handrails. Stair translated 0.4 m towards -X to accommodate a 1.20 m corridor within the retained 10 m Station Base; width, rise and tread unchanged. Coordinates are proportional estimates, not measured drawings. Benches and opposite exit unchanged."
+  },
+  "malinovka_head": {
+    "departure_track": 1,
+    "departure_axis": "-Z",
+    "corridor_front_z_m": -9.288,
+    "corridor_back_z_m": -14.888,
+    "corridor_centre_offset_x_m": 3.76,
+    "corridor_clear_width_m": 1.2,
+    "corridor_clear_height_m": 3.2,
+    "lift_entrance_count": 1,
+    "mirror_z_m": -12.188,
+    "mirror_x_m": -0.67,
+    "mirror_centre_y_m": 3.0005,
+    "mirror_size_m": [
+      0.5,
+      2.64
+    ],
+    "mirror_yaw_radians": 0.06,
+    "head_clock_node": "Track1Portal1Clock",
+    "head_clock_y_m": 4.97,
+    "head_exit_art": "head_exit.svg",
+    "lift_sign_art": "head_lift.svg",
+    "placement_note": "Photo-proportional reconstruction. North stair width/step dimensions retained; the whole north stair is shifted -0.40 m across the platform to provide a 1.20 m right-side lift corridor. Other end and benches unchanged. Lift stops at static doors; no hidden connection or lift motion inferred."
+  }
 }

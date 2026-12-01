@@ -43,7 +43,8 @@
         "roof": "shallow parabolic native mesh, column-free",
         "star_seed": 1112026,
         "source_dependency_fix": "6a248992a6b2cc63a5068df0f276d3f4aff1c913",
-        "viewer_registration_base_commit": "743df62db5865c23fa7f932bc7bf43ea1ce0a779"
+        "viewer_registration_base_commit": "743df62db5865c23fa7f932bc7bf43ea1ce0a779",
+        "malinovka_head_layout_key": "malinovka_head"
       }
     },
     {
@@ -78,6 +79,13 @@
       "id": "station_infrastructure",
       "kind": "generator",
       "path": "res://modules/stations/petrovshchina/station_infrastructure.gd",
+      "requires_initialization": true,
+      "status": "unassessed"
+    },
+    {
+      "id": "petrovshchina_driver_mirror_reflection",
+      "kind": "generator",
+      "path": "res://modules/stations/petrovshchina/driver_mirrors.gd",
       "requires_initialization": true,
       "status": "unassessed"
     }
@@ -180,7 +188,7 @@
     {
       "id": "exit_north",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/exit_north.jpg",
+      "path": "res://modules/stations/petrovshchina/art/head_exit.svg",
       "usage": "albedo"
     },
     {
@@ -204,7 +212,7 @@
     {
       "id": "lift",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/lift.svg",
+      "path": "res://modules/stations/petrovshchina/art/head_lift.svg",
       "usage": "albedo"
     },
     {
@@ -247,6 +255,18 @@
       "id": "wall_stone",
       "source": "file",
       "path": "res://modules/stations/petrovshchina/art/wall_stone.jpg",
+      "usage": "albedo"
+    },
+    {
+      "id": "head_exit",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/head_exit.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "head_lift",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/head_lift.svg",
       "usage": "albedo"
     }
   ],
@@ -411,6 +431,75 @@
         1
       ],
       "node_path": "PassengerAnchors/V106StopTrack2"
+    },
+    {
+      "id": "MalinovkaHeadDriverMirror",
+      "role": "waypoint",
+      "node_path": "MalinovkaHeadDriverMirror",
+      "transform": [
+        0.9982005399352042,
+        0,
+        -0.059964006479444595,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.059964006479444595,
+        0,
+        0.9982005399352042,
+        0,
+        -0.67,
+        3.0005,
+        -12.188,
+        1
+      ]
+    },
+    {
+      "id": "MalinovkaHeadLiftEntry",
+      "role": "waypoint",
+      "node_path": "PassengerAnchors/MalinovkaHeadLiftEntry",
+      "transform": [
+        1.0,
+        0,
+        -0.0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.0,
+        0,
+        1.0,
+        0,
+        -1.61,
+        1.1805,
+        -8.888,
+        1
+      ]
+    },
+    {
+      "id": "MalinovkaHeadLiftDoor",
+      "role": "waypoint",
+      "node_path": "PassengerAnchors/MalinovkaHeadLiftDoor",
+      "transform": [
+        1.0,
+        0,
+        -0.0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.0,
+        0,
+        1.0,
+        0,
+        -1.61,
+        1.1805,
+        -14.238,
+        1
+      ]
     }
   ],
   "zones": [],
@@ -420,6 +509,12 @@
         "id": "authored_layout",
         "purpose": "other",
         "path": "res://modules/stations/petrovshchina/art/station_layout.json",
+        "format": "json"
+      },
+      {
+        "id": "head_wayfinding",
+        "purpose": "other",
+        "path": "res://modules/stations/petrovshchina/art/head_wayfinding.json",
         "format": "json"
       }
     ],
@@ -449,7 +544,7 @@
     },
     {
       "code": "static_equipment",
-      "detail": "Lift doorway, cabinets and cameras are static models. Clocks reuse local Station Base time/departure hooks. No gameplay or passenger AI added. PassengerAnchors exposes waiting, seat, lift/stair and stop markers with portable_role metadata."
+      "detail": "One walkable side corridor at the Malinovka-bound head leads to static lift doors; no lift operation or concealed upper passage invented. Cabinet/cameras remain static. One clock per departure head reuses local time/departure hooks; both tail clock meshes removed. No train/passenger AI changes."
     },
     {
       "code": "photo_relief",
@@ -458,6 +553,14 @@
     {
       "code": "future_portability",
       "detail": "Native Mesh/ArrayMesh/MultiMesh, source textures and layout preserved. Triplanar material UVs and rail grain shader require future baking/adaptation. Emissive stars/fluorescents require Roblox lighting adaptation. No glTF/Roblox export or compatibility tests performed."
+    },
+    {
+      "code": "head_photo_refinement",
+      "detail": "Owner photographs 8999/9000/9001/9002/9003/9006/9007/9010: only negative-Z Malinovka-bound head architecture refined. Entire north stair shifts -0.40 m across platform to allow 1.20 m corridor; stair width/step dimensions, opposite end and benches retained. Dimensions are proportional estimates within unchanged Station Base."
+    },
+    {
+      "code": "mirror_reflection",
+      "detail": "Native tall framed mirror and rounded stainless guards; actual platform view via nearest-visible SubViewport reflection, six fps, clipped at physical mirror plane. Reflection implementation requires Roblox-specific adaptation. Mesh geometry, pose and source code retained. No game execution, visual test or export performed."
     }
   ]
 }
