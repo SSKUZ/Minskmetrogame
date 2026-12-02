@@ -1,5 +1,6 @@
 extends Node3D
 ## UI/choreography around the real game actor controllers; no gameplay replacement.
+## Registration retry accompanies the published Malinovka source reconciliation.
 const Catalog = preload("res://modules/passenger_npc_viewer/npc_catalog.gd")
 const World = preload("res://modules/passenger_npc_viewer/demo_world.gd")
 var rig: Node3D

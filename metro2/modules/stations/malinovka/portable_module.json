@@ -386,24 +386,6 @@
       "usage": "albedo"
     },
     {
-      "id": "berry_0",
-      "source": "file",
-      "path": "res://modules/stations/malinovka/art/berry_0.svg",
-      "usage": "albedo"
-    },
-    {
-      "id": "berry_2",
-      "source": "file",
-      "path": "res://modules/stations/malinovka/art/berry_2.svg",
-      "usage": "albedo"
-    },
-    {
-      "id": "berry_1",
-      "source": "file",
-      "path": "res://modules/stations/malinovka/art/berry_1.svg",
-      "usage": "albedo"
-    },
-    {
       "id": "departure_clear",
       "source": "file",
       "path": "res://modules/stations/malinovka/art/departure_clear.svg",
@@ -607,9 +589,9 @@
         0,
         0.9982005399352042,
         0,
-        -0.67,
-        3.0005,
-        -8.538,
+        -0.8,
+        3.0705,
+        -11.038,
         1
       ]
     },
@@ -630,9 +612,9 @@
         0,
         -0.9982005399352042,
         0,
-        -10.07,
-        3.0005,
-        88.362,
+        -9.94,
+        3.0705,
+        87.912,
         1
       ]
     },
@@ -655,7 +637,7 @@
         0,
         -1.61,
         1.1805,
-        -8.888,
+        -11.838,
         1
       ]
     },
@@ -678,7 +660,7 @@
         0,
         -1.61,
         1.1805,
-        -14.238,
+        -17.188000000000002,
         1
       ]
     }
@@ -708,6 +690,12 @@
         "id": "navigation",
         "purpose": "other",
         "path": "res://modules/stations/malinovka/art/navigation_source.json",
+        "format": "json"
+      },
+      {
+        "id": "near_column_birdsong",
+        "purpose": "other",
+        "path": "res://modules/stations/malinovka/art/station_layout.json",
         "format": "json"
       }
     ],
@@ -752,7 +740,15 @@
     },
     {
       "code": "new_finishes_and_navigation",
-      "detail": "Original central artwork and bird meshes retained; cream is sampled from bright background pixels of the existing name texture. New fine-grained stone/oak maps and transparent botanical/wayfinding SVGs have reproducible source generators. Station 110 current yellow; path 1 towards Uruchye blue/purple, path 2 no boarding and all other stations grey. Mirror adapter and ceiling-wash shader require Roblox adaptation. No game, visual or performance tests, no export."
+      "detail": "Original central artwork and bird meshes retained; wall enamel uses one explicit milk colour #e5dfc6, independent of photographic exposure. New fine-grained stone/oak maps and transparent botanical/wayfinding SVGs have reproducible source generators. Station 110 current yellow; path 1 towards Uruchye blue/purple, path 2 no boarding and all other stations grey. Mirror adapter and ceiling-wash shader require Roblox adaptation. No game, visual or performance tests, no export."
+    },
+    {
+      "code": "unified_photographic_panels",
+      "detail": "Two continuous 105 x 1.80 m smooth #e5dfc6 milk wall surfaces replace enamel section boxes and seam strips. Original name_wall.jpg and name_height.png retained. Botanical/name overlays discard paper and neutral seams, retain opaque green stems/leaves, burgundy berries and bronze letters. No generated grain or separate artwork background panels. Six 1.32 m botanical overlays on each side of the central name, then plain milk wall. One continuous #50673c green strip per side retained. Artwork outside the central photograph remains inferred. Cut-out shader requires baking/adaptation for Roblox; sources, relief and transforms remain available. Columns, lighting, tracks and other station systems unchanged."
+    },
+    {
+      "code": "near_column_audio",
+      "detail": "One 4-second mono 24 kHz Vorbis excerpt from owner birdsong-robin.wav (8–12 s), shared by all six carved columns. Runtime picks nearest column only, 0.92 m enter/1.15 m exit from column axis, -25 dB spatial playback with fades. Current camera ears represent driver/passenger proximity; loop, distance and fade logic need Luau adaptation. No global audio changes."
     }
   ]
 }

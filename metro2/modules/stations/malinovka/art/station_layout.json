@@ -58,20 +58,26 @@
   "stair_width_m": 5.8,
   "ornamental_wall_centre_z_m": 39.612,
   "ornamental_wall_length_m": 8.8,
-  "ornamental_wall_band_min_z_m": 23.0,
-  "ornamental_wall_band_max_z_m": 58.0,
+  "ornamental_wall_band_min_z_m": 23,
+  "ornamental_wall_band_max_z_m": 58,
   "estimated_dimensions": true,
   "berry_panel_z_m": [
-    23.9,
-    28.0,
-    32.1,
-    47.1,
-    51.2,
-    55.3
+    34.552,
+    33.232,
+    31.912,
+    30.592000000000002,
+    29.272000000000002,
+    27.952,
+    44.672000000000004,
+    45.992000000000004,
+    47.312000000000005,
+    48.632000000000005,
+    49.952,
+    51.272000000000006
   ],
   "malinovka_head": {
-    "corridor_front_z_m": -9.288,
-    "corridor_back_z_m": -14.888,
+    "corridor_front_z_m": -12.238,
+    "corridor_back_z_m": -17.838,
     "corridor_centre_offset_x_m": 3.76,
     "corridor_clear_height_m": 3.2,
     "corridor_clear_width_m": 1.2,
@@ -82,16 +88,16 @@
       "name": "MalinovkaHeadDriverMirror",
       "engine_track": 1,
       "departure_axis": "-Z",
-      "x_m": -0.67,
-      "z_m": -8.538,
+      "x_m": -0.8,
+      "z_m": -11.038,
       "yaw_radians": 0.06
     },
     {
       "name": "UruchyeHeadDriverMirror",
       "engine_track": 2,
       "departure_axis": "+Z",
-      "x_m": -10.07,
-      "z_m": 88.362,
+      "x_m": -9.94,
+      "z_m": 87.912,
       "yaw_radians": 3.201592653589793
     }
   ],
@@ -102,8 +108,8 @@
     ],
     "total_columns": 24,
     "carved_columns_per_row": 3,
-    "berry_sections_per_wall": 6,
-    "wall_background": "Sample cream background from preserved name_wall.jpg; transparent berry vectors over same material",
+    "berry_sections_per_wall": 12,
+    "wall_background": "One smooth unsegmented 105 x 1.80 m milk surface per side, colour #e5dfc6. No enamel panel rectangles, vertical seams, internal horizontal seam or procedural grain. Botanical and name overlays discard their photographic backgrounds, exposing this same continuous surface.",
     "north_lift_side": "+X, passenger path 2 arrival/no boarding",
     "passenger_paths": {
       "+X": {
@@ -121,8 +127,50 @@
       }
     },
     "ceiling": "Shallow raised vault with soft neutral spectral-white edge wash; no saturated green emission",
-    "limits": "Architecture offsets/colours and unseen portions are proportional estimates within retained Station Base. Central artwork, carved geometry and bird models preserved. No lift travel or depot routing invented."
+    "limits": "Architecture offsets/colours and unseen portions are proportional estimates within retained Station Base. Central artwork, carved geometry and bird models preserved. No lift travel or depot routing invented.",
+    "track_portal": {
+      "shape": "rectangular",
+      "clear_width_m": 3.88,
+      "soffit_y_m": 4.45,
+      "ends": "both",
+      "clocks": "departure heads only"
+    },
+    "platform_edge_lighting": {
+      "relative_x_m": 4.83,
+      "y_m": 4.9,
+      "fascia_relative_x_m": 4.98
+    },
+    "carved_column_lighting": "18 amber crown points, luminous inner ring and three warm downlights per carved column",
+    "station_name_finish": "Original opaque photographic brown-bronze lettering and name_height.png relief retained. Raspberry stems, leaves and berries use opaque source colours, without mixing into milk. Art backgrounds and neutral photographic seams are cut out. Name assembly does not cast a rectangular shadow onto the backing.",
+    "edge_lighting": "Existing two diffuser rows and downlights retained per side; opaque strip housing lifted above diffuser so luminous faces are exposed along the full length.",
+    "wall_green_band": {
+      "colour": "#50673c",
+      "centre_y_m": 1.985,
+      "height_m": 0.27,
+      "length_m": 105,
+      "pieces_per_wall": 1,
+      "photographic_band": false
+    }
   },
   "bench_axis": "Z",
-  "bench_note": "Bench centres and section count retained; native timber/steel benches now run longitudinally, matching the latest platform photo."
+  "bench_note": "Bench centres and section count retained; native timber/steel benches now run longitudinally, matching the latest platform photo.",
+  "column_birdsong": {
+    "source_upload": "birdsong-robin.wav",
+    "excerpt_start_s": 8,
+    "duration_s": 4,
+    "channels": 1,
+    "sample_rate_hz": 24000,
+    "codec": "Ogg Vorbis",
+    "bytes": 18637,
+    "relative_path": "audio/robin-near-column.ogg",
+    "carved_columns": 6,
+    "enter_radius_from_axis_m": 0.92,
+    "exit_radius_from_axis_m": 1.15,
+    "listener_height_above_floor_m": [
+      0.65,
+      2.35
+    ],
+    "level_db": -25,
+    "maximum_concurrent_sources": 1
+  }
 }

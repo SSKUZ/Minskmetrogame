@@ -1,6 +1,7 @@
 extends RefCounted
 ## Paths, not preloads: creating a station/depot never loads train GLBs.
 const SCENES := {
+    # NPC inspection stays optional; retry its registration with the repaired publication.
     "passenger_npc_viewer":"res://modules/passenger_npc_viewer/viewer.tscn",
     "core_gameplay":"res://modules/core_gameplay/core_gameplay.tscn",
     "startup_main_menu":"res://modules/startup_main_menu/startup_main_menu.tscn",
