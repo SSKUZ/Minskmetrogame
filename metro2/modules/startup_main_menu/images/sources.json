@@ -99,16 +99,6 @@
     "asset_sha256": "6875c5823a29f9e3a16c71cb2348341c56f1d5a88116b99a0145d8d0545b77ec"
   },
   {
-    "id": "cab",
-    "path": "res://modules/startup_main_menu/images/cab.jpg",
-    "title": "81-717-714 train driver in Minsk Metro.webm",
-    "author": "MinskMetroNet",
-    "license": "CC BY 3.0",
-    "license_url": "https://creativecommons.org/licenses/by/3.0/",
-    "source_url": "https://commons.wikimedia.org/wiki/File:81-717-714_train_driver_in_Minsk_Metro.webm",
-    "changes": "Single reference video frame at 30 seconds; JPEG encoded; aspect-fill crop."
-  },
-  {
     "id": "malinovka",
     "path": "res://modules/startup_main_menu/images/malinovka.jpg",
     "title": "8683.jpg",
@@ -239,5 +229,35 @@
       "prompt": "Remove UI and phone overlays from the underground depot screenshot and insert the referenced blue Minsk 81-717/714 consist on the right-hand track beside the brick wall, preserving the original hall.",
       "note": "Illustrative edited screenshot for menu art; no game module geometry or train model was modified. Generated train details are not a mesh-exact render of V106."
     }
+  },
+  {
+    "id": "mode_driver",
+    "path": "res://modules/startup_main_menu/images/mode_driver.jpg",
+    "title": "Машинист · выбранное изображение",
+    "author": "User-selected generated artwork",
+    "license": "User-provided generated image for this project",
+    "source_url": "",
+    "source_filename": "10769.png",
+    "source_sha256": "8bf7042af57d3a0f99c152c79dd16c8cfe352e0e0bb0d78f3f36989f6afe0500",
+    "source_dimensions": [
+      1024,
+      1536
+    ],
+    "changes": "Original composition preserved; JPEG prepared for the Web menu. Card uses aspect-fill framing."
+  },
+  {
+    "id": "mode_passenger",
+    "path": "res://modules/startup_main_menu/images/mode_passenger.jpg",
+    "title": "Пассажир · выбранное изображение",
+    "author": "User-selected generated artwork",
+    "license": "User-provided generated image for this project",
+    "source_url": "",
+    "source_filename": "10770.png",
+    "source_sha256": "6bf307f464263f2bbe7a55d048678a26b5332973f2aa172bddd3cafb38c3f3cb",
+    "source_dimensions": [
+      1536,
+      864
+    ],
+    "changes": "Original composition preserved; JPEG prepared for the Web menu. Card uses aspect-fill framing."
   }
 ]

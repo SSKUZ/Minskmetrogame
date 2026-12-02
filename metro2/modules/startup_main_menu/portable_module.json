@@ -80,12 +80,6 @@
       "usage": "other"
     },
     {
-      "id": "cab",
-      "source": "file",
-      "path": "res://modules/startup_main_menu/images/cab.jpg",
-      "usage": "other"
-    },
-    {
       "id": "malinovka",
       "source": "file",
       "path": "res://modules/startup_main_menu/images/malinovka.jpg",
@@ -138,6 +132,18 @@
       "source": "file",
       "path": "res://modules/startup_main_menu/images/depot_malinovka.jpg",
       "usage": "other"
+    },
+    {
+      "id": "mode_driver",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/mode_driver.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "mode_passenger",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/mode_passenger.jpg",
+      "usage": "other"
     }
   ],
   "points": [],
@@ -182,7 +188,7 @@
     },
     {
       "code": "photo_not_game_render",
-      "detail": "Train, cab and all 15 station cards use attributed real-world photographs. Depot cards are illustrative AI-edited owner game screenshots with referenced trains; not mesh-exact V106 renders."
+      "detail": "Driver and passenger mode cards use the user-selected generated images 10769.png and 10770.png. All 15 station cards use attributed real-world photographs. Depot cards are illustrative AI-edited owner game screenshots with referenced trains; not mesh-exact V106 renders."
     }
   ],
   "extensions": {

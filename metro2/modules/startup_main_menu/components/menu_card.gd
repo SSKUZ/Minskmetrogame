@@ -22,6 +22,17 @@ func configure(data: Dictionary, texture: Texture2D, compact: bool = false) -> v
     Style.full(_button, self)
     var photo := Style.picture(texture)
     Style.full(photo, _button)
+    if texture != null and data.has("image_focus_y"):
+        # Preserve the selected portrait source while framing its subject in a wide card.
+        photo.set_anchors_preset(Control.PRESET_TOP_LEFT)
+        var image_size := texture.get_size()
+        var focus_y := clampf(float(data.image_focus_y), 0.0, 1.0)
+        var align_photo := func():
+            var factor := maxf(_button.size.x / image_size.x, _button.size.y / image_size.y)
+            photo.size = image_size * factor
+            photo.position = (_button.size - photo.size) * Vector2(0.5, focus_y)
+        _button.resized.connect(align_photo)
+        align_photo.call()
     if texture == null:
         var neutral := ColorRect.new()
         neutral.color = Color("1b2b40")
