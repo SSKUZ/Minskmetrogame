@@ -1,8 +1,9 @@
 {
   "include": [
     "akademiya_nauk-fb751228ea77d5455a30.pck",
-    "boot-d171c916a9b244091d00.pck",
+    "boot-dd8299b2813dfcbe5df5.pck",
     "borisovsky_trakt-106ee0302182e203642f.pck",
+    "core_gameplay-60870d907c0db8521954.pck",
     "depot-0cb935c3287f16099311.pck",
     "depot_malinovka-c8e5d577e4d3cd14970e.pck",
     "full_line-part-0dcefc2a301360cea29e.bin",

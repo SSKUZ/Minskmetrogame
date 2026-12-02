@@ -1607,6 +1607,13 @@
         "res://modules/startup_main_menu/images/yakuba_kolasa.jpg"
       ],
       "world_files": []
+    },
+    "core_gameplay": {
+      "file": "core_gameplay-60870d907c0db8521954.pck",
+      "sha256": "60870d907c0db8521954af3cc0f14dbd2604473c2dac9c90ed5b34c756dc7965",
+      "bytes": 76640,
+      "warmup": [],
+      "world_files": []
     }
   },
   "entry": "res://viewers/module_viewer.tscn",

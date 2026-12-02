@@ -74,6 +74,9 @@
     ],
     "startup_main_menu": [
       "startup_main_menu"
+    ],
+    "core_gameplay": [
+      "core_gameplay"
     ]
   },
   "names": {
@@ -98,7 +101,8 @@
     "malinovka": "mihalovo",
     "passenger_phone": "Смартфон пассажира · предпросмотр",
     "depot_malinovka": "Депо Малиновка",
-    "startup_main_menu": "full_line"
+    "startup_main_menu": "full_line",
+    "core_gameplay": "Игровая логика · ТЗ №67 (без линии)"
   },
   "packs": {
     "depot": {
@@ -1694,6 +1698,13 @@
         "res://modules/startup_main_menu/images/vostok.jpg",
         "res://modules/startup_main_menu/images/yakuba_kolasa.jpg"
       ],
+      "world_files": []
+    },
+    "core_gameplay": {
+      "file": "core_gameplay-60870d907c0db8521954.pck",
+      "sha256": "60870d907c0db8521954af3cc0f14dbd2604473c2dac9c90ed5b34c756dc7965",
+      "bytes": 76640,
+      "warmup": [],
       "world_files": []
     }
   },

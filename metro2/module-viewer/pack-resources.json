@@ -21,7 +21,8 @@
     "malinovka": "modules/stations/malinovka/malinovka.tscn",
     "passenger_phone": "modules/props/passenger_phone/passenger_phone.tscn",
     "depot_malinovka": "modules/depots/depot_malinovka/depot_malinovka.tscn",
-    "startup_main_menu": "modules/startup_main_menu/startup_main_menu.tscn"
+    "startup_main_menu": "modules/startup_main_menu/startup_main_menu.tscn",
+    "core_gameplay": "modules/core_gameplay/core_gameplay.tscn"
   },
   "resources": {
     "depot": [
@@ -34505,6 +34506,29 @@
       "res://modules/startup_main_menu/screens/station.tscn",
       "res://modules/startup_main_menu/startup_main_menu.gd",
       "res://modules/startup_main_menu/startup_main_menu.tscn"
+    ],
+    "core_gameplay": [
+      "res://modules/core_gameplay/adapters/existing_systems_adapter.gd",
+      "res://modules/core_gameplay/adapters/inspection_presenter.gd",
+      "res://modules/core_gameplay/adapters/passenger_adapter.gd",
+      "res://modules/core_gameplay/adapters/station_display_adapter.gd",
+      "res://modules/core_gameplay/announcer_coordinator.gd",
+      "res://modules/core_gameplay/component.gd",
+      "res://modules/core_gameplay/core_gameplay.tscn",
+      "res://modules/core_gameplay/depot_operations_controller.gd",
+      "res://modules/core_gameplay/game_session_manager.gd",
+      "res://modules/core_gameplay/gameplay_hud.gd",
+      "res://modules/core_gameplay/integration_contract.json",
+      "res://modules/core_gameplay/player_mode_manager.gd",
+      "res://modules/core_gameplay/portable_module.json",
+      "res://modules/core_gameplay/rules.json",
+      "res://modules/core_gameplay/station_clock_controller.gd",
+      "res://modules/core_gameplay/station_stop_controller.gd",
+      "res://modules/core_gameplay/terminal_station_controller.gd",
+      "res://modules/core_gameplay/train_inspection_controller.gd",
+      "res://modules/core_gameplay/train_lifecycle_manager.gd",
+      "res://modules/core_gameplay/train_route_controller.gd",
+      "res://modules/core_gameplay/virtual_traffic_controller.gd"
     ]
   }
 }

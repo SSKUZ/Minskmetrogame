@@ -158,11 +158,18 @@
       "category": "module",
       "scene": "modules/startup_main_menu/startup_main_menu.tscn",
       "dependencies": []
+    },
+    "core_gameplay": {
+      "source_commit": "7321ede110290ba68406f6a1ccddb7f8cdfc6942",
+      "pack_sha256": "60870d907c0db8521954af3cc0f14dbd2604473c2dac9c90ed5b34c756dc7965",
+      "category": "module",
+      "scene": "modules/core_gameplay/core_gameplay.tscn",
+      "dependencies": []
     }
   },
   "boot": {
-    "source_commit": "95df3bad3096783eac8a4bbcd0353b62b5f9fbc4",
-    "file": "boot-d171c916a9b244091d00.pck",
-    "bytes": 157600
+    "source_commit": "7321ede110290ba68406f6a1ccddb7f8cdfc6942",
+    "file": "boot-dd8299b2813dfcbe5df5.pck",
+    "bytes": 157760
   }
 }
