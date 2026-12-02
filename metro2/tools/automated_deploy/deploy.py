@@ -254,7 +254,14 @@ def plan():
             if previous and own:
                 # Integration borrows current station source trees as well as their
                 # ancestry. Reuse a published pack when all its actual sources match.
-                source_delta=git('diff','--name-only',previous['source_commit'],head,'--',*sorted('metro2/'+s for s in own))
+                # Explicit shell files are owned exclusively by boot above. A
+                # historical optional pack may still list the catalog/camera as
+                # dependencies; their shell-only changes must not repack the line.
+                # Shared audio class sources are NOT excluded: their consumers
+                # continue to rebuild together with the boot class cache.
+                module_sources=own.difference(POLICY['boot_sources'])
+                source_delta=(git('diff','--name-only',previous['source_commit'],head,'--',
+                                  *sorted('metro2/'+s for s in module_sources)) if module_sources else b'')
                 # Identical source geometry still needs repackaging when its
                 # compiler output format is explicitly being migrated.
                 if not source_delta.strip() and key not in static_modules:continue
