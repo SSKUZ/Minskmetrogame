@@ -94,8 +94,16 @@
       "res://scripts/tunnel_lightweight_straight.gd"
     ],
     "tunnel_16m": [
+      "res://modules/tunnels/integration_contract.json",
+      "res://modules/tunnels/materials/bed.gdshader",
+      "res://modules/tunnels/materials/lining.gdshader",
+      "res://modules/tunnels/portable_module.json",
+      "res://modules/tunnels/station_approach.gd",
+      "res://modules/tunnels/tunnel_parameters.json",
+      "res://modules/tunnels/tunnel_pool.gd",
       "res://modules/tunnels/tunnel_section_16m.gd",
       "res://modules/tunnels/tunnel_section_16m.tscn",
+      "res://modules/tunnels/tunnel_system.tscn",
       "res://scripts/depot/depot_tunnel.gd"
     ],
     "uruchye": [

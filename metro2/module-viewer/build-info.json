@@ -44,9 +44,9 @@
       "world_files": []
     },
     "tunnel_16m": {
-      "bytes": 4768,
-      "file": "tunnel_16m-862369bc64f2331b401c.pck",
-      "sha256": "862369bc64f2331b401c30a8376ebdde8651f51f4f0876250ec29d8cad010843",
+      "file": "tunnel_16m-f5da3cd23da51b85b551.pck",
+      "sha256": "f5da3cd23da51b85b5517dddf7ef9cd3fa28c6fad3ee5550f8b27194bd7a6f06",
+      "bytes": 50720,
       "warmup": [],
       "world_files": []
     },

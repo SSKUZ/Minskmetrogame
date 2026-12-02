@@ -165,6 +165,15 @@
       "category": "module",
       "scene": "modules/core_gameplay/core_gameplay.tscn",
       "dependencies": []
+    },
+    "tunnel_16m": {
+      "source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
+      "pack_sha256": "f5da3cd23da51b85b5517dddf7ef9cd3fa28c6fad3ee5550f8b27194bd7a6f06",
+      "category": "module",
+      "scene": "modules/tunnels/tunnel_section_16m.tscn",
+      "dependencies": [
+        "shared"
+      ]
     }
   },
   "boot": {
