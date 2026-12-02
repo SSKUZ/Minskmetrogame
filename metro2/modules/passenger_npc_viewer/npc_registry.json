@@ -85,5 +85,23 @@
     "res://assets/passengers/woman-skirt.glb",
     "res://assets/passengers/woman-suit-low.glb",
     "res://assets/passengers/woman-suit.glb"
-  ]
+  ],
+  "support_resources": [
+    {
+      "resource": "res://assets/passengers/station_duty_officer/uniform_reference.jpg",
+      "kind": "uniform_reference",
+      "role": "officer"
+    },
+    {
+      "resource": "res://assets/passengers/workers/fitting.json",
+      "kind": "model_provenance",
+      "role": "worker"
+    },
+    {
+      "resource": "res://assets/passengers/workers/vest_visibility.png",
+      "kind": "garment_mask",
+      "role": "worker"
+    }
+  ],
+  "packaging": "The NPC viewer owns its service-model references and fitting metadata. These source dependencies belong to this registered module, not to the unrelated full_line category fallback. No full_line runtime dependency is required."
 }
