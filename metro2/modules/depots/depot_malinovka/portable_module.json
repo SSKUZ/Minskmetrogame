@@ -144,12 +144,25 @@
         "purpose": "other",
         "path": "res://modules/depots/depot_malinovka/depot_layout.json",
         "format": "json"
+      },
+      {
+        "id": "maintenance_crew",
+        "purpose": "other",
+        "path": "res://scripts/depot/worker_crew.json",
+        "format": "json",
+        "notes": "Eight crew anchors in existing floor lanes; original-rig derivative workers and vest fitting data."
       }
     ],
     "routes": [],
     "equipment_states": [],
     "animations": [],
-    "references": []
+    "references": [
+      {
+        "id": "worker_fitting",
+        "path": "res://assets/passengers/workers/fitting.json",
+        "notes": "Original GLB sources, retained skins and measured walk stride; generated derivative GLBs stay portable."
+      }
+    ]
   },
   "adapter_hints": [],
   "limitations": [
@@ -180,6 +193,10 @@
     {
       "code": "lighting_finish_revision",
       "detail": "Continuous 45-degree safety paint is an eight-face native ArrayMesh with metre-based perimeter UVs and retained SVG albedo. Concrete ceiling finish 7 adds board impressions; native slab and beam reveals remain extractable. Twelve ceiling shadow spots plus neutral fixture pools and warm lanterns; spatial mesh batches limit Web light selection bounds. Godot lighting and procedural finishes require adaptation or baking for Roblox."
+    },
+    {
+      "code": "maintenance_crew",
+      "detail": "Eight worker derivatives share the original passenger skeleton and animations, with 4 mm fitted skinned vests, shoulder coverage and flat reflective markings. Source clothes retained; former torso/limb box overlays, hand blocks and forced arm IK removed. Positions derive from the existing floor/bench/guard dimensions. Final visual fit and placement are not runtime-validated (ZERO TESTING)."
     }
   ]
 }

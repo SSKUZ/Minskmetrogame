@@ -10,3 +10,10 @@ Character bodies, skin, hair and clothing derive from the MakeHuman core CC0 dat
 - Far atlases are rendered directly from these same textured character models, without external runtime requests.
 
 The local Three.js GLTFLoader, SkeletonUtils and BufferGeometryUtils addons are r161, MIT, covered by `js/vendor/THREE-LICENSE.txt`.
+
+Depot worker derivatives in `workers/` retain the original man-casual-low and
+man-shirt-low body, clothing, skeleton and CMU animations under the licenses above.
+Only an additional 4 mm fitted, skinned vest surface is generated from their
+original Outfit triangles by `tools/depot_workers/build_fitted_workers.py`.
+The flat safety-marking texture is authored by that builder. Original passenger
+assets are unchanged; no third-party character or clothing assets were added.

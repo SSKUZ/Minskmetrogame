@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "units": "metres",
+  "models": [
+    {
+      "file": "res://assets/passengers/workers/man-casual-worker.glb",
+      "source": "res://assets/passengers/man-casual-low.glb",
+      "source_sha256": "e3b7c565eb308fd341c6bd6ace08fc273833fc1a340fc05f4751a91a4141ec1d",
+      "sha256": "bcb0d7ee2cafdc58963dd9434b0c495203ca9edc77ab768f88c606a8051074bf",
+      "vest_offset_m": 0.004,
+      "vest_vertices": 15228,
+      "walk_cycle_seconds": 1.0666667222976685,
+      "stride_m": 1.431363916457057,
+      "shoulder_half_width_m": 0.2205987572669983,
+      "hem_y_m": 0.9707844257354736,
+      "neck_y_m": 1.4832675457000732
+    },
+    {
+      "file": "res://assets/passengers/workers/man-shirt-worker.glb",
+      "source": "res://assets/passengers/man-shirt-low.glb",
+      "source_sha256": "a9c0fe6dfa1b66ccb7a09f52cf8fa94a501a98b0f2aaf008aaf4946fa8661e65",
+      "sha256": "530d51f910b491d1732a3e01021135aa7c1f22ad12778051558f80aeced02381",
+      "vest_offset_m": 0.004,
+      "vest_vertices": 13356,
+      "walk_cycle_seconds": 1.0666667222976685,
+      "stride_m": 1.4460983605818751,
+      "shoulder_half_width_m": 0.222060427069664,
+      "hem_y_m": 0.9707257747650146,
+      "neck_y_m": 1.4863717555999756
+    }
+  ],
+  "method": "Clipped original garment triangles, interpolated original four-joint weights and normals. Shoulder panels retained, front opening and armholes cut. No box overlays, limb shells or forced arm poses.",
+  "validation": "No scene or visual checks (ZERO TESTING)."
+}
