@@ -7,7 +7,6 @@
     3.35
   ],
   "column_z_m": [
-    -5.8,
     1.2,
     8.2,
     15.2,
@@ -19,14 +18,12 @@
     57.2,
     64.2,
     71.2,
-    78.2,
-    85.2
+    78.2
   ],
   "carved_column_z_m": [
     29.2,
     36.2,
-    43.2,
-    50.2
+    43.2
   ],
   "smooth_column_radius_m": 0.5,
   "soffit_y_m": 5.65,
@@ -45,7 +42,8 @@
     {
       "direction": -1,
       "start_z_m": -9.888,
-      "exit_art": "exit_north.jpg"
+      "exit_art": "exit_north.jpg",
+      "centre_offset_x_m": -0.1
     },
     {
       "direction": 1,
@@ -62,5 +60,69 @@
   "ornamental_wall_length_m": 8.8,
   "ornamental_wall_band_min_z_m": 23.0,
   "ornamental_wall_band_max_z_m": 58.0,
-  "estimated_dimensions": true
+  "estimated_dimensions": true,
+  "berry_panel_z_m": [
+    23.9,
+    28.0,
+    32.1,
+    47.1,
+    51.2,
+    55.3
+  ],
+  "malinovka_head": {
+    "corridor_front_z_m": -9.288,
+    "corridor_back_z_m": -14.888,
+    "corridor_centre_offset_x_m": 3.76,
+    "corridor_clear_height_m": 3.2,
+    "corridor_clear_width_m": 1.2,
+    "entrances": 1
+  },
+  "driver_mirrors": [
+    {
+      "name": "MalinovkaHeadDriverMirror",
+      "engine_track": 1,
+      "departure_axis": "-Z",
+      "x_m": -0.67,
+      "z_m": -8.538,
+      "yaw_radians": 0.06
+    },
+    {
+      "name": "UruchyeHeadDriverMirror",
+      "engine_track": 2,
+      "departure_axis": "+Z",
+      "x_m": -10.07,
+      "z_m": 88.362,
+      "yaw_radians": 3.201592653589793
+    }
+  ],
+  "owner_refinement": {
+    "removed_column_z_m": [
+      -5.8,
+      85.2
+    ],
+    "total_columns": 24,
+    "carved_columns_per_row": 3,
+    "berry_sections_per_wall": 6,
+    "wall_background": "Sample cream background from preserved name_wall.jpg; transparent berry vectors over same material",
+    "north_lift_side": "+X, passenger path 2 arrival/no boarding",
+    "passenger_paths": {
+      "+X": {
+        "path": 2,
+        "boarding": false,
+        "station": 110,
+        "remaining": "none; all other stations grey"
+      },
+      "-X": {
+        "path": 1,
+        "boarding": true,
+        "station": 110,
+        "destination": "Uruchye",
+        "remaining": "111..124 blue/purple"
+      }
+    },
+    "ceiling": "Shallow raised vault with soft neutral spectral-white edge wash; no saturated green emission",
+    "limits": "Architecture offsets/colours and unseen portions are proportional estimates within retained Station Base. Central artwork, carved geometry and bird models preserved. No lift travel or depot routing invented."
+  },
+  "bench_axis": "Z",
+  "bench_note": "Bench centres and section count retained; native timber/steel benches now run longitudinally, matching the latest platform photo."
 }

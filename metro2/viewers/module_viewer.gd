@@ -77,7 +77,7 @@ func _build_ui() -> void:
     ui.add_child(toolbar)
     _button(toolbar,"Модули",func():
         _menu.visible = not _menu.visible
-        _joystick.visible = not _menu.visible and is_instance_valid(active_module)
+        _joystick.visible = not _menu.visible and is_instance_valid(active_module) and active_key!="passenger_npc_viewer"
         rig.clear_gestures())
     _button(toolbar,"Сброс",reset_view)
     _status = Label.new()
@@ -102,6 +102,7 @@ func _build_ui() -> void:
     _menu_scroll.add_child(list)
     for group in [
         ["ИГРА",[["Депо — Площадь Ленина","full_line"]]],
+        ["ПАССАЖИРЫ И NPC",[["Пассажиры и NPC","passenger_npc_viewer"]]],
         ["ИНТЕРАКТИВНЫЕ МОДУЛИ",[["Игровая логика · ТЗ №67 (без линии)","core_gameplay"],["Главное меню · ТЗ №66","startup_main_menu"],["Смартфон пассажира · предпросмотр","passenger_phone"]]],
         ["ПОЕЗДА",[["Состав V106 · 4 вагона","v106"],["Вагон №1","car1"],["Вагон №2","car2"],["Вагон №3","car3"],["Вагон №4","car4"]]],
         ["СТАНЦИИ",[["Уручье","uruchye"],["Борисовский тракт","borisovsky_trakt"],["Восток","vostok"],["Московская","moskovskaya"],["Парк Челюскинцев","park_chelyuskintsev"],["Академия наук","akademiya_nauk"],["Площадь Якуба Коласа","yakuba_kolasa"],["Площадь Победы","ploshchad_pobedy"],["Октябрьская","oktyabrskaya"],["Площадь Ленина","ploshchad_lenina"],["Институт культуры","institut_kultury"],["Грушевка","grushevka"],["Михалово","mihalovo"],["Петровщина","petrovshchina"],["Малиновка","malinovka"]]],
@@ -149,6 +150,9 @@ func open_module(key: String) -> void:
         _set_status("Неизвестный модуль: " + key)
         return
     busy = true
+    _status.show()
+    _diagnostics.show()
+    _hint.show()
     _set_status("Загрузка: " + key)
     if key=="passenger_phone":
         await unload_module()
@@ -199,6 +203,18 @@ func open_module(key: String) -> void:
         active_module.set("viewer_embedded",true)
         active_module.connect("exit_requested",_close_startup_menu)
     add_child(active_module)
+    if key=="passenger_npc_viewer":
+        active_module.configure_viewer(rig,_pack_loader,_environment,_sun)
+        rig.camera.make_current()
+        _joystick.hide()
+        _train_tools.hide()
+        _hint.hide()
+        _status.hide()
+        _diagnostics.hide()
+        _menu.hide()
+        busy=false
+        _publish_state()
+        return
     if key=="startup_main_menu":
         rig.enabled=false
         rig.clear_gestures()
@@ -390,6 +406,9 @@ func inspect_interior(kind: String) -> void:
     _publish_state()
 
 func reset_view() -> void:
+    if active_key=="passenger_npc_viewer" and is_instance_valid(active_module):
+        active_module._frame()
+        return
     if not is_instance_valid(active_module) or busy: return
     if active_key in ["full_line","startup_main_menu"]: return
     _view_kind = "external"

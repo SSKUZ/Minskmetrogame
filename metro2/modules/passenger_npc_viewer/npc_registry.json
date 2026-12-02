@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "station-duty-officer",
+      "name": "Дежурная по станции",
+      "category": "Работники метро",
+      "kind": "Служебные",
+      "resource": "res://assets/passengers/station_duty_officer/station_duty_officer.glb",
+      "role": "officer",
+      "controller": "StationDutyOfficer + StationDutyService + TZ67 TrainInspectionController",
+      "source": "5f16db9e24007679f4b71047afbc3ac1d96b010d",
+      "animations": [
+        "Idle",
+        "Walk",
+        "Talk"
+      ]
+    },
+    {
+      "id": "worker-casual",
+      "name": "Путеец · футболка и тонкий жилет",
+      "category": "Работники метро",
+      "kind": "Служебные",
+      "resource": "res://assets/passengers/workers/man-casual-worker.glb",
+      "role": "worker",
+      "controller": "PassengerAgent / PassengerAnimator (совместимый исходный скелет путейца)",
+      "source": "dd54d380d2e9234bc0baac92d7b1ad11d5be45a3",
+      "animations": [
+        "Idle",
+        "Walk",
+        "Talk",
+        "Sit idle (chair)",
+        "Sit down (chair)",
+        "Stand up (chair)"
+      ]
+    },
+    {
+      "id": "worker-shirt",
+      "name": "Путеец · рубашка и тонкий жилет",
+      "category": "Работники метро",
+      "kind": "Служебные",
+      "resource": "res://assets/passengers/workers/man-shirt-worker.glb",
+      "role": "worker",
+      "controller": "PassengerAgent / PassengerAnimator (совместимый исходный скелет путейца)",
+      "source": "dd54d380d2e9234bc0baac92d7b1ad11d5be45a3",
+      "animations": [
+        "Idle",
+        "Walk",
+        "Talk",
+        "Sit idle (chair)",
+        "Sit down (chair)",
+        "Stand up (chair)"
+      ]
+    }
+  ],
+  "base": "Published compatible passenger scripts retained; TZ60/TZ64/TZ65.3 are ancestors of TZ67. Sibling natural-pose/phone/worker branches differ in shared scripts and are not blindly merged. Models and isolated duty resources are imported unchanged from the stated saved commits.",
+  "missing": [
+    "No separate platform employee model beyond the registered officer and two track workers was found in the selected compatible sources.",
+    "Finger-by-finger phone animation and a standalone draw/stow phone clip are not provided; PassengerBehaviour supplies the actual prop pose.",
+    "No verified spoken duty warning is supplied by TZ68; the existing warning is text and a 30-second TZ67 timer."
+  ],
+  "extension": "Passenger models come from the existing manifest, not a fixed count. Add service-role records here without changing the UI. Never substitute a missing resource. Resource paths are explicitly retained here for CI packaging; add the model path alongside future manifest/registry entries.",
+  "passenger_resources": [
+    "res://assets/passengers/boy-low.glb",
+    "res://assets/passengers/boy.glb",
+    "res://assets/passengers/elder-man-low.glb",
+    "res://assets/passengers/elder-man.glb",
+    "res://assets/passengers/elder-woman-low.glb",
+    "res://assets/passengers/elder-woman.glb",
+    "res://assets/passengers/girl-low.glb",
+    "res://assets/passengers/girl.glb",
+    "res://assets/passengers/man-casual-low.glb",
+    "res://assets/passengers/man-casual.glb",
+    "res://assets/passengers/man-hoodie-low.glb",
+    "res://assets/passengers/man-hoodie.glb",
+    "res://assets/passengers/man-jacket-low.glb",
+    "res://assets/passengers/man-jacket.glb",
+    "res://assets/passengers/man-shirt-low.glb",
+    "res://assets/passengers/man-shirt.glb",
+    "res://assets/passengers/woman-coat-low.glb",
+    "res://assets/passengers/woman-coat.glb",
+    "res://assets/passengers/woman-longhair-low.glb",
+    "res://assets/passengers/woman-longhair.glb",
+    "res://assets/passengers/woman-skirt-low.glb",
+    "res://assets/passengers/woman-skirt.glb",
+    "res://assets/passengers/woman-suit-low.glb",
+    "res://assets/passengers/woman-suit.glb"
+  ]
+}

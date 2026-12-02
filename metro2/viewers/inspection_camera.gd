@@ -8,6 +8,8 @@ var pitch := 0.22
 var distance := 25.0
 var free_mode := false
 var pan_mode := false
+var minimum_orbit_distance: float = 0.7
+var two_finger_pan: bool = false
 var move_axis := Vector3.ZERO
 var move_speed := 7.0
 var enabled := false
@@ -31,7 +33,7 @@ func _ready() -> void:
 func frame_point(point: Vector3, radius: float) -> void:
     clear_gestures()
     pivot = point
-    distance = clampf(radius,0.7,1800.0)
+    distance = clampf(radius,minimum_orbit_distance,1800.0)
     yaw = 0.55
     pitch = 0.22
     free_mode = false
@@ -70,10 +72,10 @@ func orbit(delta: Vector2) -> void:
 func zoom(ratio: float) -> void:
     if ratio <= 0.0: return
     if free_mode:
-        distance = clampf(distance/ratio,0.7,1800.0)
+        distance = clampf(distance/ratio,minimum_orbit_distance,1800.0)
         camera.global_position -= camera.global_basis.z*log(ratio)*move_speed
     else:
-        distance = clampf(distance/ratio,0.7,1800.0)
+        distance = clampf(distance/ratio,minimum_orbit_distance,1800.0)
         _apply()
 
 func pan(delta: Vector2) -> void:
@@ -157,10 +159,13 @@ func _unhandled_input(event: InputEvent) -> void:
             var points := _touches.values()
             _pinch_span = (points[0] as Vector2).distance_to(points[1])
     elif event is InputEventScreenDrag and _touches.has(event.index):
+        var before: Array = _touches.values()
+        var old_center: Vector2 = (before[0]+before[1])*.5 if before.size()>=2 else Vector2.ZERO
         _touches[event.index] = event.position
         if _touches.size() >= 2:
             var points := _touches.values()
             var span := (points[0] as Vector2).distance_to(points[1])
+            if two_finger_pan: pan(((points[0] as Vector2)+(points[1] as Vector2))*.5-old_center)
             if _pinch_span > 5.0 and span > 5.0: zoom(span/_pinch_span)
             _pinch_span = span
         else:

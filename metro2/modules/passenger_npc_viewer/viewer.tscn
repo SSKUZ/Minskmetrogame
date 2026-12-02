@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://modules/passenger_npc_viewer/viewer.gd" id="1"]
+[node name="PassengerNPCViewer" type="Node3D"]
+script = ExtResource("1")
