@@ -119,6 +119,25 @@ def configuration(base, manifest, report, config, files, prefix, ci, git):
                 prefix+'*.pck', prefix+'*.bin']
     excluded += ['metro2/'+name for name in sorted(metro_dirs-{
         'module-viewer', 'runtime', 'audio-library', 'audio'})]
+    # The current shell uses a content-addressed engine executable. Older
+    # index.* aliases can be byte-identical copies of that same runtime (one
+    # extra WASM alone costs ~35 MB). Keep the active engine and all Git files;
+    # exclude only proven duplicate aliases from the generated Pages artifact.
+    executable = config.get('executable', '')
+    if re.fullmatch(r'engine-[0-9a-f]+', executable):
+        for suffix in ('.js', '.wasm', '.audio.worklet.js', '.worker.js'):
+            alias_name = 'index'+suffix
+            alias = prefix+alias_name
+            active = prefix+executable+suffix
+            if (alias_name in config.get('fileSizes', {}) or
+                    alias not in paths or active not in paths or
+                    alias in files or active in files):
+                continue
+            old = git('rev-parse', '--verify', base+':'+alias, check=False)
+            current = git('rev-parse', '--verify', base+':'+active, check=False)
+            if old.returncode == 0 and current.returncode == 0 and old.stdout == current.stdout:
+                excluded.append(alias)
+                print('Pages: omit duplicate engine alias '+alias+'; active '+active, flush=True)
     # Count the retained runtime, shell and audio as well. Only these small
     # ancillary files are inspected; never hydrate 90,000 historical binaries.
     extra = 0
