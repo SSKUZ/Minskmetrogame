@@ -1,4 +1,5 @@
 extends "res://scripts/passengers/passenger_manager.gd"
+signal load_progress(message: String)
 ## Preview host only; the original Agent, Behaviour, Boarding and Layout do the work.
 const Officer = preload("res://scripts/passengers/station_duty_officer.gd")
 const Duty = preload("res://scripts/passengers/station_duty_service.gd")
@@ -33,6 +34,10 @@ var diagnostic_markers: bool = false
 var diagnostic_skeleton: bool = false
 
 func _ready() -> void:
+    initialize_preview()
+
+func initialize_preview() -> void:
+    if is_instance_valid(environment_root): return
     set_physics_process(false)
     duty.configure(self)
     environment_root = Node3D.new()
@@ -60,6 +65,7 @@ func _local_animations(actor: Node3D) -> void:
 func spawn_actor(entry: Dictionary, point: Vector3, number: int = 0) -> Node3D:
     var path: String = str(entry.get("resource",""))
     if not ResourceLoader.exists(path): error_message = "Ресурс отсутствует: "+path;return null
+    load_progress.emit("Загрузка модели: "+str(entry.get("name",path)))
     var actor: Node3D
     if str(entry.get("role",""))=="officer":
         actor = Officer.new()
@@ -71,6 +77,11 @@ func spawn_actor(entry: Dictionary, point: Vector3, number: int = 0) -> Node3D:
         actor = Spawner.Agent.new()
         add_child(actor)
         actor.setup(scene,number)
+    if not is_instance_valid(actor.visual):
+        actor.queue_free()
+        error_message="Модель не создала визуальный узел: "+path
+        return null
+    load_progress.emit("Подключение игрового NPC и анимаций…")
     actor.navigation = navigation
     actor.position = point
     actor.wants_board = false
@@ -137,11 +148,14 @@ func seek(seconds: float) -> void:
         actor._process(0)
 
 func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) -> bool:
+    initialize_preview()
+    load_progress.emit("Создание площадки…")
     zone = name
     selected = entry
     _box(Vector3(18,.12,22),Vector3(0,-.06,0),Color("72777b"))
     if zone in ["Салон","Платформа","Дежурная"]:
         error_message = "Загрузка исходных ресурсов V106…"
+        load_progress.emit(error_message)
         if not await pack_loader.ensure_module("v106",self): error_message = "Пакет V106 недоступен";return false
         if not is_inside_tree(): return false
         train_root = Node3D.new()
@@ -198,6 +212,9 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
         navigation.obstacles = [Rect2(.35,-1.2,1.2,2.4)]
         _box(Vector3(1.2,1,2.4),Vector3(.95,.5,0),Color("54616a"))
     for i in count:
+        load_progress.emit("Подготовка NPC %d/%d…" % [i+1,count])
+        await get_tree().process_frame
+        if not is_inside_tree(): return false
         var point: Vector3 = navigation.free_point(Vector3(-2-float(i%4)*.6,navigation.height,-4+float(i/4)*1.0))
         var actor: Node3D = spawn_actor(entry,point,i)
         if actor==null: return false

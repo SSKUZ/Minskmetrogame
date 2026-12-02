@@ -39,6 +39,8 @@ var _background: Color
 var _ambient: float
 var _sun_energy: float
 var _old_minimum: float
+var _load_last_progress: int = 0
+var _load_stage: String = ""
 var _old_pan: bool
 
 func _button(parent: Node, title: String, callback: Callable) -> Button:
@@ -46,7 +48,9 @@ func _button(parent: Node, title: String, callback: Callable) -> Button:
     button.text = title
     button.custom_minimum_size = Vector2(62,40)
     button.focus_mode = Control.FOCUS_NONE
-    button.pressed.connect(callback)
+    button.pressed.connect(func():
+        if is_instance_valid(rig): rig.clear_gestures()
+        callback.call())
     parent.add_child(button)
     return button
 
@@ -54,6 +58,9 @@ func _select(parent: Node, labels: Array, callback: Callable) -> OptionButton:
     var option: OptionButton = OptionButton.new()
     option.custom_minimum_size.y = 40
     option.focus_mode = Control.FOCUS_NONE
+    option.clip_text = true
+    option.fit_to_longest_item = false
+    option.custom_minimum_size.x = 110
     for label in labels: option.add_item(str(label))
     parent.add_child(option)
     option.item_selected.connect(callback)
@@ -72,9 +79,11 @@ func configure_viewer(camera_rig: Node3D, pack_loader: Node, scene_environment: 
     rig.minimum_orbit_distance = .16
     rig.two_finger_pan = true
     entries = Catalog.new().entries()
+    packs.progress.connect(_pack_progress)
     _build_ui()
     get_viewport().size_changed.connect(_layout)
     _layout()
+    call_deferred("_layout")
     _lighting(0)
     _filter()
 
@@ -84,12 +93,15 @@ func _build_ui() -> void:
     add_child(ui)
     top = HFlowContainer.new()
     ui.add_child(top)
+    top.mouse_filter = Control.MOUSE_FILTER_PASS
     categories = _select(top,["Все NPC","Пассажиры","Работники метро"],func(i): category=categories.get_item_text(i);_filter())
-    _button(top,"Список",func(): left.visible=not left.visible)
-    _button(top,"Параметры",func(): right.visible=not right.visible)
+    _button(top,"Список",_toggle_list)
+    _button(top,"Параметры",_toggle_settings)
     zones = _select(top,["Площадка","Ходьба","Салон","Телефон","Платформа","Дежурная"],func(_i): _reload())
     left = PanelContainer.new()
     ui.add_child(left)
+    left.mouse_filter = Control.MOUSE_FILTER_PASS
+    left.hide()
     var scroll: ScrollContainer = ScrollContainer.new()
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     left.add_child(scroll)
@@ -103,9 +115,11 @@ func _build_ui() -> void:
     information.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     information.custom_minimum_size.x = 195
     information.add_theme_font_size_override("font_size",13)
+    information.mouse_filter = Control.MOUSE_FILTER_IGNORE
     list.add_child(information)
     right = PanelContainer.new()
     ui.add_child(right)
+    right.mouse_filter = Control.MOUSE_FILTER_PASS
     var right_scroll: ScrollContainer = ScrollContainer.new()
     right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     right.add_child(right_scroll)
@@ -138,7 +152,7 @@ func _build_ui() -> void:
     rows.add_child(playback_scroll)
     var playback: HBoxContainer = HBoxContainer.new()
     playback_scroll.add_child(playback)
-    _button(playback,"▶",func(): raw_play=true)
+    _button(playback,"Пуск",func(): raw_play=true)
     _button(playback,"Пауза",func(): raw_play=false)
     _button(playback,"Повтор",_toggle_loop)
     _button(playback,"Сброс",_reload)
@@ -155,18 +169,52 @@ func _build_ui() -> void:
     status = Label.new()
     status.add_theme_font_size_override("font_size",13)
     status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    status.mouse_filter = Control.MOUSE_FILTER_IGNORE
     rows.add_child(status)
 
 func _layout() -> void:
     var size: Vector2 = get_viewport().get_visible_rect().size
-    top.position = Vector2(10,70)
-    top.size.x = size.x-20
-    left.position = Vector2(10,120)
-    left.size = Vector2(215,maxf(80,size.y-260))
-    right.position = Vector2(maxf(235,size.x-220),120)
-    right.size = Vector2(210,maxf(80,size.y-260))
-    bottom.position = Vector2(10,maxf(210,size.y-128))
-    bottom.size = Vector2(size.x-20,118)
+    # The existing shell toolbar occupies y=90..146. Keep this section below it.
+    top.position = Vector2(10,156)
+    top.size = Vector2(maxf(140,size.x-20),0)
+    var body_top: float = 156+maxf(44,top.get_combined_minimum_size().y)+8
+    var footer_top: float = maxf(body_top+60,size.y-128)
+    var width: float = minf(250,maxf(140,size.x-20))
+    left.position = Vector2(10,body_top)
+    left.size = Vector2(width,maxf(60,footer_top-body_top-8))
+    right.position = Vector2(maxf(10,size.x-width-10),body_top)
+    right.size = Vector2(width,maxf(60,footer_top-body_top-8))
+    bottom.position = Vector2(10,footer_top)
+    bottom.size = Vector2(maxf(140,size.x-20),118)
+
+func _toggle_list() -> void:
+    left.visible=not left.visible
+    if left.visible: right.hide()
+    _layout()
+
+func _toggle_settings() -> void:
+    right.visible=not right.visible
+    if right.visible: left.hide()
+    _layout()
+
+func _progress(message: String) -> void:
+    _load_stage=message
+    _load_last_progress=Time.get_ticks_msec()
+    status.text=message
+
+func _pack_progress(message: String) -> void:
+    if busy: _progress(message)
+
+func _world_progress(message: String, token: int) -> void:
+    if token==serial and busy: _progress(message)
+
+func _load_failed(message: String, token: int) -> void:
+    if token!=serial: return
+    busy=false
+    raw_play=false
+    status.text=message+" · Выберите NPC или нажмите «Сброс» для повторной загрузки."
+    _refresh_buttons()
+
 
 func _filter() -> void:
     if actors==null: return
@@ -181,9 +229,18 @@ func _filter() -> void:
         filtered.append(entry)
         actors.add_item(str(entry.name))
         comparison.add_item(str(entry.name))
-    if filtered.is_empty(): status.text="В этой категории нет зарегистрированных NPC";return
+    if filtered.is_empty():
+        serial+=1
+        selected={}
+        busy=false
+        raw_play=false
+        if is_instance_valid(world): world.queue_free()
+        world=null
+        for button in _buttons.values(): button.disabled=true
+        status.text="В этой категории нет зарегистрированных NPC"
+        return
     selected = filtered[0]
-    _reload()
+    call_deferred("_reload")
 
 func _reload() -> void:
     if selected.is_empty() or packs==null: return
@@ -191,29 +248,43 @@ func _reload() -> void:
     var token: int = serial
     busy = true
     raw_play = false
-    status.text = "Подготовка выбранной среды…"
+    _progress("Подготовка выбранной среды…")
+    for button in _buttons.values(): button.disabled=true
     if is_instance_valid(world):
         world.load_token += 1
         world.queue_free()
-    await get_tree().process_frame
+        world=null
+        await get_tree().process_frame
     if not is_inside_tree() or token!=serial: return
     packs.release_module_resources("v106")
+    _progress("Создание среды просмотра…")
+    if not World.can_instantiate():
+        _load_failed("Скрипт среды недоступен",token)
+        return
     world = World.new()
+    if world==null:
+        _load_failed("Не удалось создать среду просмотра",token)
+        return
+    world.load_progress.connect(_world_progress.bind(token))
     add_child(world)
+    if not world.is_node_ready(): await world.ready
+    if token!=serial or not is_inside_tree(): return
     var zone: String = zones.get_item_text(zones.selected)
     if zone=="Дежурная":
         if str(selected.get("role",""))!="officer":
-            status.text="Для этой среды выберите дежурную по станции"
-            busy=false
+            _load_failed("Для этой среды выберите дежурную по станции",token)
             return
     var count: int = [1,3,5,10,20][group_count.selected]
+    _progress("Подготовка «%s»: %s" % [zone,selected.get("name","")])
     var ready: bool = await world.setup_zone(zone,selected,count,packs)
     if not is_inside_tree() or token!=serial: return
     if not ready:
-        status.text = world.error_message
-        busy=false
-        _refresh_buttons()
+        _load_failed(world.error_message,token)
         return
+    if world.primary()==null:
+        _load_failed("Модель не создала игрового NPC",token)
+        return
+    _progress("Подключение анимаций и камеры…")
     if comparison.selected>0:
         if zone not in ["Площадка","Ходьба","Телефон"]:
             status.text="Сравнение доступно на нейтральной площадке, в ходьбе и телефоне"
@@ -298,7 +369,14 @@ func _report() -> void:
         status.text = "Дежурная: %s · вагон %d/4 · таймер %.1f · %s" % [snapshot.stage,int(snapshot.car)+1,float(snapshot.warning_left),world.error_message]
 
 func _process(dt: float) -> void:
-    if busy or not is_instance_valid(world): return
+    if busy:
+        if Time.get_ticks_msec()-_load_last_progress>45000:
+            serial+=1
+            if is_instance_valid(world): world.queue_free()
+            world=null
+            _load_failed("Подготовка прервана на этапе: "+_load_stage,serial)
+        return
+    if not is_instance_valid(world): return
     if raw_play:
         var remaining: float = minf(dt,.1)*rate
         while remaining>0.000001:
@@ -352,6 +430,8 @@ func _lighting(index: int) -> void:
     sun.light_energy=[1.05,.8,.55,.18][index]
 
 func _exit_tree() -> void:
+    serial+=1
+    if is_instance_valid(packs) and packs.progress.is_connected(_pack_progress): packs.progress.disconnect(_pack_progress)
     if rig!=null:
         rig.minimum_orbit_distance=_old_minimum
         rig.two_finger_pan=_old_pan
