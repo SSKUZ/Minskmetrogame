@@ -1,0 +1,9 @@
+# Local/editor state and reproducible caches, never source models or references.
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+.metro2-ci/
+/metro2/build/
+/metro2/.godot/
+/metro2-beta-lod1/.godot/

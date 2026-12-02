@@ -1,0 +1,25 @@
+name: Metro2 archive excluded historical publication payloads
+on:
+  push:
+    branches:
+      - feature/metro2-auto/integration/repository-revision-2026-12-02
+    paths:
+      - tools/repository_maintenance/compact_pages.py
+      - .github/workflows/metro2-repository-maintenance.yml
+permissions:
+  contents: write
+concurrency:
+  group: metro2-permanent-viewer-publication
+  cancel-in-progress: false
+jobs:
+  archive-excluded-payloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: true
+      - name: Archive old tree and remove only already excluded unused payloads
+        run: python3 tools/repository_maintenance/compact_pages.py --apply

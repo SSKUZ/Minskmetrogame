@@ -11,7 +11,7 @@ Binary GLBs are not tracked in this checkout. Restore to `assets/` before export
 - `original.glb`: original `v106_car_01.glb`, 32324584 bytes, SHA256 `40d1d00e66e2bbd4429579f82ecda65a749f5301ff38ced5b5b5193f76c20c4f`.
 - `lod1.glb`: `v106_car01_lod1_mesh289_normals_fixed.glb`, 22181156 bytes, SHA256 `4d7db8f979e6688f34ac670f63476166a8129da9e455bed1eef6b9ff1f853d2c`.
 
-The original binary is absent from the current Git branch. Build used the saved V106_Godot_Complete.zip original, verified against metro2/V106_IMPORT.md. LOD1 was obtained directly and verified against metro2/V106_LOD1_NORMALS_AUDIT_STAGE11.md. Neither model was modified or regenerated.
+The original binary is absent from the current Git branch. Build used the saved V106_Godot_Complete.zip original, verified against metro2/V106_IMPORT.md. LOD1 was obtained directly and verified against docs/archive/2026-10-v106/V106_LOD1_NORMALS_AUDIT_STAGE11.md. Neither model was modified or regenerated.
 
 Export: `godot --headless --path metro2-beta-lod1 --export-debug Android /absolute/output.apk` after configuring Android SDK/JDK and 4.3 templates. Debug package: `org.minskmetro.v106compare`, ARMv7 and ARM64, landscape, OpenGL compatibility. Distinct application from Alpha01.
 

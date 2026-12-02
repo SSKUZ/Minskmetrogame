@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "modules": {
+    "borisovsky_trakt": {
+      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+      "pack_sha256": "106ee0302182e203642f025ab53946f72651227cabb4a8210b065876e61eda45",
+      "category": "station",
+      "scene": "modules/stations/borisovsky_trakt/borisovsky_trakt.tscn",
+      "dependencies": []
+    },
+    "vostok": {
+      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+      "pack_sha256": "f305d7af8e55c4d98d7521ed241a730bec74910f3f061a2808f4f4adcd4a704c",
+      "category": "station",
+      "scene": "modules/stations/vostok/vostok.tscn",
+      "dependencies": []
+    },
+    "moskovskaya": {
+      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+      "pack_sha256": "912be5593413574256139d3fa0e98b829246843bdb7f92cb65a85130c3c10059",
+      "category": "station",
+      "scene": "modules/stations/moskovskaya/moskovskaya.tscn",
+      "dependencies": []
+    },
+    "park_chelyuskintsev": {
+      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+      "pack_sha256": "ef9f66ca28dfdf6e75cacb09888c8f5021458115ecb9a5bdc2e76567263fe0aa",
+      "category": "station",
+      "scene": "modules/stations/park_chelyuskintsev/park_chelyuskintsev.tscn",
+      "dependencies": []
+    },
+    "akademiya_nauk": {
+      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+      "pack_sha256": "fb751228ea77d5455a30b149ce526fe45b0ab7973cd6f7cd32bad1bd8e610fca",
+      "category": "station",
+      "scene": "modules/stations/akademiya_nauk/akademiya_nauk.tscn",
+      "dependencies": []
+    },
+    "yakuba_kolasa": {
+      "source_commit": "d6eb16157f1a9929d825100883cbb0e5944904b9",
+      "pack_sha256": "8c2c387e49e36868ce2098f7a3150eeb641b2e71bb24618b9ca68d925a62c252",
+      "category": "station",
+      "scene": "modules/stations/yakuba_kolasa/yakuba_kolasa.tscn",
+      "dependencies": []
+    },
+    "ploshchad_pobedy": {
+      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+      "pack_sha256": "a5a69aa3e530e36dc6c2dadc5d6c379240a826f3de90df0d75a693ee4393d629",
+      "category": "station",
+      "scene": "modules/stations/ploshchad_pobedy/ploshchad_pobedy.tscn",
+      "dependencies": []
+    },
+    "oktyabrskaya": {
+      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+      "pack_sha256": "be48e44bd2ea7da90e69cf84ced7499c365577d03107a54a6deb5f93a1e2d32c",
+      "category": "station",
+      "scene": "modules/stations/oktyabrskaya/oktyabrskaya.tscn",
+      "dependencies": []
+    },
+    "ploshchad_lenina": {
+      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+      "pack_sha256": "478c24df6783b9e8410130ebfbb99c21b74bd7b0bbcddaf72d2fa884cc85de71",
+      "category": "station",
+      "scene": "modules/stations/ploshchad_lenina/ploshchad_lenina.tscn",
+      "dependencies": []
+    },
+    "institut_kultury": {
+      "source_commit": "2900287e6bad1174a11e8645875a764e951f863a",
+      "pack_sha256": "6e2c0e0670e53769e58b2d5eb30fbc6288e010d734d9542502e33bb8bebb39fb",
+      "category": "station",
+      "scene": "modules/stations/institut_kultury/institut_kultury.tscn",
+      "dependencies": []
+    },
+    "grushevka": {
+      "source_commit": "b1e81373f120d651d12a70ca314c8fe25ca19a87",
+      "pack_sha256": "6eab78dd63ce0a9fb431d8d68c19974e61e62136e1bf82b17155022689f6da4b",
+      "category": "station",
+      "scene": "modules/stations/grushevka/grushevka.tscn",
+      "dependencies": []
+    },
+    "depot": {
+      "source_commit": "bc647c3498f26d99686f0fcae3533613f2f7869b",
+      "pack_sha256": "0cb935c3287f16099311dd96c4636792475c2761503ab9bb5584871474801b78",
+      "category": "module",
+      "scene": "modules/depot/depot.tscn",
+      "dependencies": [
+        "shared"
+      ]
+    },
+    "full_line": {
+      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+      "pack_sha256": "63b31d74930cff6149ecd87a5c5f7eabb4691bba2f43241afd6bcc0b1aa6f949",
+      "category": "module",
+      "scene": "modules/line/full_line.tscn",
+      "dependencies": [
+        "shared",
+        "v106",
+        "depot",
+        "tunnel_16m"
+      ]
+    },
+    "v106": {
+      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+      "pack_sha256": "7c819d0daa8f8c1454be3d7cfca23c5d3ee5a6542e6bcc61fee7aa2381606ae9",
+      "category": "train",
+      "scene": "viewers/v106_inspection.tscn",
+      "dependencies": [
+        "shared"
+      ]
+    },
+    "uruchye": {
+      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+      "pack_sha256": "bd9ab2a1236fbd9ca60b7a9b76ea0608012425c624e9f626878a08f5de97c7a6",
+      "category": "station",
+      "scene": "modules/stations/uruchye/uruchye.tscn",
+      "dependencies": [
+        "shared"
+      ]
+    },
+    "mihalovo": {
+      "source_commit": "76cf2a33b6b60e92cbbc5ae9e1e3a9e5bdc9e8d3",
+      "pack_sha256": "b2367a79d98f823ffbd11b299bce1531f5a80ff91d9103b02ce0f9a58f864a77",
+      "category": "station",
+      "scene": "modules/stations/mihalovo/mihalovo.tscn",
+      "dependencies": []
+    },
+    "petrovshchina": {
+      "source_commit": "fd9764d720b67833fe8539052f059fe9552b9b3e",
+      "pack_sha256": "71b6ec2bebedd29b544bcea60c6c673fd1a7b5fc6fecb0770b4e5fb3e08ed67b",
+      "category": "station",
+      "scene": "modules/stations/petrovshchina/petrovshchina.tscn",
+      "dependencies": []
+    },
+    "malinovka": {
+      "source_commit": "7ea1d8346ff15276b97f8c25c66771463050e986",
+      "pack_sha256": "0f796762064508b18eceea27756d7633fd9222fdb5fc5eddb12bdf7b431d2ee2",
+      "category": "station",
+      "scene": "modules/stations/malinovka/malinovka.tscn",
+      "dependencies": []
+    },
+    "passenger_phone": {
+      "source_commit": "e180c488b0ab359c4f15fe2ff4d2e63b9034d59d",
+      "pack_sha256": "db9cec7afd42ecb31c00265f651fd1a1381e21637cadb5de826ad2c5698b362a",
+      "category": "module",
+      "scene": "modules/props/passenger_phone/passenger_phone.tscn",
+      "dependencies": []
+    },
+    "depot_malinovka": {
+      "source_commit": "bc647c3498f26d99686f0fcae3533613f2f7869b",
+      "pack_sha256": "c8e5d577e4d3cd14970e0ba3f40761910c09156c47f578de597665a9e94d0337",
+      "category": "module",
+      "scene": "modules/depots/depot_malinovka/depot_malinovka.tscn",
+      "dependencies": []
+    },
+    "startup_main_menu": {
+      "source_commit": "029937894e058f4b4dad7d8b67310c05aef30e76",
+      "pack_sha256": "29fb52d83fe29ded0f56d735b13f89cc99b4743f52ac707f03d907fd6c730ea3",
+      "category": "module",
+      "scene": "modules/startup_main_menu/startup_main_menu.tscn",
+      "dependencies": []
+    },
+    "core_gameplay": {
+      "source_commit": "7321ede110290ba68406f6a1ccddb7f8cdfc6942",
+      "pack_sha256": "60870d907c0db8521954af3cc0f14dbd2604473c2dac9c90ed5b34c756dc7965",
+      "category": "module",
+      "scene": "modules/core_gameplay/core_gameplay.tscn",
+      "dependencies": []
+    }
+  },
+  "boot": {
+    "source_commit": "7321ede110290ba68406f6a1ccddb7f8cdfc6942",
+    "file": "boot-dd8299b2813dfcbe5df5.pck",
+    "bytes": 157760
+  }
+}

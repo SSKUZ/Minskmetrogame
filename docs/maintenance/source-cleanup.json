@@ -1,0 +1,97 @@
+{
+  "base": "5f16db9e24007679f4b71047afbc3ac1d96b010d",
+  "archived_documents": [
+    {
+      "old": "metro2/BLOCK4_MESH_CHECKPOINT.md",
+      "new": "docs/archive/2026-10-v106/BLOCK4_MESH_CHECKPOINT.md"
+    },
+    {
+      "old": "metro2/BLOCK5_GEOMETRY_RESULTS.md",
+      "new": "docs/archive/2026-10-v106/BLOCK5_GEOMETRY_RESULTS.md"
+    },
+    {
+      "old": "metro2/BLOCK6_VERIFIED_GEOMETRY.md",
+      "new": "docs/archive/2026-10-v106/BLOCK6_VERIFIED_GEOMETRY.md"
+    },
+    {
+      "old": "metro2/BLOCK7_INTERCAR_AUDIT.md",
+      "new": "docs/archive/2026-10-v106/BLOCK7_INTERCAR_AUDIT.md"
+    },
+    {
+      "old": "metro2/BLOCK8_GODOT_LAUNCH_READINESS.md",
+      "new": "docs/archive/2026-10-v106/BLOCK8_GODOT_LAUNCH_READINESS.md"
+    },
+    {
+      "old": "metro2/V106_EXACT_WELD_V3.md",
+      "new": "docs/archive/2026-10-v106/V106_EXACT_WELD_V3.md"
+    },
+    {
+      "old": "metro2/V106_GEOMETRY_AUDIT_STAGE4.md",
+      "new": "docs/archive/2026-10-v106/V106_GEOMETRY_AUDIT_STAGE4.md"
+    },
+    {
+      "old": "metro2/V106_LOD1_COMPACTION_STAGE9.md",
+      "new": "docs/archive/2026-10-v106/V106_LOD1_COMPACTION_STAGE9.md"
+    },
+    {
+      "old": "metro2/V106_LOD1_EXPERIMENT_STAGE7.md",
+      "new": "docs/archive/2026-10-v106/V106_LOD1_EXPERIMENT_STAGE7.md"
+    },
+    {
+      "old": "metro2/V106_LOD1_EXPERIMENT_STAGE8.md",
+      "new": "docs/archive/2026-10-v106/V106_LOD1_EXPERIMENT_STAGE8.md"
+    },
+    {
+      "old": "metro2/V106_LOD1_NORMALS_AUDIT_STAGE11.md",
+      "new": "docs/archive/2026-10-v106/V106_LOD1_NORMALS_AUDIT_STAGE11.md"
+    },
+    {
+      "old": "metro2/V106_LOD1_VALIDATION_STAGE10.md",
+      "new": "docs/archive/2026-10-v106/V106_LOD1_VALIDATION_STAGE10.md"
+    },
+    {
+      "old": "metro2/V106_OPTIMIZATION_REPORT.md",
+      "new": "docs/archive/2026-10-v106/V106_OPTIMIZATION_REPORT.md"
+    },
+    {
+      "old": "metro2/V106_REAL_MESH_AUDIT.md",
+      "new": "docs/archive/2026-10-v106/V106_REAL_MESH_AUDIT.md"
+    },
+    {
+      "old": "metro2/V106_SPATIAL_AUDIT_STAGE6.md",
+      "new": "docs/archive/2026-10-v106/V106_SPATIAL_AUDIT_STAGE6.md"
+    },
+    {
+      "old": "metro2/V106_TOPOLOGY_AUDIT_STAGE5.md",
+      "new": "docs/archive/2026-10-v106/V106_TOPOLOGY_AUDIT_STAGE5.md"
+    },
+    {
+      "old": "docs/P0_INVENTORY.md",
+      "new": "docs/archive/2026-10-v106/P0_INVENTORY.md"
+    },
+    {
+      "old": "docs/P0_FINAL_RISK_ASSESSMENT.md",
+      "new": "docs/archive/2026-10-v106/P0_FINAL_RISK_ASSESSMENT.md"
+    }
+  ],
+  "removed_unused_duplicate_files": [
+    {
+      "path": "test/a_realistic_high_resolution_graphic_poster_launc.png",
+      "retained": "a_realistic_high_resolution_graphic_poster_launc.png",
+      "bytes": 2595634,
+      "blob": "938d60678e73e7ec7dff2db0cff9a9e5fb001269"
+    },
+    {
+      "path": "test/malinovka_arrival.mp3",
+      "retained": "malinovka_arrival.mp3",
+      "bytes": 50605,
+      "blob": "2849753230c1b841d4e301d152259153f168915b"
+    },
+    {
+      "path": "test/malinovka_departure_petrovshchina.mp3",
+      "retained": "malinovka_departure_petrovshchina.mp3",
+      "bytes": 115493,
+      "blob": "0ebd538cefd1416e7be3805e2a29344957e05ea6"
+    }
+  ]
+}
