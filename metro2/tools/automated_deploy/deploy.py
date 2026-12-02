@@ -156,9 +156,14 @@ def plan():
                     'metro2/tools/automated_deploy/pages_content.py',
                     'metro2/tools/automated_deploy/pack_module.gd'}
     compiler_changed=any(p.startswith('metro2/tools/automated_deploy/static_world/') for p in changed)
-    if planner_inputs.intersection(changed) or compiler_changed:
-        # A planner repair must include runtime changes from a failed previous
-        # push, even when this push changes only deployment code/configuration.
+    # A previous push may have saved a new catalog/menu without publishing its
+    # boot pack. A later source-only repair must carry that pending registration
+    # as well; diffing only event.before silently omits the unpublished package.
+    boot_paths=['metro2/'+p for p in POLICY['boot_sources']+POLICY.get('boot_class_sources',[])]
+    pending_boot=before!=baseline and bool(git('diff','--name-only',baseline,before,'--',*boot_paths).strip())
+    if planner_inputs.intersection(changed) or compiler_changed or pending_boot:
+        # Recover unpublished inputs from the last successful atomic boot. The
+        # existing ownership checks and per-module publication guards still apply.
         before=baseline
         git('fetch','--filter=blob:none','--depth=1','origin',before)
         changed=git('diff','--name-only',before,head).decode().splitlines()
