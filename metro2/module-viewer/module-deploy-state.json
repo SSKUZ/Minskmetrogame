@@ -174,11 +174,18 @@
       "dependencies": [
         "shared"
       ]
+    },
+    "passenger_npc_viewer": {
+      "source_commit": "abd9f0f7da40537c15d22d27e1a5889089dc0441",
+      "pack_sha256": "5d92f652155e41c1f1240dab89d634717d47c76c9cf6f1ce462449fe1c1349f4",
+      "category": "module",
+      "scene": "modules/passenger_npc_viewer/viewer.tscn",
+      "dependencies": []
     }
   },
   "boot": {
-    "source_commit": "7321ede110290ba68406f6a1ccddb7f8cdfc6942",
-    "file": "boot-dd8299b2813dfcbe5df5.pck",
-    "bytes": 157760
+    "source_commit": "abd9f0f7da40537c15d22d27e1a5889089dc0441",
+    "file": "boot-2c57965ce543fa695135.pck",
+    "bytes": 158944
   }
 }

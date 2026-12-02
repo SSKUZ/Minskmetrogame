@@ -1632,6 +1632,101 @@
       "bytes": 76640,
       "warmup": [],
       "world_files": []
+    },
+    "passenger_npc_viewer": {
+      "file": "passenger_npc_viewer-5d92f652155e41c1f124.pck",
+      "sha256": "5d92f652155e41c1f1240dab89d634717d47c76c9cf6f1ce462449fe1c1349f4",
+      "bytes": 54250208,
+      "warmup": [
+        "res://assets/passengers/station_duty_officer/uniform_reference.jpg",
+        "res://assets/passengers/textures/0033a27e6e9498d0.png",
+        "res://assets/passengers/textures/0850a16e07b06dfc.jpg",
+        "res://assets/passengers/textures/145cd3870d417629.jpg",
+        "res://assets/passengers/textures/177a90c7c5511337.jpg",
+        "res://assets/passengers/textures/32b0f29c89962499.jpg",
+        "res://assets/passengers/textures/3e68f9ced2a90764.jpg",
+        "res://assets/passengers/textures/4088c2081c3be56a.jpg",
+        "res://assets/passengers/textures/44b3efa99337d69c.png",
+        "res://assets/passengers/textures/521aa0383a030643.jpg",
+        "res://assets/passengers/textures/551d8180ef862624.jpg",
+        "res://assets/passengers/textures/553494d1ccc522d8.jpg",
+        "res://assets/passengers/textures/60d5e01eae9f1d87.jpg",
+        "res://assets/passengers/textures/678513301fa65bca.png",
+        "res://assets/passengers/textures/6bbbcb334b5f2dc4.png",
+        "res://assets/passengers/textures/6db491b5abff537c.jpg",
+        "res://assets/passengers/textures/7017beccb0c0e93c.jpg",
+        "res://assets/passengers/textures/84dff0819163531f.jpg",
+        "res://assets/passengers/textures/882ff32e675bbff0.jpg",
+        "res://assets/passengers/textures/940073c02316c570.jpg",
+        "res://assets/passengers/textures/947a6d9c3b8a9949.jpg",
+        "res://assets/passengers/textures/948c6e83d9df6ee0.jpg",
+        "res://assets/passengers/textures/9ca6a96c2f07cc13.png",
+        "res://assets/passengers/textures/9e91ec2807b2d16e.jpg",
+        "res://assets/passengers/textures/a5cc754d4ea90dd9.jpg",
+        "res://assets/passengers/textures/a68d21f8699fc041.jpg",
+        "res://assets/passengers/textures/a7254eb5a61acf36.png",
+        "res://assets/passengers/textures/a72b86d70b1987d4.jpg",
+        "res://assets/passengers/textures/aa81a48ce3259044.jpg",
+        "res://assets/passengers/textures/ac15d1710346eb5d.png",
+        "res://assets/passengers/textures/ac7876f0428c7a8c.png",
+        "res://assets/passengers/textures/acced072f2f6be5c.jpg",
+        "res://assets/passengers/textures/ad4af5a677aa531c.jpg",
+        "res://assets/passengers/textures/b00accc90e6a5ade.jpg",
+        "res://assets/passengers/textures/b04170b6cea97186.png",
+        "res://assets/passengers/textures/b261c92e7252ddc9.jpg",
+        "res://assets/passengers/textures/b7d8b0e550a2cdc5.jpg",
+        "res://assets/passengers/textures/c1036b2e5fbb6951.png",
+        "res://assets/passengers/textures/c105b5014a31550d.jpg",
+        "res://assets/passengers/textures/cb0cd4facb0b57ba.jpg",
+        "res://assets/passengers/textures/cca6df1b1b341ddc.jpg",
+        "res://assets/passengers/textures/d5e12e8a487dfedf.jpg",
+        "res://assets/passengers/textures/da0f928329466e45.jpg",
+        "res://assets/passengers/textures/e31d16b006108f25.jpg",
+        "res://assets/passengers/textures/f207c719f15d4b6d.jpg",
+        "res://assets/passengers/textures/f651de553aabcce1.png",
+        "res://assets/passengers/textures/f7218c7ef2a21a65.jpg",
+        "res://assets/passengers/textures/fa6aff7932ef0baf.jpg",
+        "res://assets/passengers/workers/vest_visibility.png",
+        "res://modules/stations/malinovka/art/floor_clean.png"
+      ],
+      "world_files": [],
+      "chunks": [
+        {
+          "file": "passenger_npc_viewer-part-ead36d69629a16ae1ca1.bin",
+          "bytes": 8388608,
+          "sha256": "ead36d69629a16ae1ca1c5c5d9b77539ee40ec8d73bacc69e3b73c4486c541d0"
+        },
+        {
+          "file": "passenger_npc_viewer-part-f70652597e98a04e5672.bin",
+          "bytes": 8388608,
+          "sha256": "f70652597e98a04e567296a96b43da78abe13dcd95550280024d16e75220dc56"
+        },
+        {
+          "file": "passenger_npc_viewer-part-57740110cb0d30977068.bin",
+          "bytes": 8388608,
+          "sha256": "57740110cb0d30977068e45f1084812fd693c6c5e007b06eca548d4f8d2bd493"
+        },
+        {
+          "file": "passenger_npc_viewer-part-69078f17a914c55e33f3.bin",
+          "bytes": 8388608,
+          "sha256": "69078f17a914c55e33f30cc5ea00e614153e9be72c0c249d80fced6a7d9c6a70"
+        },
+        {
+          "file": "passenger_npc_viewer-part-401c7b128c2cb1dfdd70.bin",
+          "bytes": 8388608,
+          "sha256": "401c7b128c2cb1dfdd70127eb38519dbfc8cd9cfd666a760b9b7be824e4c67de"
+        },
+        {
+          "file": "passenger_npc_viewer-part-491ed1ee9d392f851672.bin",
+          "bytes": 8388608,
+          "sha256": "491ed1ee9d392f851672c447dac65cde3e4801c4400b19fbdd3bfd8b37872a37"
+        },
+        {
+          "file": "passenger_npc_viewer-part-39916d973e5cd4dd6837.bin",
+          "bytes": 3918560,
+          "sha256": "39916d973e5cd4dd683701cddc7faaac5fc31f320b919c5cc925fdedc74d774a"
+        }
+      ]
     }
   },
   "entry": "res://viewers/module_viewer.tscn",

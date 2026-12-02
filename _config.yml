@@ -1,7 +1,7 @@
 {
   "include": [
     "akademiya_nauk-fb751228ea77d5455a30.pck",
-    "boot-dd8299b2813dfcbe5df5.pck",
+    "boot-2c57965ce543fa695135.pck",
     "borisovsky_trakt-106ee0302182e203642f.pck",
     "core_gameplay-60870d907c0db8521954.pck",
     "depot-0cb935c3287f16099311.pck",
@@ -42,6 +42,13 @@
     "moskovskaya-part-dc5396848457f972a3cd.bin",
     "oktyabrskaya-be48e44bd2ea7da90e69.pck",
     "park_chelyuskintsev-ef9f66ca28dfdf6e75ca.pck",
+    "passenger_npc_viewer-part-39916d973e5cd4dd6837.bin",
+    "passenger_npc_viewer-part-401c7b128c2cb1dfdd70.bin",
+    "passenger_npc_viewer-part-491ed1ee9d392f851672.bin",
+    "passenger_npc_viewer-part-57740110cb0d30977068.bin",
+    "passenger_npc_viewer-part-69078f17a914c55e33f3.bin",
+    "passenger_npc_viewer-part-ead36d69629a16ae1ca1.bin",
+    "passenger_npc_viewer-part-f70652597e98a04e5672.bin",
     "passenger_phone-db9cec7afd42ecb31c00.pck",
     "petrovshchina-71b6ec2bebedd29b544b.pck",
     "ploshchad_lenina-478c24df6783b9e84101.pck",
@@ -202,7 +209,10 @@
     "metro2/v106-static-lights",
     "metro2/v106-three-cars",
     "metro2/v106-tunnel-fix",
-    "metro2/v106-two-cars"
+    "metro2/v106-two-cars",
+    "metro2/module-viewer/index.js",
+    "metro2/module-viewer/index.wasm",
+    "metro2/module-viewer/index.audio.worklet.js"
   ],
   "plugins": [],
   "keep_files": []
