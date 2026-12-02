@@ -63,7 +63,9 @@ func _select(parent: Node, labels: Array, callback: Callable) -> OptionButton:
     option.custom_minimum_size.x = 110
     for label in labels: option.add_item(str(label))
     parent.add_child(option)
-    option.item_selected.connect(callback)
+    option.item_selected.connect(func(index: int):
+        if is_instance_valid(rig): rig.clear_gestures()
+        callback.call(index))
     return option
 
 func configure_viewer(camera_rig: Node3D, pack_loader: Node, scene_environment: Environment, light: DirectionalLight3D) -> void:
