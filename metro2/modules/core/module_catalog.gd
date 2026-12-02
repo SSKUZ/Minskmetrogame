@@ -1,6 +1,7 @@
 extends RefCounted
 ## Paths, not preloads: creating a station/depot never loads train GLBs.
 const SCENES := {
+    "core_gameplay":"res://modules/core_gameplay/core_gameplay.tscn",
     "startup_main_menu":"res://modules/startup_main_menu/startup_main_menu.tscn",
     "depot_malinovka":"res://modules/depots/depot_malinovka/depot_malinovka.tscn",
     "passenger_phone":"res://modules/props/passenger_phone/passenger_phone.tscn",

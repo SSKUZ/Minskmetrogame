@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "units": {
+    "distance": "metres",
+    "time": "session_seconds",
+    "speed": "metres_per_second"
+  },
+  "maximum_physical_trains": 1,
+  "cars": 4,
+  "interval_seconds": 60,
+  "dwell_seconds": 30,
+  "warning_seconds": 3,
+  "tail_clear_seconds": 6,
+  "cruise_mps": 16,
+  "braking_mps2": 0.65,
+  "stop_tolerance_m": 0.5,
+  "stopped_mps": 0.05,
+  "approach_announcement_m": 125,
+  "eviction_seconds": 30,
+  "inspection_stage_seconds": {
+    "enter": 2,
+    "inspect": 12,
+    "exit": 2,
+    "transfer": 4,
+    "signal": 2
+  },
+  "directions": {
+    "1": {
+      "track": 1,
+      "audio": "reverse",
+      "destination": "uruchye"
+    },
+    "-1": {
+      "track": 2,
+      "audio": "forward",
+      "destination": "malinovka"
+    }
+  },
+  "stations": [
+    "malinovka",
+    "petrovshchina",
+    "mihalovo",
+    "grushevka",
+    "institut_kultury",
+    "ploshchad_lenina",
+    "oktyabrskaya",
+    "ploshchad_pobedy",
+    "yakuba_kolasa",
+    "akademiya_nauk",
+    "park_chelyuskintsev",
+    "moskovskaya",
+    "vostok",
+    "borisovsky_trakt",
+    "uruchye"
+  ],
+  "depots": {
+    "malinovka": "depot_malinovka",
+    "uruchye": "depot"
+  },
+  "virtual_segment_seconds": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+  ],
+  "timing_basis": "Authored first-version simulation timetable; replace segment times through configure before integration, not surveyed Minsk running times.",
+  "switch_to_driver_requires": [
+    "same_train",
+    "at_cab_access",
+    "stopped",
+    "station_or_depot",
+    "no_inspection",
+    "no_transfer"
+  ],
+  "relocation_requires": [
+    "no_occupant",
+    "no_driver",
+    "whole_consist_hidden",
+    "doors_clear",
+    "no_exchange",
+    "no_inspection",
+    "safe_prepared_spawn"
+  ],
+  "terminal_sequence": [
+    "stop",
+    "open",
+    "terminal_announcement",
+    "alight",
+    "inspect_four_cars",
+    "permission",
+    "close",
+    "depot"
+  ],
+  "legacy_ownership": {
+    "automatic_service": "disable while core session is active: contains incompatible terminal reversal",
+    "virtual_train_service": "cancel while core session is active: player-relative timetable",
+    "info_controller": "reuse original instance, manual for driver / auto without driver",
+    "walking": "keep existing player controller and cab access"
+  }
+}
