@@ -26,17 +26,18 @@
       "title": "МАШИНИСТ",
       "description": "Управляйте поездом Минского метрополитена",
       "image": "mode_driver",
-      "tag": "01  /  В КАБИНЕ",
+      "tag": "В КАБИНЕ",
       "color": "dc354a",
       "image_status": "user_selected_generated_artwork",
-      "image_focus_y": 0.22
+      "image_focus_y": 0.22,
+      "image_fit": "contain"
     },
     {
       "id": "passenger",
       "title": "ПАССАЖИР",
-      "description": "Исследуйте станции и путешествуйте по метрополитену",
+      "description": "Исследуйте станции и путешествуйте по метро.",
       "image": "mode_passenger",
-      "tag": "02  /  В ГОРОДЕ",
+      "tag": "НА ПЛАТФОРМЕ",
       "color": "529fff",
       "image_status": "user_selected_generated_artwork"
     }

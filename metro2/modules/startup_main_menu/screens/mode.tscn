@@ -4,6 +4,6 @@
 
 [node name="ModeScreen" type="VBoxContainer"]
 script = ExtResource("1")
-eyebrow = "МИНСКОЕ МЕТРО 2.0"
-heading = "ВАШ ГОРОД. ВАШ МАРШРУТ."
+eyebrow = "01 / РЕЖИМ"
+heading = "ВЫБЕРИТЕ РЕЖИМ ИГРЫ"
 caption = "Выберите, с какой стороны увидеть метрополитен."

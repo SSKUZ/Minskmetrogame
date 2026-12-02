@@ -5,5 +5,5 @@
 [node name="ConfirmationScreen" type="VBoxContainer"]
 script = ExtResource("1")
 eyebrow = "ВАШ ВЫБОР"
-heading = "ПОДГОТОВКА ПУТЕШЕСТВИЯ"
+heading = "ПОДГОТОВКА СИМУЛЯТОРА"
 caption = ""
