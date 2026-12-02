@@ -83,12 +83,14 @@ func _park_player() -> void:
     if player.is_in_group("metro_player"): player.remove_from_group("metro_player")
     player.hide()
 
-func _activate_direct_driver() -> void:
+func _activate_direct_driver() -> bool:
+    if not train.select_assigned_cab(true): return false
     direct_driver=true
     role="driver"
     driver_seated=true
     virtual_wait=false
     _park_player()
+    if is_instance_valid(player): player.global_position=train.cab_runtime.to_global(Vector3(-0.55,0.08,2.12))
     line.streamer.register_player(null)
     _absence_started=false
     _absence_armed=false
@@ -99,8 +101,9 @@ func _activate_direct_driver() -> void:
     train._ui_layer.show()
     train._set_camera_mode("cabin")
     train.camera.make_current()
-    set_meta("portable_driver_start",{"car":"OriginalV106Car01","workplace":"OriginalCabIntegration",
+    set_meta("portable_driver_start",{"car":str(train.cab_runtime.active_head.name),"workplace":"OriginalCabIntegration",
         "route_spawn_z":train.spawn_z,"camera":"cabin","control_owner":"driver","physical_character":false})
+    return true
 
 func _start_direct_driver() -> void:
     _stage("ACTIVATING_CONTROLS","Включение существующей кабины и пульта V106")
@@ -117,7 +120,9 @@ func _start_direct_driver() -> void:
     _set_automatic(false)
     _hold_cab()
     # Instant cab access does not operate passenger-door geometry.
-    _activate_direct_driver()
+    if not _activate_direct_driver():
+        _start_failed("Не удалось подключить головную кабину рейса")
+        return
     if not train.camera.is_current() or not ui.activate_play():
         _start_failed("Не удалось включить камеру или интерфейс кабины")
         return
@@ -183,7 +188,7 @@ func walk_action() -> void:
             ui.notice("Вернуться за пульт можно после остановки на станции")
             return
         _hold_cab()
-        _activate_direct_driver()
+        if not _activate_direct_driver(): return
         ui.activate_play()
         return
     var index: int=station_at_train()
@@ -223,6 +228,7 @@ func walk_action() -> void:
     _respawning=false
 
 func first_car() -> Node3D:
+    if is_instance_valid(train.cab_runtime) and is_instance_valid(train.cab_runtime.active_head): return train.cab_runtime.active_head
     var cars: Array=line.passengers.layout.cars
     return cars[0] if not cars.is_empty() else null
 
@@ -423,11 +429,13 @@ func _safe_platform_spawn(index: int, preferred: Vector3) -> Vector3:
     return Vector3(preferred.x,NAN,preferred.z)
 
 func occupy_driver() -> void:
-    if not is_instance_valid(player) or role!="driver" or driver_seated or absf(train.speed)>0.05 or player.aboard!=first_car(): return
+    if not is_instance_valid(player) or role!="driver" or driver_seated or absf(train.speed)>0.05: return
+    if not train.select_assigned_cab(true): return
+    if player.aboard!=first_car(): return
     driver_seated=true
     player.capsule.disabled=true
     player.velocity=Vector3.ZERO
-    player.position=train.cab_runtime.position+Vector3(-0.55,0.08,2.12)
+    player.global_position=train.cab_runtime.to_global(Vector3(-0.55,0.08,2.12))
     _absence_started=false
     _absence_armed=false
     _absence=0.0
@@ -452,7 +460,7 @@ func leave_driver(handover: bool=false) -> void:
     train.throttle=false
     train.brake=false
     var car: Node3D=first_car()
-    player.position=Vector3(0.05,1.073,train.cab_runtime.position.z+2.18)
+    player.global_position=train.cab_runtime.to_global(Vector3(0.05,1.073-train.cab_runtime.POSITION.y,2.18))
     player.velocity=Vector3.ZERO
     player.capsule.disabled=false
     _absence_armed=true
@@ -471,11 +479,15 @@ func switch_role(next_role: String) -> void:
         if not is_instance_valid(player.aboard) and absf(player.global_position.z-float(train.distance))>150.0:
             ui.notice("Подойдите к прибывшему составу")
             return
+        # Bind while automatic.direction still owns the assigned trip.
+        if not train.select_assigned_cab(true):
+            ui.notice("Не удалось подключить головную кабину текущего рейса")
+            return
         timetable.cancel()
         automatic.disable()
         _set_automatic(false)
         _hold_cab()
-        _activate_direct_driver()
+        if not _activate_direct_driver(): return
         ui.notice("Управление передано машинисту")
     else:
         if direct_driver:

@@ -480,7 +480,7 @@ func _update_camera() -> void:
         var desired := train.to_global(local_eye if cabin else local_eye + camera_pan)
         camera.global_position = _tunnel.call("constrain_camera",desired) if is_instance_valid(_tunnel) else desired
         if cabin:
-            camera.global_basis = train.global_basis*Basis.from_euler(Vector3(-orbit_pitch,orbit_yaw,0))
+            camera.global_basis = cab_runtime.global_basis*Basis.from_euler(Vector3(-orbit_pitch,orbit_yaw,0)) if is_instance_valid(cab_runtime) else train.global_basis*Basis.from_euler(Vector3(-orbit_pitch,orbit_yaw,0))
         else:
             camera.rotation = Vector3(-orbit_pitch,orbit_yaw,0)
 

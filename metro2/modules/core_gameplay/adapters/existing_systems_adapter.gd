@@ -17,7 +17,7 @@ func configure(session: Node, existing_train: Node3D, gameplay: Node, passenger_
 func bindings() -> Dictionary:
     var result: Dictionary = world.duplicate()
     result.merge({"sample":sample,"claim_control":claim_control,"release_control":release_control,
-        "drive":drive,"doors":doors,"departure_lock":departure_lock}, true)
+        "drive":drive,"doors":doors,"departure_lock":departure_lock,"player_mode":player_mode}, true)
     return result
 func _world(name: String, data: Dictionary) -> bool:
     var callback: Callable = world.get(name, Callable())
@@ -41,6 +41,7 @@ func claim_control(data: Dictionary) -> bool:
     if is_instance_valid(train.info_binding): _pause(train.info_binding)
     if is_instance_valid(passengers): passengers.process_priority = core.process_priority + 5
     owned = true
+    train.set_meta("cab_trip_session",core)
     locked = true
     return true
 func release_control(_data: Dictionary = {}) -> bool:
@@ -51,7 +52,24 @@ func release_control(_data: Dictionary = {}) -> bool:
     # re-enabling the historical terminal-reversal loop here would be unsafe.
     if not _world("release_exclusive_control", {"state":core.snapshot()}): return false
     owned = false
+    train.remove_meta("cab_trip_session")
     return true
+func player_mode(data: Dictionary) -> bool:
+    var callback: Callable = world.get("player_mode",Callable())
+    if not callback.is_valid() or not owned or not is_instance_valid(train.cab_runtime): return false
+    if str(data.get("mode",""))!="driver": return callback.call(data)==true
+    var trip: Dictionary = data.get("trip",core.route.trip)
+    var assigned: int = -int(trip.get("direction",0))
+    if assigned not in [-1,1]: return false
+    var previous: int = int(train.cab_runtime.active_trip_direction)
+    var previous_reversor: int = int(train.cab_runtime.direction)
+    if not train.cab_runtime.bind_trip_direction(assigned,true): return false
+    train.cab_runtime.direction = assigned
+    if callback.call(data)==true: return true
+    train.cab_runtime.bind_trip_direction(previous,true)
+    train.cab_runtime.direction = previous_reversor
+    return false
+
 func sample() -> Dictionary:
     var callback: Callable = world.get("sample", Callable())
     if not callback.is_valid() or not owned or not is_instance_valid(train): return {}

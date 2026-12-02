@@ -41,7 +41,15 @@
           -11.732
         ],
         "self_contained_dependency_fix_source": "6a248992a6b2cc63a5068df0f276d3f4aff1c913",
-        "viewer_registration_base_commit": "48a4db91dfb807363bf4ffe623fc154829cca3fa"
+        "viewer_registration_base_commit": "48a4db91dfb807363bf4ffe623fc154829cca3fa",
+        "column_count": 24,
+        "carved_columns_per_row": 3,
+        "berry_panel_key": "berry_panel_z_m",
+        "driver_mirrors_key": "driver_mirrors",
+        "lift_corridor_key": "malinovka_head",
+        "navigation_source": "res://modules/stations/malinovka/art/navigation_source.json",
+        "bench_axis": "Z",
+        "cove_source": "res://modules/stations/malinovka/art/cove_light.gdshader"
       }
     },
     {
@@ -120,6 +128,13 @@
       "id": "station_infrastructure",
       "kind": "generator",
       "path": "res://modules/stations/malinovka/station_infrastructure.gd",
+      "requires_initialization": true,
+      "status": "unassessed"
+    },
+    {
+      "id": "driver_mirrors",
+      "kind": "generator",
+      "path": "res://modules/stations/malinovka/driver_mirrors.gd",
       "requires_initialization": true,
       "status": "unassessed"
     }
@@ -219,6 +234,16 @@
       "id": "rail_grain",
       "source_class": "ShaderMaterial",
       "source_path": "res://modules/stations/malinovka/track_detail.gd"
+    },
+    {
+      "id": "spectral_white_ceiling_wash",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/malinovka/art/cove_light.gdshader"
+    },
+    {
+      "id": "glass_parapets",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/malinovka/malinovka.gd"
     }
   ],
   "textures": [
@@ -237,7 +262,7 @@
     {
       "id": "departure_route",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/departure_route.jpg",
+      "path": "res://modules/stations/malinovka/art/departure_clear.svg",
       "usage": "albedo"
     },
     {
@@ -261,13 +286,13 @@
     {
       "id": "floor_dark",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/floor_dark.jpg",
+      "path": "res://modules/stations/malinovka/art/dark_clean.png",
       "usage": "albedo"
     },
     {
       "id": "floor_granite",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/floor_granite.jpg",
+      "path": "res://modules/stations/malinovka/art/floor_clean.png",
       "usage": "albedo"
     },
     {
@@ -279,7 +304,7 @@
     {
       "id": "lift",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/lift.svg",
+      "path": "res://modules/stations/malinovka/art/lift_clear.svg",
       "usage": "albedo"
     },
     {
@@ -297,7 +322,7 @@
     {
       "id": "no_boarding",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/no_boarding.jpg",
+      "path": "res://modules/stations/malinovka/art/no_boarding_clear.svg",
       "usage": "albedo"
     },
     {
@@ -315,7 +340,7 @@
     {
       "id": "seat_wood",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/seat_wood.jpg",
+      "path": "res://modules/stations/malinovka/art/oak_clean.png",
       "usage": "albedo"
     },
     {
@@ -327,31 +352,79 @@
     {
       "id": "stair_granite",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/stair_granite.jpg",
+      "path": "res://modules/stations/malinovka/art/stair_clean.png",
       "usage": "albedo"
     },
     {
       "id": "station_screen",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/station_screen.svg",
+      "path": "res://modules/stations/malinovka/art/movie-ad-2027.jpg",
       "usage": "albedo"
     },
     {
       "id": "wall_granite",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/wall_granite.jpg",
+      "path": "res://modules/stations/malinovka/art/dark_clean.png",
       "usage": "albedo"
     },
     {
       "id": "wall_route",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/wall_route.jpg",
+      "path": "res://modules/stations/malinovka/art/wall_departure.svg",
       "usage": "albedo"
     },
     {
       "id": "wall_stone",
       "source": "file",
-      "path": "res://modules/stations/malinovka/art/wall_stone.jpg",
+      "path": "res://modules/stations/malinovka/art/wall_clean.png",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_arrival",
+      "source": "file",
+      "path": "res://modules/stations/malinovka/art/wall_arrival.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "berry_0",
+      "source": "file",
+      "path": "res://modules/stations/malinovka/art/berry_0.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "berry_2",
+      "source": "file",
+      "path": "res://modules/stations/malinovka/art/berry_2.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "berry_1",
+      "source": "file",
+      "path": "res://modules/stations/malinovka/art/berry_1.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "departure_clear",
+      "source": "file",
+      "path": "res://modules/stations/malinovka/art/departure_clear.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "no_boarding_clear",
+      "source": "file",
+      "path": "res://modules/stations/malinovka/art/no_boarding_clear.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_departure",
+      "source": "file",
+      "path": "res://modules/stations/malinovka/art/wall_departure.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "lift_clear",
+      "source": "file",
+      "path": "res://modules/stations/malinovka/art/lift_clear.svg",
       "usage": "albedo"
     }
   ],
@@ -516,6 +589,98 @@
         1
       ],
       "node_path": "PassengerAnchors/V106StopTrack2"
+    },
+    {
+      "id": "MalinovkaHeadDriverMirror",
+      "role": "waypoint",
+      "node_path": "MalinovkaHeadDriverMirror",
+      "transform": [
+        0.9982005399352042,
+        0,
+        -0.059964006479444595,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.059964006479444595,
+        0,
+        0.9982005399352042,
+        0,
+        -0.67,
+        3.0005,
+        -8.538,
+        1
+      ]
+    },
+    {
+      "id": "UruchyeHeadDriverMirror",
+      "role": "waypoint",
+      "node_path": "UruchyeHeadDriverMirror",
+      "transform": [
+        -0.9982005399352042,
+        0,
+        0.05996400647944453,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.05996400647944453,
+        0,
+        -0.9982005399352042,
+        0,
+        -10.07,
+        3.0005,
+        88.362,
+        1
+      ]
+    },
+    {
+      "id": "MalinovkaHeadLiftEntry",
+      "role": "waypoint",
+      "node_path": "PassengerAnchors/MalinovkaHeadLiftEntry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1.61,
+        1.1805,
+        -8.888,
+        1
+      ]
+    },
+    {
+      "id": "MalinovkaHeadLiftDoor",
+      "role": "waypoint",
+      "node_path": "PassengerAnchors/MalinovkaHeadLiftDoor",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1.61,
+        1.1805,
+        -14.238,
+        1
+      ]
     }
   ],
   "zones": [],
@@ -537,6 +702,12 @@
         "id": "bird_profiles",
         "purpose": "other",
         "path": "res://modules/stations/malinovka/art/bird_profiles.json",
+        "format": "json"
+      },
+      {
+        "id": "navigation",
+        "purpose": "other",
+        "path": "res://modules/stations/malinovka/art/navigation_source.json",
         "format": "json"
       }
     ],
@@ -565,7 +736,7 @@
   "limitations": [
     {
       "code": "photo_scaled_architecture",
-      "detail": "All 47 owner photos reviewed. Fixed V106 Station Base rail/platform datum. Architectural dimensions, 2x14 column grid, central 2x4 decorated columns, bench repetition and unseen sides inferred from photographs, not a measured survey. No unseen street vestibule reconstructed."
+      "detail": "Station Base metric datum retained. Latest owner correction removes four extreme columns, leaving 2x12 supports with 2x3 carved/bird columns. One photo-scaled north lift corridor, closed station ends, native longitudinal bench geometry and six berry sections per wall. Exact architectural positions and concealed upper connections remain inferred."
     },
     {
       "code": "sculpture_inference",
@@ -573,11 +744,15 @@
     },
     {
       "code": "static_equipment",
-      "detail": "Bird sculptures, lift doorways, equipment and station information displays are static. Clocks retain the local Station Base departure hook. No train model or passenger AI dependency."
+      "detail": "Birds, static lift doors, other equipment and screens remain native geometry. One walkable lift corridor; no lift travel. Two departure-head mirrors use station-local SubViewport reflections. Only two departure-head clocks generated, with independent per-track intervals. No tail clocks. No train/passenger AI changes."
     },
     {
       "code": "future_portability",
       "detail": "Native Mesh/ArrayMesh/MultiMesh, per-surface materials, source textures, radius height fields, carving paths, bird profiles and anchors retained. Rail grain shader and world triplanar UVs require future baking/adaptation; Godot lights require Roblox adaptation. No Roblox export or compatibility testing performed."
+    },
+    {
+      "code": "new_finishes_and_navigation",
+      "detail": "Original central artwork and bird meshes retained; cream is sampled from bright background pixels of the existing name texture. New fine-grained stone/oak maps and transparent botanical/wayfinding SVGs have reproducible source generators. Station 110 current yellow; path 1 towards Uruchye blue/purple, path 2 no boarding and all other stations grey. Mirror adapter and ceiling-wash shader require Roblox adaptation. No game, visual or performance tests, no export."
     }
   ]
 }

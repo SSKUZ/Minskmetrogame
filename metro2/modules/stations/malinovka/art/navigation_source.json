@@ -1,0 +1,112 @@
+{
+  "current_station": {
+    "code": 110,
+    "be": "МАЛІНАЎКА",
+    "ru": "МАЛИНОВКА"
+  },
+  "tracks": {
+    "+X": {
+      "internal_track": 1,
+      "passenger_path": 2,
+      "boarding": false,
+      "axis": "-Z",
+      "wall_file": "wall_arrival.svg",
+      "overhead_file": "no_boarding_clear.svg",
+      "other_stations": "grey"
+    },
+    "-X": {
+      "internal_track": 2,
+      "passenger_path": 1,
+      "boarding": true,
+      "axis": "+Z",
+      "destination": "Уручье",
+      "wall_file": "wall_departure.svg",
+      "overhead_file": "departure_clear.svg",
+      "other_stations": "blue/purple"
+    }
+  },
+  "stations": [
+    {
+      "code": 110,
+      "be": "МАЛІНАЎКА",
+      "ru": "МАЛИНОВКА"
+    },
+    {
+      "code": 111,
+      "be": "ПЯТРОЎШЧЫНА",
+      "ru": "ПЕТРОВЩИНА"
+    },
+    {
+      "code": 112,
+      "be": "МІХАЛОВА",
+      "ru": "МИХАЛОВО"
+    },
+    {
+      "code": 113,
+      "be": "ГРУШАЎКА",
+      "ru": "ГРУШЕВКА"
+    },
+    {
+      "code": 114,
+      "be": "ІНСТЫТУТ КУЛЬТУРЫ",
+      "ru": "ИНСТИТУТ КУЛЬТУРЫ"
+    },
+    {
+      "code": 115,
+      "be": "ПЛОШЧА ЛЕНІНА",
+      "ru": "ПЛОЩАДЬ ЛЕНИНА"
+    },
+    {
+      "code": 116,
+      "be": "КАСТРЫЧНІЦКАЯ",
+      "ru": "ОКТЯБРЬСКАЯ"
+    },
+    {
+      "code": 117,
+      "be": "ПЛОШЧА ПЕРАМОГІ",
+      "ru": "ПЛОЩАДЬ ПОБЕДЫ"
+    },
+    {
+      "code": 118,
+      "be": "ПЛОШЧА ЯКУБА КОЛАСА",
+      "ru": "ПЛОЩАДЬ ЯКУБА КОЛАСА"
+    },
+    {
+      "code": 119,
+      "be": "АКАДЭМІЯ НАВУК",
+      "ru": "АКАДЕМИЯ НАУК"
+    },
+    {
+      "code": 120,
+      "be": "ПАРК ЧАЛЮСКІНЦАЎ",
+      "ru": "ПАРК ЧЕЛЮСКИНЦЕВ"
+    },
+    {
+      "code": 121,
+      "be": "МАСКОЎСКАЯ",
+      "ru": "МОСКОВСКАЯ"
+    },
+    {
+      "code": 122,
+      "be": "УСХОД",
+      "ru": "ВОСТОК"
+    },
+    {
+      "code": 123,
+      "be": "БАРЫСАЎСКІ ТРАКТ",
+      "ru": "БОРИСОВСКИЙ ТРАКТ"
+    },
+    {
+      "code": 124,
+      "be": "УРУЧЧА",
+      "ru": "УРУЧЬЕ"
+    }
+  ],
+  "references": [
+    "8684.jpg",
+    "8686.jpg",
+    "8668.jpg",
+    "8662.jpg"
+  ],
+  "lift": "One entrance by arrival head/no-boarding path 2; no lift at opposite end."
+}
