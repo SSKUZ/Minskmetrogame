@@ -68,6 +68,8 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
         _platform_errors[index]="Прервана регистрация платформы: "+str(station.module_id)
         return
     _platforms[index].navigation_ready=true
+    duty.configure(self)
+    duty.add_platform(station,instance,nav)
     if _platform_states.has(index) and not _platform_states[index].is_empty():
         for saved in _platform_states[index]:
             if not await budget.checkpoint(): return
@@ -167,6 +169,7 @@ func complete() -> bool:
     return super.complete()
 
 func can_unload_platform(index: int) -> bool:
+    if not duty.can_unload(index): return false
     if _platforms.has(index) and not bool(_platforms[index].get("ready",true)): return false
     if index!=_active_station: return true
     if not doors_clear(): return false
@@ -178,6 +181,7 @@ func can_unload_platform(index: int) -> bool:
 
 func remove_platform(index: int) -> void:
     if not _platforms.has(index) or not can_unload_platform(index): return
+    duty.remove_platform(index)
     var old_navigation: RefCounted=_platforms[index].navigation
     var saved: Array=[]
     for person in agents.duplicate():
@@ -300,6 +304,7 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
     boarding.assign(waiters,0.0)
 
 func guard_doors(doors: Node) -> void:
+    duty.guard_doors(doors)
     if absf(speed)>=0.05: return
     for d in layout.doors:
         if d.active==null: continue

@@ -635,7 +635,7 @@ func _lift() -> void:
 var _screens: Array[MeshInstance3D] = []
 var _ad_time := 0.0
 var _ad_index := 0
-var _ads: Array[Texture2D] = [preload("res://assets/station/photo_reference/ad_city.png"),preload("res://assets/station/photo_reference/ad_theatre.png"),preload("res://assets/station/photo_reference/ad_travel.png")]
+var _ads: Array[Texture2D] = [preload("res://modules/stations/uruchye/art/movie-ad-2027.jpg")]
 
 func _advertising() -> void:
     if not await _line_checkpoint(): return
@@ -648,7 +648,7 @@ func _advertising() -> void:
             _cylinder(0.025,0.78,Vector3(x,5.10,z),steel)
             for face in [-1.0,1.0]:
                 if not await _line_checkpoint(): return
-                var screen := _picture(_ads[_screens.size()%3],Vector2(1.43,0.804),Vector3(x,4.28,z+face*0.066),0.0 if face>0 else PI)
+                var screen := _picture(_ads[_screens.size()%_ads.size()],Vector2(1.43,0.804),Vector3(x,4.28,z+face*0.066),0.0 if face>0 else PI)
                 screen.name="AdvertisingScreen"
                 _screens.append(screen)
 

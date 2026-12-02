@@ -3,7 +3,7 @@
   "entry": "res://modules/core_gameplay/core_gameplay.tscn",
   "startup": [
     "Instantiate only this scene and mark embedded=true before add_child. Loading alone starts no session.",
-    "Attach optional HUD. Instantiate ExistingAdapter, PassengerAdapter, InspectionPresenter and Displays from the GameSessionManager script constants; keep these adapter instances alive.",
+    "Attach optional HUD. Instantiate ExistingAdapter, PassengerAdapter, InspectionPresenter and Displays from the GameSessionManager script constants; keep these adapter instances alive. Configure PassengerAdapter with (core, existing_line_passengers, station_context, existing_player); it binds the existing duty role service. Configure InspectionPresenter with (core). No separate officer scene or module.",
     "Supply world callbacks; merge HUD.evidence, InspectionPresenter.evidence and PassengerAdapter.evidence into every fresh world sample.",
     "Set core physics priority 5, existing train 0 and existing passenger manager 10 so passenger policy is applied after train update_service and before NPC stepping.",
     "Build bindings using ExistingAdapter.bindings(), bind passengers to PassengerAdapter.command, fade to HUD.fade and inspection to InspectionPresenter.present.",
@@ -28,7 +28,7 @@
     "prepare_continuation": "Prepare opposite direction starting depot/cab spawn for same consist. No loading a second model.",
     "fade": "HUD.fade; actual screen_opaque / screen_clear feedback gates relocation.",
     "evict": "Place existing player on checked terminal platform under opaque screen, detach from train, preserve walk/collision. ACK placement; next sample must confirm player_on_safe_platform.",
-    "inspection": "InspectionPresenter.present; station-specific stage waypoint chains plus mirror waiting pose. No final NPC asset yet."
+    "inspection": "InspectionPresenter.present delegates to the existing passenger manager duty service. TZ68 supplies the derivative actor and physical paths; completion is actual arrival/pose evidence, never timer-only presentation."
   },
   "world_adapter_extra_callbacks": {
     "exclusive_control": "Validate all connected writers can be disabled.",
@@ -57,7 +57,7 @@
     "same_train": "player physically associated with sole consist",
     "at_cab_access": "existing proximity/access checks",
     "whole_consist_hidden": "whole posed consist incl tail lights outside ALL legal player/free-camera views, or proven occluded. Never a timer or point/frustum-only check.",
-    "inspector_observed": "true if player can see inspector; false only cab compression is permitted",
+    "inspector_observed": "InspectionPresenter.evidence forces true for TZ68: physical waypoint and pose completion also gates the driver view, preventing departure while the actor is still in a car.",
     "inspector_at_player": "arrived through valid navigation within warning range",
     "inspector_stage_done": "exact visit:car:stage token, emitted after authored path completion",
     "driver_departure_requested": "explicit manual departure request after inspection permission",
@@ -73,9 +73,29 @@
     "continuation_spawn": "{ready, safe, direction, depot, ...geometry binding...}",
     "continuation_placed": "same consist and driver placed at prepared new start"
   },
-  "inspection_paths": "Keys station:car:stage, cars 0..3, stages enter/inspect/exit/transfer/signal. World-space Vector3 chains include car doorway, full aisle, exit and platform transfer. signal ends at train tail. waiting[terminal] is mirror pose near leading car. Player approach uses a real navigation callback, not straight-line wall crossing. Car 0 is the leading car on the arriving route, then 1..3 toward the tail; the geometry adapter maps that order to actual V106 nodes for each direction.",
+  "inspection_paths": "TZ68 StationDutyRoutes derives four-car order, selected platform doors, thresholds, aisle limits and tail signal position from the original PassengerLayout at the stopped terminal. Existing station navigation routes platform segments; capsule sweeps protect every body move. Blocked platforms replan with the existing visibility graph, and aisle sidesteps are accepted only after physical sweeps. No train/station render geometry is modified. Paths and paused presentation persist in the existing duty role service; active/observed duty roles pin their platform against streaming eviction.",
   "data_persistence": "clocks.departures survives streamed station unloading; snapshot exposes now/wall_epoch/departures for host persistence. clocks.restore accepts saved session-time timestamps only with the same/restored now timebase.",
-  "unconnected": "No module in the full line, main menu, train, cab, depot, passenger or audio source is modified. Station/depot safe geometry, audio catalog ID mapping, inspector waypoints and physical control wiring are future integration inputs, not implemented line connections.",
+  "unconnected": "TZ68 binds the physical officer through the existing PassengerAdapter/InspectionPresenter ports, and the existing line passenger manager creates the role on terminal registration. The TZ67 core itself remains disconnected from the full-line train/depot/control ports in this source base; completing that world integration is outside TZ68. No menu, full route assembly, audio remapping or depot-control implementation is added.",
   "portability": "rules.json and state snapshots are portable data. Godot state machines and adapters require Luau implementation; no Roblox compatibility claim.",
-  "virtual_timetable": "Per-station global slot grid 60s, direction fixed by slot parity; per-direction interval 120s. Travel phase is authored simulation data. Virtual calls are station services, not extra physical trains. Occupied physical service takes precedence; unavailable slots may be missed/delayed, never teleport occupied/visible train to force 60s. Physical leases also retain last_physical_direction across station changes; a missed slot cannot produce two successive displayed leases in the same direction."
+  "virtual_timetable": "Per-station global slot grid 60s, direction fixed by slot parity; per-direction interval 120s. Travel phase is authored simulation data. Virtual calls are station services, not extra physical trains. Occupied physical service takes precedence; unavailable slots may be missed/delayed, never teleport occupied/visible train to force 60s. Physical leases also retain last_physical_direction across station changes; a missed slot cannot produce two successive displayed leases in the same direction.",
+  "station_duty_officer": {
+    "source": "res://assets/passengers/woman-skirt.glb",
+    "derivative": "res://assets/passengers/station_duty_officer/station_duty_officer.glb",
+    "runtime": "res://scripts/passengers/station_duty_officer.gd",
+    "behavior": "res://scripts/passengers/station_duty_service.gd",
+    "geometry": "res://scripts/passengers/station_duty_routes.gd",
+    "terminals": [
+      "malinovka",
+      "uruchye"
+    ],
+    "lifecycle": "Created once with passenger platform registration before the crowd budget loop; idle until TZ67 commands an arriving terminal inspection. Start/outbound trains do not trigger inspection. Same actor holds signal until the existing tail_cleared event, then lowers its hand and walks back. Dormant pose persists; visible or active actors prevent unload.",
+    "warning": "The existing train_inspection_controller owns the 30-second warning and eviction; TZ68 adds only physical approach/pose evidence.",
+    "geometry_limitations": [
+      "Both current terminal sources contain driver mirrors. Waiting points are derived from those nodes; the defensive fallback for older assets uses the existing platform-head connection.",
+      "Precise collider preparation reuses the existing budgeted native walking builder; import/build and real motion have not been run locally.",
+      "Final real-world fidelity, contact accuracy, skirt deformation and obstacle paths require owner observation; no visual acceptance is claimed."
+    ],
+    "roblox": "This character, clothing and animations are explicitly excluded from Roblox work.",
+    "published_source_base": "d955d6bddd79bb5b62de3eec481292defbc3dca3 merged with TZ67 to retain the current published line and terminal geometry."
+  }
 }

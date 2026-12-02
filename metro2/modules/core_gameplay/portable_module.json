@@ -51,7 +51,7 @@
   "limitations": [
     {
       "code": "integration_pending",
-      "detail": "No full line connection, geometry, final inspector model or runtime validation in TZ67."
+      "detail": "Full line world/depot/control wiring and runtime validation remain pending in TZ67. TZ68 adds the native Godot officer through existing passenger and inspection adapters; character geometry/animations are excluded from Roblox work."
     },
     {
       "code": "coordinate_binding",

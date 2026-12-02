@@ -1,4 +1,5 @@
 extends Node3D
+const DutyService=preload("res://scripts/passengers/station_duty_service.gd")
 const Spawner=preload("res://scripts/passengers/passenger_spawner.gd")
 const Layout=preload("res://scripts/passengers/passenger_train_adapter.gd")
 const Navigation=preload("res://scripts/passengers/passenger_navigation.gd")
@@ -14,6 +15,15 @@ var clock := 0.0
 var speed := 0.0
 var acceleration := 0.0
 var exchange_enabled := false
+var duty = DutyService.new()
+
+func _ready() -> void:
+    duty.configure(self)
+
+func bind_duty_session(session: Node, player: Node3D = null) -> void:
+    duty.bind_session(session)
+    if is_instance_valid(player): session.set_meta("station_duty_player", player)
+
 
 func configure(train: Node3D,doors: Node,stop_offset: float,obstacles: Array[Rect2]) -> void:
     layout.configure(train,doors)
@@ -38,7 +48,8 @@ func simulation_agents() -> Array:
 func _physics_process(delta: float) -> void:
     var dt:=minf(delta,0.1)
     clock+=dt
-    var active: Array=simulation_agents()
+    var active: Array=simulation_agents().duplicate()
+    active.append_array(duty.actors())
     # Conservative world-space broad phase. Preserve the complete crowd for
     # route replanning, but sweep only nearby bodies for each walking step.
     var cells: Dictionary={}
@@ -48,6 +59,7 @@ func _physics_process(delta: float) -> void:
         if not cells.has(cell): cells[cell]=[]
         cells[cell].append(person)
     for a in active:
+        if a.state == "stationDutyOfficer": continue
         a.idle(dt,speed,acceleration)
         if a.state=="standingUp" and a.animation.finished():
             a.visual.position=Vector3.ZERO
@@ -72,8 +84,10 @@ func _physics_process(delta: float) -> void:
                 else:a.state="riding";a.animation.play("Idle")
             "leaving":a.state="waitingNextTrain";a.animation.play("Idle")
     boarding.update(active,exchange_enabled)
+    duty.update(dt)
 
 func doors_clear() -> bool:
+    if duty.doorway_occupied(): return false
     for d in layout.doors:
         if d.active!=null:return false
     for a in agents:

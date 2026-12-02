@@ -7,10 +7,11 @@ var terminal_mode: bool = false
 var close_requested: bool = false
 var active: bool = false
 var _visit: String = ""
-func configure(session: Node, existing_manager: Node, station_context: Callable) -> void:
+func configure(session: Node, existing_manager: Node, station_context: Callable, player: Node3D = null) -> void:
     core = session
     manager = existing_manager
     context = station_context
+    if manager.has_method("bind_duty_session"): manager.bind_duty_session(session, player)
 func command(data: Dictionary) -> bool:
     if not is_instance_valid(manager) or not context.is_valid(): return false
     var action: String = str(data.get("action", ""))
