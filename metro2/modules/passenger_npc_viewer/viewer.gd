@@ -260,9 +260,6 @@ func _reload() -> void:
     if not is_inside_tree() or token!=serial: return
     packs.release_module_resources("v106")
     _progress("Создание среды просмотра…")
-    if not World.can_instantiate():
-        _load_failed("Скрипт среды недоступен",token)
-        return
     world = World.new()
     if world==null:
         _load_failed("Не удалось создать среду просмотра",token)
