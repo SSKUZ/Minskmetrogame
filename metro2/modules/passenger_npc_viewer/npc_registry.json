@@ -103,5 +103,5 @@
       "role": "worker"
     }
   ],
-  "packaging": "The NPC viewer owns its service-model references and fitting metadata. These source dependencies belong to this registered module, not to the unrelated full_line category fallback. No full_line runtime dependency is required."
+  "packaging": "The NPC viewer owns its service-model references and fitting metadata. These source dependencies belong to this registered module, not to the unrelated full_line category fallback. No full_line runtime dependency is required. Preserve the already published full_line package when deploying this viewer."
 }
