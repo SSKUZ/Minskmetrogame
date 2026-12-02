@@ -122,6 +122,7 @@
     ]
   },
   "branch_scope_aliases": {
-    "main-menu": "startup_main_menu"
+    "main-menu": "startup_main_menu",
+    "tunnel": "tunnel_16m"
   }
 }

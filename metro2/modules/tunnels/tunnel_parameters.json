@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "units": "metres, seconds",
+  "legacy_length_m": 16,
+  "logical_length_m": 100,
+  "chunk_length_m": 16,
+  "reference_frames": [
+    "01_02s.jpg",
+    "02_05s.jpg",
+    "03_08s.jpg",
+    "04_11s.jpg",
+    "05_14s.jpg",
+    "06_17s.jpg",
+    "07_20s.jpg",
+    "08_23s.jpg",
+    "09_26s.jpg",
+    "10_29s.jpg",
+    "11_33s.jpg",
+    "12_37s.jpg",
+    "13_41s.jpg",
+    "14_45s.jpg",
+    "15_49s.jpg",
+    "16_53s.jpg",
+    "17_57s.jpg",
+    "18_62s.jpg",
+    "19_68s.jpg",
+    "20_75s.jpg"
+  ],
+  "reference_observations": "Pale panelled technical walls, shallow/flat soffits and cross beams on station approaches, dense longitudinal cables, dark sleeper track, protected side conductor, warm local maintenance lights and headlight patches. Bright station spaces become visible through their actual portals. Camera overlays, blur and exposure pumping are excluded.",
+  "datums": {
+    "track_center_x": 0.992,
+    "rail_centres_relative_x": [
+      -0.8075,
+      0.8075
+    ],
+    "rail_head_width_m": 0.095,
+    "clear_gauge_m": 1.52,
+    "rail_head_y_m": 0,
+    "conductor_relative_x_m": 1.48,
+    "conductor_underside_y_m": 0.1325,
+    "legacy_shell_half_width_m": 3.15,
+    "legacy_shell_top_y_m": 7
+  },
+  "variants": {
+    "A": "panelled vaulted running tunnel",
+    "B": "additional cable trays",
+    "C": "surveyed path frames, vertex-warped before use",
+    "D": "rectangular technical approach; original mouth envelope retained",
+    "E": "non-recyclable technical equipment bay"
+  },
+  "pool": {
+    "default_capacity": 10,
+    "reuse_guard_m": 16,
+    "visible_distance_m": 120,
+    "unique_variants": [
+      "C",
+      "D",
+      "E"
+    ],
+    "missing_capacity": "Keep existing sections; coverage_is_valid=false. Host must stop/hold loading, never move visible or occupied geometry."
+  },
+  "lighting": {
+    "maintenance_range_m": 8,
+    "maintenance_energy": 0.09,
+    "dynamic_maintenance_budget": 2,
+    "headlight_control": "existing train lights only",
+    "portal_proxy": "host-supplied real silhouette mesh, physically placed and lighted; no white billboard",
+    "portal_handoff": "only hide proxy after real station geometry readiness acknowledgment"
+  },
+  "future_tz69_1": {
+    "preferred_run_seconds": [
+      45,
+      65
+    ],
+    "indicative_span_m": [
+      500,
+      750
+    ],
+    "change_current_route": false,
+    "change_train_physics": false
+  },
+  "limits": [
+    "Frame images do not establish surveyed tunnel dimensions; existing train and station clearance datums retained.",
+    "Shared legacy line/depot runtime remains untouched; host integration selects the upgraded existing tunnel_system scene and readiness APIs.",
+    "No game, visual or performance checks performed."
+  ],
+  "reference_zip_sha256": "dca83312faa8af163c0eb6d893d1f064bb904784b9ff3f847e7b1c38da53889c"
+}
