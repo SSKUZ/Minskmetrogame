@@ -156,6 +156,7 @@ func animate(dt: float, looking: Vector3 = Vector3.ZERO, look: bool = false) -> 
     _rotate_add("head", Quaternion(Vector3.UP, gaze_yaw))
     _rotate_add("neck", Quaternion(Vector3.UP, gaze_yaw*0.18))
     if signal_blend > 0.001: _signal_pose()
+    _disc_wrist()
     if not walk:
         _rotate_add("spine", Quaternion(Vector3.FORWARD, sin(clock*.47)*.009))
         if duty_state == "TURN" or (velocity_mps < .12 and _turn_phase > 0):
@@ -171,6 +172,20 @@ func _rotate_add(key: String, delta: Quaternion) -> void:
         pose.basis *= Basis(delta)
         skeleton.set_bone_global_pose_override(bone, pose, 1.0, true)
         skeleton.force_update_all_bone_transforms()
+
+func _disc_wrist() -> void:
+    var bone: int=int(_bones.get("righthand",-1))
+    if bone<0: return
+    var pose: Transform3D=skeleton.get_bone_global_pose(bone)
+    # Handle crosses the native YZ palm along Z. At rest it points down;
+    # in the existing signal state it points up. Finger geometry and prop
+    # remain in one hand space through the entire transition.
+    var lowered: Basis=Basis(Vector3(0,0,1),Vector3(-1,0,0),Vector3.DOWN)
+    var raised: Basis=Basis(Vector3(0,0,1),Vector3(1,0,0),Vector3.UP)
+    var rotation: Quaternion=lowered.get_rotation_quaternion().slerp(raised.get_rotation_quaternion(),signal_blend)
+    pose.basis=skeleton.global_basis.inverse()*global_basis*Basis(rotation)
+    skeleton.set_bone_global_pose_override(bone,pose,1.0,true)
+    skeleton.force_update_all_bone_transforms()
 
 func _signal_pose() -> void:
     # Solve shoulder/elbow in world space so the hand stays above shoulder height.

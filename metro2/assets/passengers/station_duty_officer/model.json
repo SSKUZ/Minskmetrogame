@@ -1,9 +1,9 @@
 {
   "source": "res://assets/passengers/woman-skirt.glb",
   "source_sha256": "9807802c26fe93a4dfd4f5aa23cc65549b887598a000db4226d4f436fbfa37bd",
-  "model_sha256": "51f0ae6b083101ae4d9906df095936ab21a0ffa2aeb7a6069ad5d1d6679ca32e",
+  "model_sha256": "07203747e325c7ce0bb9d91a1647b24ab82e6ed9ec8e79ef9abc66beafb2f080",
   "height_m": 1.665,
-  "uniform": "Fitted source garment with shaped waist/hem, supported lapels and collar, shoulder-bound epaulettes, folded head-bound pilotka, continuous leg skin and fitted low-heel pumps.",
+  "uniform": "Continuous skinned leg extensions, closed-vamp pumps, integrated shirt opening with garment weights, forehead-fitted folded pilotka.",
   "animations": [
     "Idle",
     "Walk",
@@ -291,5 +291,11 @@
     "footwear": "Fitted pump shell, thin sole, 43 mm stable heel",
     "grip": "Source fingers curled around transverse hand-bound handle",
     "validation": "Owner visual review required; no runtime testing"
+  },
+  "tz73_3": {
+    "hand_axes": "palm YZ; normal -X; four finger centres along Z",
+    "leg_seams": "Exact source boundary positions and weights retained at all four leg openings",
+    "shirt": "Clipped directly into original garment triangles, no intersecting white underlay",
+    "validation": "Owner review pending; ZERO TESTING"
   }
 }

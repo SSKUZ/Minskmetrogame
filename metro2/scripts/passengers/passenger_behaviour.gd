@@ -58,8 +58,10 @@ func _prop(kind: String) -> Node3D:
     attachment.name="Passenger"+kind.capitalize()
     skeleton.add_child(attachment)
     if kind=="phone":
-        _box(attachment,Vector3(0.068,0.13,0.011),Vector3(0,0.065,-0.015),_mat(Color("#161c22")))
-        _box(attachment,Vector3(0.058,0.107,0.002),Vector3(0,0.067,-0.022),_mat(Color("#91b4c0")))
+        # Native palm plane is YZ, with the palm/screen normal along -X.
+        # The back rests against the palm; the screen faces the character.
+        _box(attachment,Vector3(0.011,0.13,0.068),Vector3(-.029,.063,-.006),_mat(Color("#161c22")))
+        _box(attachment,Vector3(0.002,0.107,0.058),Vector3(-.0355,.064,-.006),_mat(Color("#91b4c0")))
     else:
         _box(attachment,Vector3(0.15,0.22,0.003),Vector3(0,0.10,-0.012),_mat(Color("#e4ded0")))
         for row in range(5): _box(attachment,Vector3(0.11,0.005,0.001),Vector3(0,0.04+float(row)*0.025,-0.014),_mat(Color("#687789")))
@@ -113,7 +115,9 @@ func _reading_wrist(weight: float) -> void:
     var hand: Transform3D=_pose("righthand")
     # Fingers point upward, screen normal points back toward the face. The
     # imported idle wrist must not survive the new shoulder/elbow solution.
-    hand.basis=Basis.from_euler(Vector3(-.12+sin(age*.55+phase)*.018,.06,0.04))
+    # Native +X -> forward, +Y -> up, +Z -> character's left. Thus the
+    # screen's -X normal points toward the face rather than through the palm.
+    hand.basis=Basis(Vector3(0,0,1),Vector3.UP,Vector3(-1,0,0))*Basis.from_euler(Vector3(0,0,.10+sin(age*.55+phase)*.018))
     _apply_bone("righthand",hand,weight)
 
 func _hand_pose(side: String, euler: Vector3, weight: float) -> void:
