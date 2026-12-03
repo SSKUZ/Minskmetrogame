@@ -5,6 +5,7 @@ Offline source editing only. No Godot scene, render, import or export.
 import copy
 import json
 import argparse
+from os.path import relpath
 from collections import Counter, defaultdict
 import numpy as np
 import correct_visual_defects as core
@@ -200,6 +201,12 @@ def officer():
     previous=core.Model(ASSETS/"station_duty_officer/station_duty_officer.glb")
     core.SOURCE_REF=None
     m=core.Model(ASSETS/"woman-skirt.glb")
+    # glTF image URIs are relative to the GLB, not the project. Rebase when
+    # saving the derivative in its own folder; never duplicate the textures.
+    for image in m.g.get("images",[]):
+        uri=image.get("uri","")
+        if uri and not uri.startswith("data:"):
+            image["uri"]=relpath(m.path.parent/uri,previous.path.parent).replace("\\", "/")
     m.path=previous.path
     # Keep precisely the service NPC's existing animation set. Passenger-only
     # seated clips must not enlarge the service package as a side effect.

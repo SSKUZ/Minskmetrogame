@@ -1,7 +1,7 @@
 {
   "source": "res://assets/passengers/woman-skirt.glb",
   "source_sha256": "9807802c26fe93a4dfd4f5aa23cc65549b887598a000db4226d4f436fbfa37bd",
-  "model_sha256": "07203747e325c7ce0bb9d91a1647b24ab82e6ed9ec8e79ef9abc66beafb2f080",
+  "model_sha256": "2e48f11fd5cd839621ccbe86e7aa43fcf7c0c9739b0a958bd8cd0b2bc8d28c1e",
   "height_m": 1.665,
   "uniform": "Continuous skinned leg extensions, closed-vamp pumps, integrated shirt opening with garment weights, forehead-fitted folded pilotka.",
   "animations": [
