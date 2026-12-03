@@ -252,6 +252,7 @@ func _reload() -> void:
     raw_play = false
     _progress("Подготовка выбранной среды…")
     for button in _buttons.values(): button.disabled=true
+    _buttons["Стоп"].disabled=false
     if is_instance_valid(world):
         world.load_token += 1
         world.queue_free()
@@ -291,7 +292,11 @@ func _reload() -> void:
             var actor: Node3D = world.primary()
             if actor!=null:
                 actor.position = Vector3(-.8,0,0)
-                world.spawn_actor(filtered[comparison.selected-1],Vector3(.8,0,0),100)
+                var other: Node3D = await world.spawn_actor(filtered[comparison.selected-1],Vector3(.8,0,0),100)
+                if token!=serial or not is_inside_tree(): return
+                if other==null:
+                    _load_failed(world.error_message,token)
+                    return
     clips.clear()
     var actor: Node3D = world.primary()
     for clip in world.clips(actor): clips.add_item(str(clip))
@@ -334,8 +339,20 @@ func _refresh_buttons() -> void:
         button.disabled = not supported or busy
         button.tooltip_text = reason if not supported else "Исходный игровой контроллер"
 
+func _cancel_preparation(message: String = "Подготовка отменена") -> void:
+    serial+=1
+    if is_instance_valid(world):
+        world.load_token+=1
+        world.queue_free()
+    world=null
+    for button in _buttons.values(): button.disabled=true
+    _load_failed(message,serial)
+
 func _action(name: String) -> void:
-    if busy or not is_instance_valid(world): return
+    if busy:
+        if name=="Стоп": _cancel_preparation()
+        return
+    if not is_instance_valid(world): return
     if name=="Стоит": world.set_clip("Idle")
     else: world.action(name)
     raw_play=true
@@ -370,10 +387,7 @@ func _report() -> void:
 func _process(dt: float) -> void:
     if busy:
         if Time.get_ticks_msec()-_load_last_progress>45000:
-            serial+=1
-            if is_instance_valid(world): world.queue_free()
-            world=null
-            _load_failed("Подготовка прервана на этапе: "+_load_stage,serial)
+            _cancel_preparation("Подготовка прервана на этапе: "+_load_stage)
         return
     if not is_instance_valid(world): return
     if raw_play:

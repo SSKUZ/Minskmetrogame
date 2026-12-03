@@ -51,8 +51,14 @@ func initialize_preview() -> void:
 func _local_animations(actor: Node3D) -> void:
     var player: AnimationPlayer = actor.animation.player
     if player==null: return
+    # The preview changes loop flags, not track data. Private Animation objects
+    # keep those flags local; shallow copies retain the immutable imported data.
+    # Avoid recursively duplicating every track/key/resource in each library.
     for library in player.get_animation_library_list():
-        var local: AnimationLibrary = player.get_animation_library(library).duplicate(true) as AnimationLibrary
+        var source: AnimationLibrary = player.get_animation_library(library)
+        var local: AnimationLibrary = AnimationLibrary.new()
+        for clip in source.get_animation_list():
+            local.add_animation(clip,source.get_animation(clip).duplicate(false) as Animation)
         player.remove_animation_library(library)
         player.add_animation_library(library,local)
     player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -62,30 +68,60 @@ func _local_animations(actor: Node3D) -> void:
     for child in actor.get_children():
         if child.has_method("_arm"): child.set_process(false)
 
+func _spawn_checkpoint(message: String, token: int) -> bool:
+    if token!=load_token or not is_inside_tree(): return false
+    load_progress.emit(message)
+    # Both the status and the new scene must reach the renderer between stages.
+    # This is deliberately the single-thread WEB path, without a threaded-loader
+    # dependency wait or a second actor/controller implementation.
+    await get_tree().process_frame
+    if token!=load_token or not is_inside_tree(): return false
+    await get_tree().process_frame
+    return token==load_token and is_inside_tree()
+
 func spawn_actor(entry: Dictionary, point: Vector3, number: int = 0) -> Node3D:
+    var token: int = load_token
     var path: String = str(entry.get("resource",""))
-    if not ResourceLoader.exists(path): error_message = "Ресурс отсутствует: "+path;return null
-    load_progress.emit("Загрузка модели: "+str(entry.get("name",path)))
+    var title: String = str(entry.get("name",path))
+    if not await _spawn_checkpoint("Чтение ресурса: "+title,token): return null
+    if not ResourceLoader.exists(path):
+        error_message = "Ресурс отсутствует: "+path
+        return null
     var actor: Node3D
     if str(entry.get("role",""))=="officer":
+        if not await _spawn_checkpoint("Создание служебного NPC: "+title,token): return null
         actor = Officer.new()
         add_child(actor)
         actor.initialize_duty("uruchye")
     else:
-        var scene: PackedScene = load(path) as PackedScene
-        if scene==null: error_message = "Не удалось загрузить модель: "+path;return null
+        # Keep the actual imported PackedScene and reuse it for a group instead
+        # of repeatedly resolving the same model and dependencies.
+        var scene: PackedScene = spawner.cache.get(path) as PackedScene
+        if scene==null:
+            scene = ResourceLoader.load(path,"PackedScene",ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+            if scene!=null: spawner.cache[path] = scene
+        if scene==null or not scene.can_instantiate():
+            error_message = "Не удалось загрузить модель: "+path
+            return null
+        if not await _spawn_checkpoint("Создание модели: "+title,token): return null
         actor = Spawner.Agent.new()
         add_child(actor)
+        actor.set_process(false)
+        # Reuse the game's complete setup: skeleton, animator and behaviour.
         actor.setup(scene,number)
     if not is_instance_valid(actor.visual):
         actor.queue_free()
-        error_message="Модель не создала визуальный узел: "+path
+        error_message = "Модель не создала визуальный узел: "+path
         return null
-    load_progress.emit("Подключение игрового NPC и анимаций…")
     actor.navigation = navigation
     actor.position = point
     actor.wants_board = false
+    actor.set_process(false)
+    for child in actor.get_children():
+        if child.has_method("_arm"): child.set_process(false)
+    if not await _spawn_checkpoint("Подключение анимаций: "+title,token): return null
     _local_animations(actor)
+    if not await _spawn_checkpoint("Подготовка отображения: "+title,token): return null
     agents.append(actor)
     return actor
 
@@ -216,7 +252,7 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
         await get_tree().process_frame
         if not is_inside_tree(): return false
         var point: Vector3 = navigation.free_point(Vector3(-2-float(i%4)*.6,navigation.height,-4+float(i/4)*1.0))
-        var actor: Node3D = spawn_actor(entry,point,i)
+        var actor: Node3D = await spawn_actor(entry,point,i)
         if actor==null: return false
         if zone=="Салон":
             var car: Node3D = layout.cars[0]
