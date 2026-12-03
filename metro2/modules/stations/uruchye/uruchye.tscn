@@ -1,8 +1,11 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/depot/route_station_v41.tscn" id="1"]
 
+[ext_resource type="Script" path="res://modules/stations/uruchye/portal_station.gd" id="2"]
+
 [node name="UruchyeModule" instance=ExtResource("1")]
+script = ExtResource("2")
 
 [node name="Connections" type="Node3D" parent="."]
 

@@ -1,4 +1,5 @@
 extends "res://modules/stations/vostok/station_builder.gd"
+const CONNECTOR = preload("res://modules/station_tunnel_connector/connector.gd")
 ## Owner-photo reconstruction. Station Base rail/connection datum retained.
 ## Finish refinement: owner 7957/7959/7963/8001/8004/8006/8012;
 ## general-view reference: https://mirmetro.net/metro/minsk/stations/stancyya-uskhod
@@ -491,7 +492,7 @@ func _tunnel_mouth(x: float,z: float,direction: float) -> void:
     var lining := stone(Color("#363a37"),false)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        box(Vector3(0.18,4.48,8.0),Vector3(x+side*2.13,1.90,z+direction*4.0),lining)
+        box(Vector3(0.18,4.48,1.1),Vector3(x+side*2.13,1.90,z+direction*0.55),lining)
         box(Vector3(0.22,4.48,0.22),Vector3(x+side*2.13,1.90,z),housing)
     for j in range(32):
         if not await _line_checkpoint(): return
@@ -501,13 +502,7 @@ func _tunnel_mouth(x: float,z: float,direction: float) -> void:
         var hb := 4.14+0.32*(1.0-pow(b/2.04,2.0))
         quad(Vector3(x+a,ha,z),Vector3(x+b,hb,z),Vector3(x+b,4.14,z+direction*1.1),Vector3(x+a,4.14,z+direction*1.1),lining,Vector3.DOWN)
         rod(Vector3(x+a,ha,z),Vector3(x+b,hb,z),0.033,housing)
-    box(Vector3(4.26,0.16,6.90),Vector3(x,4.22,z+direction*4.55),lining)
-    box(Vector3(4.40,4.70,0.08),Vector3(x,1.90,z+direction*8.0),black)
-    for side in [-1.0,1.0]:
-        if not await _line_checkpoint(): return
-        for y in [1.2,1.6,2.0,2.4]:
-            if not await _line_checkpoint(): return
-            rod(Vector3(x+side*2.025,float(y),z),Vector3(x+side*2.025,float(y),z+direction*7.8),0.018,black)
+    CONNECTOR.attach(self,"vostok",1 if x>-5.37 else 2,x,z+direction*1.1,direction,CONNECTOR.rectangle(2.04,4.14),track_min_z if direction<0.0 else track_max_z,-19.388 if direction<0.0 else 98.612)
 
 func _rounded_box(size: Vector3,p: Vector3,mat: Material,r: float=0.05) -> void:
     if not await _line_checkpoint(): return

@@ -34,6 +34,16 @@ func begin_station() -> void:
             child.omni_attenuation=0.65
 
 func box(size: Vector3,p: Vector3,mat: Material,basis: Basis=Basis.IDENTITY) -> void:
+    # Split long floor/cladding instances without changing their bounds or collision.
+    # World-triplanar UVs remain continuous across these lighting sections.
+    var sector=float(mat.get_meta("light_sector_length_m",0.0))
+    if sector>0.0 and size.z>sector and basis==Basis.IDENTITY:
+        var count=maxi(1,int(ceilf(size.z/sector)))
+        var length=size.z/float(count)
+        for i in range(count):
+            var centre=p+Vector3(0,0,-size.z*0.5+(float(i)+0.5)*length)
+            batch("box",mat,Transform3D(Basis.from_scale(Vector3(size.x,size.y,length)),centre))
+        return
     batch("box",mat,Transform3D(basis*Basis.from_scale(size),p))
 
 func cylinder(radius: float,height: float,p: Vector3,mat: Material) -> void:
@@ -45,6 +55,8 @@ func sphere(size: Vector3,p: Vector3,mat: Material) -> void:
 func batch(kind: String,mat: Material,pose: Transform3D) -> void:
     pose=construction_transform*pose
     var key := kind+str(mat.get_instance_id())
+    var sector=float(mat.get_meta("light_sector_length_m",0.0))
+    if sector>0.0:key+="_LightSector%d" % int(floor((pose.origin.z-ZA)/sector))
     if not batches.has(key):batches[key]={"kind":kind,"mat":mat,"poses":[]}
     batches[key].poses.append(pose)
 

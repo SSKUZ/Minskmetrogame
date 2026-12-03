@@ -1,5 +1,5 @@
 extends Node3D
-## Shared station equipment. Four portal clocks; independent intervals per track.
+## Station-local equipment: one departure-head clock per track; independent intervals.
 @export var station_id := "station"
 @export var clock_height := 3.93
 @export var track_min_z := -20.888
@@ -23,7 +23,7 @@ func _ready() -> void:
             var value := int(saved.get_value(station_id,str(track),0))
             if value <= int(Time.get_unix_time_from_system()): _last_departures[track]=value
     for track in range(2):
-        for end in range(2): _clock(track,end)
+        _clock(track,0 if track==0 else 1)
 
 func _mat(color: Color,metallic: float=0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -177,8 +177,7 @@ func _process(delta: float) -> void:
             values[7]=minutes%10
             values[8]=(elapsed%60)/10
             values[9]=elapsed%10
-        for end in range(2):
-            var mm := _displays[track*2+end]
-            for digit in range(10):
-                var bits: int=DIGITS[values[digit]] if values[digit]>=0 else 0x40
-                for segment in range(7): mm.set_instance_color(digit*7+segment,_amber if (bits & (1<<segment))!=0 else Color(0.055,0.035,0.015))
+        var mm := _displays[track]
+        for digit in range(10):
+            var bits: int=DIGITS[values[digit]] if values[digit]>=0 else 0x40
+            for segment in range(7): mm.set_instance_color(digit*7+segment,_amber if (bits & (1<<segment))!=0 else Color(0.055,0.035,0.015))

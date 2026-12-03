@@ -1,4 +1,5 @@
 extends "res://modules/stations/park_chelyuskintsev/station_builder.gd"
+const CONNECTOR = preload("res://modules/station_tunnel_connector/connector.gd")
 ## Owner-photo refinement: continuous end masonry, recessed bronze fittings and cast-glass lights.
 const ART := "res://modules/stations/park_chelyuskintsev/art/"
 const P := preload("res://modules/stations/park_chelyuskintsev/interior_profile.gd")
@@ -807,36 +808,7 @@ func _rounded_plan_box(size: Vector3,p: Vector3,mat: Material,radius: float) -> 
 
 func _tunnel_lining(tx: float,direction: float,start: float) -> void:
     if not await _line_checkpoint(): return
-    var length := 18.1
-    # Short rectangular throat under the actual clock shelf, then curved segmental lining.
-    box(Vector3(3.78,0.20,4.0),Vector3(tx,4.02,start+direction*2.0),tunnel_concrete)
-    for side in [-1.0,1.0]:
-        if not await _line_checkpoint(): return
-        box(Vector3(0.18,4.12,length),Vector3(tx+side*1.98,1.86,start+direction*length*0.5),tunnel_concrete)
-        for h in [0.70,1.1,1.5,1.9,2.35,2.65]:
-            if not await _line_checkpoint(): return
-            rod(Vector3(tx+side*1.84,float(h),start),Vector3(tx+side*1.84,float(h),start+direction*(length-0.20)),0.015,black)
-        for i in range(12):
-            if not await _line_checkpoint(): return
-            var zz: float=start+direction*(float(i)+0.4)*1.45
-            rod(Vector3(tx+side*1.87,0.60,zz),Vector3(tx+side*1.87,2.78,zz),0.012,cage_metal)
-            for h in [0.70,1.5,2.35]:
-                if not await _line_checkpoint(): return
-                rod(Vector3(tx+side*1.88,float(h),zz),Vector3(tx+side*1.96,float(h),zz),0.012,metal)
-    for i in range(48):
-        if not await _line_checkpoint(): return
-        var a: float=float(i)*PI/48.0;var b: float=float(i+1)*PI/48.0
-        var pa := Vector2(tx+cos(a)*1.89,2.30+sin(a)*1.62)
-        var pb := Vector2(tx+cos(b)*1.89,2.30+sin(b)*1.62)
-        quad(Vector3(pa.x,pa.y,start+direction*4.0),Vector3(pb.x,pb.y,start+direction*4.0),Vector3(pb.x,pb.y,start+direction*length),Vector3(pa.x,pa.y,start+direction*length),tunnel_concrete,Vector3(tx-(pa.x+pb.x)*0.5,-1,0))
-    for ring in range(7):
-        if not await _line_checkpoint(): return
-        var zz: float=start+direction*(4.1+float(ring)*2.0)
-        for i in range(32):
-            if not await _line_checkpoint(): return
-            var a: float=float(i)*PI/32.0;var b: float=float(i+1)*PI/32.0
-            rod(Vector3(tx+cos(a)*1.875,2.30+sin(a)*1.60,zz),Vector3(tx+cos(b)*1.875,2.30+sin(b)*1.60,zz),0.007,cage_metal)
-    box(Vector3(3.85,4.10,0.10),Vector3(tx,1.96,start+direction*length),black)
+    CONNECTOR.attach(self,"park_chelyuskintsev",1 if tx>-5.37 else 2,tx,start,direction,CONNECTOR.rectangle(1.89,3.92),track_min_z if direction<0.0 else track_max_z,-19.388 if direction<0.0 else 98.612)
 
 func _landing_equipment(direction: float,finish: float,top_y: float) -> void:
     if not await _line_checkpoint(): return

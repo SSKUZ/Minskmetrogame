@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "station_id": "mihalovo",
+  "current_station_index": 12,
+  "stations": [
+    {
+      "id": "uruchye",
+      "by": "Уручча",
+      "ru": "Уручье",
+      "code": 124,
+      "index": 0
+    },
+    {
+      "id": "borisovsky_trakt",
+      "by": "Барысаўскі тракт",
+      "ru": "Борисовский тракт",
+      "code": 123,
+      "index": 1
+    },
+    {
+      "id": "vostok",
+      "by": "Усход",
+      "ru": "Восток",
+      "code": 122,
+      "index": 2
+    },
+    {
+      "id": "moskovskaya",
+      "by": "Маскоўская",
+      "ru": "Московская",
+      "code": 121,
+      "index": 3
+    },
+    {
+      "id": "park_chelyuskintsev",
+      "by": "Парк Чалюскінцаў",
+      "ru": "Парк Челюскинцев",
+      "code": 120,
+      "index": 4
+    },
+    {
+      "id": "akademiya_nauk",
+      "by": "Акадэмія навук",
+      "ru": "Академия наук",
+      "code": 119,
+      "index": 5
+    },
+    {
+      "id": "yakuba_kolasa",
+      "by": "Плошча Якуба Коласа",
+      "ru": "Площадь Якуба Коласа",
+      "code": 118,
+      "index": 6
+    },
+    {
+      "id": "ploshchad_pobedy",
+      "by": "Плошча Перамогі",
+      "ru": "Площадь Победы",
+      "code": 117,
+      "index": 7
+    },
+    {
+      "id": "oktyabrskaya",
+      "by": "Кастрычніцкая",
+      "ru": "Октябрьская",
+      "code": 116,
+      "index": 8
+    },
+    {
+      "id": "ploshchad_lenina",
+      "by": "Плошча Леніна",
+      "ru": "Площадь Ленина",
+      "code": 115,
+      "index": 9
+    },
+    {
+      "id": "institut_kultury",
+      "by": "Інстытут культуры",
+      "ru": "Институт культуры",
+      "code": 114,
+      "index": 10
+    },
+    {
+      "id": "grushevka",
+      "by": "Грушаўка",
+      "ru": "Грушевка",
+      "code": 113,
+      "index": 11
+    },
+    {
+      "id": "mihalovo",
+      "by": "Міхалова",
+      "ru": "Михалово",
+      "code": 112,
+      "index": 12
+    },
+    {
+      "id": "petrovshchina",
+      "by": "Пятроўшчына",
+      "ru": "Петровщина",
+      "code": 111,
+      "index": 13
+    },
+    {
+      "id": "malinovka",
+      "by": "Малінаўка",
+      "ru": "Малиновка",
+      "code": 110,
+      "index": 14
+    }
+  ],
+  "tracks": {
+    "1": {
+      "number": 1,
+      "engine_track_index": 2,
+      "centre_x_m": -11.732,
+      "wall_side": -1,
+      "departure_axis": "+Z",
+      "destination": "uruchye",
+      "destination_ru": "Уручье",
+      "future_station_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "past_station_indices": [
+        13,
+        14
+      ]
+    },
+    "2": {
+      "number": 2,
+      "engine_track_index": 1,
+      "centre_x_m": 0.992,
+      "wall_side": 1,
+      "departure_axis": "-Z",
+      "destination": "malinovka",
+      "destination_ru": "Малиновка",
+      "future_station_indices": [
+        13,
+        14
+      ],
+      "past_station_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    }
+  },
+  "wall_routes": {
+    "positive_x": {
+      "file": "wall_to_malinovka.svg",
+      "track": 2,
+      "order": "malinovka_to_uruchye",
+      "yaw_radians": -1.5707963267948966
+    },
+    "negative_x": {
+      "file": "wall_to_uruchye.svg",
+      "track": 1,
+      "order": "uruchye_to_malinovka",
+      "yaw_radians": 1.5707963267948966
+    }
+  },
+  "platform_routes": {
+    "north": {
+      "file": "platform_north.svg",
+      "normal_axis": "+Z",
+      "left_track": 1,
+      "right_track": 2
+    },
+    "south": {
+      "file": "platform_south.svg",
+      "normal_axis": "-Z",
+      "left_track": 2,
+      "right_track": 1
+    }
+  },
+  "exit_files": {
+    "left": "exit_left.svg",
+    "right": "exit_right.svg"
+  },
+  "exit_signs": {
+    "count": 2,
+    "alignment": "parallel_to_Z",
+    "centre_x_m": -5.37,
+    "height_y_m": 4.2,
+    "width_m": 2.35,
+    "height_m": 0.76,
+    "lower_tread_offset_m": 1.8,
+    "faces": "normal +X / -X; text unmirrored; opposite arrows on opposite faces, both towards the same stair"
+  },
+  "transfers": [
+    {
+      "station": "ploshchad_lenina",
+      "to_station_by": "Вакзальная",
+      "to_station_ru": "Вокзальная",
+      "line": 3,
+      "code": 314,
+      "color": "#147c72"
+    },
+    {
+      "station": "oktyabrskaya",
+      "to_station_by": "Купалаўская",
+      "to_station_ru": "Купаловская",
+      "line": 2,
+      "code": 216,
+      "color": "#c51d4a"
+    }
+  ],
+  "mapping_basis": "Project line/route_layout.json: forward from Uruchye decreases Z; mobile_train_controller moves train.position.z -= speed*delta on x=0.992. Owner photograph: passenger path 1 towards Uruchye, path 2 towards Malinovka. Passenger path numbers deliberately differ from internal track array indices; mechanics remain unchanged.",
+  "asset_format": "Static SVG glyph paths, no SVG text/font dependency. Editable labels and station order are retained here; build_wayfinding.py is offline authoring only.",
+  "references": [
+    "10572.jpg",
+    "10568.jpg",
+    "10576.jpg",
+    "10578.jpg",
+    "10582.jpg",
+    "10584.jpg",
+    "10580.jpg",
+    "10570.jpg",
+    "10575.jpg"
+  ],
+  "typography": {
+    "baseline_angle": "-atan2(section_height, section_skew), computed separately for wall and terminal diagrams",
+    "placement": "Two label baselines located in the same section coordinate frame; common fitted font size per diagram; inset parallelogram clip for every station section",
+    "path_text": true,
+    "platform_by_font_px": 34,
+    "platform_ru_font_px": 32,
+    "platform_label_fit": "Preserve larger letter height; condense horizontal advance only as needed to fit the existing diagonal section. Existing slope, bilingual rows and section clip are retained."
+  }
+}

@@ -1,4 +1,5 @@
 extends "res://modules/stations/borisovsky_trakt/station_base.gd"
+const CONNECTOR = preload("res://modules/station_tunnel_connector/connector.gd")
 ## Owner photographs 6715–6732. +Z west/Vostok; -Z east/Uruchye.
 ## StationBase dimensions are retained as estimates, not a measured survey.
 const DIR := "res://modules/stations/borisovsky_trakt/textures/"
@@ -486,15 +487,11 @@ func _ends() -> void:
     _picture("WestExitDestinations","exit.svg",Vector2(7.05,0.793),Vector3(CX,4.1,84.65),PI)
     await _west_exit_control_area(start+29.0*0.31+landing)
     await _closed_east_screen()
-    for x in [0.992,-11.732]:
-        if not await _line_checkpoint(): return
-        for z in [-16.9,96.1]:
-            if not await _line_checkpoint(): return
-            _b("ShortTunnelRoof",Vector3(4.6,0.3,8),Vector3(x,4.05,z),dark)
-            for side in [-1,1]:
-                if not await _line_checkpoint(): return
-                _b("ShortTunnelSide",Vector3(0.25,4.3,8),Vector3(x+float(side)*2.3,1.9,z),dark)
-            _b("TunnelDarkEnd",Vector3(4.6,4.3,0.12),Vector3(x,1.9,z+(-4.0 if z<0 else 4.0)),dark)
+    for direction in [-1.0,1.0]:
+        var end: float = Z0 if direction<0.0 else Z1
+        for track in range(2):
+            var x: float = 0.992 if track==0 else -11.732
+            CONNECTOR.attach(self,"borisovsky_trakt",track+1,x,end,direction,CONNECTOR.rectangle(2.175,3.90),track_min_z if direction<0.0 else track_max_z,-19.388 if direction<0.0 else 98.612)
 
 func _text(value: String,p: Vector3,size: int,colour: Color,yaw: float=0.0) -> void:
     var label := Label3D.new()

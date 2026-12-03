@@ -1,4 +1,5 @@
 extends "res://modules/stations/oktyabrskaya/station_builder.gd"
+const CONNECTOR = preload("res://modules/station_tunnel_connector/connector.gd")
 ## Oktyabrskaya V66: owner archive, both entire videos, central transfer kept open underneath.
 const ART := "res://modules/stations/oktyabrskaya/art/"
 const SOUTH := 84.20
@@ -802,20 +803,11 @@ func _track_details() -> void:
     var detail := preload("res://modules/stations/oktyabrskaya/track_detail.gd").new()
     detail.name="UruchyeStyleTrackwork"
     detail.start_z=track_min_z;detail.finish_z=track_max_z;add_child(detail)
-    for name in ["Track1","Track2"]:
-        if not await _line_checkpoint(): return
-        var x: float=0.992 if name=="Track1" else -11.732
-        for direction in [-1.0,1.0]:
-            if not await _line_checkpoint(): return
-            var end: float=NORTH if direction<0.0 else SOUTH
-            box(Vector3(3.78,0.20,8.0),Vector3(x,4.90,end+direction*3.9),wall_stone)
-            for side in [-1.0,1.0]:
-                if not await _line_checkpoint(): return
-                box(Vector3(0.14,4.60,8.0),Vector3(x+side*1.94,2.12,end+direction*3.9),wall_stone)
-                for h in [0.70,1.1,1.5,1.9,2.35,2.65]:
-                    if not await _line_checkpoint(): return
-                    rod(Vector3(x+side*1.84,float(h),end),Vector3(x+side*1.84,float(h),end+direction*7.8),0.015,black)
-            box(Vector3(3.85,4.65,0.10),Vector3(x,2.13,end+direction*8.0),black)
+    for direction in [-1.0,1.0]:
+        var end: float = NORTH if direction<0.0 else SOUTH
+        for track in range(2):
+            var x: float = 0.992 if track==0 else -11.732
+            CONNECTOR.attach(self,"oktyabrskaya",track+1,x,end,direction,CONNECTOR.rectangle(1.87,4.80),track_min_z if direction<0.0 else track_max_z)
 
 func _portal_equipment() -> void:
     if not await _line_checkpoint(): return

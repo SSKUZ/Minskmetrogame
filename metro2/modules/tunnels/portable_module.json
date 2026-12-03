@@ -1,0 +1,120 @@
+{
+  "format_version": 1,
+  "module": {
+    "id": "tunnel_16m",
+    "type": "tunnel",
+    "scene": "res://modules/tunnels/tunnel_section_16m.tscn"
+  },
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "-Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "geometry_sources": [
+    {
+      "id": "tunnel_geometry",
+      "kind": "generator",
+      "path": "res://modules/tunnels/tunnel_section_16m.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "layout": "res://modules/tunnels/tunnel_parameters.json",
+        "native_geometry": "ArrayMesh, BoxMesh and MultiMesh, clipped tail chunks and pre-warped curve vertices; no opaque geometry-only dependency"
+      }
+    }
+  ],
+  "materials": [],
+  "textures": [],
+  "points": [
+    {
+      "id": "Entry",
+      "role": "connection",
+      "node_path": "Connections/Entry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        0,
+        16,
+        1
+      ]
+    },
+    {
+      "id": "Exit",
+      "role": "connection",
+      "node_path": "Connections/Exit",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "zones": [],
+  "data": {
+    "parameters": [
+      {
+        "id": "section_parameters",
+        "purpose": "other",
+        "path": "res://modules/tunnels/tunnel_parameters.json",
+        "format": "json"
+      },
+      {
+        "id": "integration_contract",
+        "purpose": "other",
+        "path": "res://modules/tunnels/integration_contract.json",
+        "format": "json"
+      }
+    ],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": []
+  },
+  "adapter_hints": [],
+  "limitations": [
+    {
+      "code": "future_portability",
+      "detail": "Native meshes, MultiMeshes, metre datums and generated shapes remain extractable by the existing future exporter architecture. Godot shaders, direct lights, physics and pool visibility logic need baking/adaptation. No Roblox export or compatibility certification."
+    },
+    {
+      "code": "source_only",
+      "detail": "No gameplay, scene, visual or performance validation. Streamer/portal readiness, all-view invisibility evidence and 45..65 second route distances remain future host integration work (TZ69.1)."
+    }
+  ]
+}

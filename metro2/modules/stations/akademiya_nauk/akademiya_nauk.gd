@@ -1,4 +1,5 @@
 extends "res://modules/stations/akademiya_nauk/station_builder.gd"
+const CONNECTOR = preload("res://modules/station_tunnel_connector/connector.gd")
 ## Academy of Sciences V62: owner photos 7744–7770 and full video 7761.
 const ART := "res://modules/stations/akademiya_nauk/art/"
 const NORTH := -2.80
@@ -489,22 +490,11 @@ func _floor_fittings() -> void:
 
 func _track_details() -> void:
     if not await _line_checkpoint(): return
-    for x in [0.992,-11.732]:
-        if not await _line_checkpoint(): return
-        for direction in [-1.0,1.0]:
-            if not await _line_checkpoint(): return
-            var end: float=_portal_z(direction)
-            var far: float=ZA-8.0 if direction<0.0 else ZB+8.0
-            var length: float=absf(far-end)
-            var center: float=(far+end)*0.5
-            box(Vector3(3.92,0.20,length+0.12),Vector3(x,4.90,center),wall_stone)
-            for side in [-1.0,1.0]:
-                if not await _line_checkpoint(): return
-                box(Vector3(0.14,5.02,length+0.12),Vector3(x+side*1.94,2.31,center),wall_stone)
-                for h in [0.70,1.1,1.5,1.9,2.35,2.65]:
-                    if not await _line_checkpoint(): return
-                    rod(Vector3(x+side*1.84,float(h),end),Vector3(x+side*1.84,float(h),far-direction*0.20),0.015,black)
-            box(Vector3(4.04,5.45,0.14),Vector3(x,2.275,far),black)
+    for direction in [-1.0,1.0]:
+        var end: float = _portal_z(direction)
+        for track in range(2):
+            var x: float = 0.992 if track==0 else -11.732
+            CONNECTOR.attach(self,"akademiya_nauk",track+1,x,end,direction,CONNECTOR.rectangle(1.87,4.44),track_min_z if direction<0.0 else track_max_z,-19.388 if direction<0.0 else 98.612)
 
 func _portal_equipment() -> void:
     if not await _line_checkpoint(): return

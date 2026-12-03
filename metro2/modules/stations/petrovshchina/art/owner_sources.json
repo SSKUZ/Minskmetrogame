@@ -731,5 +731,49 @@
     "floor": "grey speckled granite slabs, dark axial and rectangular bench borders, yellow edges and black grooved guidance",
     "walls": "black granite plinth, cream panels with blue upper sections, narrow silver vertical joints, rounded blue relief nameplates",
     "uncertainty": "105x10 m platform and rail datum fixed to Station Base; architectural heights, fixture and bench repetition and unseen upper vestibule limits estimated from owner photos; not a measured survey"
+  },
+  "malinovka_head_end_refinement": {
+    "base_commit": "48a4db91dfb807363bf4ffe623fc154829cca3fa",
+    "owner_photos": [
+      "8999.jpg",
+      "9000.jpg",
+      "9001.jpg",
+      "9002.jpg",
+      "9006.jpg",
+      "9003.jpg",
+      "9007.jpg",
+      "9010.jpg"
+    ],
+    "scope": "Only negative-Z Malinovka-bound head-end architecture, plus remove both tail clocks and the previously duplicated decorative lift door. No bench edits.",
+    "observed": "One walk-in lift corridor on the right of the ascending staircase, solid ribbed partition, handrails, purple Lifts sign; tall framed mirror on a short pedestal, rounded stainless end guards; large bilingual transverse exit sign; actual time/interval board above departing track head; continuous tunnel shell/spandrels.",
+    "inferred": "All new dimensions proportional to photos within retained Station Base. Walk-in corridor reaches static lift doors; no lift travel or concealed upper passage invented.",
+    "sign_text": "Photo 9007: проспект Дзержинского; улица Семашко; улица Голубева; проспект газеты «Правда»; микрорайон Юго-Запад. Vector glyph outlines retained to avoid runtime font substitution.",
+    "execution": "Source and asset preparation only. No game execution, visual test, screenshot, local Godot import/export or additional build."
+  },
+  "both_ends_materials_benches_navigation": {
+    "base_commit": "442fb85e4f5b6ef1e0001ea50ad73fbbf51eadbd",
+    "owner_photos": [
+      "10642.jpg",
+      "9017.jpg",
+      "9016.jpg",
+      "9024.jpg",
+      "9014.jpg",
+      "9015.jpg",
+      "8974.jpg",
+      "8972.jpg",
+      "8975.jpg"
+    ],
+    "changed": "Mirror moved in front of lift passage; second opposite head mirror; rounded steel/glass parapets at all four stair-side platform ends. Continuous portal spandrels, lower shell and invert at both ends. Two ten-section longitudinal oak benches, nine metal separators, contoured steel plinth and matching stone borders. Fine pale granite albedo instead of woven-looking crops; unified milk-coffee panel band; nameplate and diagram visible tops aligned. Different south exit sign including Belarusbank, route-specific fascia diagrams alternating with street exits, brighter stairs with yellow marked zones, two off screens and opposite white ceiling devices.",
+    "photo_sign_text": {
+      "south": [
+        "вуліца Чыгуначная / улица Железнодорожная",
+        "вуліца Пятроўшчына / улица Петровщина",
+        "ААБ «Беларусбанк» / АСБ «Беларусбанк»"
+      ],
+      "path_1": "Uruchye ahead; current Petrovshchina 111 at yellow end of fascia diagram",
+      "path_2": "Malinovka 110 ahead; current Petrovshchina 111 yellow"
+    },
+    "retained": "Station Base 105x10 m and all rail/train coordinates, star vault, trusses, stair rise/run and one lift corridor. Native portable geometry and material generators retained.",
+    "uncertainty": "Photo-scaled positions/material colours, not surveyed or calibrated. White device purpose unknown. Static screens off; no ads or lift motion. SubViewport mirror needs Roblox-specific adaptation. No game execution, visual test, screenshot, local Godot import/export or additional build."
   }
 }

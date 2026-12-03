@@ -5,7 +5,7 @@
   "video_duration_s": 7.584,
   "date": "2026-11-22",
   "review": "All 190 photo thumbnails, selected full-resolution architectural details and frames across video reviewed. Repeated image copies retained in source archive.",
-  "geometry_notes": "Two column rows; central end stairs with rounded side openings; smoke tinted point-fixed upper glass; cream vertical cladding, navy ceiling, lift burgundy panels, steel birds/rainbow artwork. Coordinates are photo-scaled, not surveyed.",
+  "geometry_notes": "Two inward-rising central staircases, end technical premises with column-free side passages; round supports at their forecourts, oval intermediate supports, elongated round-ended piers at stair mouths; benches parallel to platform; straight-to-rounded stair-side openings with smoke glass. Exact metric placement remains inferred.",
   "refinement": {
     "base_commit": "a5adb74e337010a5327de2e36fb5795044b95169",
     "preserved": "Platform and rail datum, two column rows, stair flights and openings, lift/core locations, original owner textures and relief grids.",
@@ -32,5 +32,104 @@
       ]
     },
     "dimensions": "Detail dimensions inferred from photos; existing structural coordinates retained."
+  },
+  "architecture_rework": {
+    "base_commit": "6a248992a6b2cc63a5068df0f276d3f4aff1c913",
+    "archive_review": "190 JPEGs decoded and reviewed through contact sheets, architectural detail photographs and frames spanning the 7.584 s MP4. No game rendering or game tests.",
+    "technical_source": "Owner-supplied architectural summary; A. A. Zharov, Tri novye stantsii Minskogo metropolitena, Metro i tonneli 4/2013 pp.12-15.",
+    "original_pdf": "https://rus-tar.ru/wp-content/uploads/2013/08/MT-4-2013.pdf",
+    "datum": "Station Base platform and train alignment retained; published real platform measurements are reference only.",
+    "changed": "Full-height curved stair-side apertures, suspended glass within apertures, coherent two-level circulation and floor holes, technical core, shaft with two landings, individual opposite relief themes, clean material crops, granite floor fields and light frames.",
+    "uncertainties": "Coordinates of concealed rooms, upper hall extents and exact city composition remain estimates; see station_layout.json and portable_module.json."
+  },
+  "central_stair_correction": {
+    "base_commit": "405bbc4a8d3e5ddf19a69ff608f46ef27aa37376",
+    "authority": "Owner explanation: stairs are inside the central platform area and rise towards each other, not out to the platform ends. Technical rooms are at the ends.",
+    "references_reviewed_again": [
+      "20261122_170321.jpg",
+      "20261122_170332.jpg",
+      "20261122_170405.jpg",
+      "20261122_170434.jpg",
+      "20261122_170503.jpg",
+      "20261122_170513.jpg",
+      "20261122_170610.jpg",
+      "20261122_170745.jpg"
+    ],
+    "changed": "Both flight directions and positions; central common upper floor and two real stair holes; bounded upper gallery/roof; one lift by common landing; end service volumes with side passages and doors; moved benches, lights, exit signs and all stair/lift anchors. Village and city panels face their corresponding upper landings.",
+    "not_measured": "Exact longitudinal coordinates, concealed room depth and actual second artwork detail. Topology is confirmed; estimates are stored separately in station_layout.json."
+  },
+  "supports_benches_and_stair_glass_correction": {
+    "base_commit": "4ebeefbbd2f120fad5b2d692acbb36c06d4e5636",
+    "new_owner_photos": [
+      "10557.jpg",
+      "10559.jpg",
+      "10561.jpg"
+    ],
+    "references_reused": [
+      "20261122_170312.jpg",
+      "20261122_170321.jpg",
+      "20261122_170332.jpg",
+      "20261122_170434.jpg",
+      "20261122_170503.jpg",
+      "20261122_170610.jpg"
+    ],
+    "authority": "Owner: no supports beside end technical volumes; one pair of large round supports before each technical front, oval supports between them and the stairs, elongated rounded piers at each stair mouth; bench long axis parallel to platform; upper glazing has straight and rounded edges.",
+    "changed": "Explicit support schedule, two inward-aligned rows, removal of terminal and in-flight extras, stadium-section oval/pier meshes and matching convex collisions, slimmer round foot bands, bench rotation, straight-to-curved stair reveals and glazed upper aprons.",
+    "review_scope": "New attached owner photographs and previously studied archive details. Archive was not re-extracted during this correction because the execution environment was unavailable; source development and saving proceeded through GitHub. No game launch or visual test.",
+    "uncertainty": "Section dimensions, exact spacing and curvature are proportional estimates within the retained Station Base."
+  },
+  "navigation_and_small_cutouts": {
+    "base_commit": "1a2980ab2c0da219be428bfdf0a458c811da3955",
+    "owner_photos": [
+      "10572.jpg",
+      "10568.jpg",
+      "10576.jpg",
+      "10578.jpg",
+      "10582.jpg",
+      "10584.jpg",
+      "10580.jpg",
+      "10570.jpg",
+      "10575.jpg"
+    ],
+    "changed": "Remove all three previous exit signs per stair; place one longitudinal double-sided board with opposite, stair-directed arrows. Smaller closed rounded stair-side cutouts, more solid tiled wall. Direction-specific parallelogram route diagrams with 112 yellow, future blue/past grey, red/green transfers; mirrored terminal path 1/2 diagrams with all stations visible.",
+    "names": "Photo spelling retained: проспект Дзержинского; улицы Гурского и Уманская.",
+    "track_mapping": "Project line/route_layout.json: forward from Uruchye decreases Z; mobile_train_controller moves train.position.z -= speed*delta on x=0.992. Owner photograph: passenger path 1 towards Uruchye, path 2 towards Malinovka. Passenger path numbers deliberately differ from internal track array indices; mechanics remain unchanged.",
+    "material_preparation": "Offline font glyph outlining for six static SVG assets. No Godot import, game execution, screenshots or test build."
+  },
+  "glass_labels_and_wall_finish": {
+    "base_commit": "4769e9a36481d0ef65e88b368b06b1507af6064a",
+    "owner_screenshots": [
+      "10598.jpg",
+      "10596.jpg",
+      "10594.jpg",
+      "10592.jpg",
+      "10590.jpg"
+    ],
+    "changed": "Trim transverse glass to actual pier clear width with steel end profiles; seal all four head/soffit gaps, move side cutout beyond pier footprint. Compute station label angles from each diagram's section geometry, fit consistent font sizes and clip labels to their own inset section. Partition technical wall and dark frieze into non-overlapping vertical ranges.",
+    "source_cause": "Previous full-height marble box and upper navy overlay had coplanar front faces. Original fixed -49 degree label angle did not match either diagram's exact edge angle. Glass endpoints previously extended to x offsets +/-2.94, inside pier heads.",
+    "scope": "Only reported junctions, route-label placement and overlapping wall surfaces. Station Base, trains, central stair topology, navigation directions and other stations retained. No game run, screenshots or tests."
+  },
+  "final_driver_equipment_and_type": {
+    "base_commit": "aba4f38654df42222fe5d08e50b76441aa4685e4",
+    "owner_screenshot": "10604.jpg",
+    "changed": "Enlarge bilingual station labels on BOTH terminal route boards to 34/32 px while preserving section slope and clipped boundaries. Add two head-only driver mirrors; stop generating the opposite two tail clock panels.",
+    "datum": "STOP_Z 9.603 + CAB_EYE.z -8.6; mirror 1.2 m ahead of cab eye; reverse pose reflected about MID 39.612. Mirrors lie on platform edge at x offsets +/-4.58.",
+    "reflection_source": "Reused existing grushevka/driver_mirrors.gd as a separate Mihalovo-local adapter; no dependency on the Grushevka package.",
+    "scope": "No changes to other stations, train placement, controls, previous stair/column fixes or side-wall diagram typography. No game launch, visual tests or local Godot export."
+  },
+  "polished_stone_and_portal_mirrors": {
+    "base_commit": "37a962b2d48d7d7fdb27779790a427a0784a2dab",
+    "references": [
+      "10640.jpg",
+      "10638.jpg",
+      "10636.jpg",
+      "10634.jpg",
+      "10632.jpg",
+      "10630.jpg",
+      "10628.jpg"
+    ],
+    "changed": "Replace repeated woven material crops with fine isotropic stone textures, warmer ivory/cappuccino track panels, thin subtle floor joints, lower equal-height decorative dark belts. Both mirrors move to departure tunnel mouths; mirror camera near plane clips at reflective surface. PBR floor polish and view-dependent analytical fluorescent-strip highlights.",
+    "preserved": "Station Base datum/size, trains, controls, navigation, stairs, glass joints, supports, bench directions and head-only clocks. Original image sources remain in repository.",
+    "limits": "Material colours and belt dimensions are photo-based estimates. Analytical floor highlights represent light fixtures, not a full scene reflection or occlusion solution. Mirror uses actual SubViewport platform reflection. No Godot run, visual test, local import/export or performance claim."
   }
 }

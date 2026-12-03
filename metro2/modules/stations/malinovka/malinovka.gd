@@ -1,4 +1,5 @@
 extends "res://modules/stations/malinovka/station_builder.gd"
+const CONNECTOR = preload("res://modules/station_tunnel_connector/connector.gd")
 ## Малінаўка: all 47 owner photos, independent Station Base-compatible package.
 const ART := "res://modules/stations/malinovka/art/"
 const CarvedColumn = preload("res://modules/stations/malinovka/carved_column.gd")
@@ -339,20 +340,10 @@ func _railway() -> void:
     var detail=preload("res://modules/stations/malinovka/track_detail.gd").new()
     detail.name="StationBaseDetailedTracks";detail.start_z=track_min_z;detail.finish_z=track_max_z;add_child(detail)
     for direction in [-1.0,1.0]:
-        var end=ZA if direction<0.0 else ZB
-        for tx in [0.992,-11.732]:
-            var centre=float(tx)
-            # Low rectangular concrete throat; no circular intrados at either end.
-            quad(Vector3(centre-1.94,4.45,end),Vector3(centre+1.94,4.45,end),Vector3(centre+1.94,4.45,end+direction*10.0),Vector3(centre-1.94,4.45,end+direction*10.0),wall_stone,Vector3.DOWN)
-            for side in [-1.0,1.0]:
-                for h in [0.8,1.1,1.45,1.85]:rod(Vector3(centre+side*1.80,float(h),end),Vector3(centre+side*1.80,float(h),end+direction*10.0),0.022,black)
-                for j in range(13):box(Vector3(0.02,1.2,0.05),Vector3(centre+side*1.82,1.4,end+direction*(float(j)+0.5)*0.75),metal)
-            for j in range(14):
-                var z=end+direction*(float(j)+0.5)*0.7
-                rod(Vector3(centre-1.91,2.64,z),Vector3(centre-1.91,0.25,z),0.025,black)
-                rod(Vector3(centre+1.91,2.64,z),Vector3(centre+1.91,0.25,z),0.025,black)
-            box(Vector3(3.92,5.24,0.15),Vector3(centre,2.15,end+direction*9.9),black)
-
+        var end: float = ZA if direction<0.0 else ZB
+        for track in range(2):
+            var x: float = 0.992 if track==0 else -11.732
+            CONNECTOR.attach(self,"malinovka",track+1,x,end,direction,CONNECTOR.rectangle(1.94,4.45),track_min_z if direction<0.0 else track_max_z)
 
 func _equipment() -> void:
     for direction in [-1.0,1.0]:
@@ -514,10 +505,6 @@ func _portal_closure(direction: float) -> void:
         var x=float(track_x)
         # Straight lintel across the rectangular opening; clock face stays on this fascia.
         box(Vector3(3.88,top-4.45,0.20),Vector3(x,(top+4.45)*0.5,z+direction*0.05),concrete)
-        for side in [-1.0,1.0]:
-            var wall_x=x+side*1.94
-            quad(Vector3(wall_x,-0.42,end-direction*0.02),Vector3(wall_x,4.45,end-direction*0.02),Vector3(wall_x,4.45,end+direction*10.0),Vector3(wall_x,-0.42,end+direction*10.0),concrete,Vector3(-side,0,0))
-        box(Vector3(3.90,0.18,10.05),Vector3(x,-0.50,end+direction*5.0),concrete)
     # Close only solid architectural bays; keep the stair and single lift corridor open.
     _solid(Vector3(0.27,top+0.42,0.20),Vector3(CX+8.435,(top-0.42)*0.5,z+direction*0.05),concrete)
     _solid(Vector3(0.27,top+0.42,0.20),Vector3(CX-8.435,(top-0.42)*0.5,z+direction*0.05),concrete)

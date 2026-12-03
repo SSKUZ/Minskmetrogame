@@ -1,4 +1,5 @@
 extends "res://modules/stations/institut_kultury/station_builder.gd"
+const CONNECTOR = preload("res://modules/station_tunnel_connector/connector.gd")
 ## Independent photo-built single-vault station. Native meshes, metres, original Station Base connections.
 const ART := "res://modules/stations/institut_kultury/art/"
 const NORTH := -8.0
@@ -437,18 +438,11 @@ func _information_furniture(z: float) -> void:
 func _railway() -> void:
     var detail := preload("res://modules/stations/institut_kultury/track_detail.gd").new();detail.name="DetailedStationTracks"
     detail.start_z=track_min_z;detail.finish_z=track_max_z;add_child(detail)
-    for x in [0.992,-11.732]:
-        for direction in [-1.0,1.0]:
-            var end: float=NORTH if direction<0 else SOUTH
-            var length: float=absf((track_min_z if direction<0 else track_max_z)-end)
-            var mid: float=end+direction*length*0.5
-            box(Vector3(3.8,0.20,length),Vector3(float(x),4.70,mid),black)
-            for side in [-1.0,1.0]:
-                box(Vector3(0.20,4.60,length),Vector3(float(x)+side*1.95,2.30,mid),vestibule_stone)
-                for h in [0.6,1.0,1.5,2.0,2.5]:rod(Vector3(float(x)+side*1.82,float(h),end),Vector3(float(x)+side*1.82,float(h),end+direction*length),0.018,black)
-                for j in range(int(length/0.8)):
-                    box(Vector3(0.025,0.55,0.055),Vector3(float(x)+side*1.83,1.65,end+direction*(float(j)+0.5)*0.8),metal)
-            box(Vector3(3.8,4.6,0.10),Vector3(float(x),2.3,end+direction*(length-0.1)),black)
+    for direction in [-1.0,1.0]:
+        var end: float = NORTH if direction<0.0 else SOUTH
+        for track in range(2):
+            var x: float = 0.992 if track==0 else -11.732
+            CONNECTOR.attach(self,"institut_kultury",track+1,x,end,direction,CONNECTOR.rectangle(1.85,4.60),track_min_z if direction<0.0 else track_max_z)
 
 func _driver_equipment() -> void:
     var infrastructure := get_node("StationInfrastructure")
