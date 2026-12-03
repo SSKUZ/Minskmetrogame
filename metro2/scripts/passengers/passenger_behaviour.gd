@@ -7,10 +7,15 @@ var age := 0.0
 var phase := 0.0
 var activity := 0
 var blend := 0.0
+var activity_blend := 0.0
 var phone: Node3D
 var leaflet: Node3D
 var _active := false
 var _next_activity := 0.0
+var _forced_activity := -1
+var _is_child := false
+var _activity_turn := 0
+var _prop_activity := 0
 
 func setup(owner_agent: Node3D) -> void:
     agent=owner_agent
@@ -18,6 +23,7 @@ func setup(owner_agent: Node3D) -> void:
     phase=float(agent.id)*1.731
     activity=(agent.id+int(agent.id/4))%4
     _next_activity=8.0+float(agent.id%11)*1.3
+    _is_child=bool(agent.get_meta("passenger_child",false))
     process_priority=35
     if skeleton==null: return
     for i in range(skeleton.get_bone_count()):
@@ -80,7 +86,9 @@ func _arm(side: String,target: Vector3,weight: float) -> void:
     var offset := target-a.origin
     var distance := clampf(offset.length(),absf(l1-l2)+0.015,l1+l2-0.012)
     var direction := offset.normalized()
-    var bend := Vector3(0,-0.7,0.6)
+    # Keep the elbow outside the torso. A shared centre bend was the source of
+    # the handcuff-like pose visible on models with narrow shoulders.
+    var bend := Vector3(-0.48 if side=="right" else 0.48,-0.42,0.52)
     bend=(bend-direction*bend.dot(direction)).normalized()
     var along := (l1*l1-l2*l2+distance*distance)/(2.0*distance)
     var elbow := a.origin+direction*along+bend*sqrt(maxf(0,l1*l1-along*along))
@@ -93,49 +101,100 @@ func _arm(side: String,target: Vector3,weight: float) -> void:
     _apply_bone(fore,b,weight)
     _apply_bone(hand,c,weight)
 
+func _hand_pose(side: String, euler: Vector3, weight: float) -> void:
+    var key: String=side+"hand"
+    if not bones.has(key): return
+    var hand: Transform3D=_pose(key)
+    hand.basis=hand.basis*Basis.from_euler(euler)
+    _apply_bone(key,hand,weight)
+
+func request_activity(next: int) -> void:
+    _forced_activity=clampi(next,0,3)
+    activity=_forced_activity
+    _next_activity=INF
+
+func release_activity() -> void:
+    _forced_activity=-1
+    _next_activity=age+7.0+float(abs(agent.id)%7)
+
 func _process(delta: float) -> void:
     if not is_instance_valid(agent) or skeleton==null: return
     age+=minf(delta,0.1)
     var calm: bool=agent.path.is_empty() and agent.state in ["seated","riding","waiting","queued","waitingNextTrain"]
     blend=move_toward(blend,1.0 if calm else 0.0,delta*1.8)
     skeleton.clear_bones_global_pose_override()
-    if phone!=null: phone.visible=calm and activity==1
-    if leaflet!=null: leaflet.visible=calm and activity==2
+    var can_hold: bool=bones.has("rightarm") and bones.has("rightforearm") and bones.has("righthand")
+    if activity in [1,2] and (activity_blend<=.02 or _prop_activity==0): _prop_activity=activity
+    var phone_target: float=1.0 if calm and activity==1 and can_hold else 0.0
+    var leaflet_target: float=1.0 if calm and activity==2 and can_hold else 0.0
+    activity_blend=move_toward(activity_blend,maxf(phone_target,leaflet_target),delta*1.35)
+    # The prop stays attached to the hand during both transitions. It appears
+    # only after the hand reaches the pocket/chest path and disappears after
+    # the return motion, never as an object floating in front of the torso.
+    if phone!=null: phone.visible=_prop_activity==1 and activity_blend>.16 and can_hold
+    if leaflet!=null: leaflet.visible=_prop_activity==2 and activity_blend>.16 and can_hold
+    if activity_blend<=.001 and activity not in [1,2]: _prop_activity=0
     if blend<=0.001:
         agent.visual.rotation.y=move_toward(agent.visual.rotation.y,0.0,delta*0.8)
         _active=false
         return
     skeleton.force_update_all_bone_transforms()
     var seated: bool=agent.state=="seated"
-    if calm and age>=_next_activity:
-        activity=(activity+1+int(agent.id/7)%3)%4
-        _next_activity=age+12.0+float(agent.id%9)*1.7
+    if calm and _forced_activity<0 and age>=_next_activity:
+        # Always return through neutral waiting before choosing another prop or
+        # conversation. This gives the arm time to lower and prevents two
+        # objects from being visible during one transition.
+        if activity==0:
+            activity=1+(abs(agent.id)+_activity_turn)%3
+            _activity_turn+=1
+        else:
+            activity=0
+        # Children retain shorter, quieter actions and do not mirror the adult
+        # timing pattern. Adults periodically check the phone rather than
+        # holding it forever.
+        _next_activity=age+(8.0+float(agent.id%5)*1.3 if _is_child else 12.0+float(agent.id%9)*1.7)
     var social_turn := 0.0
     var peer_reference: WeakRef=agent.get_meta("social_peer",null) as WeakRef
     var peer: Node3D=peer_reference.get_ref() as Node3D if peer_reference!=null else null
-    if is_instance_valid(peer) and peer.space==agent.space and peer.path.is_empty() and peer.global_position.distance_squared_to(agent.global_position)<9.0:
+    var social_active: bool=activity==3 and is_instance_valid(peer) and peer.space==agent.space and peer.path.is_empty() and peer.global_position.distance_squared_to(agent.global_position)<9.0
+    if social_active:
         var direction: Vector3=agent.global_basis.inverse()*(peer.global_position-agent.global_position)
         social_turn=clampf(atan2(direction.x,direction.z),-0.55,0.55)
-    agent.visual.rotation.y=sin(age*0.17+phase)*0.025*blend if seated else (social_turn*0.20+sin(age*0.12+phase)*0.07)*blend
+    # The seat and feet remain anchored. Conversation is a restrained upper
+    # body turn; there is no continuous whole-body oscillation.
+    agent.visual.rotation.y=0.0 if seated else social_turn*.10*blend
     var torso := _pose("spine2") if bones.has("spine2") else Transform3D.IDENTITY
-    var reading := activity in [1,2]
+    var reading: bool=_prop_activity in [1,2] and activity_blend>.02
     if bones.has("spine2"):
-        var turn: float=sin(age*0.19+phase)*0.018+(social_turn*0.16 if not reading else 0.0)
-        torso.basis=Basis(Vector3.UP,turn)*torso.basis
+        var breath: float=sin(age*.42+phase)*.004
+        var turn: float=social_turn*.12 if social_active and not reading else 0.0
+        torso.basis=Basis(Vector3.UP,turn)*torso.basis*Basis(Vector3.RIGHT,breath)
         _apply_bone("spine2",torso,blend)
     if bones.has("head"):
         var head := _pose("head")
-        var glance := social_turn+sin(age*0.13+phase)*0.12 if not reading else sin(age*0.11+phase)*0.018
-        head.basis=head.basis*Basis.from_euler(Vector3(0.13 if reading else 0.0,glance,0.0))
+        var idle_glance: float=sin(age*.17+phase)*(.035 if _is_child else .07)
+        var glance: float=social_turn*.72 if social_active else (0.0 if reading else idle_glance)
+        var down: float=(.14+float(abs(agent.id)%3)*.018)*activity_blend if reading else 0.0
+        head.basis=head.basis*Basis.from_euler(Vector3(down,glance,0.0))
         _apply_bone("head",head,blend)
-    if reading:
-        var target := torso.origin+Vector3(-0.08,-0.05,0.28 if seated else 0.26)
-        target.y+=sin(age*0.35+phase)*0.002
-        _arm("right",target,blend)
-        if seated or agent.space!="train": _arm("left",target+Vector3(0.10,-0.015,0.01),blend)
-    if not seated and agent.space=="train" and is_instance_valid(agent.car):
+    if reading and can_hold:
+        var shoulder: Vector3=_pose("rightarm").origin
+        var variant: float=float(abs(agent.id)%4)
+        var target: Vector3=shoulder+Vector3(-.025-variant*.008,-.19+( -.025 if seated else 0.0),.16+variant*.012)
+        target.y+=sin(age*.55+phase)*.0025
+        _arm("right",target,blend*activity_blend)
+        _hand_pose("right",Vector3(-.08,.04,-.05+variant*.012),blend*activity_blend)
+        # A leaflet may use the support hand; the phone never does.
+        if _prop_activity==2:
+            _arm("left",target+Vector3(.13,-.018,.012),blend*activity_blend*.72)
+    if social_active and not reading and bones.has("rightarm"):
+        var shoulder: Vector3=_pose("rightarm").origin
+        var gesture: float=.5+.5*sin(age*1.05+phase)
+        _arm("right",shoulder+Vector3(-.10,-.27,.09+gesture*.035),blend*.22)
+    if not seated and agent.space=="train" and is_instance_valid(agent.car) and agent.slot.has("grip"):
         # The reserved slot supplies a real car-local grip on the handrail.
-        var world: Vector3=agent.car.to_global(agent.slot.get("grip",agent.position+Vector3(0,1.15,0)))
+        var world: Vector3=agent.car.to_global(agent.slot.grip)
         var grip := skeleton.to_local(world)
         _arm("left",grip,blend)
+        _hand_pose("left",Vector3(0,0,.18),blend)
     _active=true

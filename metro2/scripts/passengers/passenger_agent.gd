@@ -6,6 +6,7 @@ var group_id := -1
 var state := "waiting"
 var space := "platform"
 var walk_speed := 1.1
+var current_speed := 0.0
 var radius := 0.24
 var door_id := -1
 var car: Node3D
@@ -30,7 +31,11 @@ func setup(scene: PackedScene, number: int) -> void:
     walk_speed = 0.96 + float(number%5)*0.065
     visual = scene.instantiate()
     add_child(visual)
+    _refine_materials()
     animation.setup(visual,id)
+    # Match the authored 1.067 s / approximately 1.26 m walk cycle to the
+    # actual navigation speed so planted feet do not skate over the floor.
+    animation._pace=clampf(walk_speed*1.0667/1.26,.72,1.08)
     animation.play("Idle")
     process_priority=20
     for node in visual.find_children("*","Skeleton3D",true,false):
@@ -45,6 +50,27 @@ func setup(scene: PackedScene, number: int) -> void:
     add_child(behaviour)
     behaviour.setup(self)
 
+func _refine_materials() -> void:
+    # Imported characters keep their real surfaces and textures. Correct only
+    # the lightweight PBR response and two-sided cloth rendering shared by all
+    # LODs; this adds no geometry, materials or draw calls.
+    for node in visual.find_children("*","MeshInstance3D",true,false):
+        var mesh_node: MeshInstance3D=node as MeshInstance3D
+        if mesh_node.mesh==null: continue
+        for surface in mesh_node.mesh.get_surface_count():
+            var material: Material=mesh_node.mesh.surface_get_material(surface)
+            if not material is BaseMaterial3D: continue
+            var pbr: BaseMaterial3D=material as BaseMaterial3D
+            var title: String=str(pbr.resource_name).to_lower()
+            if "outfit" in title or "cloth" in title or "uniform" in title or "vest" in title:
+                pbr.cull_mode=BaseMaterial3D.CULL_DISABLED
+                pbr.roughness=maxf(pbr.roughness,.74)
+                pbr.metallic=minf(pbr.metallic,.04)
+            elif "shoe" in title or "leather" in title:
+                pbr.roughness=clampf(pbr.roughness,.42,.68)
+            elif "skin" in title:
+                pbr.roughness=maxf(pbr.roughness,.58)
+
 func _process(_delta: float) -> void:
     if skeleton==null or hips<0: return
     # Original chair clips move the pelvis backward. Keep the reserved bench
@@ -56,6 +82,7 @@ func _process(_delta: float) -> void:
     elif state not in ["sittingDown","standingUp"]: visual.position.y=0
 
 func follow(points: Array[Vector3], next_state: String) -> void:
+    if path.is_empty(): current_speed=0.0
     detour.clear()
     blocked_for=0.0
     path = points
@@ -67,7 +94,12 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
     if path.is_empty():return true
     var goal: Vector3=detour[0] if not detour.is_empty() else path[0]
     var offset:=goal-position
-    var amount:=minf(offset.length(),walk_speed*dt)
+    var desired_heading: float=atan2(offset.x,offset.z)
+    var turn: float=absf(angle_difference(rotation.y,desired_heading))
+    var stopping_speed: float=sqrt(maxf(0.0,2.2*offset.length()))
+    var desired_speed: float=minf(walk_speed,stopping_speed)*clampf(1.0-turn/1.65,.18,1.0)
+    current_speed=move_toward(current_speed,desired_speed,dt*1.75)
+    var amount:=minf(offset.length(),current_speed*dt)
     var desired:=position+offset.normalized()*amount
     var blocker: Node3D
     var frame:=get_parent() as Node3D
@@ -89,7 +121,8 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
         static_blocked=not navigation.clear_segment(position,desired)
     if is_instance_valid(blocker) or static_blocked:
         blocked_for+=dt
-        animation.play("Idle")
+        current_speed=move_toward(current_speed,0.0,dt*2.6)
+        animation.play("Walk" if current_speed>.08 else "Idle")
         var may_detour: bool=space=="platform" and navigation.platform.has_point(Vector2(path[0].x,path[0].z))
         if space=="train":
             may_detour=aisle.has_point(Vector2(position.x,position.z)) and aisle.has_point(Vector2(path[0].x,path[0].z))
@@ -109,13 +142,15 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
         return false
     blocked_for=0.0
     animation.play("Walk")
+    if animation.player!=null: animation.player.speed_scale=clampf(current_speed*1.0667/1.26,.08,1.08)
     position=desired
     if Vector2(offset.x,offset.z).length()>0.01:
-        rotation.y=lerp_angle(rotation.y,atan2(offset.x,offset.z),minf(1,dt*7))
+        rotation.y=lerp_angle(rotation.y,desired_heading,minf(1,dt*(3.2 if turn>.55 else 5.2)))
     if position.distance_to(goal)<0.015:
         position=goal
         if not detour.is_empty():detour.pop_front()
         if detour.is_empty() and position.distance_to(path[0])<0.02:path.pop_front()
+    if path.is_empty(): current_speed=move_toward(current_speed,0.0,dt*2.2)
     return path.is_empty()
 
 func idle(dt: float, speed: float, acceleration: float) -> void:
@@ -123,4 +158,5 @@ func idle(dt: float, speed: float, acceleration: float) -> void:
     if space=="train" and get_parent() is Node3D: car=get_parent() as Node3D
     animation.balance(dt,clock,speed,acceleration,state=="seated",space=="train" and path.is_empty())
     if state == "waiting" or state == "queued":
+        current_speed=move_toward(current_speed,0.0,dt*2.2)
         animation.play("Idle")

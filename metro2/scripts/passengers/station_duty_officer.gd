@@ -35,6 +35,7 @@ func initialize_duty(terminal_id: String) -> void:
         return
     visual = scene.instantiate()
     add_child(visual)
+    _refine_materials()
     animation.setup(visual, 68)
     animation._pace = 1.0
     for node in visual.find_children("*", "Skeleton3D", true, false):
@@ -183,14 +184,17 @@ func _signal_pose() -> void:
     var c: Vector3 = pose*skeleton.get_bone_global_pose(hand).origin
     var forward: Vector3 = global_basis.z.normalized()
     var right: Vector3 = -global_basis.x.normalized()
-    var elbow_target: Vector3 = a+right*.18+Vector3.UP*.15+forward*.07
-    var hand_target: Vector3 = a+right*.15+Vector3.UP*.39+forward*.12
+    var elbow_target: Vector3 = a+right*.20+Vector3.UP*.13+forward*.08
+    var hand_target: Vector3 = a+right*.13+Vector3.UP*.42+forward*.11
     _aim(shoulder, b-a, (elbow_target-a).normalized(), signal_blend)
     b = pose*skeleton.get_bone_global_pose(elbow).origin
     c = pose*skeleton.get_bone_global_pose(hand).origin
     _aim(elbow, c-b, (hand_target-b).normalized(), signal_blend)
-    # Keep the round face approximately toward the cab, with a neutral wrist.
-    _rotate_add("righthand", Quaternion(Vector3.UP, -0.2*signal_blend))
+    # Keep the enamel face visible to the cab while the pre-shaped derivative
+    # hand remains wrapped around the handle.  Wrist motion is deliberately
+    # small so shoulder and elbow retain an anatomical line.
+    _rotate_add("righthand", Quaternion(Vector3.UP, -.16*signal_blend))
+    _rotate_add("righthand", Quaternion(Vector3.FORWARD, .08*signal_blend))
 
 func _aim(bone: int, from: Vector3, direction: Vector3, blend: float = 1.0) -> void:
     if from.length_squared() < .00001 or direction.length_squared() < .00001: return

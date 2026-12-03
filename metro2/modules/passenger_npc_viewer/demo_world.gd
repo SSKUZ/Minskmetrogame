@@ -108,7 +108,10 @@ func spawn_actor(entry: Dictionary, point: Vector3, number: int = 0) -> Node3D:
         add_child(actor)
         actor.set_process(false)
         # Reuse the game's complete setup: skeleton, animator and behaviour.
+        actor.set_meta("passenger_model",path.get_file())
+        actor.set_meta("passenger_child",path.get_file().begins_with("boy-") or path.get_file().begins_with("girl-"))
         actor.setup(scene,number)
+        actor.group_id=int(number/2) if number%6<2 else -1
     if not is_instance_valid(actor.visual):
         actor.queue_free()
         error_message = "Модель не создала визуальный узел: "+path
@@ -262,6 +265,7 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
             actor.aisle = layout.aisle_bounds(car)
             actor.position = Vector3(0,1.033,actor.aisle.position.y+.8+float(i)*.65)
             actor.state = "riding"
+    spawner.finish_groups(agents)
     error_message = ""
     return true
 
@@ -332,8 +336,11 @@ func action(name: String) -> bool:
             if behaviour==null: error_message = "Контроллер телефона NPC отсутствует";return false
             person.path.clear()
             if person.state!="seated": person.state = "waiting" if person.space=="platform" else "riding"
-            behaviour.activity = 1
-            behaviour._next_activity = 1000000000
+            if int(behaviour._forced_activity)==1:
+                behaviour.activity=0
+                behaviour.release_activity()
+            else:
+                behaviour.request_activity(1)
         elif name in ["Сидеть","Поручень"]:
             var car: Node3D = layout.cars[0]
             if not person.slot.is_empty(): layout.release(person.slot)
@@ -404,10 +411,19 @@ func _duty_action(name: String) -> bool:
         occupied = true
     elif name=="Пассажир вышел":
         _evict({})
-    elif name=="Подать сигнал":
+    elif name=="Ожидание":
+        actor.set_duty_state("IDLE")
+        _duty_cycle = false
+    elif name=="Осмотр":
+        actor.set_duty_state("INSPECT_CAR")
+        _duty_cycle = false
+    elif name=="Подготовить сигнал":
         actor.set_duty_state("RAISE_SIGNAL")
         _duty_cycle = false
-    elif name=="Опустить сигнал":
+    elif name=="Подать сигнал":
+        actor.set_duty_state("HOLD_SIGNAL")
+        _duty_cycle = false
+    elif name=="Вернуть диск":
         actor.set_duty_state("LOWER_SIGNAL")
         _duty_cycle = false
     else: actor.set_duty_state("IDLE");_duty_cycle = false

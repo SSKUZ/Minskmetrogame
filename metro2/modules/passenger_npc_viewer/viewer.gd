@@ -26,6 +26,7 @@ var clips: OptionButton
 var speed: OptionButton
 var timeline: HSlider
 var information: Label
+var information_button: Button
 var status: Label
 var raw_play: bool = true
 var rate: float = 1.0
@@ -99,6 +100,7 @@ func _build_ui() -> void:
     top.mouse_filter = Control.MOUSE_FILTER_PASS
     categories = _select(top,["Все NPC","Пассажиры","Работники метро"],func(i): category=categories.get_item_text(i);_filter())
     _button(top,"Список",_toggle_list)
+    information_button=_button(top,"Инфо",_toggle_information)
     _button(top,"Параметры",_toggle_settings)
     zones = _select(top,["Площадка","Ходьба","Салон","Телефон","Платформа","Дежурная"],func(_i): _reload())
     left = PanelContainer.new()
@@ -120,6 +122,7 @@ func _build_ui() -> void:
     information.add_theme_font_size_override("font_size",13)
     information.mouse_filter = Control.MOUSE_FILTER_IGNORE
     list.add_child(information)
+    information.hide()
     right = PanelContainer.new()
     ui.add_child(right)
     right.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -147,7 +150,7 @@ func _build_ui() -> void:
     rows.add_child(actions_scroll)
     var actions: HBoxContainer = HBoxContainer.new()
     actions_scroll.add_child(actions)
-    for title in ["Стоит","Ходьба","Стоп","Сидеть","Встать","Телефон","Поручень","Посадка","Высадка","Открыть двери","Закрыть двери","Прямо","Налево","Направо","Разворот","Обход","К точке","Вернуться","Поезд прибыл","Пассажир остался","Пассажир вышел","Подать сигнал","Опустить сигнал","Полный цикл"]:
+    for title in ["Стоит","Ходьба","Стоп","Сидеть","Встать","Телефон","Поручень","Посадка","Высадка","Открыть двери","Закрыть двери","Прямо","Налево","Направо","Разворот","Обход","К точке","Вернуться","Ожидание","Осмотр","Поезд прибыл","Пассажир остался","Пассажир вышел","Подготовить сигнал","Подать сигнал","Вернуть диск","Полный цикл"]:
         var name: String = title
         _buttons[name] = _button(actions,name,func(): _action(name))
     var playback_scroll: ScrollContainer = ScrollContainer.new()
@@ -184,7 +187,9 @@ func _layout() -> void:
     var footer_top: float = maxf(body_top+60,size.y-128)
     var width: float = minf(250,maxf(140,size.x-20))
     left.position = Vector2(10,body_top)
-    left.size = Vector2(width,maxf(60,footer_top-body_top-8))
+    var left_height: float=maxf(60,footer_top-body_top-8)
+    if not information.visible: left_height=minf(left_height,212)
+    left.size = Vector2(width,left_height)
     right.position = Vector2(maxf(10,size.x-width-10),body_top)
     right.size = Vector2(width,maxf(60,footer_top-body_top-8))
     bottom.position = Vector2(10,footer_top)
@@ -198,6 +203,14 @@ func _toggle_list() -> void:
 func _toggle_settings() -> void:
     right.visible=not right.visible
     if right.visible: left.hide()
+    _layout()
+
+func _toggle_information() -> void:
+    information.visible=not information.visible
+    information_button.text="Скрыть инфо" if information.visible else "Инфо"
+    if information.visible:
+        left.show()
+        right.hide()
     _layout()
 
 func _progress(message: String) -> void:
@@ -313,7 +326,7 @@ func _reload() -> void:
     _refresh_buttons()
     _report()
     if zone=="Телефон": _action("Телефон")
-    information.text += "\nНедоступно: отдельные клипы доставания телефона и пальцев; озвучка предупреждения дежурной."
+    information.text += "\nТелефон использует плавное игровое состояние одной руки; отдельные кости пальцев исходным 26-костным ригом не предусмотрены."
 
 func _refresh_buttons() -> void:
     if not is_instance_valid(world): return
@@ -327,7 +340,7 @@ func _refresh_buttons() -> void:
         if name in ["Открыть двери","Закрыть двери"]:
             supported = supported and zone in ["Салон","Платформа"]
             reason = "Двери доступны на пассажирском стенде; цикл дежурной управляет ими сам"
-        elif name in ["Поезд прибыл","Пассажир остался","Пассажир вышел","Подать сигнал","Опустить сигнал","Полный цикл"]:
+        elif name in ["Ожидание","Осмотр","Поезд прибыл","Пассажир остался","Пассажир вышел","Подготовить сигнал","Подать сигнал","Вернуть диск","Полный цикл"]:
             supported = supported and zone=="Дежурная"
             reason = "Действие служебной среды дежурной"
         elif zone=="Дежурная": supported=false;reason="Для отдельных клипов выберите список анимаций"
@@ -381,7 +394,7 @@ func _report() -> void:
     var clip: String = animation.current_animation if animation!=null else "нет AnimationPlayer"
     var time: float = animation.current_animation_position if animation!=null and not clip.is_empty() else 0
     information.text = "%s\n%s · %s\nID: %s\n%s\nИсточник: %s\nКонтроллер: %s\nСостояние: %s\nКлип: %s · %.2f с\nПозиция: %s\nПуть: %d точек\nВзаимодействие: %s\nСкелет: %s" % [selected.get("name",""),selected.get("category",""),selected.get("kind",""),selected.get("id",""),selected.get("resource",""),selected.get("source",""),selected.get("controller",""),actor.get("duty_state") if selected.get("role","")=="officer" else actor.state,clip,time,str(actor.global_position),actor.path.size(),str(actor.slot),str(actor.skeleton.get_bone_count())+" костей" if actor.skeleton!=null else "отсутствует"]
-    information.text += "\nНедоступно: отдельные клипы доставания телефона и пальцев; озвучка предупреждения.\nСкорость: %.2f×\nНаправление: %s\nЦель: %s\nРесурс: %s" % [rate,str(actor.global_basis.z),str(actor.path[0]) if not actor.path.is_empty() else "нет", "подключён" if is_instance_valid(actor.visual) else "отсутствует"]
+    information.text += "\nРиг: отдельные кости пальцев отсутствуют; предметы используют закрытый геометрический хват/позу кисти. Озвучка предупреждения отсутствует.\nСкорость: %.2f×\nНаправление: %s\nЦель: %s\nРесурс: %s" % [rate,str(actor.global_basis.z),str(actor.path[0]) if not actor.path.is_empty() else "нет", "подключён" if is_instance_valid(actor.visual) else "отсутствует"]
     if animation!=null and not clip.is_empty():
         timeline.max_value = animation.get_animation(clip).length
         timeline.set_value_no_signal(time)

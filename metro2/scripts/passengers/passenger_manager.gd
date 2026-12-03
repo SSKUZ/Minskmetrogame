@@ -54,6 +54,14 @@ func _physics_process(delta: float) -> void:
             a.state="exitQueued";a.animation.play("Idle")
         elif a.state=="sittingDown" and a.animation.finished():
             a.state="seated";a.animation.play("Sit idle (chair)")
+        elif a.state=="aligningSeat":
+            a.current_speed=move_toward(a.current_speed,0.0,dt*2.4)
+            a.rotation.y=rotate_toward(a.rotation.y,float(a.slot.heading),dt*2.8)
+            if absf(angle_difference(a.rotation.y,float(a.slot.heading)))<.025:
+                a.rotation.y=float(a.slot.heading)
+                a.state="sittingDown"
+                a.animation.play("Sit down (chair)",false)
+            continue
         if a.path.is_empty(): continue
         # Closed doors pause only doorway crossing, waiting people may still stroll.
         if a.state in ["boarding","alighting"] and (not exchange_enabled or not boarding.can_step(a)): continue
@@ -67,8 +75,7 @@ func _physics_process(delta: float) -> void:
             "queueing":a.state="queued";a.animation.play("Idle")
             "settling":
                 if a.slot.get("seated",false):
-                    a.rotation.y=a.slot.heading
-                    a.state="sittingDown";a.animation.play("Sit down (chair)",false)
+                    a.state="aligningSeat";a.animation.play("Idle")
                 else:a.state="riding";a.animation.play("Idle")
             "leaving":a.state="waitingNextTrain";a.animation.play("Idle")
     boarding.update(active,exchange_enabled)
@@ -77,5 +84,5 @@ func doors_clear() -> bool:
     for d in layout.doors:
         if d.active!=null:return false
     for a in agents:
-        if a.state in ["boarding","alighting","returning"]:return false
+        if a.state in ["boarding","alighting","returning","aligningSeat","sittingDown","standingUp"]:return false
     return true
