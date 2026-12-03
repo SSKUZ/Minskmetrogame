@@ -122,7 +122,8 @@
     ]
   },
   "branch_scope_aliases": {
-    "main-menu": "startup_main_menu"
+    "main-menu": "startup_main_menu",
+    "npc": "integration"
   },
   "module_chunk_bytes": {
     "passenger_npc_viewer": 1048576
