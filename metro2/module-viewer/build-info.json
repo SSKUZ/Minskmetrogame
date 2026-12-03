@@ -1634,9 +1634,9 @@
       "world_files": []
     },
     "passenger_npc_viewer": {
-      "file": "passenger_npc_viewer-5d92f652155e41c1f124.pck",
-      "sha256": "5d92f652155e41c1f1240dab89d634717d47c76c9cf6f1ce462449fe1c1349f4",
-      "bytes": 54250208,
+      "file": "passenger_npc_viewer-7ca96307e690b009e839.pck",
+      "sha256": "7ca96307e690b009e839858f9bd378fbd2359c1895ba2c00d163e9fd70358e3f",
+      "bytes": 61295808,
       "warmup": [
         "res://assets/passengers/station_duty_officer/uniform_reference.jpg",
         "res://assets/passengers/textures/0033a27e6e9498d0.png",
@@ -1692,39 +1692,44 @@
       "world_files": [],
       "chunks": [
         {
-          "file": "passenger_npc_viewer-part-ead36d69629a16ae1ca1.bin",
+          "file": "passenger_npc_viewer-part-690d03dabd3dca76ea2c.bin",
           "bytes": 8388608,
-          "sha256": "ead36d69629a16ae1ca1c5c5d9b77539ee40ec8d73bacc69e3b73c4486c541d0"
+          "sha256": "690d03dabd3dca76ea2cccdb2f24e01059efbef0beca389fd417e6dbcd4a428b"
         },
         {
-          "file": "passenger_npc_viewer-part-f70652597e98a04e5672.bin",
+          "file": "passenger_npc_viewer-part-13a4446089f621da3d49.bin",
           "bytes": 8388608,
-          "sha256": "f70652597e98a04e567296a96b43da78abe13dcd95550280024d16e75220dc56"
+          "sha256": "13a4446089f621da3d49a372272113371a5009f5b6d7dd2f634872efd52f0c54"
         },
         {
-          "file": "passenger_npc_viewer-part-57740110cb0d30977068.bin",
+          "file": "passenger_npc_viewer-part-456e502aa23df923cbe7.bin",
           "bytes": 8388608,
-          "sha256": "57740110cb0d30977068e45f1084812fd693c6c5e007b06eca548d4f8d2bd493"
+          "sha256": "456e502aa23df923cbe754222e504b949481f81366f4edd3296438dfabd30ea6"
         },
         {
-          "file": "passenger_npc_viewer-part-69078f17a914c55e33f3.bin",
+          "file": "passenger_npc_viewer-part-60a4b45f32b04013505e.bin",
           "bytes": 8388608,
-          "sha256": "69078f17a914c55e33f30cc5ea00e614153e9be72c0c249d80fced6a7d9c6a70"
+          "sha256": "60a4b45f32b04013505e623d7137f0844d6c2dbff7844d0b8b65a43d845c6396"
         },
         {
-          "file": "passenger_npc_viewer-part-401c7b128c2cb1dfdd70.bin",
+          "file": "passenger_npc_viewer-part-86c4bff7ec446a81e0f4.bin",
           "bytes": 8388608,
-          "sha256": "401c7b128c2cb1dfdd70127eb38519dbfc8cd9cfd666a760b9b7be824e4c67de"
+          "sha256": "86c4bff7ec446a81e0f47ebe6b27695d570d2da9639e47cfc8d253ee2bd132ed"
         },
         {
-          "file": "passenger_npc_viewer-part-491ed1ee9d392f851672.bin",
+          "file": "passenger_npc_viewer-part-b719a396afa3f2115b90.bin",
           "bytes": 8388608,
-          "sha256": "491ed1ee9d392f851672c447dac65cde3e4801c4400b19fbdd3bfd8b37872a37"
+          "sha256": "b719a396afa3f2115b90edfc1ead760067ddcf4f41db17007f1365fed68d69a6"
         },
         {
-          "file": "passenger_npc_viewer-part-39916d973e5cd4dd6837.bin",
-          "bytes": 3918560,
-          "sha256": "39916d973e5cd4dd683701cddc7faaac5fc31f320b919c5cc925fdedc74d774a"
+          "file": "passenger_npc_viewer-part-e82d2cd89a1a0c1f3556.bin",
+          "bytes": 8388608,
+          "sha256": "e82d2cd89a1a0c1f355668c5b6ec4f91f034d30f085ce2dc7f71e39804692859"
+        },
+        {
+          "file": "passenger_npc_viewer-part-e620f67bc97347c08bc7.bin",
+          "bytes": 2575552,
+          "sha256": "e620f67bc97347c08bc717a2bbf7bf7519e67353e49aad62edf284b3c1106eea"
         }
       ]
     }
