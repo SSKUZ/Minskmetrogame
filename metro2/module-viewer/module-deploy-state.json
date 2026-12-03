@@ -79,8 +79,8 @@
       "dependencies": []
     },
     "depot": {
-      "source_commit": "bc647c3498f26d99686f0fcae3533613f2f7869b",
-      "pack_sha256": "0cb935c3287f16099311dd96c4636792475c2761503ab9bb5584871474801b78",
+      "source_commit": "fa466daffe3452989992ae901d6e1c501038eefc",
+      "pack_sha256": "bcc3a4033dafd5786dcca39a929a3ce7411659a40fd46ee626e389c91c5db384",
       "category": "module",
       "scene": "modules/depot/depot.tscn",
       "dependencies": [
@@ -88,8 +88,8 @@
       ]
     },
     "full_line": {
-      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
-      "pack_sha256": "63b31d74930cff6149ecd87a5c5f7eabb4691bba2f43241afd6bcc0b1aa6f949",
+      "source_commit": "fa466daffe3452989992ae901d6e1c501038eefc",
+      "pack_sha256": "465d9f5051477929ae66f777d297b77c0d36c5bb7108d17aab9ccb35bf4664c7",
       "category": "module",
       "scene": "modules/line/full_line.tscn",
       "dependencies": [
@@ -176,8 +176,8 @@
       ]
     },
     "passenger_npc_viewer": {
-      "source_commit": "287628390ad20020206845aa018c2d2dd0788a28",
-      "pack_sha256": "4013f569ba140058ab326391565e852bb783c653b87e79cde2b1a79132785714",
+      "source_commit": "fa466daffe3452989992ae901d6e1c501038eefc",
+      "pack_sha256": "73cbe7650e95f94e9fc4d6b247296ef2ebcfa16513a2789fb39f03b5a3126356",
       "category": "module",
       "scene": "modules/passenger_npc_viewer/viewer.tscn",
       "dependencies": []
