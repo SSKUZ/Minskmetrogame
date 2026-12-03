@@ -7,6 +7,7 @@ var _loading_module := false
 var _textures: Dictionary = {}
 var _base_url := ""
 var error_message := ""
+var _last_download_error: String = ""
 
 func ensure_module(key: String, consumer: Node = null) -> bool:
     var consumer_ref: WeakRef=weakref(consumer) if consumer!=null else null
@@ -126,24 +127,26 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
     var output := FileAccess.open(target, FileAccess.WRITE)
     if output == null: return _fail("Недостаточно памяти для пакета «%s»" % title)
     var completed_bytes := 0
+    var max_attempts: int = 6 if resumable else 3
     for index in range(chunks.size()):
         var chunk: Dictionary = chunks[index]
         var partial := "user://download-" + str(chunk.sha256) + ".part"
         var success := false
-        for attempt in range(3):
+        for attempt in range(max_attempts):
             if not _consumer_alive(consumer): break
             if await _fetch_chunk(chunk, partial, title, completed_bytes, int(info.bytes), index+1, chunks.size(), attempt, consumer, resumable):
                 success = true
                 break
-            if resumable and attempt<2 and _consumer_alive(consumer):
-                progress.emit("Повтор части %d/%d через %d с; готовые части сохранены" % [index+1,chunks.size(),attempt+1])
-                await get_tree().create_timer(float(attempt+1)).timeout
+            if resumable and attempt+1<max_attempts and _consumer_alive(consumer):
+                var retry_delay: int = mini(attempt+1,4)
+                progress.emit("%s · повтор части %d/%d, попытка %d/%d через %d с; готовые части сохранены" % [_last_download_error,index+1,chunks.size(),attempt+2,max_attempts,retry_delay])
+                await get_tree().create_timer(float(retry_delay)).timeout
             else: await get_tree().process_frame
         if not success:
             output.close()
             DirAccess.remove_absolute(target)
             if not _consumer_alive(consumer): return false
-            return _fail("Загрузка «%s» прервана на части %d/%d; готовые части %s" % [title,index+1,chunks.size(),"сохранены" if resumable else "потребуется загрузить повторно"])
+            return _fail("Загрузка «%s» прервана на части %d/%d; готовые части %s%s" % [title,index+1,chunks.size(),"сохранены" if resumable else "потребуется загрузить повторно"," · "+_last_download_error if resumable else ""])
         var input := FileAccess.open(partial, FileAccess.READ)
         if input==null:
             output.close()
@@ -204,6 +207,7 @@ func _verified_file(path: String, digest: String, consumer: WeakRef) -> bool:
     return hash.finish().hex_encode()==digest
 
 func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, total: int, part: int, parts: int, attempt: int, consumer: WeakRef = null, resumable: bool = false) -> bool:
+    _last_download_error=""
     if FileAccess.file_exists(target) and await _verified_file(target,str(info.sha256),consumer):
         if resumable: progress.emit("Часть %d/%d из сохранённых данных · %.1f/%.1f МБ" % [part,parts,float(offset+int(info.bytes))/1048576.0,float(total)/1048576.0])
         return true
@@ -211,7 +215,7 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
     if FileAccess.file_exists(target): DirAccess.remove_absolute(target)
     var request := HTTPRequest.new()
     request.accept_gzip=false
-    request.timeout=300.0 if resumable else 60.0
+    request.timeout=45.0 if resumable else 60.0
     request.body_size_limit=int(info.bytes)+1024
     request.download_file=target
     add_child(request)
@@ -221,12 +225,13 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
     if attempt>0: url += "?retry=%d" % Time.get_ticks_msec()
     var started := request.request(url)
     if started != OK:
+        _last_download_error="Не удалось начать запрос (код %d)" % started
         request.queue_free()
         return false
     var last_bytes := -1
     var last_change := Time.get_ticks_msec()
     var last_report: int = 0
-    var stall_limit: int = 90000 if resumable else 20000
+    var stall_limit: int = 15000 if resumable else 20000
     while completed.is_empty():
         if not _consumer_alive(consumer):
             request.cancel_request()
@@ -241,8 +246,9 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
         if not resumable or Time.get_ticks_msec()-last_report>=250:
             last_report=Time.get_ticks_msec()
             var waiting: String = " · ожидание сети %d с" % int(stalled/1000) if resumable and stalled>5000 else ""
-            progress.emit("Загрузка %s: %d%% · часть %d/%d · %.1f/%.1f МБ%s%s" % [title,mini(100,int((offset+received)*100/ maxi(1,total))),part,parts,float(offset+received)/1048576.0,float(total)/1048576.0," · повтор %d" % (attempt+1) if attempt>0 else "",waiting])
+            progress.emit("Загрузка %s: %d%% · часть %d/%d · %.1f/%.1f МБ%s%s" % [title,mini(100,int((offset+received)*100/ maxi(1,total))),part,parts,float(offset+received)/1048576.0,float(total)/1048576.0," · попытка %d/6" % (attempt+1) if resumable else (" · повтор %d" % (attempt+1) if attempt>0 else ""),waiting])
         if stalled>stall_limit:
+            _last_download_error="Нет новых данных %d с" % int(stalled/1000)
             print("V106_DOWNLOAD_STALL part=",part," bytes=",received," attempt=",attempt+1)
             request.cancel_request()
             request.queue_free()
@@ -251,9 +257,12 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
         await get_tree().process_frame
     request.queue_free()
     if int(completed[0][0]) != HTTPRequest.RESULT_SUCCESS or int(completed[0][1]) != 200:
+        _last_download_error="Сетевая ошибка (HTTP %d, код %d)" % [int(completed[0][1]),int(completed[0][0])]
         DirAccess.remove_absolute(target)
         return false
+    if resumable: progress.emit("Проверка части %d/%d…" % [part,parts])
     if not await _verified_file(target,str(info.sha256),consumer):
+        _last_download_error="Часть получена не полностью или повреждена"
         DirAccess.remove_absolute(target)
         return false
     return true
