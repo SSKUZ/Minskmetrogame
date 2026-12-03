@@ -1,25 +1,28 @@
 extends Node3D
 const Builder = preload("res://scripts/depot/depot_builder.gd")
 const Route = preload("res://scripts/depot/route_profile.gd")
+var _hazard_paint: StandardMaterial3D
 
 func _ready() -> void:
     var b := Builder.new(self)
-    var concrete := b.mat("HallConcrete",Color("#888b88"),0.94,0.0,4.0)
+    b.batch_cell_size=12.0
+    var concrete := b.mat("HallConcrete",Color("#c1bbac"),0.86,0.0,6.0)
+    var floor_finish := b.mat("PolishedWorkshopFloor",Color("#aaa99d"),0.34,0.12,3.0)
     var steel := b.mat("TrussSteel",Color("#596865"),0.65,0.55)
     var cladding := b.mat("GreyBlueCladding",Color("#738487"),0.72,0.25,2.0)
-    var roof := b.mat("StandingSeamRoof",Color("#626b6c"),0.75,0.45,2.0)
-    var brick := b.mat("IndustrialBrick",Color("#a39b87"),0.94,0.0,1.0)
+    var roof := b.mat("StandingSeamRoof",Color("#717b7c"),0.78,0.32,2.0)
+    var brick := b.mat("IndustrialBrick",Color("#ac6948"),0.91,0.0,1.0)
     var glass := b.mat("IndustrialGlazing",Color("#455f65"),0.24,0.48)
-    var yellow := b.mat("SafetyYellow",Color("#bb963d"),0.73,0.1)
+    var yellow := b.mat("SafetyYellow",Color("#efbc22"),0.60,0.05)
     var dark := b.mat("PitDarkSteel",Color("#303b3d"),0.8,0.45)
     var red := b.mat("FireEquipment",Color("#973f34"),0.76,0.15)
     var lamp := b.mat("HallLamp",Color("#e4debf"),0.5,0.0,0.0,1.0)
     var x0 := Route.CENTER_X
     # 120 x 40 m, five bays. Two inspection channels are actual gaps in the slab.
     for strip in [Vector2(-20,-6.025),Vector2(-4.775,4.775),Vector2(6.025,20)]:
-        b.box(concrete,Vector3(x0+(strip.x+strip.y)*0.5,5.56,472.5),Vector3(strip.y-strip.x,0.32,95))
-    b.box(concrete,Vector3(x0,5.56,417.5),Vector3(40,0.32,15))
-    b.box(concrete,Vector3(x0,5.56,525),Vector3(40,0.32,10))
+        b.box(floor_finish,Vector3(x0+(strip.x+strip.y)*0.5,5.56,472.5),Vector3(strip.y-strip.x,0.32,95))
+    b.box(floor_finish,Vector3(x0,5.56,417.5),Vector3(40,0.32,15))
+    b.box(floor_finish,Vector3(x0,5.56,525),Vector3(40,0.32,10))
     for x in [-5.4,5.4]:
         b.box(dark,Vector3(x0+x,4.45,472.5),Vector3(1.25,0.16,95))
         for side in [-1.0,1.0]:
@@ -33,8 +36,8 @@ func _ready() -> void:
     for z in range(416,529,12):
         for x in [-18.8,-8.1,8.1,18.8]:
             b.box(concrete,Vector3(x0+x,10.65,z),Vector3(0.38,9.9,0.48))
-            b.box(yellow,Vector3(x0+x,6.3,z),Vector3(0.44,1.2,0.54))
-            for mark in range(3): b.box(dark,Vector3(x0+x,5.95+float(mark)*0.32,z-0.278),Vector3(0.45,0.11,0.014))
+            _column_band(Vector3(x0+x,6.40,z))
+            b.box(dark,Vector3(x0+x,5.94,z),Vector3(0.46,0.42,0.56))
         # Full-span triangulated roof trusses, not decorative floating bars.
         b.beam(steel,Vector3(x0-20,15.7,z),Vector3(x0+20,15.7,z),0.16,0.22)
         b.beam(steel,Vector3(x0-20,16.7,z),Vector3(x0,17.45,z),0.15,0.2)
@@ -91,23 +94,34 @@ func _ready() -> void:
         for edge in [-2.25,2.25]: b.box(yellow,Vector3(x+edge,8.5,409.65),Vector3(0.10,5.6,0.12))
         b.box(cladding,Vector3(x,11.35,409.85),Vector3(4.65,0.65,0.55))
         if i in [0,4]: b.box(cladding,Vector3(x,8.45,409.90),Vector3(4.45,5.5,0.10))
-        b.label("%02d" % (i+1),Vector3(x,12.2,409.72),0.022,PI,Color("#e0c271"))
-    b.label("ЭЛЕКТРОДЕПО  •  МИНСК",Vector3(x0,15.1,409.72),0.021,PI)
-    b.label("СЛУЖЕБНАЯ ЗОНА • БЕЗОПАСНЫЙ ПРОХОД",Vector3(x0-17,8.5,414),0.006,PI*0.5)
-    # Repeated fixture geometry, only four real lamps.
+    # Full fixture rows, with local neutral light and alternating structural shadows.
     for z in range(420,528,8):
         for x in [-13.5,0.0,13.5]:
-            b.box(dark,Vector3(x0+x,15.50,z),Vector3(0.22,0.13,2.0))
-            b.box(lamp,Vector3(x0+x,15.42,z),Vector3(0.17,0.045,1.85))
-    for z in [428.0,456.0,484.0,512.0]:
-        var light := OmniLight3D.new()
-        light.position = Vector3(x0,13.8,z)
-        light.light_color = Color(1.0,0.96,0.84)
-        light.light_energy = 1.1
-        light.omni_range = 19.0
-        light.omni_attenuation = 1.3
-        light.shadow_enabled = false
-        add_child(light)
+            b.box(dark,Vector3(x0+x,15.50,z),Vector3(0.32,0.13,2.4))
+            b.box(lamp,Vector3(x0+x,15.42,z),Vector3(0.26,0.045,2.25))
+    for z in range(422,528,12):
+        for x in [-11.0,11.0]:
+            var light := OmniLight3D.new()
+            light.position=Vector3(x0+x,14.8,float(z))
+            light.light_color=Color(1.0,0.95,0.85);light.light_energy=2.0
+            light.omni_range=14.0;light.omni_attenuation=0.8
+            light.light_cull_mask=65;add_child(light)
+        var origin=Vector3(x0+(-10.0 if z%24==14 else 10.0),15.15,float(z))
+        var target=Vector3(x0,5.75,float(z)+3.0)
+        var spot=SpotLight3D.new();spot.position=origin
+        spot.basis=Basis.looking_at(target-origin)
+        spot.light_color=Color(1.0,0.96,0.88);spot.light_energy=3.5
+        spot.spot_angle=56.0;spot.spot_range=23.0;spot.spot_attenuation=0.85
+        spot.shadow_enabled=true;spot.shadow_bias=0.025;spot.shadow_normal_bias=0.12
+        spot.light_cull_mask=65;add_child(spot)
+    for side in [-1.0,1.0]:
+        for z in range(422,528,12):
+            var origin=Vector3(x0+side*19.45,9.3,float(z))
+            b.box(dark,origin,Vector3(0.18,0.38,0.26))
+            b.box(lamp,origin-Vector3(0,0.10,0),Vector3(0.20,0.15,0.28))
+            var warm=OmniLight3D.new();warm.position=origin-Vector3(side*0.20,0.20,0)
+            warm.light_color=Color(1.0,0.74,0.43);warm.light_energy=1.1
+            warm.omni_range=5.0;warm.light_cull_mask=65;add_child(warm)
     _finish_envelope(b)
     b.flush()
 
@@ -198,3 +212,26 @@ func _triangle(b: Builder,material: Material,a: Vector3,c: Vector3,d: Vector3) -
     for p in [a,c,d]:
         st.set_normal(normal)
         st.add_vertex(p)
+
+func _column_band(centre: Vector3) -> void:
+    # Metre-based, continuous perimeter UVs; diagonals reach every face without protruding bars.
+    if _hazard_paint==null:
+        _hazard_paint=StandardMaterial3D.new()
+        _hazard_paint.albedo_texture=preload("res://assets/depot/hazard_wrap.svg")
+        _hazard_paint.texture_repeat=true;_hazard_paint.roughness=0.56
+    var section=[Vector2(-0.202,-0.252),Vector2(0.202,-0.252),Vector2(0.202,0.252),Vector2(-0.202,0.252)]
+    var period=(0.404+0.504)*2.0/4.0
+    var distance=0.0
+    var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(section.size()):
+        var a: Vector2=section[i];var c: Vector2=section[(i+1)%section.size()]
+        var length=a.distance_to(c)
+        var normal=Vector3(c.y-a.y,0,a.x-c.x).normalized()
+        var points=[Vector3(a.x,-0.25,a.y),Vector3(c.x,-0.25,c.y),Vector3(c.x,0.25,c.y),Vector3(a.x,0.25,a.y)]
+        var uvs=[Vector2(distance/period,0.5/period),Vector2((distance+length)/period,0.5/period),Vector2((distance+length)/period,0),Vector2(distance/period,0)]
+        for index in [0,1,2,0,2,3]:
+            st.set_normal(normal);st.set_uv(uvs[index]);st.add_vertex(points[index])
+        distance+=length
+    var mesh=st.commit();mesh.surface_set_material(0,_hazard_paint)
+    var node=MeshInstance3D.new();node.name="WrappedColumnSafetyPaint"
+    node.mesh=mesh;node.position=centre;node.layers=65;add_child(node)

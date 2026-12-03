@@ -1,5 +1,6 @@
 extends RefCounted
 const SURFACE = preload("res://assets/depot/industrial_surface.gdshader")
+var batch_cell_size := 0.0
 var root: Node3D
 var materials: Dictionary = {}
 var batches: Dictionary = {}
@@ -44,12 +45,23 @@ func mat(name: String,color: Color,rough: float = 0.88,metal: float = 0.0,patter
 
 func instance(mesh: Mesh,material: Material,pose: Transform3D) -> void:
     var key := str(mesh.get_instance_id())+":"+str(material.get_instance_id())
+    if batch_cell_size>0.0:
+        key+=":%d:%d" % [int(floor(pose.origin.x/batch_cell_size)),int(floor(pose.origin.z/batch_cell_size))]
     if not batches.has(key): batches[key] = {"mesh":mesh,"material":material,"transforms":[]}
     batches[key]["transforms"].append(pose)
 
 ## Scale the mesh's LOCAL axes before rotating it into world space.
 func box(material: Material,position: Vector3,size: Vector3,basis: Basis = Basis.IDENTITY) -> void:
-    instance(cube,material,Transform3D(basis*Basis.from_scale(size),position))
+    if batch_cell_size>0.0 and basis==Basis.IDENTITY:
+        var nx=maxi(1,int(ceilf(size.x/batch_cell_size)))
+        var nz=maxi(1,int(ceilf(size.z/batch_cell_size)))
+        var cell=Vector3(size.x/float(nx),size.y,size.z/float(nz))
+        for ix in range(nx):
+            for iz in range(nz):
+                var centre=position+Vector3(-size.x*0.5+(float(ix)+0.5)*cell.x,0,-size.z*0.5+(float(iz)+0.5)*cell.z)
+                instance(cube,material,Transform3D(Basis.from_scale(cell),centre))
+    else:
+        instance(cube,material,Transform3D(basis*Basis.from_scale(size),position))
 
 func beam(material: Material,a: Vector3,b: Vector3,width: float = 0.1,depth: float = 0.0) -> void:
     var delta := b-a

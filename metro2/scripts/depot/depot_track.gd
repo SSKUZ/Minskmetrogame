@@ -30,7 +30,6 @@ func _ready() -> void:
         _straight(side*5.4,end,528.0,false)
     for x in [-10.8,-5.4,0.0,5.4,10.8]: _buffer(x,525.5)
     # Supply starts at every track's first geometry segment, including sidings.
-    b.label("КОНТАКТНЫЙ РЕЛЬС • 750 В",Vector3(Route.CENTER_X+3.1,7.0,350),0.005,0.0,Color("#e2c261"))
     for z in range(100,405,16):
         var yy := Route.height(z)
         for x in [-2.4,2.4]:

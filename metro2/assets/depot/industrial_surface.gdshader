@@ -26,8 +26,14 @@ void fragment(){
   vec2 f=abs(fract(uv/vec2(5.0,4.0)+0.5)-0.5);
   float seam=1.0-smoothstep(0.002,0.008,min(f.x,f.y));tone*=1.0-seam*0.17;
  }
+ if(pattern>5.5&&pattern<6.5){
+  // Fine-aggregate cast concrete, visibly distinct from fired brick and roof sheet metal.
+  float pores=smoothstep(0.81,0.96,noise(uv*110.0));
+  float casting=noise(uv*vec2(12.0,0.7));
+  tone=(0.88+casting*0.13+(grain-0.5)*0.06)*(1.0-pores*0.18);
+ }
  ALBEDO=tint.rgb*tone;
- ROUGHNESS=roughness_value;
+ ROUGHNESS=clamp(roughness_value+(grain-0.5)*0.08,0.05,1.0);
  METALLIC=metal_value;
  EMISSION=tint.rgb*emission_value;
 }

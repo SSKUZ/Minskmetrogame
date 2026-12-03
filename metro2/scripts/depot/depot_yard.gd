@@ -62,7 +62,6 @@ func _ready() -> void:
     _fence(Vector3(99,5.7,300),Vector3(99,5.7,600),2.3)
     for x in [-4.5,4.5,73.0,81.0]: b.box(steel,Vector3(Route.CENTER_X+x,7.0,300),Vector3(0.24,2.6,0.24))
     for x in [-7.7,7.7]: b.box(steel,Vector3(Route.CENTER_X+x,6.9,300),Vector3(5.8,1.9,0.12))
-    b.label("ЭЛЕКТРОДЕПО • СЛУЖЕБНАЯ ТЕРРИТОРИЯ",Vector3(Route.CENTER_X+77,9.0,300),0.006,PI)
     # Storage containers, drums, wheelset stand and modest outdoor equipment.
     for z in [335.0,351.0,542.0]:
         var x := Route.CENTER_X-27.0
@@ -117,7 +116,6 @@ func _building(position: Vector3,size: Vector3,floors: int,title: String,wall: M
     b.box(blue,position+Vector3(size.x*0.28,1.15,-size.z*0.5-0.04),Vector3(1.2,2.3,0.12))
     b.box(roof,position+Vector3(size.x*0.28,2.65,-size.z*0.5-0.65),Vector3(2.3,0.12,1.35))
     b.box(concrete,position+Vector3(size.x*0.28,0.12,-size.z*0.5-0.50),Vector3(2.2,0.24,1.0))
-    b.label(title,position+Vector3(0,size.y-0.7,-size.z*0.5-0.08),0.005,PI)
     for dx in [-size.x*0.28,size.x*0.28]:
         b.box(steel,position+Vector3(dx,size.y+0.45,0),Vector3(0.9,0.7,0.8))
         b.box(roof,position+Vector3(dx,size.y+0.85,0),Vector3(1.15,0.1,1.05))
