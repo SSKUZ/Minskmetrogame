@@ -176,16 +176,16 @@
       ]
     },
     "passenger_npc_viewer": {
-      "source_commit": "87f6d6e332e66262d4f273d1988fe2f5f1a145c0",
-      "pack_sha256": "7ca96307e690b009e839858f9bd378fbd2359c1895ba2c00d163e9fd70358e3f",
+      "source_commit": "f14ede1079ffdada26d008dc3bdd15816a920fb9",
+      "pack_sha256": "3c6013566bc5b985d2bcff158f1df3e974fa3f10914f0918be6abadfc397c976",
       "category": "module",
       "scene": "modules/passenger_npc_viewer/viewer.tscn",
       "dependencies": []
     }
   },
   "boot": {
-    "source_commit": "abd9f0f7da40537c15d22d27e1a5889089dc0441",
-    "file": "boot-2c57965ce543fa695135.pck",
-    "bytes": 158944
+    "source_commit": "f14ede1079ffdada26d008dc3bdd15816a920fb9",
+    "file": "boot-58935fa8ca1745101958.pck",
+    "bytes": 161024
   }
 }
