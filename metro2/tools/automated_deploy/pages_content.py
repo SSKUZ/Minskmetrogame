@@ -117,6 +117,10 @@ def configuration(base, manifest, report, config, files, prefix, ci, git):
                   if path.startswith('metro2/') and path.count('/') >= 2}
     excluded = ['cab-preview', 'preview', 'v106',
                 prefix+'*.pck', prefix+'*.bin']
+    # Historical root artwork is retained in Git but is not referenced by the
+    # active root page or the Metro2 viewer. Do not spend the Pages artifact
+    # budget on this superseded launch mock-up.
+    excluded.append('a_realistic_high_resolution_graphic_poster_launc.png')
     excluded += ['metro2/'+name for name in sorted(metro_dirs-{
         'module-viewer', 'runtime', 'audio-library', 'audio'})]
     # The current shell uses a content-addressed engine executable. Older
