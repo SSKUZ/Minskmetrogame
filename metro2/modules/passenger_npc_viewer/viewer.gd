@@ -41,6 +41,7 @@ var _sun_energy: float
 var _old_minimum: float
 var _load_last_progress: int = 0
 var _load_stage: String = ""
+var _updating_display: bool = false
 var _old_pan: bool
 
 func _button(parent: Node, title: String, callback: Callable) -> Button:
@@ -284,7 +285,9 @@ func _reload() -> void:
     if world.primary()==null:
         _load_failed("Модель не создала игрового NPC",token)
         return
-    _progress("Подключение анимаций и камеры…")
+    _progress("Подготовка списка анимаций…")
+    await get_tree().process_frame
+    if token!=serial or not is_inside_tree(): return
     if comparison.selected>0:
         if zone not in ["Площадка","Ходьба","Телефон"]:
             status.text="Сравнение доступно на нейтральной площадке, в ходьбе и телефоне"
@@ -300,10 +303,13 @@ func _reload() -> void:
     clips.clear()
     var actor: Node3D = world.primary()
     for clip in world.clips(actor): clips.add_item(str(clip))
-    busy=false
-    raw_play=true
+    _progress("Настройка камеры…")
+    await get_tree().process_frame
+    if token!=serial or not is_inside_tree(): return
     world.looping=loop
     _frame()
+    busy=false
+    raw_play=true
     _refresh_buttons()
     _report()
     if zone=="Телефон": _action("Телефон")
@@ -367,9 +373,10 @@ func _step(dt: float) -> void:
     _report()
 
 func _report() -> void:
-    if not is_instance_valid(world): return
+    if _updating_display or not is_instance_valid(world): return
     var actor: Node3D = world.primary()
     if actor==null: status.text=world.error_message;return
+    _updating_display=true
     var animation: AnimationPlayer = actor.animation.player
     var clip: String = animation.current_animation if animation!=null else "нет AnimationPlayer"
     var time: float = animation.current_animation_position if animation!=null and not clip.is_empty() else 0
@@ -383,6 +390,7 @@ func _report() -> void:
     if world.zone=="Дежурная" and world.core!=null:
         var snapshot: Dictionary = world.core.inspection.snapshot()
         status.text = "Дежурная: %s · вагон %d/4 · таймер %.1f · %s" % [snapshot.stage,int(snapshot.car)+1,float(snapshot.warning_left),world.error_message]
+    _updating_display=false
 
 func _process(dt: float) -> void:
     if busy:
@@ -477,7 +485,9 @@ func _clip_selected(index: int) -> void:
     world.set_clip(clips.get_item_text(index))
     _report()
 func _scrub(value: float) -> void:
-    if not is_instance_valid(world): return
+    # Updating max_value can clamp the slider and emit value_changed. That is
+    # display refresh, not a user seek; never re-enter _report through it.
+    if _updating_display or not is_instance_valid(world): return
     raw_play=false
     world.seek(value)
     _report()

@@ -20,6 +20,7 @@ var scenario: String = "Ожидание"
 var load_token: int = 0
 var error_message: String = ""
 var looping: bool = true
+var _original_animation_loops: Dictionary = {}
 var _path_leg: int = 0
 var _walk_route: Array[Vector3] = []
 var _hold: float = 0
@@ -51,19 +52,18 @@ func initialize_preview() -> void:
 func _local_animations(actor: Node3D) -> void:
     var player: AnimationPlayer = actor.animation.player
     if player==null: return
-    # The preview changes loop flags, not track data. Private Animation objects
-    # keep those flags local; shallow copies retain the immutable imported data.
-    # Avoid recursively duplicating every track/key/resource in each library.
+    # Agent.setup has already connected the imported player's libraries and
+    # evaluated Idle. Keep that working playback graph intact: no duplication,
+    # remove/add-library cycle, cache rebuild, replay or second seek on startup.
     for library in player.get_animation_library_list():
         var source: AnimationLibrary = player.get_animation_library(library)
-        var local: AnimationLibrary = AnimationLibrary.new()
         for clip in source.get_animation_list():
-            local.add_animation(clip,source.get_animation(clip).duplicate(false) as Animation)
-        player.remove_animation_library(library)
-        player.add_animation_library(library,local)
+            var animation: Animation = source.get_animation(clip)
+            var key: int = animation.get_instance_id()
+            if not _original_animation_loops.has(key):
+                _original_animation_loops[key] = {"animation":animation,"mode":animation.loop_mode}
     player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-    actor.animation.current = ""
-    actor.animation.play("Idle")
+    player.speed_scale = 1.0
     actor.set_process(false)
     for child in actor.get_children():
         if child.has_method("_arm"): child.set_process(false)
@@ -538,3 +538,15 @@ func _bounds(root: Node3D) -> AABB:
         result = box if first else result.merge(box)
         first=false
     return result
+
+func _exit_tree() -> void:
+    load_token+=1
+    # Loop flags are temporary preview settings on the actual imported clips.
+    # Return them before another module reuses the cached resources.
+    for actor in preview_actors():
+        if is_instance_valid(actor) and actor.animation.player!=null:
+            actor.animation.player.stop()
+    for entry in _original_animation_loops.values():
+        var animation: Animation = entry.animation
+        if is_instance_valid(animation): animation.loop_mode = entry.mode
+    _original_animation_loops.clear()
