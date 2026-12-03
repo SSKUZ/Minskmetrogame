@@ -123,5 +123,8 @@
   },
   "branch_scope_aliases": {
     "main-menu": "startup_main_menu"
+  },
+  "module_chunk_bytes": {
+    "passenger_npc_viewer": 4194304
   }
 }

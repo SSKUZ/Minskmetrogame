@@ -171,7 +171,8 @@ def plan():
     runtime=[p[7:] for p in changed if p.startswith(('metro2/modules/','metro2/scripts/','metro2/assets/','metro2/viewers/','metro2/audio/')) and not ignored(p) and '/parts/' not in p and '/identification_tz54_1/' not in p and not p.startswith('metro2/audio/tools/')]
     part_changes=[p[7:] for p in changed if p.startswith('metro2/assets/') and '/parts/' in p]
     runtime+=part_changes
-    if not runtime and not compiler_changed:
+    transport_policy_changed='metro2/config/module_deploy_manifest.json' in changed
+    if not runtime and not compiler_changed and not transport_policy_changed:
         write(PLAN,{'active':False,'head':head,'modules':{},'reason':'No runtime module changes; no Godot import/export/publication'})
         output('active','false');output('matrix','{"include":[]}');return
     manifest=published(ref,'module-packs.json');report=published(ref,'pack-resources.json')
@@ -212,6 +213,18 @@ def plan():
         if not found:unknown.append(name)
         direct.update(found);chosen.update(found)
     if unknown:raise RuntimeError('Runtime files lack a registered module/dependency: '+', '.join(unknown))
+    # A transport-only change must repack its registered module even when its
+    # geometry/scripts are unchanged. Other published modules stay untouched.
+    transport_modules=set()
+    for key,part_bytes in POLICY.get('module_chunk_bytes',{}).items():
+        part_bytes=int(part_bytes)
+        if key not in catalog or not 524288<=part_bytes<=8388608:
+            raise RuntimeError('Invalid per-module chunk policy: '+key)
+        current=manifest['packs'].get(key)
+        if current and int(current['bytes'])>part_bytes:
+            current_parts=current.get('chunks') or [current]
+            if any(int(part['bytes'])>part_bytes for part in current_parts):
+                chosen.add(key);direct.add(key);transport_modules.add(key)
     # A shared-pack change refreshes its actual consumers, never an invented independent module.
     if 'shared' in chosen:
         for deps in manifest['modules'].values():
@@ -264,7 +277,7 @@ def plan():
                                   *sorted('metro2/'+s for s in module_sources)) if module_sources else b'')
                 # Identical source geometry still needs repackaging when its
                 # compiler output format is explicitly being migrated.
-                if not source_delta.strip() and key not in static_modules:continue
+                if not source_delta.strip() and key not in static_modules and key not in transport_modules:continue
             # Unchanged modules above are reused verbatim. Every package we
             # actually rebuild still passes the original publication guard.
             guard(key,manifest,state,head)
@@ -504,14 +517,15 @@ def build(key):
         prepared_index=stage/f'modules/stations/{key}/prebuilt/index.json'
         if prepared_index.is_file() and json.loads(prepared_index.read_text()).get('embedded_station_archives')==1:
             entry['embedded_station_archives']=1
-    if key!='boot' and size>32*1024*1024:
+    chunk_bytes=int(POLICY.get('module_chunk_bytes',{}).get(key,POLICY['chunk_bytes']))
+    if key!='boot' and (size>32*1024*1024 or (key in POLICY.get('module_chunk_bytes',{}) and size>chunk_bytes)):
         chunks=[]
         with pack.open('rb') as f:
             while True:
-                data=f.read(POLICY['chunk_bytes'])
+                data=f.read(chunk_bytes)
                 if not data:break
                 h=hashlib.sha256(data).hexdigest();chunk=key+'-part-'+h[:20]+'.bin';(bundle/chunk).write_bytes(data);chunks.append({'file':chunk,'bytes':len(data),'sha256':h})
-        entry['chunks']=chunks;pack.unlink()
+        entry['chunks']=chunks;entry['chunk_bytes']=chunk_bytes;pack.unlink()
     else:pack.rename(bundle/name)
     write(bundle/'entry.json',{'module':spec,'entry':entry,'source_commit':p['head']})
 
