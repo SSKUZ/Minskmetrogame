@@ -16,6 +16,7 @@ var _forced_activity := -1
 var _is_child := false
 var _activity_turn := 0
 var _prop_activity := 0
+var _grip_meshes: Array[MeshInstance3D] = []
 
 func setup(owner_agent: Node3D) -> void:
     agent=owner_agent
@@ -31,6 +32,9 @@ func setup(owner_agent: Node3D) -> void:
         bones[key]=i
     phone=_prop("phone")
     leaflet=_prop("leaflet")
+    for node in agent.visual.find_children("*","MeshInstance3D",true,false):
+        var mesh: MeshInstance3D=node as MeshInstance3D
+        if mesh.find_blend_shape_by_name("PhoneGrip")>=0: _grip_meshes.append(mesh)
 
 func _mat(color: Color) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -88,18 +92,29 @@ func _arm(side: String,target: Vector3,weight: float) -> void:
     var direction := offset.normalized()
     # Keep the elbow outside the torso. A shared centre bend was the source of
     # the handcuff-like pose visible on models with narrow shoulders.
-    var bend := Vector3(-0.48 if side=="right" else 0.48,-0.42,0.52)
+    var bend := Vector3(-0.12 if side=="right" else 0.12,-1.0,-0.18)
     bend=(bend-direction*bend.dot(direction)).normalized()
     var along := (l1*l1-l2*l2+distance*distance)/(2.0*distance)
     var elbow := a.origin+direction*along+bend*sqrt(maxf(0,l1*l1-along*along))
     var wrist := a.origin+direction*distance
-    a=_aim(a,b.origin-a.origin,elbow-a.origin)
-    b=_aim(b,c.origin-b.origin,wrist-elbow)
+    var upper_delta: Basis=Basis(Quaternion((b.origin-a.origin).normalized(),(elbow-a.origin).normalized()))
+    var lower_delta: Basis=Basis(Quaternion((c.origin-b.origin).normalized(),(wrist-elbow).normalized()))
+    a.basis=upper_delta*a.basis
+    b.basis=lower_delta*b.basis
+    c.basis=lower_delta*c.basis
     b.origin=elbow
     c.origin=wrist
     _apply_bone(upper,a,weight)
     _apply_bone(fore,b,weight)
     _apply_bone(hand,c,weight)
+    skeleton.force_update_all_bone_transforms()
+
+func _reading_wrist(weight: float) -> void:
+    var hand: Transform3D=_pose("righthand")
+    # Fingers point upward, screen normal points back toward the face. The
+    # imported idle wrist must not survive the new shoulder/elbow solution.
+    hand.basis=Basis.from_euler(Vector3(-.12+sin(age*.55+phase)*.018,.06,0.04))
+    _apply_bone("righthand",hand,weight)
 
 func _hand_pose(side: String, euler: Vector3, weight: float) -> void:
     var key: String=side+"hand"
@@ -128,6 +143,8 @@ func _process(delta: float) -> void:
     var phone_target: float=1.0 if calm and activity==1 and can_hold else 0.0
     var leaflet_target: float=1.0 if calm and activity==2 and can_hold else 0.0
     activity_blend=move_toward(activity_blend,maxf(phone_target,leaflet_target),delta*1.35)
+    for mesh in _grip_meshes:
+        mesh.set_blend_shape_value(mesh.find_blend_shape_by_name("PhoneGrip"),activity_blend if _prop_activity==1 else 0.0)
     # The prop stays attached to the hand during both transitions. It appears
     # only after the hand reaches the pocket/chest path and disappears after
     # the return motion, never as an object floating in front of the torso.
@@ -174,16 +191,16 @@ func _process(delta: float) -> void:
         var head := _pose("head")
         var idle_glance: float=sin(age*.17+phase)*(.035 if _is_child else .07)
         var glance: float=social_turn*.72 if social_active else (0.0 if reading else idle_glance)
-        var down: float=(.14+float(abs(agent.id)%3)*.018)*activity_blend if reading else 0.0
+        var down: float=(.25+float(abs(agent.id)%3)*.018)*activity_blend if reading else 0.0
         head.basis=head.basis*Basis.from_euler(Vector3(down,glance,0.0))
         _apply_bone("head",head,blend)
     if reading and can_hold:
         var shoulder: Vector3=_pose("rightarm").origin
         var variant: float=float(abs(agent.id)%4)
-        var target: Vector3=shoulder+Vector3(-.025-variant*.008,-.19+( -.025 if seated else 0.0),.16+variant*.012)
+        var target: Vector3=shoulder+Vector3(.055+variant*.006,-.17+(-.025 if seated else 0.0),.245+variant*.008)
         target.y+=sin(age*.55+phase)*.0025
         _arm("right",target,blend*activity_blend)
-        _hand_pose("right",Vector3(-.08,.04,-.05+variant*.012),blend*activity_blend)
+        _reading_wrist(blend*activity_blend)
         # A leaflet may use the support hand; the phone never does.
         if _prop_activity==2:
             _arm("left",target+Vector3(.13,-.018,.012),blend*activity_blend*.72)
