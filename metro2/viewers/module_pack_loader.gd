@@ -110,12 +110,14 @@ func _consumer_alive(consumer: WeakRef) -> bool:
 
 func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool:
     var info: Dictionary = _manifest.packs[id]
+    var resumable: bool = id=="passenger_npc_viewer"
     var target := "user://module-" + str(info.sha256) + ".pck"
     # A complete, verified local file may survive a browser session. Otherwise
     # the standard browser cache still reuses the same content-hashed URL.
     if FileAccess.file_exists(target):
         if await _verified_file(target,str(info.sha256),consumer) and ProjectSettings.load_resource_pack(target, false):
             _mounted[id] = str(info.sha256)
+            if resumable: _discard_cached_chunks(info)
             return true
         if not _consumer_alive(consumer): return false
         DirAccess.remove_absolute(target)
@@ -130,15 +132,23 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
         var success := false
         for attempt in range(3):
             if not _consumer_alive(consumer): break
-            if await _fetch_chunk(chunk, partial, title, completed_bytes, int(info.bytes), index+1, chunks.size(), attempt, consumer):
+            if await _fetch_chunk(chunk, partial, title, completed_bytes, int(info.bytes), index+1, chunks.size(), attempt, consumer, resumable):
                 success = true
                 break
-            await get_tree().process_frame
+            if resumable and attempt<2 and _consumer_alive(consumer):
+                progress.emit("Повтор части %d/%d через %d с; готовые части сохранены" % [index+1,chunks.size(),attempt+1])
+                await get_tree().create_timer(float(attempt+1)).timeout
+            else: await get_tree().process_frame
         if not success:
             output.close()
             DirAccess.remove_absolute(target)
-            return _fail("Загрузка «%s» прервана на части %d/%d; повторите выбор" % [title, index+1, chunks.size()])
+            if not _consumer_alive(consumer): return false
+            return _fail("Загрузка «%s» прервана на части %d/%d; готовые части %s" % [title,index+1,chunks.size(),"сохранены" if resumable else "потребуется загрузить повторно"])
         var input := FileAccess.open(partial, FileAccess.READ)
+        if input==null:
+            output.close()
+            DirAccess.remove_absolute(target)
+            return _fail("Не удалось прочитать загруженную часть %d/%d" % [index+1,chunks.size()])
         var copied_at: int=Time.get_ticks_usec()
         while input.get_position() < input.get_length():
             if not _consumer_alive(consumer):
@@ -151,7 +161,7 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
                 await get_tree().process_frame
                 copied_at=Time.get_ticks_usec()
         input.close()
-        DirAccess.remove_absolute(partial)
+        if not resumable: DirAccess.remove_absolute(partial)
         completed_bytes += int(chunk.bytes)
         await get_tree().process_frame
     output.close()
@@ -164,7 +174,17 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
         DirAccess.remove_absolute(target)
         return _fail("Не удалось подключить пакет «%s»" % title)
     _mounted[id] = str(info.sha256)
+    # Good parts survive failed/cancelled attempts. Once the verified complete
+    # pack is mounted, release part copies instead of retaining a second pack.
+    if resumable: _discard_cached_chunks(info)
     return true
+
+func _discard_cached_chunks(info: Dictionary) -> void:
+    var chunks: Array = info.get("chunks",[])
+    if chunks.is_empty(): chunks=[info]
+    for chunk in chunks:
+        var path: String = "user://download-"+str(chunk.sha256)+".part"
+        if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
 
 func _verified_file(path: String, digest: String, consumer: WeakRef) -> bool:
     var input := FileAccess.open(path,FileAccess.READ)
@@ -183,11 +203,15 @@ func _verified_file(path: String, digest: String, consumer: WeakRef) -> bool:
     input.close()
     return hash.finish().hex_encode()==digest
 
-func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, total: int, part: int, parts: int, attempt: int, consumer: WeakRef = null) -> bool:
-    if FileAccess.file_exists(target) and await _verified_file(target,str(info.sha256),consumer): return true
+func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, total: int, part: int, parts: int, attempt: int, consumer: WeakRef = null, resumable: bool = false) -> bool:
+    if FileAccess.file_exists(target) and await _verified_file(target,str(info.sha256),consumer):
+        if resumable: progress.emit("Часть %d/%d из сохранённых данных · %.1f/%.1f МБ" % [part,parts,float(offset+int(info.bytes))/1048576.0,float(total)/1048576.0])
+        return true
+    if not _consumer_alive(consumer): return false
+    if FileAccess.file_exists(target): DirAccess.remove_absolute(target)
     var request := HTTPRequest.new()
     request.accept_gzip=false
-    request.timeout=60.0
+    request.timeout=300.0 if resumable else 60.0
     request.body_size_limit=int(info.bytes)+1024
     request.download_file=target
     add_child(request)
@@ -201,6 +225,8 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
         return false
     var last_bytes := -1
     var last_change := Time.get_ticks_msec()
+    var last_report: int = 0
+    var stall_limit: int = 90000 if resumable else 20000
     while completed.is_empty():
         if not _consumer_alive(consumer):
             request.cancel_request()
@@ -212,8 +238,11 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
             last_bytes=received
             last_change=Time.get_ticks_msec()
         var stalled := Time.get_ticks_msec()-last_change
-        progress.emit("Загрузка %s: %d%% · часть %d/%d · %.1f/%.1f МБ%s" % [title,mini(100,int((offset+received)*100/ maxi(1,total))),part,parts,float(offset+received)/1048576.0,float(total)/1048576.0," · повтор %d" % (attempt+1) if attempt>0 else ""])
-        if stalled>20000:
+        if not resumable or Time.get_ticks_msec()-last_report>=250:
+            last_report=Time.get_ticks_msec()
+            var waiting: String = " · ожидание сети %d с" % int(stalled/1000) if resumable and stalled>5000 else ""
+            progress.emit("Загрузка %s: %d%% · часть %d/%d · %.1f/%.1f МБ%s%s" % [title,mini(100,int((offset+received)*100/ maxi(1,total))),part,parts,float(offset+received)/1048576.0,float(total)/1048576.0," · повтор %d" % (attempt+1) if attempt>0 else "",waiting])
+        if stalled>stall_limit:
             print("V106_DOWNLOAD_STALL part=",part," bytes=",received," attempt=",attempt+1)
             request.cancel_request()
             request.queue_free()
