@@ -296,7 +296,10 @@
     "metro2/v106-two-cars",
     "metro2/module-viewer/index.js",
     "metro2/module-viewer/index.wasm",
-    "metro2/module-viewer/index.audio.worklet.js"
+    "metro2/module-viewer/index.audio.worklet.js",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.js",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.wasm",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.audio.worklet.js"
   ],
   "plugins": [],
   "keep_files": []
