@@ -27,6 +27,7 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
     if connector_length>LENGTH and not binding.has("trackwork_builder"):
         error_message="Удлинённому сопряжению нужен станционный профиль пути"
         return false
+    set_meta("connector_length_m",connector_length)
     var provider: Node3D = tunnel_scene.instantiate() as Node3D
     # Deliberately outside the tree: no pool, process loop or default section.
     if provider==null or not provider.has_method("_prepare_bank") or not provider.has_method("make_section"):

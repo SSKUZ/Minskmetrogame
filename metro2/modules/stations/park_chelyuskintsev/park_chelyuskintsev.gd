@@ -545,10 +545,12 @@ func _track_details() -> void:
     trackwork.build(track_min_z,track_max_z)
     for direction in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        construction_group="NorthTunnelThroats" if direction<0.0 else "SouthTunnelThroats"
         var end: float=NORTH if direction<0.0 else SOUTH
         for tx in [0.992,-11.732]:
             if not await _line_checkpoint(): return
+            # Keep each throat in its own local group. A single ArrayMesh
+            # spanning BOTH tracks cannot be safely trimmed by one aperture.
+            construction_group=("NorthTunnelThroats" if direction<0.0 else "SouthTunnelThroats")+("Track1" if float(tx)>CX else "Track2")
             await _tunnel_lining(float(tx),direction,end)
 
 func _local_rod(parent: Node3D,a: Vector3,b: Vector3,r: float,mat: Material) -> void:

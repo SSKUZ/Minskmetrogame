@@ -19,7 +19,7 @@
     "top_y": 3.91,
     "crown_rise": 0,
     "floor_y": -0.33,
-    "retain_depth": 0.15,
+    "retain_depth": 0.125,
     "existing_throat_depth": 8.05,
     "existing_outer_half_width": 2.01,
     "existing_roof_top": 4.6
