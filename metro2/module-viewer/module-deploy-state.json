@@ -191,8 +191,8 @@
     }
   },
   "boot": {
-    "source_commit": "fb2614473c1ee9866cfe99e4b229ce208ac5be57",
-    "file": "boot-6d635d501154252a957f.pck",
-    "bytes": 166720
+    "source_commit": "6f643d0a113b5c181f5cf4b48d88997a48e7675b",
+    "file": "boot-b906fbae7614aeb6eae4.pck",
+    "bytes": 176864
   }
 }

@@ -95,7 +95,7 @@ body {
 
 		<script src="engine-fe5cebc590758c10bc44.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-fe5cebc590758c10bc44","experimentalVK":false,"fileSizes":{"engine-fe5cebc590758c10bc44.wasm":35376909,"boot-6d635d501154252a957f.pck":166720},"focusCanvas":true,"gdextensionLibs":[],"mainPack":"boot-6d635d501154252a957f.pck"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-fe5cebc590758c10bc44","experimentalVK":false,"fileSizes":{"engine-fe5cebc590758c10bc44.wasm":35376909,"boot-b906fbae7614aeb6eae4.pck":176864},"focusCanvas":true,"gdextensionLibs":[],"mainPack":"boot-b906fbae7614aeb6eae4.pck"};
 const GODOT_THREADS_ENABLED = false;
 let engine;
 
@@ -165,6 +165,54 @@ let engine;
 		GODOT_CONFIG.fileSizes = GODOT_CONFIG.fileSizes || {};
 		if (previous !== boot.file) delete GODOT_CONFIG.fileSizes[previous];
 		if (Number.isSafeInteger(boot.bytes) && boot.bytes > 0) GODOT_CONFIG.fileSizes[boot.file] = boot.bytes;
+
+        // METRO_VIEWER_MEMORY_V1: read KEYS only, never restore old PCK blobs.
+        // The current loader downloads to ephemeral /tmp; user saves stay intact.
+        await new Promise((resolve, reject) => {
+            if (!window.indexedDB) { resolve(); return; }
+            let database = null;
+            let transaction = null;
+            let settled = false;
+            const finish = (error) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                if (database) database.close();
+                if (error) reject(error); else resolve();
+            };
+            const timer = setTimeout(() => {
+                if (transaction) transaction.abort();
+                finish(new Error('Очистка старого кэша занята другой вкладкой. Закройте другие вкладки просмотрщика и обновите страницу.'));
+            }, 10000);
+            let request;
+            try { request = indexedDB.open('/userfs'); }
+            catch (error) { finish(); return; }
+            // No existing database means no legacy cache. Do not create a new
+            // persistent database or change Godot's schema/version here.
+            request.onupgradeneeded = () => request.transaction.abort();
+            request.onerror = () => finish();
+            request.onsuccess = () => {
+                database = request.result;
+                if (settled) { database.close(); return; }
+                if (!database.objectStoreNames.contains('FILE_DATA')) { finish(); return; }
+                try { transaction = database.transaction('FILE_DATA', 'readwrite'); }
+                catch (error) { finish(error); return; }
+                const store = transaction.objectStore('FILE_DATA');
+                const cursor = store.openKeyCursor();
+                cursor.onsuccess = () => {
+                    const entry = cursor.result;
+                    if (!entry) return;
+                    if (/\/(?:module-[a-f0-9]{64}\.pck|download-[a-f0-9]{64}\.part)$/.test(String(entry.primaryKey))) {
+                        store.delete(entry.primaryKey);
+                    }
+                    entry.continue();
+                };
+                transaction.oncomplete = () => finish();
+                transaction.onerror = () => finish(new Error('Не удалось очистить старый кэш загрузок'));
+                transaction.onabort = () => finish(new Error('Очистка старого кэша прервана. Обновите страницу.'));
+            };
+        });
+
 		engine = new Engine(GODOT_CONFIG);
 	} catch (error) {
 		displayFailureNotice('Не удалось загрузить актуальную игру. Обновите страницу для повторной попытки. · ' + String(error.message || error));
