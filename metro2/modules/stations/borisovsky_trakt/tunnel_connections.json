@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "module_id": "borisovsky_trakt",
+  "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+  "units": "metres",
+  "source_geometry": "modules/stations/borisovsky_trakt/borisovsky_trakt.gd::_ends",
+  "tunnel_source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
+  "standard": "MetroTunnelConnector/1",
+  "mode": "optional_viewer_attachment",
+  "station_mouth": {
+    "half_width": 2.175,
+    "top_y": 3.9,
+    "crown_rise": 0.0,
+    "floor_y": -0.33,
+    "retain_depth": 0.15,
+    "existing_throat_depth": 8.072,
+    "existing_outer_half_width": 2.425,
+    "existing_roof_top": 4.2
+  },
+  "track": {
+    "rail_head_y": 0,
+    "rail_centres": [
+      -0.8075,
+      0.8075
+    ],
+    "head_width": 0.068,
+    "foundation_width": 3.18,
+    "foundation_top_y": -0.33,
+    "foundation_bottom_y": -0.55,
+    "conductor_offset": 1.48,
+    "conductor_underside_y": 0.1325,
+    "existing_min_z": -20.888,
+    "existing_max_z": 100.112
+  },
+  "sockets": [
+    {
+      "id": "Track1North",
+      "position": [
+        0.992,
+        0,
+        -12.888
+      ],
+      "outward_z": -1,
+      "conductor_world_side": 1,
+      "existing_throat_depth": 8.072
+    },
+    {
+      "id": "Track1South",
+      "position": [
+        0.992,
+        0,
+        92.112
+      ],
+      "outward_z": 1,
+      "conductor_world_side": 1,
+      "existing_throat_depth": 8.048
+    },
+    {
+      "id": "Track2North",
+      "position": [
+        -11.732,
+        0,
+        -12.888
+      ],
+      "outward_z": -1,
+      "conductor_world_side": -1,
+      "existing_throat_depth": 8.072
+    },
+    {
+      "id": "Track2South",
+      "position": [
+        -11.732,
+        0,
+        92.112
+      ],
+      "outward_z": 1,
+      "conductor_world_side": -1,
+      "existing_throat_depth": 8.048
+    }
+  ],
+  "limitations": [
+    "Decorative station mouth retained; the connector expands outside the existing throat to the exact tunnel bounding rectangle, then lofts into the native sampled profile.",
+    "Runtime attachment changes private geometry instances only; original resource references and visibility are restored on hide."
+  ]
+}

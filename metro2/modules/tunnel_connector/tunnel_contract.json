@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "name": "MetroTunnelConnector",
+  "version": 1,
+  "units": "metres",
+  "tunnel_package": "tunnel_16m",
+  "tunnel_source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
+  "section_length": 16,
+  "connector_length": 16,
+  "shell": {
+    "source": "scripts/tunnel_lightweight_straight.gd::PROFILE / _smooth_profile at 0c0d817",
+    "sampling_count": 41,
+    "sampling_step": 0.25,
+    "rectangle_bounds": "min/max of actual sampled native vertices, not nominal control points",
+    "floor_y": -0.29,
+    "nominal_control_half_width": 3.15,
+    "top_y": 7
+  },
+  "track": {
+    "rail_head_y": 0,
+    "rail_centres": [
+      -0.8075,
+      0.8075
+    ],
+    "clear_gauge": 1.52,
+    "native_head_width": 0.095,
+    "native_foundation_width": 6.32,
+    "native_foundation_top_y": -0.29,
+    "native_foundation_bottom_y": -0.47,
+    "conductor_relative_x": 1.48,
+    "conductor_underside_y": 0.1325
+  },
+  "station_profile": "Read from the selected station package tunnel_connections.json",
+  "geometry_ownership": "Private reversible cuts in the external throat only; no shared source resource is mutated."
+}

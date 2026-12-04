@@ -1,0 +1,136 @@
+{
+  "format_version": 1,
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "+Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "module": {
+    "id": "tunnel_connector",
+    "type": "tunnel",
+    "scene": "res://modules/tunnel_connector/connector.tscn"
+  },
+  "geometry_sources": [
+    {
+      "id": "connector_loft",
+      "kind": "generator",
+      "path": "res://modules/tunnel_connector/portal_geometry.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "length_m": 16,
+        "native_section_length_m": 16,
+        "shell_profile_source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
+        "shell_sampling": "41 native _smooth_profile(j/4) vertices; rectangle bounds computed from those mesh vertices",
+        "rectangle_start_z_m": 12,
+        "rectangle_end_z_m": 13,
+        "native_profile_z_m": 16,
+        "station_bindings": "modules/stations/<module_id>/tunnel_connections.json",
+        "source_access": "existing tunnel_16m package, mounted on demand"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "native_tz69_materials",
+      "source_class": "ShaderMaterial / StandardMaterial3D",
+      "source_path": "res://modules/tunnel_connector/metro_tunnel_connector.gd"
+    }
+  ],
+  "textures": [],
+  "points": [
+    {
+      "id": "Station",
+      "role": "connection",
+      "node_path": "Connections/<socket_id>Station",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Tunnel",
+      "role": "connection",
+      "node_path": "Connections/<socket_id>Tunnel",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        16,
+        1
+      ]
+    }
+  ],
+  "zones": [],
+  "data": {
+    "parameters": [
+      {
+        "id": "native_datums",
+        "purpose": "other",
+        "path": "res://modules/tunnel_connector/tunnel_contract.json",
+        "format": "json"
+      }
+    ],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": []
+  },
+  "adapter_hints": [
+    {
+      "id": "reflection",
+      "reason": "Socket frames remain right-handed. Required conductor-side reflection is baked into private vertex, normal, tangent and triangle-index data; all source resource banks remain intact."
+    },
+    {
+      "id": "native_geometry",
+      "reason": "Extract initialized native Mesh, ArrayMesh and MultiMesh resources; station cuts are private replacements, originals remain stored in their original packages."
+    }
+  ],
+  "limitations": [
+    {
+      "code": "future_export",
+      "detail": "No export or Roblox compatibility validation performed. Godot shaders require target adaptation; studs per metre remains unset."
+    },
+    {
+      "code": "decorative_aperture",
+      "detail": "Station decorative mouth is retained; the full-size rectangular technical interface lies outside the existing throat at z=12..13m."
+    }
+  ]
+}

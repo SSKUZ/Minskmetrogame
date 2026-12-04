@@ -4,6 +4,12 @@ const CameraRig = preload("res://viewers/inspection_camera.gd")
 const Joystick = preload("res://viewers/flight_joystick.gd")
 const PackLoader = preload("res://viewers/module_pack_loader.gd")
 const PhonePreview = preload("res://viewers/passenger_phone_preview.gd")
+# Registered optional helper: the existing package planner reads this title/ID
+# binding; it is loaded by the station toolbar, not by normal station opening.
+const CONNECTION_PACKAGE := ["Показать соединения с тоннелем","tunnel_connector"]
+var _connection_button: Button
+var _connection_preview: Node3D
+var _connection_binding: Dictionary = {}
 var _pack_loader: Node
 const INSPECTION_TRAIN := "res://viewers/v106_inspection.tscn"
 const AD_STATUS := "ADVERTISING: ENABLED — V49 FIXED MOUNTS"
@@ -80,6 +86,8 @@ func _build_ui() -> void:
         _joystick.visible = not _menu.visible and is_instance_valid(active_module) and active_key!="passenger_npc_viewer"
         rig.clear_gestures())
     _button(toolbar,"Сброс",reset_view)
+    _connection_button = _button(toolbar,CONNECTION_PACKAGE[0],_toggle_tunnel_connections)
+    _connection_button.hide()
     _status = Label.new()
     _status.position = Vector2(12,62)
     _status.add_theme_font_size_override("font_size",18)
@@ -326,6 +334,7 @@ func open_module(key: String) -> void:
             rig.enter_interior(Transform3D(Basis.IDENTITY, Vector3(-5.37, 2.85, 39.612)))
     if key == "depot_malinovka":
         rig.enter_interior(Transform3D(Basis(Vector3.UP,PI),Vector3(0.992,2.6,-7.0)))
+    _configure_connection_button()
     _set_status("Открыт: " + key + " · Свободный полёт")
     _publish_state()
 
@@ -341,6 +350,9 @@ func _close_startup_menu() -> void:
     _publish_state()
 
 func unload_module() -> void:
+    _discard_tunnel_connections()
+    _connection_binding.clear()
+    _connection_button.hide()
     rig.enabled = false
     rig.clear_gestures()
     _joystick.reset()
@@ -453,21 +465,95 @@ func _layout_ui() -> void:
     _toolbar.position = Vector2(12,top)
     _toolbar.size.x = width-24.0
     _toolbar.size.y = 0.0
-    _status.position = Vector2(12,top+68)
+    var requested_width := 0.0
+    var visible_buttons := 0
+    for child in _toolbar.get_children():
+        if child is Control and child.visible:
+            requested_width += child.get_combined_minimum_size().x
+            visible_buttons += 1
+    requested_width += maxf(0,visible_buttons-1)*float(_toolbar.get_theme_constant("h_separation"))
+    var connection_wrap := 56.0+float(_toolbar.get_theme_constant("v_separation")) if _connection_button.visible and requested_width>width-24 else 0.0
+    _status.position = Vector2(12,top+68+connection_wrap)
     _status.size = Vector2(width-24,48)
     _status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _diagnostics.position = Vector2(12,top+118)
+    _diagnostics.position = Vector2(12,top+118+connection_wrap)
     _diagnostics.size = Vector2(width-24,76)
     _diagnostics.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _train_tools.position = Vector2(12 if portrait else 200,top+205)
+    _train_tools.position = Vector2(12 if portrait else 200,top+205+connection_wrap)
     _train_tools.size = Vector2(width-24 if portrait else width-212,0)
     _joystick.position = Vector2(20,height-190)
     _hint.position = Vector2(12,height-30)
     _hint.size.x = width-24
     _hint.text = "Джойстик — полёт · палец — взгляд · 2 — зум" if portrait else "Джойстик / WASD — полёт · палец / мышь — взгляд · 2 пальца / колесо — зум"
-    var menu_top := top+205
+    var menu_top := top+205+connection_wrap
     _menu.position = Vector2(12,menu_top)
     _menu.custom_minimum_size = Vector2(minf(340,width-24),0)
     _menu_scroll.custom_minimum_size = Vector2(0,maxf(80,height-menu_top-215))
     _menu.size = Vector2(minf(340,width-24),maxf(80,height-menu_top-215))
     _menu_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+# A prepared station opts in with its own geometry contract. Other stations have
+# no sidecar and retain the existing toolbar/scene behaviour without an ID list.
+func _configure_connection_button() -> void:
+    _connection_binding.clear()
+    _connection_button.hide()
+    var path := "res://modules/stations/"+active_key+"/tunnel_connections.json"
+    if not FileAccess.file_exists(path): return
+    var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+    if not data is Dictionary or str(data.get("module_id",""))!=active_key: return
+    if str(data.get("standard",""))!="MetroTunnelConnector/1": return
+    _connection_binding = data
+    _connection_button.text = "Показать соединения с тоннелем"
+    _connection_button.disabled = false
+    _connection_button.show()
+    call_deferred("_layout_ui")
+
+func _toggle_tunnel_connections() -> void:
+    if busy or not is_instance_valid(active_module) or _connection_binding.is_empty(): return
+    if is_instance_valid(_connection_preview):
+        _discard_tunnel_connections()
+        _connection_button.text = "Показать соединения с тоннелем"
+        _set_status("Соединения скрыты · станция остаётся загруженной")
+        return
+    busy = true
+    _connection_button.disabled = true
+    _set_status("Загрузка соединений и секций тоннеля ТЗ №69…")
+    var station := active_module
+    # Both use existing verified package downloads and publication registries.
+    # No tunnel, connector or train package is requested on a normal opening.
+    var mounted: bool = await _pack_loader.ensure_module("tunnel_connector",station)
+    if mounted: mounted = await _pack_loader.ensure_module("tunnel_16m",station)
+    if not mounted:
+        _set_status("Не удалось загрузить соединения: "+str(_pack_loader.error_message))
+        busy = false
+        _connection_button.disabled = false
+        return
+    var scene := load(Catalog.SCENES["tunnel_connector"]) as PackedScene
+    var tunnel := load(Catalog.SCENES["tunnel_16m"]) as PackedScene
+    if scene==null or tunnel==null:
+        _set_status("Пакет соединений или тоннеля недоступен")
+        busy = false
+        _connection_button.disabled = false
+        return
+    _connection_preview = scene.instantiate() as Node3D
+    _connection_preview.hide()
+    station.add_child(_connection_preview)
+    _set_status("Подготовка четырёх соединений без перезагрузки станции…")
+    var complete: bool = await _connection_preview.prepare(station,_connection_binding,tunnel)
+    if not complete:
+        var reason := str(_connection_preview.error_message)
+        _discard_tunnel_connections()
+        _set_status("Соединения не открыты: "+reason)
+    else:
+        _connection_button.text = "Скрыть соединения с тоннелем"
+        _set_status("Соединения: оба пути, оба торца · по одной секции 16 м")
+    busy = false
+    _connection_button.disabled = false
+
+func _discard_tunnel_connections() -> void:
+    if not is_instance_valid(_connection_preview): return
+    _connection_preview.restore()
+    _connection_preview.queue_free()
+    _connection_preview = null
+    _pack_loader.release_module_resources("tunnel_connector")
+    _pack_loader.release_module_resources("tunnel_16m")
