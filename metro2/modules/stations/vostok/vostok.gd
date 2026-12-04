@@ -7,6 +7,12 @@ const SPRING := 4.25
 const CROWN_RISE := 4.05
 const STAIR_NORTH := -0.30
 const STAIR_SOUTH := 79.524
+# Actual GLB POSITION accessor bounds + existing v106_bogies.half_body_gap
+# placement, read without instantiating the train. Keep Station Base STOP_Z.
+const V106_NOSE_LOCAL_Z := -10.055000305175781
+const V106_FULL_LENGTH := 80.72875107237697
+const HEAD_STOP_NORTH := STOP_Z+V106_NOSE_LOCAL_Z
+const HEAD_STOP_SOUTH := 2.0*MID-HEAD_STOP_NORTH
 var pale_stone: Material
 var stair_stone: ShaderMaterial
 var housing: StandardMaterial3D
@@ -326,10 +332,13 @@ func _ends() -> void:
             if not await _line_checkpoint(): return
             var tx: float=CX+side*6.362
             await _tunnel_mouth(tx,end,direction)
+            await _portal_upper_panels(tx,end,direction,side)
             # Track 1 runs toward -Z; the opposing track runs toward +Z.
             # Mirrors belong at the leading cab end only, never at its tail.
             if direction==-side:
-                var p := Vector3(CX+side*4.56,FY+1.39,end-direction*1.40)
+                var stop: float=HEAD_STOP_NORTH if direction<0.0 else HEAD_STOP_SOUTH
+                await _head_stop_markers(tx,stop,direction,side)
+                var p := Vector3(CX+side*4.56,FY+1.39,stop+direction*1.10)
                 await _driver_mirror(p,direction,side)
 
 func _photo_stairs(direction: float,start: float) -> void:
@@ -356,9 +365,14 @@ func _photo_stairs(direction: float,start: float) -> void:
             for face in [-1.0,1.0]:
                 if not await _line_checkpoint(): return
                 var xx: float=x+face*0.12
-                quad(Vector3(xx,FY+a.y,start+direction*a.x),Vector3(xx,FY+b.y,start+direction*b.x),Vector3(xx,FY+b.y+0.89,start+direction*b.x),Vector3(xx,FY+a.y+0.89,start+direction*a.x),pale_stone,Vector3(face,0,0))
-            quad(Vector3(x-0.15,FY+a.y+0.90,start+direction*a.x),Vector3(x+0.15,FY+a.y+0.90,start+direction*a.x),Vector3(x+0.15,FY+b.y+0.90,start+direction*b.x),Vector3(x-0.15,FY+b.y+0.90,start+direction*b.x),timber,Vector3.UP)
+                quad(Vector3(xx,FY,start+direction*a.x),Vector3(xx,FY,start+direction*b.x),Vector3(xx,FY+b.y+0.90,start+direction*b.x),Vector3(xx,FY+a.y+0.90,start+direction*a.x),white,Vector3(face,0,0))
+            quad(Vector3(x-0.15,FY+a.y+0.90,start+direction*a.x),Vector3(x+0.15,FY+a.y+0.90,start+direction*a.x),Vector3(x+0.15,FY+b.y+0.90,start+direction*b.x),Vector3(x-0.15,FY+b.y+0.90,start+direction*b.x),white,Vector3.UP)
             rod(Vector3(x,FY+a.y+0.94,start+direction*a.x),Vector3(x,FY+b.y+0.94,start+direction*b.x),0.033,housing)
+        # Close both vertical ends of the full-height stair cheek. The dark
+        # individual tread boxes no longer form exposed striped side faces.
+        for entry in [offsets[0],offsets[-1]]:
+            var zz: float=start+direction*entry.x
+            quad(Vector3(x-.12,FY,zz),Vector3(x+.12,FY,zz),Vector3(x+.12,FY+entry.y+.90,zz),Vector3(x-.12,FY+entry.y+.90,zz),white,Vector3(0,0,direction))
         picture("stair_caution.svg",Vector2(0.16,0.23),Vector3(x-direction*0.01,FY+0.61,start-direction*0.135),0.0 if direction<0.0 else PI)
     foot_grille(start-direction*0.40,8.0)
     board("exit_north.svg" if direction<0.0 else "exit_south.svg",Vector3(CX,6.89,start+direction*6.4),Vector2(5.65,0.82))
@@ -379,7 +393,7 @@ func _upper_landing(direction: float,end: float) -> void:
         for dx in [-2.18,0.0,2.18]:
             if not await _line_checkpoint(): return
             rod(Vector3(x+float(dx),y+0.55,end-direction*0.44),Vector3(x+float(dx),y+1.10,end-direction*0.44),0.022,metal)
-    box(Vector3(17.9,2.15,0.22),Vector3(CX,y+1.075,end+direction*3.4),pale_stone)
+    await _upper_arch_closure(direction,end,y)
     await _exit_controls(direction,end,y)
     await _exit_canopy(direction,end)
     box(Vector3(6.8,0.19,0.10),Vector3(CX,7.76,end+direction*3.24),black)
@@ -405,6 +419,11 @@ func _exit_canopy(direction: float,end: float) -> void:
     # Omit each slot from the front skin and build its back and all four reveals.
     var recess := _material(Color("#b8bdb5"),0.0,0.82)
     var reveal := _material(Color("#c4c8c0"),0.0,0.84)
+    # The former canopy stopped at +/-4.25 m while the upper side galleries
+    # continued beyond the station vault. Continue the curved light soffit over
+    # those galleries too; keep the central decorative slots intact.
+    await _canopy_patch(direction,end,-8.98,-4.25,0.0,4.45,0.0,white)
+    await _canopy_patch(direction,end,4.25,8.98,0.0,4.45,0.0,white)
     var previous := -10.5
     for i in range(10):
         if not await _line_checkpoint(): return
@@ -743,3 +762,59 @@ func _line_checkpoint() -> bool:
     var work: RefCounted=_line_work()
     if work==null: return true
     return await work.checkpoint()
+
+func _upper_arch_closure(direction: float,end: float,floor_y: float) -> void:
+    if not await _line_checkpoint(): return
+    var half_width := 8.98*sqrt(maxf(0,1-pow((floor_y-SPRING+.14)/CROWN_RISE,2)))
+    var centre_z := end+direction*3.4
+    for i in range(64):
+        if not await _line_checkpoint(): return
+        var a := -half_width+2*half_width*float(i)/64
+        var b := -half_width+2*half_width*float(i+1)/64
+        var ya := _canopy_point(a,0,direction,end).y
+        var yb := _canopy_point(b,0,direction,end).y
+        for face in [-1.0,1.0]:
+            var z: float=centre_z+face*.11
+            quad(Vector3(CX+a,floor_y,z),Vector3(CX+b,floor_y,z),Vector3(CX+b,yb,z),Vector3(CX+a,ya,z),white,Vector3(0,0,face))
+        quad(Vector3(CX+a,ya,centre_z-.11),Vector3(CX+b,yb,centre_z-.11),Vector3(CX+b,yb,centre_z+.11),Vector3(CX+a,ya,centre_z+.11),white,Vector3.DOWN)
+
+func _portal_upper_panels(x: float,z: float,direction: float,side: float) -> void:
+    if not await _line_checkpoint(): return
+    var top := FY+4.60-.32 # Real underside of the existing gallery slab.
+    var face_z := z+direction*.125
+    for i in range(40):
+        if not await _line_checkpoint(): return
+        var a := -2.24+4.48*float(i)/40
+        var b := -2.24+4.48*float(i+1)/40
+        var ya := 4.14+.32*maxf(0,1-pow(a/2.04,2))*(1.0-.125/1.1)
+        var yb := 4.14+.32*maxf(0,1-pow(b/2.04,2))*(1.0-.125/1.1)
+        quad(Vector3(x+a,ya,face_z),Vector3(x+b,yb,face_z),Vector3(x+b,top,face_z),Vector3(x+a,top,face_z),white,Vector3(0,0,-direction))
+    # Return the panel into the existing longitudinal wall, outside the clear
+    # aperture. Clocks are half a metre in front, not buried in these panels.
+    var inner := x+side*2.24
+    var outer := CX+side*8.90
+    box(Vector3(absf(outer-inner),top+.33,.25),Vector3((inner+outer)*.5,(top-.33)*.5,face_z),white)
+
+func _head_stop_markers(track_x: float,z: float,direction: float,side: float) -> void:
+    if not await _line_checkpoint(): return
+    var chalk := _material(Color("#e9ebe5"),0,.76)
+    var dark_mark := _material(Color("#202321"),0,.78)
+    # Paint/indicator boards, NOT physical buffers or train blockers. Leave
+    # both running rail profiles and wheel paths completely unobstructed.
+    for span in [Vector2(-1.36,-.905),Vector2(-.710,.710),Vector2(.905,1.36)]:
+        for i in range(10):
+            var a: float=lerpf(span.x,span.y,float(i)/10)
+            var b: float=lerpf(span.x,span.y,float(i+1)/10)
+            box(Vector3(b-a,.025,.18),Vector3(track_x+(a+b)*.5,-.158,z),chalk if i%2==0 else dark_mark)
+    var wall_x := CX+side*(8.90-.31*.5-.0185)
+    for i in range(12):
+        box(Vector3(.035,.10,.26),Vector3(wall_x,.45+float(i)*.10,z),chalk if i%2==0 else dark_mark)
+    var point := Marker3D.new()
+    point.name="Track1NoseStop" if side>0 else "Track2NoseStop"
+    point.position=Vector3(track_x,0,z)
+    point.rotation.y=0.0 if direction>0 else PI
+    point.set_meta("train_length_m",V106_FULL_LENGTH)
+    point.set_meta("tail_z",z-direction*V106_FULL_LENGTH)
+    point.set_meta("head_platform_margin_m",z-ZA if direction<0 else ZB-z)
+    point.set_meta("tail_platform_margin_m",ZB-(z+V106_FULL_LENGTH) if direction<0 else z-V106_FULL_LENGTH-ZA)
+    get_node("Connections").add_child(point)

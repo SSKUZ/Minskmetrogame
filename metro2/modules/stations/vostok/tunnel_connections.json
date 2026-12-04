@@ -77,5 +77,32 @@
   "limitations": [
     "Decorative station mouth retained; the connector expands outside the existing throat to the exact tunnel bounding rectangle, then lofts into the native sampled profile.",
     "Runtime attachment changes private geometry instances only; original resource references and visibility are restored on hide."
-  ]
+  ],
+  "trackwork_builder": "res://modules/stations/vostok/connector_trackwork.gd",
+  "spill_lighting": {
+    "color": [
+      1.0,
+      0.975,
+      0.92
+    ],
+    "height_m": 3.0,
+    "stations_m": [
+      1.5,
+      6.0,
+      12.0,
+      21.0
+    ],
+    "energies": [
+      0.62,
+      0.36,
+      0.19,
+      0.075
+    ],
+    "ranges_m": [
+      8.5,
+      9.0,
+      10.0,
+      11.0
+    ]
+  }
 }

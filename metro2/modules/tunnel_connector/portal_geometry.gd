@@ -23,6 +23,9 @@ func build_connector(root: Node3D, source: Node3D, binding: Dictionary, profile:
     lining.generate_normals()
     lining.generate_tangents()
     _mesh(root,"RectangularPortalToNativeProfile",lining.commit(),source.get("_concrete"))
+    # A station may provide its own exact trackwork, while retaining this
+    # universal shell and connection geometry. Other station bindings are unchanged.
+    if binding.has("trackwork_builder"): return
     # The rail head, web and foot morph from the exact authored station sections
     # to the exact TZ69 section over 2 m. Datum and gauge remain constant.
     var station_outline: Array[Vector2] = [Vector2(-.034,0),Vector2(.034,0),Vector2(.034,-.029),Vector2(.0405,-.029),Vector2(.0405,-.051),Vector2(.0105,-.051),Vector2(.0105,-.150),Vector2(.0725,-.150),Vector2(.0725,-.182),Vector2(-.0725,-.182),Vector2(-.0725,-.150),Vector2(-.0105,-.150),Vector2(-.0105,-.051),Vector2(-.0405,-.051),Vector2(-.0405,-.029),Vector2(-.034,-.029)]
@@ -260,7 +263,7 @@ func copy_instances(source: MultiMesh,indices: Array[int],mesh: Mesh) -> MultiMe
 func mirror_children(parent: Node3D) -> void:
     var mirror := Basis.from_scale(Vector3(-1,1,1))
     for child in parent.get_children():
-        if not child is Node3D: continue
+        if not child is Node3D or child.is_queued_for_deletion(): continue
         var pose: Transform3D = child.transform
         pose.origin = mirror*pose.origin
         pose.basis = mirror*pose.basis*mirror

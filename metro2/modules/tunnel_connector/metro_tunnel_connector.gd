@@ -59,6 +59,29 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
         section.position.z = LENGTH
         branch.add_child(section)
         for lamp in section.find_children("WallLight","OmniLight3D",true,false): lamp.visible = true
+        if binding.has("trackwork_builder"):
+            var builder := load(str(binding.trackwork_builder)) as Script
+            if builder==null or not builder.can_instantiate():
+                provider.free()
+                error_message="Недоступен станционный профиль пути"
+                return false
+            _remove_native_trackwork(section,provider)
+            var tracks: Node3D=builder.new()
+            tracks.name="StationMatchedTrackwork"
+            branch.add_child(tracks)
+            tracks.call("build_span",LENGTH*2,float(socket.position[2]),direction,float(binding.station_mouth.half_width))
+        if binding.has("spill_lighting"):
+            var spill: Dictionary=binding.spill_lighting
+            for i in range(spill.stations_m.size()):
+                var light := OmniLight3D.new()
+                light.name="PlatformSpill%02d" % i
+                light.position=Vector3(0,float(spill.height_m),float(spill.stations_m[i]))
+                light.light_color=Color(float(spill.color[0]),float(spill.color[1]),float(spill.color[2]))
+                light.light_energy=float(spill.energies[i])
+                light.omni_range=float(spill.ranges_m[i])
+                light.omni_attenuation=1.35
+                light.shadow_enabled=false
+                branch.add_child(light)
         if direction!=float(socket.conductor_world_side): _geometry.mirror_children(branch)
         for label in ["Station","Tunnel"]:
             var marker := Marker3D.new()
@@ -191,3 +214,15 @@ func restore() -> void:
 
 func _exit_tree() -> void:
     restore()
+
+func _remove_native_trackwork(section: Node3D,provider: Node3D) -> void:
+    # Only generated PRIVATE section instances are changed, never the source
+    # tunnel or its shared PackedScene/Mesh resources.
+    for node in section.find_children("*","GeometryInstance3D",true,false):
+        var label := str(node.name)
+        # Godot may rename the second identically named Rail to @Mesh...;
+        # identify both running rails by their source mesh as well as by name.
+        var running_rail := node is MeshInstance3D and ((node as MeshInstance3D).mesh==provider.get("_rail_profile") or (node as MeshInstance3D).mesh==provider.get("_rail"))
+        if running_rail or label.begins_with("Rail") or label.begins_with("TrackFoundation") or label.begins_with("Sleepers") or label.begins_with("ContactRail"):
+            node.hide()
+            node.queue_free()
