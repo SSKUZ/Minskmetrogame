@@ -205,6 +205,16 @@ def plan():
     completed=state.get('boot',{}).get('source_commit','')
     if completed and not ancestor(completed,head):completed=''
     baseline=completed or POLICY['integration_base_commit']
+    # A module-only branch may descend from its published station while the
+    # viewer shell was published independently. Recover that module's pending
+    # changes from its own published source, not unrelated integration history.
+    branch=os.environ['GITHUB_REF_NAME']
+    if not completed and branch.startswith(POLICY['branch_prefix']):
+        scope=branch.removeprefix(POLICY['branch_prefix']).split('/')[0]
+        scope=POLICY.get('branch_scope_aliases',{}).get(scope,scope)
+        module_base=state.get('modules',{}).get(scope,{}).get('source_commit','')
+        if module_base and ancestor(module_base,head):
+            baseline=module_base
     if not before or set(before)=={'0'}:before=baseline
     git('fetch','--filter=blob:none','--depth=1','origin',before)
     changed=git('diff','--name-only',before,head).decode().splitlines()
