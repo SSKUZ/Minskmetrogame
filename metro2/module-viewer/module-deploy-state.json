@@ -2,15 +2,15 @@
   "schema": 1,
   "modules": {
     "borisovsky_trakt": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "106ee0302182e203642f025ab53946f72651227cabb4a8210b065876e61eda45",
+      "source_commit": "fb2614473c1ee9866cfe99e4b229ce208ac5be57",
+      "pack_sha256": "14cdf12d61898412a9c57459af6cb26492aac92f9a717db9d42e61e143e604ad",
       "category": "station",
       "scene": "modules/stations/borisovsky_trakt/borisovsky_trakt.tscn",
       "dependencies": []
     },
     "vostok": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "f305d7af8e55c4d98d7521ed241a730bec74910f3f061a2808f4f4adcd4a704c",
+      "source_commit": "fb2614473c1ee9866cfe99e4b229ce208ac5be57",
+      "pack_sha256": "8258e58e3fb1ba80e7fc5ecdbcf0df0163e3813c0bb3d99ecbacda10e071b287",
       "category": "station",
       "scene": "modules/stations/vostok/vostok.tscn",
       "dependencies": []
@@ -109,8 +109,8 @@
       ]
     },
     "uruchye": {
-      "source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
-      "pack_sha256": "bd9ab2a1236fbd9ca60b7a9b76ea0608012425c624e9f626878a08f5de97c7a6",
+      "source_commit": "fb2614473c1ee9866cfe99e4b229ce208ac5be57",
+      "pack_sha256": "9f7e4fa99eddcb47648ec0dfbdffb46d43dddaaf0cd3ae36cd98fd7cf39093ec",
       "category": "station",
       "scene": "modules/stations/uruchye/uruchye.tscn",
       "dependencies": [
@@ -181,11 +181,18 @@
       "category": "module",
       "scene": "modules/passenger_npc_viewer/viewer.tscn",
       "dependencies": []
+    },
+    "tunnel_connector": {
+      "source_commit": "fb2614473c1ee9866cfe99e4b229ce208ac5be57",
+      "pack_sha256": "792d65ba34f6c19ac5581aadca24619db3c921607bd5a7165474f6ac1879eeed",
+      "category": "module",
+      "scene": "modules/tunnel_connector/connector.tscn",
+      "dependencies": []
     }
   },
   "boot": {
-    "source_commit": "287628390ad20020206845aa018c2d2dd0788a28",
-    "file": "boot-6be434f1370be73b11b1.pck",
-    "bytes": 161920
+    "source_commit": "fb2614473c1ee9866cfe99e4b229ce208ac5be57",
+    "file": "boot-6d635d501154252a957f.pck",
+    "bytes": 166720
   }
 }

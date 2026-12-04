@@ -51,9 +51,9 @@
       "world_files": []
     },
     "uruchye": {
-      "file": "uruchye-bd9ab2a1236fbd9ca60b.pck",
-      "sha256": "bd9ab2a1236fbd9ca60b7a9b76ea0608012425c624e9f626878a08f5de97c7a6",
-      "bytes": 6667136,
+      "file": "uruchye-9f7e4fa99eddcb47648e.pck",
+      "sha256": "9f7e4fa99eddcb47648ec0dfbdffb46d43dddaaf0cd3ae36cd98fd7cf39093ec",
+      "bytes": 7544768,
       "warmup": [
         "res://assets/signage_v54/uruchye_name.svg",
         "res://assets/signage_v63/uruchye_route.svg",
@@ -328,9 +328,9 @@
       ]
     },
     "borisovsky_trakt": {
-      "file": "borisovsky_trakt-106ee0302182e203642f.pck",
-      "sha256": "106ee0302182e203642f025ab53946f72651227cabb4a8210b065876e61eda45",
-      "bytes": 9277632,
+      "file": "borisovsky_trakt-14cdf12d61898412a9c5.pck",
+      "sha256": "14cdf12d61898412a9c57459af6cb26492aac92f9a717db9d42e61e143e604ad",
+      "bytes": 9279936,
       "warmup": [
         "res://modules/stations/borisovsky_trakt/art_v69/ad_0.svg",
         "res://modules/stations/borisovsky_trakt/art_v69/ad_1.svg",
@@ -363,9 +363,9 @@
       "embedded_station_archives": 1
     },
     "vostok": {
-      "file": "vostok-f305d7af8e55c4d98d75.pck",
-      "sha256": "f305d7af8e55c4d98d7521ed241a730bec74910f3f061a2808f4f4adcd4a704c",
-      "bytes": 13235136,
+      "file": "vostok-8258e58e3fb1ba80e7fc.pck",
+      "sha256": "8258e58e3fb1ba80e7fc5ecdbcf0df0163e3813c0bb3d99ecbacda10e071b287",
+      "bytes": 13237536,
       "warmup": [
         "res://modules/stations/vostok/art/direction_north.svg",
         "res://modules/stations/vostok/art/direction_south.svg",
@@ -1994,6 +1994,13 @@
         }
       ],
       "chunk_bytes": 1048576
+    },
+    "tunnel_connector": {
+      "file": "tunnel_connector-792d65ba34f6c19ac558.pck",
+      "sha256": "792d65ba34f6c19ac5581aadca24619db3c921607bd5a7165474f6ac1879eeed",
+      "bytes": 33216,
+      "warmup": [],
+      "world_files": []
     }
   },
   "entry": "res://viewers/module_viewer.tscn",
