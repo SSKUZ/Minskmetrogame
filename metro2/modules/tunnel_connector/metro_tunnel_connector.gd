@@ -222,7 +222,7 @@ func _remove_native_trackwork(section: Node3D,provider: Node3D) -> void:
         var label := str(node.name)
         # Godot may rename the second identically named Rail to @Mesh...;
         # identify both running rails by their source mesh as well as by name.
-        var running_rail := node is MeshInstance3D and ((node as MeshInstance3D).mesh==provider.get("_rail_profile") or (node as MeshInstance3D).mesh==provider.get("_rail"))
+        var running_rail: bool = node is MeshInstance3D and ((node as MeshInstance3D).mesh==provider.get("_rail_profile") or (node as MeshInstance3D).mesh==provider.get("_rail"))
         if running_rail or label.begins_with("Rail") or label.begins_with("TrackFoundation") or label.begins_with("Sleepers") or label.begins_with("ContactRail"):
             node.hide()
             node.queue_free()
