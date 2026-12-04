@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/depot/route_station_v41.tscn" id="1"]
+
+[ext_resource type="Script" path="res://modules/stations/uruchye/uruchye_platform_equipment.gd" id="2"]
 
 [node name="UruchyeModule" instance=ExtResource("1")]
 
@@ -11,3 +13,6 @@ position = Vector3(0.992, 0, 92.112)
 
 [node name="Exit" type="Marker3D" parent="Connections"]
 position = Vector3(0.992, 0, -19.888)
+
+[node name="UruchyeOperationalEquipment" type="Node3D" parent="."]
+script = ExtResource("2")

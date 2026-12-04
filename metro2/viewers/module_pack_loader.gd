@@ -8,6 +8,8 @@ var _textures: Dictionary = {}
 var _base_url := ""
 var error_message := ""
 var _last_download_error: String = ""
+var _last_http_code := 0
+var _bypass_package_cache := false
 var _primary_module := ""
 var _temporary_root := "/tmp/metro2-viewer" if OS.has_feature("web") else "user://metro2-viewer-cache"
 var publication_changed := false
@@ -34,7 +36,7 @@ func restart_viewer(key: String, state: Dictionary = {}) -> bool:
     # A full navigation destroys the old WebAssembly heap, WebGL context and
     # MEMFS/PCK mounts. Recreating only a Godot scene cannot release these.
     var payload := JSON.stringify({"module":key,"state":state})
-    var script := "(function(p){try{sessionStorage.setItem('metro2-viewer-resume',JSON.stringify(p));}catch(e){}const u=new URL(window.location.href);u.searchParams.set('module',p.module);u.searchParams.set('viewer_session',String(Date.now()));window.location.replace(u.href);return true;})("+payload+")"
+    var script := "(function(p){try{sessionStorage.setItem('metro2-viewer-resume',JSON.stringify(p));}catch(e){}const u=new URL(window.location.href);u.searchParams.set('module',p.module);if(p.state&&p.state.connections){u.searchParams.set('connections','1');}else{u.searchParams.delete('connections');}u.searchParams.set('viewer_session',String(Date.now()));window.location.replace(u.href);return true;})("+payload+")"
     return bool(JavaScriptBridge.eval(script,true))
 
 func resume_state(key: String) -> Dictionary:
@@ -50,7 +52,7 @@ func release_all_resources() -> void:
     _train_models.clear()
 
 
-func ensure_module(key: String, consumer: Node = null) -> bool:
+func ensure_module(key: String, consumer: Node = null, refresh_publication: bool = false) -> bool:
     var consumer_ref: WeakRef=weakref(consumer) if consumer!=null else null
     # Serialize viewer switches and station requests, including shared pack files.
     while _loading_module:
@@ -59,19 +61,29 @@ func ensure_module(key: String, consumer: Node = null) -> bool:
     if not _consumer_alive(consumer_ref): return false
     _loading_module=true
     if consumer==null: _primary_module=_family(key)
-    var result: bool=await _ensure_module(key,consumer_ref)
+    _last_http_code=0
+    var result: bool=await _ensure_module(key,consumer_ref,refresh_publication)
+    # A publication can retire an immutable filename while this page is open.
+    # Refresh the registry once after 404, then bypass a cached negative HTTP
+    # response for this retry. Unchanged current artifacts get only one retry.
+    if not result and _last_http_code==404 and _consumer_alive(consumer_ref):
+        if await _refresh_manifest(consumer_ref):
+            _last_http_code=0
+            _bypass_package_cache=true
+            result=await _ensure_module(key,consumer_ref)
+            _bypass_package_cache=false
     _loading_module=false
     return result
 
-func _ensure_module(key: String, consumer_ref: WeakRef) -> bool:
+func _ensure_module(key: String, consumer_ref: WeakRef, refresh_publication: bool = false) -> bool:
     error_message = ""
     if not OS.has_feature("web"):
         return true
     if _base_url.is_empty():
         _base_url = str(JavaScriptBridge.eval("new URL('.', window.location.href).href", true))
-    # Refresh only at a viewer selection boundary. Streamed stations retain
-    # the same publication snapshot as their running line.
-    if _manifest.is_empty() or consumer_ref==null:
+    # Explicit optional toolbar requests refresh too. Streamed line requests
+    # keep their snapshot; mounted fingerprints still prohibit mixed versions.
+    if _manifest.is_empty() or consumer_ref==null or refresh_publication:
         if not await _refresh_manifest(consumer_ref): return false
     var id := "v106" if key == "v106" or key.begins_with("car") else key
     if not _manifest.modules.has(id):
@@ -183,6 +195,7 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
             if await _fetch_chunk(chunk, partial, title, completed_bytes, int(info.bytes), index+1, chunks.size(), attempt, consumer, resumable):
                 success = true
                 break
+            if _last_http_code==404: break
             if resumable and attempt+1<max_attempts and _consumer_alive(consumer):
                 var retry_delay: int = mini(attempt+1,4)
                 progress.emit("%s · повтор части %d/%d, попытка %d/%d через %d с; полученные данные собраны в пакет" % [_last_download_error,index+1,chunks.size(),attempt+2,max_attempts,retry_delay])
@@ -257,6 +270,7 @@ func _verified_file(path: String, digest: String, consumer: WeakRef) -> bool:
 
 func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, total: int, part: int, parts: int, attempt: int, consumer: WeakRef = null, resumable: bool = false) -> bool:
     _last_download_error=""
+    _last_http_code=0
     if FileAccess.file_exists(target) and await _verified_file(target,str(info.sha256),consumer):
         if resumable: progress.emit("Часть %d/%d из сохранённых данных · %.1f/%.1f МБ" % [part,parts,float(offset+int(info.bytes))/1048576.0,float(total)/1048576.0])
         return true
@@ -271,7 +285,7 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
     var completed: Array = []
     request.request_completed.connect(func(result: int, code: int, headers: PackedStringArray, body: PackedByteArray): completed.append([result,code]))
     var url: String = _base_url + str(info.file)
-    if attempt>0: url += "?retry=%d" % Time.get_ticks_msec()
+    if attempt>0 or _bypass_package_cache: url += "?retry=%d" % Time.get_ticks_msec()
     var started := request.request(url)
     if started != OK:
         _last_download_error="Не удалось начать запрос (код %d)" % started
@@ -306,8 +320,9 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
             return false
         await get_tree().process_frame
     request.queue_free()
+    _last_http_code=int(completed[0][1])
     if int(completed[0][0]) != HTTPRequest.RESULT_SUCCESS or int(completed[0][1]) != 200:
-        _last_download_error="Сетевая ошибка (HTTP %d, код %d)" % [int(completed[0][1]),int(completed[0][0])]
+        _last_download_error="Сетевая ошибка (HTTP %d, код %d): %s" % [int(completed[0][1]),int(completed[0][0]),str(info.file)]
         DirAccess.remove_absolute(target)
         return false
     if resumable: progress.emit("Проверка части %d/%d…" % [part,parts])

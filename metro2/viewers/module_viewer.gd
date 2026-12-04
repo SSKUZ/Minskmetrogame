@@ -10,6 +10,8 @@ const CONNECTION_PACKAGE := ["Показать соединения с тонн�
 var _connection_button: Button
 var _connection_preview: Node3D
 var _connection_binding: Dictionary = {}
+var _resume_connections := false
+var _connection_reload_used := false
 var _pack_loader: Node
 const INSPECTION_TRAIN := "res://viewers/v106_inspection.tscn"
 const AD_STATUS := "ADVERTISING: ENABLED — V49 FIXED MOUNTS"
@@ -49,6 +51,9 @@ func _ready() -> void:
     _set_status("Выберите модуль для осмотра")
     _publish_state()
     if OS.has_feature("web"):
+        # Consume this one-shot resume request before loading any station.
+        _resume_connections=bool(JavaScriptBridge.eval("(function(){const u=new URL(window.location.href);const requested=u.searchParams.get('connections')==='1';u.searchParams.delete('connections');history.replaceState(null,'',u.href);return requested;})()",true))
+        _connection_reload_used=_resume_connections
         var selected: Variant=JavaScriptBridge.eval("new URL(window.location.href).searchParams.get('module') || ''",true)
         var key := str(selected) if selected!=null else ""
         if Catalog.SCENES.has(key) or key in ["car1","car2","car3","car4"]:
@@ -358,6 +363,9 @@ func open_module(key: String) -> void:
     _configure_connection_button()
     _set_status("Открыт: " + key + " · Свободный полёт")
     _publish_state()
+    if _resume_connections:
+        _resume_connections=false
+        if not _connection_binding.is_empty(): call_deferred("_toggle_tunnel_connections")
 
 func _close_startup_menu() -> void:
     if active_key!="startup_main_menu" or busy: return
@@ -544,9 +552,15 @@ func _toggle_tunnel_connections() -> void:
     var station := active_module
     # Both use existing verified package downloads and publication registries.
     # No tunnel, connector or train package is requested on a normal opening.
-    var mounted: bool = await _pack_loader.ensure_module("tunnel_connector",station)
+    var mounted: bool = await _pack_loader.ensure_module("tunnel_connector",station,true)
     if mounted: mounted = await _pack_loader.ensure_module("tunnel_16m",station)
     if not mounted:
+        # A newer mounted station/shared script needs a fresh WebAssembly heap.
+        # Preserve the selected station and this explicit connection request,
+        # with at most one automatic navigation for an in-flight publication.
+        if _pack_loader.publication_changed and not _connection_reload_used:
+            _connection_reload_used=true
+            if _pack_loader.restart_viewer(active_key,{"connections":true}): return
         _set_status("Не удалось загрузить соединения: "+str(_pack_loader.error_message))
         busy = false
         _connection_button.disabled = false
