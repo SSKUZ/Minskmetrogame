@@ -151,9 +151,9 @@
       "world_files": []
     },
     "uruchye": {
-      "file": "uruchye-4c48e365730ce1a9e8f4.pck",
-      "sha256": "4c48e365730ce1a9e8f4af44186429e7b67342e7917c69f3f4271224b880c2fd",
-      "bytes": 7549056,
+      "file": "uruchye-022fec8120ab1cb1ca5e.pck",
+      "sha256": "022fec8120ab1cb1ca5e8d9d5b42f0e04a6c7678c23c70af06a0b5c6de605bf5",
+      "bytes": 8296544,
       "warmup": [
         "res://assets/signage_v54/uruchye_name.svg",
         "res://assets/signage_v63/uruchye_route.svg",
@@ -168,7 +168,8 @@
         "res://assets/station/uruchye_v68/route_arrived.svg",
         "res://assets/station/uruchye_v68/security.svg",
         "res://assets/station/uruchye_v68/upper_exit.svg",
-        "res://modules/stations/uruchye/art/movie-ad-2027.jpg"
+        "res://modules/stations/uruchye/art/movie-ad-2027.jpg",
+        "res://modules/stations/uruchye/art/zvkadre_graffiti_04.png"
       ],
       "world_files": [],
       "static_resource_compression": "zstd-v1",
