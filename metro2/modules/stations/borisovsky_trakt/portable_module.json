@@ -65,28 +65,48 @@
       "source_path": "res://modules/stations/borisovsky_trakt/trackwork.gd"
     }
   ],
-  "textures": [],
+  "textures": [
+    {
+      "id": "creator_graffiti_03",
+      "source": "file",
+      "usage": "albedo",
+      "path": "res://modules/stations/borisovsky_trakt/art_v69/zvkadre_graffiti_03.png",
+      "parameters": {
+        "atlas_region_px": [
+          18,
+          112,
+          696,
+          360
+        ],
+        "original_size_px": [
+          768,
+          512
+        ],
+        "artwork": 3
+      }
+    }
+  ],
   "points": [
     {
       "id": "Track1NoseStop",
       "role": "stop",
       "node_path": "Connections/Track1NoseStop",
       "transform": [
-        1,
+        -1,
         0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
+        -1.2246467991473532e-16,
         0,
         0,
         1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
         0,
         0.992,
         0,
-        79.67600030517579,
+        -0.4520003051757815,
         1
       ],
       "shape": {
@@ -99,12 +119,12 @@
       },
       "properties": {
         "track": 1,
-        "direction_z": 1,
-        "nose_z": 79.67600030517579,
-        "tail_z": -1.052750767201175,
-        "mirror_z": 80.77600030517578,
-        "head_margin_m": 12.435999694824204,
-        "tail_margin_m": 11.835249232798825
+        "direction_z": -1,
+        "nose_z": -0.4520003051757815,
+        "tail_z": 80.27675076720118,
+        "mirror_z": -1.5520003051757816,
+        "head_margin_m": 12.435999694824218,
+        "tail_margin_m": 11.835249232798816
       }
     },
     {
@@ -112,21 +132,21 @@
       "role": "equipment",
       "node_path": "Track1HeadMirror",
       "transform": [
-        -0.9659258262890682,
+        0.9659258262890683,
         0,
-        -0.258819045102521,
+        -0.25881904510252074,
         0,
         0,
         1,
         0,
         0,
-        0.258819045102521,
+        0.25881904510252074,
         0,
-        -0.9659258262890682,
+        0.9659258262890683,
         0,
         -0.9400000000000004,
         2.5405,
-        80.77600030517578,
+        -1.5520003051757816,
         1
       ],
       "shape": {
@@ -151,21 +171,21 @@
       "role": "stop",
       "node_path": "Connections/Track2NoseStop",
       "transform": [
-        -1,
+        1,
         0,
-        -1.2246467991473532e-16,
+        0,
         0,
         0,
         1,
         0,
         0,
-        1.2246467991473532e-16,
         0,
-        -1,
+        0,
+        1,
         0,
         -11.732,
         0,
-        -0.4520003051757815,
+        79.67600030517579,
         1
       ],
       "shape": {
@@ -178,12 +198,12 @@
       },
       "properties": {
         "track": 2,
-        "direction_z": -1,
-        "nose_z": -0.4520003051757815,
-        "tail_z": 80.27675076720118,
-        "mirror_z": -1.5520003051757816,
-        "head_margin_m": 12.435999694824218,
-        "tail_margin_m": 11.835249232798816
+        "direction_z": 1,
+        "nose_z": 79.67600030517579,
+        "tail_z": -1.052750767201175,
+        "mirror_z": 80.77600030517578,
+        "head_margin_m": 12.435999694824204,
+        "tail_margin_m": 11.835249232798825
       }
     },
     {
@@ -191,21 +211,21 @@
       "role": "equipment",
       "node_path": "Track2HeadMirror",
       "transform": [
-        0.9659258262890683,
+        -0.9659258262890683,
         0,
-        0.25881904510252074,
+        0.2588190451025208,
         0,
         0,
         1,
         0,
         0,
-        -0.25881904510252074,
+        -0.2588190451025208,
         0,
-        0.9659258262890683,
+        -0.9659258262890683,
         0,
         -9.8,
         2.5405,
-        -1.5520003051757816,
+        80.77600030517578,
         1
       ],
       "shape": {
@@ -223,6 +243,41 @@
         ],
         "ahead_of_nose_stop_m": 1.1,
         "reflection": "viewer-eye planar reflection with off-axis camera frustum"
+      }
+    },
+    {
+      "id": "CreatorGraffiti03",
+      "role": "equipment",
+      "node_path": "CreatorGraffiti03",
+      "transform": [
+        6.123233995736766e-17,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -1,
+        0,
+        6.123233995736766e-17,
+        0,
+        -0.493,
+        1.6305,
+        -11.03,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.6,
+          0.3103448275862069,
+          0.001
+        ]
+      },
+      "properties": {
+        "location": "Right inner return of the closed east exit; low above the skirting.",
+        "texture_id": "creator_graffiti_03"
       }
     }
   ],
