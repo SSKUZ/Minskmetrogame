@@ -428,9 +428,9 @@
       ]
     },
     "borisovsky_trakt": {
-      "file": "borisovsky_trakt-4fb153f4d81ff7d4166e.pck",
-      "sha256": "4fb153f4d81ff7d4166e6795c08cdbde40049b5767afeae847ad76e3fbb147c6",
-      "bytes": 9877504,
+      "file": "borisovsky_trakt-91d49278f64508f953ef.pck",
+      "sha256": "91d49278f64508f953ef63e12d0e008c8fb7f8826164e94615e30f034f30c0f1",
+      "bytes": 10581056,
       "warmup": [
         "res://modules/stations/borisovsky_trakt/art_v69/ad_0.svg",
         "res://modules/stations/borisovsky_trakt/art_v69/ad_1.svg",
@@ -448,6 +448,7 @@
         "res://modules/stations/borisovsky_trakt/art_v69/wall_marble_alt.jpg",
         "res://modules/stations/borisovsky_trakt/art_v69/wall_toward_malinovka.svg",
         "res://modules/stations/borisovsky_trakt/art_v69/wall_toward_uruchye.svg",
+        "res://modules/stations/borisovsky_trakt/art_v69/zvkadre_graffiti_03.png",
         "res://modules/stations/borisovsky_trakt/textures/direction_1.jpg",
         "res://modules/stations/borisovsky_trakt/textures/direction_2.jpg",
         "res://modules/stations/borisovsky_trakt/textures/exit.jpg",
