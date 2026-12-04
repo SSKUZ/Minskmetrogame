@@ -16,22 +16,22 @@
       "dependencies": []
     },
     "moskovskaya": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "912be5593413574256139d3fa0e98b829246843bdb7f92cb65a85130c3c10059",
+      "source_commit": "311f4667c0d885b39a34c0df9d2ea8f8e741e1ad",
+      "pack_sha256": "36087bb24bccca50f7073e2f6e16ff968a991ba273eb713582ac22bcdc383a05",
       "category": "station",
       "scene": "modules/stations/moskovskaya/moskovskaya.tscn",
       "dependencies": []
     },
     "park_chelyuskintsev": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "ef9f66ca28dfdf6e75cacb09888c8f5021458115ecb9a5bdc2e76567263fe0aa",
+      "source_commit": "311f4667c0d885b39a34c0df9d2ea8f8e741e1ad",
+      "pack_sha256": "9f71b3170c5de8c2ec7f3dd6734e4384f8acce658e10815ba6f47d8395672f89",
       "category": "station",
       "scene": "modules/stations/park_chelyuskintsev/park_chelyuskintsev.tscn",
       "dependencies": []
     },
     "akademiya_nauk": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "fb751228ea77d5455a30b149ce526fe45b0ab7973cd6f7cd32bad1bd8e610fca",
+      "source_commit": "311f4667c0d885b39a34c0df9d2ea8f8e741e1ad",
+      "pack_sha256": "9a6f92efe135b50d37c1d8ebec3cbfc9406096c062fa308321d284e58a74cef7",
       "category": "station",
       "scene": "modules/stations/akademiya_nauk/akademiya_nauk.tscn",
       "dependencies": []
@@ -183,8 +183,8 @@
       "dependencies": []
     },
     "tunnel_connector": {
-      "source_commit": "087222f8fc63fddd21f073c2b8635a97cac70281",
-      "pack_sha256": "c02c469184da850a4ac022c2e2e4145cbb8ac1e3a8d2211994195a6f912c46bf",
+      "source_commit": "311f4667c0d885b39a34c0df9d2ea8f8e741e1ad",
+      "pack_sha256": "f673034e01dd2af012e5fbc5dc3e60252d04a4ad3828ac5a96e81b6896ed3582",
       "category": "module",
       "scene": "modules/tunnel_connector/connector.tscn",
       "dependencies": []
