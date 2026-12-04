@@ -1,0 +1,308 @@
+{
+  "format_version": 1,
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "+Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "module": {
+    "id": "uruchye",
+    "type": "station",
+    "scene": "res://modules/stations/uruchye/uruchye.tscn"
+  },
+  "geometry_sources": [
+    {
+      "id": "station",
+      "kind": "generator",
+      "path": "res://scripts/station/uruchye_architecture.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required"
+    },
+    {
+      "id": "matched_track",
+      "kind": "generator",
+      "path": "res://modules/stations/uruchye/connector_trackwork.gd",
+      "requires_initialization": true,
+      "status": "declared",
+      "parameters": {
+        "sleeper_pitch_m": 0.65,
+        "sleeper_size_m": [
+          2.72,
+          0.2,
+          0.285
+        ],
+        "rail_centres_m": [
+          -0.8075,
+          0.8075
+        ],
+        "rail_head_y_m": 0,
+        "conductor_offset_m": 1.48,
+        "preview_span_m": 32
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "original_station_finishes",
+      "source_class": "StandardMaterial3D / ShaderMaterial",
+      "source_path": "res://scripts/station/uruchye_architecture.gd"
+    },
+    {
+      "id": "original_track_materials",
+      "source_class": "StandardMaterial3D / ShaderMaterial",
+      "source_path": "res://scripts/station/uruchye_tracks_v68.gd"
+    }
+  ],
+  "textures": [
+    {
+      "id": "creator_graffiti_04",
+      "source": "file",
+      "usage": "albedo",
+      "path": "res://modules/stations/uruchye/art/zvkadre_graffiti_04.png",
+      "parameters": {
+        "artwork": 4,
+        "source_size_px": [
+          768,
+          512
+        ]
+      }
+    }
+  ],
+  "points": [
+    {
+      "id": "Track1HeadStop",
+      "role": "stop",
+      "node_path": "UruchyeOperationalEquipment/Track1HeadStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        0,
+        -0.4520003051757815,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          1.42,
+          0.025,
+          0.18
+        ]
+      },
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "nose_z": -0.4520003051757815,
+        "tail_z": 80.27675076720118,
+        "mirror_z": -1.5520003051757816,
+        "head_margin_m": 12.435999694824218,
+        "tail_margin_m": 11.835249232798816
+      }
+    },
+    {
+      "id": "Track1HeadMirror",
+      "role": "equipment",
+      "node_path": "UruchyeOperationalEquipment/DriverPlatformMirror",
+      "transform": [
+        0.9659258262890683,
+        0,
+        -0.25881904510252074,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.25881904510252074,
+        0,
+        0.9659258262890683,
+        0,
+        -0.78,
+        2.7305,
+        -1.5520003051757816,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.72,
+          2.05,
+          0.065
+        ]
+      },
+      "properties": {
+        "ahead_of_nose_stop_m": 1.1
+      }
+    },
+    {
+      "id": "Track2HeadStop",
+      "role": "stop",
+      "node_path": "UruchyeOperationalEquipment/Track2HeadStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        79.67600030517579,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          1.42,
+          0.025,
+          0.18
+        ]
+      },
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "nose_z": 79.67600030517579,
+        "tail_z": -1.052750767201175,
+        "mirror_z": 80.77600030517578,
+        "head_margin_m": 12.435999694824204,
+        "tail_margin_m": 11.835249232798825
+      }
+    },
+    {
+      "id": "Track2HeadMirror",
+      "role": "equipment",
+      "node_path": "UruchyeOperationalEquipment/DriverPlatformMirrorOpposite",
+      "transform": [
+        -0.9659258262890683,
+        0,
+        0.2588190451025208,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.2588190451025208,
+        0,
+        -0.9659258262890683,
+        0,
+        -9.96,
+        2.7305,
+        80.77600030517578,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.72,
+          2.05,
+          0.065
+        ]
+      },
+      "properties": {
+        "ahead_of_nose_stop_m": 1.1
+      }
+    },
+    {
+      "id": "CreatorGraffiti04",
+      "role": "equipment",
+      "node_path": "UruchyeOperationalEquipment/CreatorGraffiti04",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        -5.62,
+        1.4605,
+        81.06,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.38,
+          0.25333333333333335,
+          0.001
+        ]
+      },
+      "properties": {
+        "location": "Low on the service-door face between the two south stair flights."
+      }
+    }
+  ],
+  "zones": [],
+  "data": {
+    "parameters": [
+      {
+        "id": "operation_markers",
+        "purpose": "other",
+        "path": "res://modules/stations/uruchye/operational_markers.json",
+        "format": "json"
+      },
+      {
+        "id": "tunnel_binding",
+        "purpose": "other",
+        "path": "res://modules/stations/uruchye/tunnel_connections.json",
+        "format": "json"
+      }
+    ],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": []
+  },
+  "adapter_hints": [
+    {
+      "id": "native_geometry",
+      "reason": "Same original station track shaders/profiles and phases. A recessed local backing collar closes the retained portal seam without altering other station or depot sources."
+    },
+    {
+      "id": "viewport_reflections",
+      "reason": "Original Godot live mirror views require a separate Roblox implementation."
+    }
+  ],
+  "limitations": [
+    {
+      "code": "owner_review",
+      "detail": "Geometric and material continuity assessed from source only. No scene/game/browser was run; device visual confirmation remains with the owner."
+    },
+    {
+      "code": "future_export",
+      "detail": "Native mesh construction and source PNG are preserved. Shader grain and viewport mirror views need platform adaptation; no Roblox export performed."
+    }
+  ]
+}
