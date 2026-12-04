@@ -10,7 +10,7 @@
   "station_mouth": {
     "half_width": 2.175,
     "top_y": 3.9,
-    "crown_rise": 0.0,
+    "crown_rise": 0,
     "floor_y": -0.33,
     "retain_depth": 0.15,
     "existing_throat_depth": 8.072,
@@ -81,5 +81,33 @@
   "limitations": [
     "Decorative station mouth retained; the connector expands outside the existing throat to the exact tunnel bounding rectangle, then lofts into the native sampled profile.",
     "Runtime attachment changes private geometry instances only; original resource references and visibility are restored on hide."
-  ]
+  ],
+  "trackwork_revision": 1,
+  "trackwork_builder": "res://modules/stations/borisovsky_trakt/connector_trackwork.gd",
+  "spill_lighting": {
+    "color": [
+      1,
+      0.98,
+      0.92
+    ],
+    "height_m": 3,
+    "stations_m": [
+      1.5,
+      6,
+      12,
+      21
+    ],
+    "energies": [
+      0.62,
+      0.36,
+      0.19,
+      0.075
+    ],
+    "ranges_m": [
+      8.5,
+      9,
+      10,
+      11
+    ]
+  }
 }

@@ -53,7 +53,7 @@ func _cylinder(radius: float,height: float,p: Vector3,mat: Material) -> void:
     _batch("cylinder",mat,Transform3D(Basis.from_scale(Vector3(radius*2,height,radius*2)),p))
 
 func _batch(kind: String,mat: Material,t: Transform3D) -> void:
-    var key: String=kind+str(mat.get_instance_id())
+    var key: String=kind+str(mat.get_instance_id())+"_"+str(floori(t.origin.z/8.0))
     if not batches.has(key):batches[key]={"kind":kind,"mat":mat,"poses":[]}
     batches[key].poses.append(t)
 
