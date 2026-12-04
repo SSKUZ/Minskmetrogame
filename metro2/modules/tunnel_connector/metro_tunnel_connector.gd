@@ -27,6 +27,8 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
     if connector_length>LENGTH and not binding.has("trackwork_builder"):
         error_message="Удлинённому сопряжению нужен станционный профиль пути"
         return false
+    # Publish the extended-loft contract together with the TZ75.3 stations.
+    set_meta("connector_interface_revision",2)
     set_meta("connector_length_m",connector_length)
     var provider: Node3D = tunnel_scene.instantiate() as Node3D
     # Deliberately outside the tree: no pool, process loop or default section.

@@ -781,4 +781,4 @@ func _close_track_foundations() -> void:
         box(Vector3(.28,.55,high-low),Vector3(CX+side*8.90,-.275,(low+high)*.5),granite)
     # A recessed opaque backing closes the floating slab's underside while
     # retaining a 240 mm recess behind the original platform edge.
-    box(Vector3(9.52,FY-.20+.55,SOUTH-NORTH),Vector3(CX,(FY-.20-.55)*.5,Makademiya_nauk),granite)
+    box(Vector3(9.52,FY-.20+.55,SOUTH-NORTH),Vector3(CX,(FY-.20-.55)*.5,MID),granite)
