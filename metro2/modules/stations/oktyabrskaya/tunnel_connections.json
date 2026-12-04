@@ -115,5 +115,7 @@
   "limitations": [
     "16.5 m escalator halls from -4.976 / 84.20; expansion begins at 17 m, beyond walls ending 16.20 m outward. Preserve the open centre transfer crossing.",
     "Source-only refinement; no device/visual verification or Roblox export performed."
-  ]
+  ],
+  "publication_revision": 2,
+  "publication_batch": "tz75.4-source-reconciliation"
 }

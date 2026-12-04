@@ -28,6 +28,7 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
         error_message="Удлинённому сопряжению нужен станционный профиль пути"
         return false
     # TZ75.4 also clears the 25 m Pobedy upper fare concourse before expansion.
+    # Publish revision 3 with all three reconciled TZ75.4 station bindings.
     set_meta("connector_interface_revision",3)
     set_meta("connector_length_m",connector_length)
     var provider: Node3D = tunnel_scene.instantiate() as Node3D

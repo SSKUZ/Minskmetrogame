@@ -115,5 +115,7 @@
   "limitations": [
     "19.4 m hall from stair starts -2.80 / 82.024; outermost end 0.30 m short of each hall length. Expansion at 9.5 m beyond the slab ends clears both halls.",
     "Source-only refinement; no device/visual verification or Roblox export performed."
-  ]
+  ],
+  "publication_revision": 2,
+  "publication_batch": "tz75.4-source-reconciliation"
 }

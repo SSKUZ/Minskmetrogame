@@ -34,6 +34,14 @@ var _depths: Dictionary={}
 var _relief_meshes: Dictionary={}
 var _relief_materials: Dictionary={}
 
+# Shared per-character geometry: the same glyph is repeated on both track walls.
+var _station_letter_font: FontVariation
+var _station_letter_meshes: Dictionary={}
+var _station_letter_advances: Dictionary={}
+var _bench_frame_material: StandardMaterial3D
+var _television_screen_material: StandardMaterial3D
+var _local_rod_mesh_cache: Dictionary={}
+
 func _ready() -> void:
     var line_work: RefCounted=_line_work()
     if line_work!=null: line_work.begin(self)
@@ -135,9 +143,8 @@ func _floor() -> void:
         m.albedo_color=Color(0.91+float(i)*0.035,0.91+float(i)*0.035,0.89+float(i)*0.035)
         m.uv1_offset=Vector3(float(i)*0.37,0,float(i)*0.23);red.append(m)
     for row in range(88):
-        if not await _line_checkpoint(): return
+        if row%8==0 and not await _line_checkpoint(): return
         for col in range(14):
-            if not await _line_checkpoint(): return
             box(Vector3(0.598,0.008,1.194),Vector3(CX-3.90+float(col)*0.60,FY+0.005,ZA+0.6+float(row)*1.20),red[(row*3+col)%4])
     for x in [-4.05,-3.32,-2.05,-1.46,0.0,1.46,2.05,3.32,4.05]:
         if not await _line_checkpoint(): return
@@ -148,11 +155,12 @@ func _floor() -> void:
         if not await _line_checkpoint(): return
         box(Vector3(0.45,0.014,105),Vector3(CX+side*4.77,FY+0.011,MID),edge)
         box(Vector3(0.19,0.013,105),Vector3(CX+side*4.43,FY+0.017,MID),yellow)
+        # Tactile studs stay at their exact original coordinates; yield per
+        # 32 rows instead of per stud to avoid thousands of tiny awaits.
         for i in range(1312):
-            if not await _line_checkpoint(): return
+            if i%32==0 and not await _line_checkpoint(): return
             var z: float=ZA+0.04+float(i)*0.08
             for dx in [-0.058,0.0,0.058]:
-                if not await _line_checkpoint(): return
                 cylinder(0.011,0.004,Vector3(CX+side*4.43+float(dx),FY+0.026,z),yellow)
 
 func _walls() -> void:
@@ -170,7 +178,7 @@ func _walls() -> void:
             var y: float=base+float(row)*0.65
             box(Vector3(0.006,0.0035,105),Vector3(x-side*0.144,y,MID),joint)
             for i in range(88):
-                if not await _line_checkpoint(): return
+                if i%16==0 and not await _line_checkpoint(): return
                 var z: float=ZA+float(i)*1.20
                 box(Vector3(0.006,0.65,0.0035),Vector3(x-side*0.145,y+0.325,z),joint)
         for y in [6.01,6.08]:
@@ -187,23 +195,36 @@ func _walls() -> void:
 
 func _name(value: String,p: Vector3,yaw: float) -> void:
     if not await _line_checkpoint(): return
-    var font := FontVariation.new()
-    font.base_font=load(ART+"station_letters.ttf");font.variation_embolden=1.10
+    if _station_letter_font==null:
+        _station_letter_font=FontVariation.new()
+        _station_letter_font.base_font=load(ART+"station_letters.ttf")
+        _station_letter_font.variation_embolden=1.10
+    var font := _station_letter_font
     var frame := Node3D.new();frame.name="OutlinedMetalStationLetters";frame.position=p;frame.rotation.y=yaw;add_child(frame)
     var size := 0.0043
     var total: float=float(maxi(value.length()-1,0))*0.035
     for letter in value:
         if not await _line_checkpoint(): return
-        total+=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+        if not _station_letter_advances.has(letter):
+            _station_letter_advances[letter]=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+        total+=_station_letter_advances[letter]
     var cursor: float=-total*0.5
     for letter in value:
         if not await _line_checkpoint(): return
-        var advance: float=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+        var advance: float=_station_letter_advances[letter]
         for face in range(2):
             if not await _line_checkpoint(): return
-            var mesh := TextMesh.new();mesh.font=font;mesh.text=letter;mesh.font_size=72;mesh.pixel_size=size;mesh.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-            mesh.depth=0.045 if face==0 else 0.007;mesh.material=station_letters_mat
-            var node := MeshInstance3D.new();node.mesh=mesh;node.position=Vector3(cursor+advance*0.5,0,0.0 if face==0 else 0.026)
+            var mesh_key := letter+":"+str(face)
+            if not _station_letter_meshes.has(mesh_key):
+                var glyph := TextMesh.new()
+                glyph.font=font;glyph.text=letter;glyph.font_size=72;glyph.pixel_size=size
+                glyph.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+                glyph.depth=0.045 if face==0 else 0.007
+                glyph.material=station_letters_mat
+                _station_letter_meshes[mesh_key]=glyph
+            var node := MeshInstance3D.new()
+            node.mesh=_station_letter_meshes[mesh_key]
+            node.position=Vector3(cursor+advance*0.5,0,0.0 if face==0 else 0.026)
             if face==1:node.scale=Vector3(0.98,0.98,1.0)
             frame.add_child(node)
         cursor+=advance+0.035
@@ -268,23 +289,35 @@ func _relief_panel(asset: String,size: Vector2,depth: float,p: Vector3,yaw: floa
         mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
         _relief_materials[key]=mat
         var values: Array=_depths[asset]
-        var st := SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+        var st := SurfaceTool.new()
+        st.begin(Mesh.PRIMITIVE_TRIANGLES)
+        # One vertex per grid point rather than six duplicates per cell.
+        # Preserve the original coordinates, normals, UVs and triangle winding.
+        for row in range(49):
+            if row%8==0 and not await _line_checkpoint(): return
+            for col in range(41):
+                var u: float=float(col)/40.0
+                var v: float=float(row)/48.0
+                var index: int=row*41+col
+                var h: float=float(values[index])
+                var left: float=float(values[row*41+maxi(0,col-1)])
+                var right: float=float(values[row*41+mini(40,col+1)])
+                var up: float=float(values[maxi(0,row-1)*41+col])
+                var down: float=float(values[mini(48,row+1)*41+col])
+                st.set_normal(Vector3(-(right-left)*depth*20.0/size.x,-(up-down)*depth*24.0/size.y,1.0).normalized())
+                st.set_uv(Vector2(u,v))
+                st.add_vertex(Vector3((u-0.5)*size.x,(0.5-v)*size.y,(h-0.5)*depth))
         for row in range(48):
-            if not await _line_checkpoint(): return
+            if row%8==0 and not await _line_checkpoint(): return
             for col in range(40):
-                if not await _line_checkpoint(): return
-                for corner in [Vector2i(col,row),Vector2i(col+1,row),Vector2i(col,row+1),Vector2i(col+1,row),Vector2i(col+1,row+1),Vector2i(col,row+1)]:
-                    if not await _line_checkpoint(): return
-                    var u: float=float(corner.x)/40.0;var v: float=float(corner.y)/48.0
-                    var index: int=corner.y*41+corner.x
-                    var h: float=float(values[index])
-                    var left: float=float(values[corner.y*41+maxi(0,corner.x-1)])
-                    var right: float=float(values[corner.y*41+mini(40,corner.x+1)])
-                    var up: float=float(values[maxi(0,corner.y-1)*41+corner.x])
-                    var down: float=float(values[mini(48,corner.y+1)*41+corner.x])
-                    st.set_normal(Vector3(-(right-left)*depth*20.0/size.x,-(up-down)*depth*24.0/size.y,1.0).normalized())
-                    st.set_uv(Vector2(u,v))
-                    st.add_vertex(Vector3((u-0.5)*size.x,(0.5-v)*size.y,(h-0.5)*depth))
+                var top_left: int=row*41+col
+                var bottom_left: int=(row+1)*41+col
+                st.add_index(top_left)
+                st.add_index(top_left+1)
+                st.add_index(bottom_left)
+                st.add_index(top_left+1)
+                st.add_index(bottom_left+1)
+                st.add_index(bottom_left)
         st.generate_tangents()
         var mesh := st.commit();mesh.surface_set_material(0,mat);_relief_meshes[key]=mesh
     var label := "Relief"+asset
@@ -468,7 +501,9 @@ func _signs() -> void:
 
 func _bench(p: Vector3) -> void:
     if not await _line_checkpoint(): return
-    var brown := _material(Color("#514339"),0.25,0.61)
+    if _bench_frame_material==null:
+        _bench_frame_material=_material(Color("#514339"),0.25,0.61)
+    var brown := _bench_frame_material
     box(Vector3(0.60,0.38,2.45),p+Vector3(0,0.19,0),brown)
     for i in range(5):
         if not await _line_checkpoint(): return
@@ -487,9 +522,11 @@ func _television(z: float,_event: bool) -> void:
         if not await _line_checkpoint(): return
         rod(p+Vector3(float(dx),0.50,0),Vector3(CX+float(dx),6.65,z),0.015,metal)
         box(Vector3(0.14,0.02,0.16),Vector3(CX+float(dx),6.65,z),metal)
+    if _television_screen_material==null:
+        _television_screen_material=_material(Color("#111719"),0.35,0.15)
     for face in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        box(Vector3(1.48,0.86,0.006),p+Vector3(0,0,face*0.07),_material(Color("#111719"),0.35,0.15))
+        box(Vector3(1.48,0.86,0.006),p+Vector3(0,0,face*0.07),_television_screen_material)
 
 func _floor_fittings() -> void:
     if not await _line_checkpoint(): return
@@ -571,8 +608,14 @@ func _portal_equipment() -> void:
             _camera_box(Vector3(CX+side*3.95,4.56,end-direction*0.35),yaw)
 
 func _local_rod(parent: Node3D,a: Vector3,b: Vector3,r: float,mat: Material) -> void:
-    var mesh := CylinderMesh.new();mesh.top_radius=r;mesh.bottom_radius=r;mesh.height=a.distance_to(b);mesh.radial_segments=10;mesh.material=mat
-    var n := MeshInstance3D.new();n.mesh=mesh;n.position=(a+b)*0.5
+    var height := a.distance_to(b)
+    var key := str(mat.get_instance_id())+":"+str(r)+":"+str(height)
+    if not _local_rod_mesh_cache.has(key):
+        var cylinder_mesh := CylinderMesh.new()
+        cylinder_mesh.top_radius=r;cylinder_mesh.bottom_radius=r
+        cylinder_mesh.height=height;cylinder_mesh.radial_segments=10;cylinder_mesh.material=mat
+        _local_rod_mesh_cache[key]=cylinder_mesh
+    var n := MeshInstance3D.new();n.mesh=_local_rod_mesh_cache[key];n.position=(a+b)*0.5
     var d := (b-a).normalized();var axis := Vector3.UP.cross(d)
     if axis.length_squared()>0.00001:n.basis=Basis(axis.normalized(),Vector3.UP.angle_to(d))
     parent.add_child(n)
