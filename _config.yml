@@ -1,7 +1,7 @@
 {
   "include": [
     "akademiya_nauk-fb751228ea77d5455a30.pck",
-    "boot-b906fbae7614aeb6eae4.pck",
+    "boot-6e396c13ab463ba27e38.pck",
     "borisovsky_trakt-14cdf12d61898412a9c5.pck",
     "core_gameplay-60870d907c0db8521954.pck",
     "depot-5b5749484046abb67f87.pck",
@@ -110,7 +110,7 @@
     "startup_main_menu-29fb52d83fe29ded0f56.pck",
     "tunnel_16m-f5da3cd23da51b85b551.pck",
     "tunnel_connector-c02c469184da850a4ac0.pck",
-    "uruchye-9f7e4fa99eddcb47648e.pck",
+    "uruchye-4c48e365730ce1a9e8f4.pck",
     "v106-part-0c2779141724577296a6.bin",
     "v106-part-0d87358deedd8e0e5582.bin",
     "v106-part-23825c7df1dd7dfad6f3.bin",

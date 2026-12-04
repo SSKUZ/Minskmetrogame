@@ -109,8 +109,8 @@
       ]
     },
     "uruchye": {
-      "source_commit": "fb2614473c1ee9866cfe99e4b229ce208ac5be57",
-      "pack_sha256": "9f7e4fa99eddcb47648ec0dfbdffb46d43dddaaf0cd3ae36cd98fd7cf39093ec",
+      "source_commit": "4e624a149a99786bace84ce360dafcd9506be0ae",
+      "pack_sha256": "4c48e365730ce1a9e8f4af44186429e7b67342e7917c69f3f4271224b880c2fd",
       "category": "station",
       "scene": "modules/stations/uruchye/uruchye.tscn",
       "dependencies": [
@@ -191,8 +191,8 @@
     }
   },
   "boot": {
-    "source_commit": "6f643d0a113b5c181f5cf4b48d88997a48e7675b",
-    "file": "boot-b906fbae7614aeb6eae4.pck",
-    "bytes": 176864
+    "source_commit": "4e624a149a99786bace84ce360dafcd9506be0ae",
+    "file": "boot-6e396c13ab463ba27e38.pck",
+    "bytes": 178944
   }
 }
