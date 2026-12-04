@@ -463,9 +463,9 @@
       "embedded_station_archives": 1
     },
     "vostok": {
-      "file": "vostok-f7e0e93fa672b00ae84a.pck",
-      "sha256": "f7e0e93fa672b00ae84a99e789d5a29783188c17b5e983235e121e191f28d066",
-      "bytes": 13303712,
+      "file": "vostok-308b64d637fe851bba4f.pck",
+      "sha256": "308b64d637fe851bba4f64982a8a67a8355d026c87977013a62408c622468a3c",
+      "bytes": 15398592,
       "warmup": [
         "res://modules/stations/vostok/art/direction_north.svg",
         "res://modules/stations/vostok/art/direction_south.svg",
@@ -486,7 +486,8 @@
         "res://modules/stations/vostok/art/red_granite.jpg",
         "res://modules/stations/vostok/art/screen_year_2026.jpg",
         "res://modules/stations/vostok/art/stair_caution.svg",
-        "res://modules/stations/vostok/art/stair_marble.jpg"
+        "res://modules/stations/vostok/art/stair_marble.jpg",
+        "res://modules/stations/vostok/art/zvkadre_graffiti_01.png"
       ],
       "world_files": [],
       "static_resource_compression": "zstd-v1",

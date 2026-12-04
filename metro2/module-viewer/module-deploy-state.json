@@ -9,8 +9,8 @@
       "dependencies": []
     },
     "vostok": {
-      "source_commit": "087222f8fc63fddd21f073c2b8635a97cac70281",
-      "pack_sha256": "f7e0e93fa672b00ae84a99e789d5a29783188c17b5e983235e121e191f28d066",
+      "source_commit": "1a1e35b73a4accd7d99e33b531cdcbc8d15208ef",
+      "pack_sha256": "308b64d637fe851bba4f64982a8a67a8355d026c87977013a62408c622468a3c",
       "category": "station",
       "scene": "modules/stations/vostok/vostok.tscn",
       "dependencies": []
