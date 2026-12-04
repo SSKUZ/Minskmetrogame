@@ -40,7 +40,7 @@
     "moskovskaya-part-917ac1dd711cc5bef1de.bin",
     "moskovskaya-part-9a9ce4ceb2bed41b3902.bin",
     "moskovskaya-part-ccc0be1a904e075baf30.bin",
-    "oktyabrskaya-be48e44bd2ea7da90e69.pck",
+    "oktyabrskaya-23d285c6b84e86d2b996.pck",
     "park_chelyuskintsev-9f71b3170c5de8c2ec7f.pck",
     "passenger_npc_viewer-part-0293a7428fc548f92ec9.bin",
     "passenger_npc_viewer-part-03be0e61e3908951cb32.bin",
@@ -105,11 +105,11 @@
     "passenger_phone-db9cec7afd42ecb31c00.pck",
     "petrovshchina-71b6ec2bebedd29b544b.pck",
     "ploshchad_lenina-478c24df6783b9e84101.pck",
-    "ploshchad_pobedy-a5a69aa3e530e36dc6c2.pck",
+    "ploshchad_pobedy-693effc1abed83fd5151.pck",
     "shared-c6e4dad422e12ab7e8c3.pck",
     "startup_main_menu-29fb52d83fe29ded0f56.pck",
     "tunnel_16m-f5da3cd23da51b85b551.pck",
-    "tunnel_connector-f673034e01dd2af012e5.pck",
+    "tunnel_connector-6076cd9b4aecc40c27fb.pck",
     "uruchye-022fec8120ab1cb1ca5e.pck",
     "v106-part-0c2779141724577296a6.bin",
     "v106-part-0d87358deedd8e0e5582.bin",
@@ -228,7 +228,7 @@
     "world-f65aa2ec3ff2d9e8b59c1f361d1ddb602fe4bffbff3812d3fd244156cf9b4303.bin",
     "world-fa2e02d267a17e00a6fd5ea2acddf6261c74b3a184fabbc8461d5f7d1c1b3c84.bin",
     "world-ff6e8d888bd767f7fd3519916a0a32e3ad9d643eec2983edf40bff97987cc4e6.bin",
-    "yakuba_kolasa-8c2c387e49e36868ce20.pck"
+    "yakuba_kolasa-12dbd222ee2223839130.pck"
   ],
   "exclude": [
     "cab-preview",

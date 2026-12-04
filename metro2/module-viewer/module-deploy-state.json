@@ -37,22 +37,22 @@
       "dependencies": []
     },
     "yakuba_kolasa": {
-      "source_commit": "d6eb16157f1a9929d825100883cbb0e5944904b9",
-      "pack_sha256": "8c2c387e49e36868ce2098f7a3150eeb641b2e71bb24618b9ca68d925a62c252",
+      "source_commit": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
+      "pack_sha256": "12dbd222ee222383913089b071735c48189bb14485c3a7f1deb676c66b32b884",
       "category": "station",
       "scene": "modules/stations/yakuba_kolasa/yakuba_kolasa.tscn",
       "dependencies": []
     },
     "ploshchad_pobedy": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "a5a69aa3e530e36dc6c2dadc5d6c379240a826f3de90df0d75a693ee4393d629",
+      "source_commit": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
+      "pack_sha256": "693effc1abed83fd515127eb5b32b332b411e6e97eeaf485b84e793d87191136",
       "category": "station",
       "scene": "modules/stations/ploshchad_pobedy/ploshchad_pobedy.tscn",
       "dependencies": []
     },
     "oktyabrskaya": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "be48e44bd2ea7da90e69cf84ced7499c365577d03107a54a6deb5f93a1e2d32c",
+      "source_commit": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
+      "pack_sha256": "23d285c6b84e86d2b9961a5addb3c05ae9d43fdabee6b545359e8a1412496aea",
       "category": "station",
       "scene": "modules/stations/oktyabrskaya/oktyabrskaya.tscn",
       "dependencies": []
@@ -183,8 +183,8 @@
       "dependencies": []
     },
     "tunnel_connector": {
-      "source_commit": "311f4667c0d885b39a34c0df9d2ea8f8e741e1ad",
-      "pack_sha256": "f673034e01dd2af012e5fbc5dc3e60252d04a4ad3828ac5a96e81b6896ed3582",
+      "source_commit": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
+      "pack_sha256": "6076cd9b4aecc40c27fb9ce95fc59cc94e7321813006f077a02b5001e3742e82",
       "category": "module",
       "scene": "modules/tunnel_connector/connector.tscn",
       "dependencies": []

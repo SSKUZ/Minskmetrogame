@@ -560,9 +560,9 @@
       "embedded_station_archives": 1
     },
     "yakuba_kolasa": {
-      "file": "yakuba_kolasa-8c2c387e49e36868ce20.pck",
-      "sha256": "8c2c387e49e36868ce2098f7a3150eeb641b2e71bb24618b9ca68d925a62c252",
-      "bytes": 23289472,
+      "file": "yakuba_kolasa-12dbd222ee2223839130.pck",
+      "sha256": "12dbd222ee222383913089b071735c48189bb14485c3a7f1deb676c66b32b884",
+      "bytes": 23341440,
       "warmup": [
         "res://modules/stations/yakuba_kolasa/art/base_marble.jpg",
         "res://modules/stations/yakuba_kolasa/art/bench_oak.jpg",
@@ -622,9 +622,9 @@
       "embedded_station_archives": 1
     },
     "ploshchad_pobedy": {
-      "file": "ploshchad_pobedy-a5a69aa3e530e36dc6c2.pck",
-      "sha256": "a5a69aa3e530e36dc6c2dadc5d6c379240a826f3de90df0d75a693ee4393d629",
-      "bytes": 20517760,
+      "file": "ploshchad_pobedy-693effc1abed83fd5151.pck",
+      "sha256": "693effc1abed83fd515127eb5b32b332b411e6e97eeaf485b84e793d87191136",
+      "bytes": 20570208,
       "warmup": [
         "res://modules/stations/ploshchad_pobedy/art/bench_oak.jpg",
         "res://modules/stations/ploshchad_pobedy/art/burger_ad.jpg",
@@ -664,9 +664,9 @@
       "embedded_station_archives": 1
     },
     "oktyabrskaya": {
-      "file": "oktyabrskaya-be48e44bd2ea7da90e69.pck",
-      "sha256": "be48e44bd2ea7da90e69cf84ced7499c365577d03107a54a6deb5f93a1e2d32c",
-      "bytes": 18478976,
+      "file": "oktyabrskaya-23d285c6b84e86d2b996.pck",
+      "sha256": "23d285c6b84e86d2b9961a5addb3c05ae9d43fdabee6b545359e8a1412496aea",
+      "bytes": 18523840,
       "warmup": [
         "res://modules/stations/oktyabrskaya/art/amber_glass.jpg",
         "res://modules/stations/oktyabrskaya/art/bench_oak.jpg",
@@ -2000,9 +2000,9 @@
       "chunk_bytes": 1048576
     },
     "tunnel_connector": {
-      "file": "tunnel_connector-f673034e01dd2af012e5.pck",
-      "sha256": "f673034e01dd2af012e5fbc5dc3e60252d04a4ad3828ac5a96e81b6896ed3582",
-      "bytes": 37472,
+      "file": "tunnel_connector-6076cd9b4aecc40c27fb.pck",
+      "sha256": "6076cd9b4aecc40c27fb9ce95fc59cc94e7321813006f077a02b5001e3742e82",
+      "bytes": 38720,
       "warmup": [],
       "world_files": []
     }
