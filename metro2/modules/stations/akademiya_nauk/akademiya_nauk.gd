@@ -560,7 +560,9 @@ func _portal_equipment() -> void:
                     if not await _line_checkpoint(): return
                     _local_rod(root,Vector3(float(dx),-1.42,0),Vector3(float(dx),-0.52,0.10),0.023,metal)
                 _local_rod(root,Vector3(-0.42,-0.52,0.10),Vector3(0.42,-0.52,0.10),0.023,metal)
-            if side!= -direction: continue
+            if side!= -direction:
+                _camera_box(Vector3(CX+side*3.95,4.56,end-direction*0.35),yaw)
+                continue
             var p := Vector3(tx-side*1.42,4.68,end-direction*0.16)
             box(Vector3(0.72,0.46,0.08),p,black)
             picture("platform_cctv.jpg",Vector2(0.66,0.371),p+Vector3(0,0,-direction*0.048),yaw)
