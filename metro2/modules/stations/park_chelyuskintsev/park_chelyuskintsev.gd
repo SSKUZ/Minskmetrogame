@@ -455,6 +455,8 @@ func _portal_equipment() -> void:
             if side*direction<0.0:
                 var stop: float=HEAD_STOP_NORTH if direction<0.0 else HEAD_STOP_SOUTH
                 await _head_stop_markers(side,stop,direction)
+                for dx in [-0.85,0.85]:
+                    rod(Vector3(tx+float(dx),4.58,end-direction*.32),Vector3(tx+float(dx),4.58,end-direction*.385),.018,metal)
                 await _driver_platform_mirror(side,stop,direction)
             _camera_box(Vector3(CX+side*3.8,4.30,start-direction*0.4),0.0 if direction<0.0 else PI)
 

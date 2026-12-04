@@ -24,6 +24,9 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
     if not (0.0<float(transition[0]) and float(transition[0])<float(transition[1]) and float(transition[1])<=float(transition[2]) and float(transition[2])<float(transition[3]) and is_equal_approx(float(transition[3]),connector_length)):
         error_message="Некорректные зоны перехода профиля"
         return false
+    if connector_length>LENGTH and not binding.has("trackwork_builder"):
+        error_message="Удлинённому сопряжению нужен станционный профиль пути"
+        return false
     var provider: Node3D = tunnel_scene.instantiate() as Node3D
     # Deliberately outside the tree: no pool, process loop or default section.
     if provider==null or not provider.has_method("_prepare_bank") or not provider.has_method("make_section"):

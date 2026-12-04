@@ -587,6 +587,8 @@ func _portal_equipment() -> void:
         # Track 1 heads towards -Z, track 2 towards +Z. Equipment faces the cab.
         var side: float=1.0 if direction<0.0 else -1.0
         var tx: float=CX+side*6.362
+        for dx in [-0.85,0.85]:
+            rod(Vector3(tx+float(dx),4.39,(NORTH+0.46 if direction<0 else SOUTH-0.46)),Vector3(tx+float(dx),5.045,(NORTH+0.46 if direction<0 else SOUTH-0.46)),0.018,metal)
         var yaw: float=0.0 if direction<0.0 else PI
         var stop: float=HEAD_STOP_NORTH if direction<0.0 else HEAD_STOP_SOUTH
         await _head_stop_markers(side,stop,direction)

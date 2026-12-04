@@ -282,6 +282,156 @@
         "outward_z": 1,
         "conductor_world_side": -1
       }
+    },
+    {
+      "id": "Track1HeadMirror",
+      "role": "equipment",
+      "node_path": "Track1HeadMirror",
+      "transform": [
+        0.9659258262890683,
+        0,
+        -0.25881904510252074,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.25881904510252074,
+        0,
+        0.9659258262890683,
+        0,
+        -0.79,
+        2.6805000000000003,
+        -1.5520003051757816,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.72,
+          1.88,
+          0.001
+        ]
+      },
+      "properties": {
+        "direction_z": -1,
+        "ahead_of_nose_stop_m": 1.1,
+        "reflection": "Existing station driver_mirrors.gd; source viewer-eye reflection",
+        "mirror_surface_size_m": [
+          0.72,
+          1.88
+        ]
+      }
+    },
+    {
+      "id": "Track1HeadClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track1Portal1Clock",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        4.16,
+        -2.34,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          2.3,
+          0.46,
+          0.15
+        ]
+      },
+      "properties": {
+        "direction_z": -1,
+        "tail_display": false
+      }
+    },
+    {
+      "id": "Track2HeadMirror",
+      "role": "equipment",
+      "node_path": "Track2HeadMirror",
+      "transform": [
+        -0.9659258262890683,
+        0,
+        0.2588190451025208,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.2588190451025208,
+        0,
+        -0.9659258262890683,
+        0,
+        -9.95,
+        2.6805000000000003,
+        80.77600030517578,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.72,
+          1.88,
+          0.001
+        ]
+      },
+      "properties": {
+        "direction_z": 1,
+        "ahead_of_nose_stop_m": 1.1,
+        "reflection": "Existing station driver_mirrors.gd; source viewer-eye reflection",
+        "mirror_surface_size_m": [
+          0.72,
+          1.88
+        ]
+      }
+    },
+    {
+      "id": "Track2HeadClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track2Portal2Clock",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        -11.732,
+        4.16,
+        81.56400000000001,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          2.3,
+          0.46,
+          0.15
+        ]
+      },
+      "properties": {
+        "direction_z": 1,
+        "tail_display": false
+      }
     }
   ],
   "zones": [],

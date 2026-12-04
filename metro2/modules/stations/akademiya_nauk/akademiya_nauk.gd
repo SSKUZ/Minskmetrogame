@@ -540,6 +540,8 @@ func _portal_equipment() -> void:
             if side==-direction:
                 var stop: float=HEAD_STOP_NORTH if direction<0.0 else HEAD_STOP_SOUTH
                 await _head_stop_markers(side,stop,direction)
+                for dx in [-0.85,0.85]:
+                    rod(Vector3(tx+float(dx),4.91,end-direction*.16),Vector3(tx+float(dx),4.91,end-direction*.325),.018,metal)
                 var root := Node3D.new();root.name="Track1HeadMirror" if side>0.0 else "Track2HeadMirror";root.position=Vector3(CX+side*4.58,FY+1.42,stop+direction*1.10);root.rotation.y=yaw-side*direction*deg_to_rad(15.0);add_child(root)
                 var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/akademiya_nauk/driver_mirrors.gd"));mirror.name="ReflectingSurface";mirror.position.z=0.016
                 var q := QuadMesh.new();q.size=Vector2(0.60,1.56);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);root.add_child(mirror)
