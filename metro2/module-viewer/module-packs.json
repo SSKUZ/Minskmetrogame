@@ -463,9 +463,9 @@
       "embedded_station_archives": 1
     },
     "vostok": {
-      "file": "vostok-8258e58e3fb1ba80e7fc.pck",
-      "sha256": "8258e58e3fb1ba80e7fc5ecdbcf0df0163e3813c0bb3d99ecbacda10e071b287",
-      "bytes": 13237536,
+      "file": "vostok-f7e0e93fa672b00ae84a.pck",
+      "sha256": "f7e0e93fa672b00ae84a99e789d5a29783188c17b5e983235e121e191f28d066",
+      "bytes": 13303712,
       "warmup": [
         "res://modules/stations/vostok/art/direction_north.svg",
         "res://modules/stations/vostok/art/direction_south.svg",
@@ -2096,9 +2096,9 @@
       "chunk_bytes": 1048576
     },
     "tunnel_connector": {
-      "file": "tunnel_connector-792d65ba34f6c19ac558.pck",
-      "sha256": "792d65ba34f6c19ac5581aadca24619db3c921607bd5a7165474f6ac1879eeed",
-      "bytes": 33216,
+      "file": "tunnel_connector-c02c469184da850a4ac0.pck",
+      "sha256": "c02c469184da850a4ac022c2e2e4145cbb8ac1e3a8d2211994195a6f912c46bf",
+      "bytes": 35648,
       "warmup": [],
       "world_files": []
     }
