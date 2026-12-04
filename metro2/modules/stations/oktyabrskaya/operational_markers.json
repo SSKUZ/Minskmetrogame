@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "module_id": "oktyabrskaya",
+  "units": "metres",
+  "platform_z": [
+    -4.096,
+    83.32
+  ],
+  "unchanged_train_root_stop_z": 9.603,
+  "consist_length_m": 80.72875107237697,
+  "consist_local_z": [
+    -10.055000305175781,
+    70.67375076720118
+  ],
+  "car_offsets_z": [
+    0,
+    0.3147501263320436,
+    0.45775029417872304,
+    0.6007504620254025
+  ],
+  "derivation": "GLB POSITION accessor min/max transformed by node TRS; same body filter, fallback and half_body_gap as scripts/depot/v106_bogies.gd. Conservative full bounds, including outer coupler envelopes. No scene execution.",
+  "model_sources": [
+    "metro2/assets/v106_lod1/parts/manifest.json",
+    "metro2/assets/v106_original/car02/parts/manifest.json",
+    "metro2/assets/v106_original/car03/parts/manifest.json",
+    "metro2/assets/v106_original/car04/parts/manifest.json"
+  ],
+  "stops": [
+    {
+      "track": 1,
+      "direction_z": -1,
+      "nose_z": -0.4520003051757815,
+      "tail_z": 80.27675076720118,
+      "mirror_z": -1.5520003051757816,
+      "head_margin_m": 3.6439996948242186,
+      "tail_margin_m": 3.0432492327988143,
+      "clock_z": -2.4520003051757815,
+      "mirror_y_m": 2.6005000000000003,
+      "mirror_yaw_deg": 15,
+      "floor_marker_spans_x_relative_m": [
+        [
+          -1.36,
+          -0.905
+        ],
+        [
+          -0.71,
+          0.71
+        ],
+        [
+          0.905,
+          1.36
+        ]
+      ],
+      "wall_marker_x_m": 3.329999999999999
+    },
+    {
+      "track": 2,
+      "direction_z": 1,
+      "nose_z": 79.67600030517579,
+      "tail_z": -1.052750767201175,
+      "mirror_z": 80.77600030517578,
+      "head_margin_m": 3.6439996948242026,
+      "tail_margin_m": 3.043249232798825,
+      "clock_z": 81.67600030517579,
+      "mirror_y_m": 2.6005000000000003,
+      "mirror_yaw_deg": 195,
+      "floor_marker_spans_x_relative_m": [
+        [
+          -1.36,
+          -0.905
+        ],
+        [
+          -0.71,
+          0.71
+        ],
+        [
+          0.905,
+          1.36
+        ]
+      ],
+      "wall_marker_x_m": -14.07
+    }
+  ],
+  "limitations": [
+    "Visible markers and functional anchors only; this station refinement does not change train control or the existing line stop configuration.",
+    "Device/visual checks are performed by the owner after normal CI publication."
+  ],
+  "door_clearance_basis": "The complete conservative four-car envelope fits inside the usable platform at both marked stops; therefore all side doors within that envelope remain opposite platform. Door positions and control are unchanged.",
+  "platform_slab_z": [
+    -12.888,
+    92.112
+  ],
+  "platform_slab_length_m": 105,
+  "boarding_threshold_z": [
+    -4.976,
+    84.2
+  ],
+  "available_boarding_length_m": 87.416,
+  "boarding_bounds_basis": "Conservative bounds exclude stair landing/rail or escalator signage approach; retain all authored floors and thresholds.",
+  "direction_basis": "Existing station _portal_equipment: Track1 (+X) travels toward -Z; Track2 (-X) toward +Z.",
+  "v106_source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3"
+}

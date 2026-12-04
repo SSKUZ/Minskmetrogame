@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "module_id": "ploshchad_pobedy",
+  "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+  "units": "metres",
+  "source_geometry": "modules/stations/ploshchad_pobedy/ploshchad_pobedy.gd::_track_details",
+  "tunnel_source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
+  "standard": "MetroTunnelConnector/1",
+  "mode": "optional_viewer_attachment",
+  "connector_length_m": 48,
+  "profile_transition_m": [
+    41,
+    44,
+    45,
+    48
+  ],
+  "station_mouth": {
+    "half_width": 1.87,
+    "top_y": 4.44,
+    "crown_rise": 0,
+    "floor_y": -0.33,
+    "retain_depth": 0.42,
+    "existing_throat_depth": 8.05,
+    "existing_outer_half_width": 2.01,
+    "existing_roof_top": 5
+  },
+  "track": {
+    "rail_head_y": 0,
+    "rail_centres": [
+      -0.8075,
+      0.8075
+    ],
+    "head_width": 0.068,
+    "foundation_width": 3.18,
+    "foundation_top_y": -0.33,
+    "foundation_bottom_y": -0.55,
+    "conductor_offset": 1.48,
+    "conductor_underside_y": 0.1325,
+    "existing_min_z": -20.888,
+    "existing_max_z": 100.112
+  },
+  "sockets": [
+    {
+      "id": "Track1North",
+      "position": [
+        0.992,
+        0,
+        -2.997
+      ],
+      "outward_z": -1,
+      "conductor_world_side": 1,
+      "existing_throat_depth": 8.05
+    },
+    {
+      "id": "Track1South",
+      "position": [
+        0.992,
+        0,
+        82.221
+      ],
+      "outward_z": 1,
+      "conductor_world_side": 1,
+      "existing_throat_depth": 8.05
+    },
+    {
+      "id": "Track2North",
+      "position": [
+        -11.732,
+        0,
+        -2.997
+      ],
+      "outward_z": -1,
+      "conductor_world_side": -1,
+      "existing_throat_depth": 8.05
+    },
+    {
+      "id": "Track2South",
+      "position": [
+        -11.732,
+        0,
+        82.221
+      ],
+      "outward_z": 1,
+      "conductor_world_side": -1,
+      "existing_throat_depth": 8.05
+    }
+  ],
+  "trackwork_builder": "res://modules/stations/ploshchad_pobedy/connector_trackwork.gd",
+  "spill_lighting": {
+    "color": [
+      1,
+      0.96,
+      0.87
+    ],
+    "height_m": 3,
+    "stations_m": [
+      1.5,
+      6,
+      12,
+      21,
+      32,
+      43,
+      52
+    ],
+    "energies": [
+      0.62,
+      0.36,
+      0.19,
+      0.075,
+      0.065,
+      0.06,
+      0.055
+    ],
+    "ranges_m": [
+      8.5,
+      9,
+      10,
+      11,
+      12,
+      12,
+      12
+    ]
+  },
+  "limitations": [
+    "25 m fare concourse after 14.7 m exit hall (overlap 1.15 m): north far wall -43.65, south 122.75. Expansion begins at 41 m beyond portal. Only the below-floor concourse foundation is recessed to 8.50 m; upper paving, walls, booths, gates and passages unchanged.",
+    "Source-only refinement; no device/visual verification or Roblox export performed."
+  ]
+}

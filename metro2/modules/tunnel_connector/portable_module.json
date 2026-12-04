@@ -38,7 +38,13 @@
         "rectangle_end_z_m": 13,
         "native_profile_z_m": 16,
         "station_bindings": "modules/stations/<module_id>/tunnel_connections.json",
-        "source_access": "existing tunnel_16m package, mounted on demand"
+        "source_access": "existing tunnel_16m package, mounted on demand",
+        "length_range_m": [
+          16,
+          48
+        ],
+        "profile_transition_source": "Selected station binding profile_transition_m; legacy default [8.5,12,13,16].",
+        "long_loft_light_batch_m": 8
       }
     }
   ],
@@ -130,7 +136,7 @@
     },
     {
       "code": "decorative_aperture",
-      "detail": "Station decorative mouth is retained; the full-size rectangular technical interface lies outside the existing throat at z=12..13m."
+      "detail": "Station decorative mouth is retained; technical rectangle/native transition positions come from the selected station binding. Default remains z=12..13m. Extended throat clears authored exit/concourse envelopes without moving stations or native tunnel."
     }
   ]
 }

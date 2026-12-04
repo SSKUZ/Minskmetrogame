@@ -31,5 +31,11 @@
     "conductor_underside_y": 0.1325
   },
   "station_profile": "Read from the selected station package tunnel_connections.json",
-  "geometry_ownership": "Private reversible cuts in the external throat only; no shared source resource is mutated."
+  "geometry_ownership": "Private reversible cuts in the external throat only; no shared source resource is mutated.",
+  "connector_length_range_m": [
+    16,
+    48
+  ],
+  "connector_interface_revision": 3,
+  "profile_transition_source": "Selected station binding profile_transition_m; native section remains exactly 16 m"
 }

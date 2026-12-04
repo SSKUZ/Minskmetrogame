@@ -1,4 +1,13 @@
 extends "res://modules/stations/oktyabrskaya/station_builder.gd"
+
+# TZ75.4: conservative V106 bounds, inherited train stop and track frames retained.
+const V106_NOSE_LOCAL_Z := -10.055000305175781
+const V106_FULL_LENGTH := 80.72875107237697
+const HEAD_STOP_NORTH := STOP_Z+V106_NOSE_LOCAL_Z
+const HEAD_STOP_SOUTH := 2.0*MID-HEAD_STOP_NORTH
+const BOARDING_MIN_Z := -4.096
+const BOARDING_MAX_Z := 83.32
+const WALL_STOP_OFFSET := 8.7
 ## Oktyabrskaya V66: owner archive, both entire videos, central transfer kept open underneath.
 const ART := "res://modules/stations/oktyabrskaya/art/"
 const SOUTH := 84.20
@@ -108,6 +117,8 @@ func _ready() -> void:
     if surfaces.has(glass_key):
         var glass_surface: SurfaceTool=surfaces[glass_key].surface
         glass_surface.generate_tangents()
+    if not await _line_checkpoint(): return
+    await _close_track_foundations()
     if not await _line_checkpoint(): return
     await flush()
     if line_work!=null: line_work.finish(self)
@@ -811,11 +822,11 @@ func _track_details() -> void:
             box(Vector3(3.78,0.20,8.0),Vector3(x,4.90,end+direction*3.9),wall_stone)
             for side in [-1.0,1.0]:
                 if not await _line_checkpoint(): return
-                box(Vector3(0.14,4.60,8.0),Vector3(x+side*1.94,2.12,end+direction*3.9),wall_stone)
+                box(Vector3(0.14,4.98,8.0),Vector3(x+side*1.94,2.31,end+direction*3.9),wall_stone)
                 for h in [0.70,1.1,1.5,1.9,2.35,2.65]:
                     if not await _line_checkpoint(): return
                     rod(Vector3(x+side*1.84,float(h),end),Vector3(x+side*1.84,float(h),end+direction*7.8),0.015,black)
-            box(Vector3(3.85,4.65,0.10),Vector3(x,2.13,end+direction*8.0),black)
+            box(Vector3(4.02,5.18,0.10),Vector3(x,2.41,end+direction*8.0),black)
 
 func _portal_equipment() -> void:
     if not await _line_checkpoint(): return
@@ -834,7 +845,7 @@ func _portal_equipment() -> void:
             var direction: float=-1.0 if at_north else 1.0
             var end: float=NORTH if at_north else SOUTH
             node.position.y=4.56
-            node.position.z=end-direction*0.55
+            node.position.z=(HEAD_STOP_NORTH if at_north else HEAD_STOP_SOUTH)+direction*2.0
             # Hide tail-end panels locally while preserving the shared clock update arrays.
             node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for direction in [-1.0,1.0]:
@@ -845,13 +856,15 @@ func _portal_equipment() -> void:
             var tx: float=CX+side*6.362
             var yaw: float=0.0 if direction<0.0 else PI
             box(Vector3(3.90,0.48,0.25),Vector3(tx,4.68,end),wall_stone)
-            var p := Vector3(tx-side*1.42,4.68,end-direction*0.16)
-            box(Vector3(0.72,0.46,0.08),p,black)
-            picture("platform_cctv.jpg",Vector2(0.66,0.371),p+Vector3(0,0,-direction*0.048),yaw)
             _camera_box(Vector3(CX+side*3.95,4.56,end-direction*0.35),yaw)
             # Keep driver mirrors only at the departure end of each track.
             if direction!=-side:continue
-            var root := Node3D.new();root.name="WhiteDriverMirror";root.position=Vector3(CX+side*4.58,FY+1.42,end-direction*2.6);root.rotation.y=yaw-side*0.12;add_child(root)
+            var stop_z: float=HEAD_STOP_NORTH if side>0.0 else HEAD_STOP_SOUTH
+            await _head_stop_markers(side,stop_z,direction)
+            var p := Vector3(tx-side*1.42,4.68,stop_z+direction*2.0)
+            box(Vector3(0.72,0.46,0.08),p,black)
+            picture("platform_cctv.jpg",Vector2(0.66,0.371),p+Vector3(0,0,-direction*0.048),yaw)
+            var root := Node3D.new();root.name="Track%dHeadMirror" % (1 if side>0.0 else 2);root.position=Vector3(CX+side*4.58,FY+1.42,stop_z+direction*1.10);root.rotation.y=yaw-side*direction*deg_to_rad(15.0);add_child(root)
             var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/oktyabrskaya/driver_mirrors.gd"));mirror.name="ReflectingSurface";mirror.position.z=0.016
             var q := QuadMesh.new();q.size=Vector2(0.60,1.56);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);root.add_child(mirror)
             var pts: Array[Vector3]=[]
@@ -900,3 +913,46 @@ func _line_checkpoint() -> bool:
     var work: RefCounted=_line_work()
     if work==null: return true
     return await work.checkpoint()
+
+func _head_stop_markers(side: float,z: float,direction: float) -> void:
+    var track: int=1 if side>0.0 else 2
+    var x: float=0.992 if track==1 else -11.732
+    var chalk:=_material(Color("#e9ebe5"),0.0,0.76)
+    var ink:=_material(Color("#202321"),0.0,0.78)
+    for span in [Vector2(-1.36,-.905),Vector2(-.710,.710),Vector2(.905,1.36)]:
+        for i in range(10):
+            if not await _line_checkpoint(): return
+            var a: float=lerpf(span.x,span.y,float(i)/10.0)
+            var b: float=lerpf(span.x,span.y,float(i+1)/10.0)
+            box(Vector3(b-a,.025,.18),Vector3(x+(a+b)*.5,-.158,z),chalk if i%2==0 else ink)
+    var wall_x: float=CX+side*WALL_STOP_OFFSET
+    for i in range(16):
+        if not await _line_checkpoint(): return
+        box(Vector3(.035,.12,.26),Vector3(wall_x,.45+(float(i)+.5)*.12,z),chalk if i%2==0 else ink)
+    var point:=Marker3D.new()
+    point.name="Track%dNoseStop" % track
+    point.position=Vector3(x,0,z)
+    point.rotation.y=0.0 if direction>0.0 else PI
+    point.set_meta("travel_direction_z",direction)
+    point.set_meta("train_length_m",V106_FULL_LENGTH)
+    point.set_meta("tail_z",z-direction*V106_FULL_LENGTH)
+    point.set_meta("head_boarding_margin_m",z-BOARDING_MIN_Z if direction<0.0 else BOARDING_MAX_Z-z)
+    point.set_meta("tail_boarding_margin_m",BOARDING_MAX_Z-z-V106_FULL_LENGTH if direction<0.0 else z-V106_FULL_LENGTH-BOARDING_MIN_Z)
+    get_node("Connections").add_child(point)
+
+func _close_track_foundations() -> void:
+    if not await _line_checkpoint(): return
+    var source:=preload("res://modules/stations/oktyabrskaya/track_detail.gd").new()
+    var ballast: Material=source.call("_grain",Color("#383b38"),false)
+    source.free()
+    var low: float=-4.976
+    var high: float=84.2
+    # Match the existing bed up to the inner plinth; retain the escape recess.
+    for side in [-1.0,1.0]:
+        if not await _line_checkpoint(): return
+        box(Vector3(0.808000,.22,high-low),Vector3(CX+side*8.356000,-.44,(low+high)*.5),ballast)
+        box(Vector3(0.28,.55,105.0),Vector3(CX+side*8.90,-.275,MID),granite)
+        # Source wall top does not quite meet the existing ceiling underside.
+        box(Vector3(0.28,0.020000,105.0),Vector3(CX+side*8.9,6.910000,MID),wall_stone)
+    # Back the slab below floor level only; all transfer passages stay open.
+    box(Vector3(9.52,FY-.20+.55,BOARDING_MAX_Z-BOARDING_MIN_Z),Vector3(CX,(FY-.20-.55)*.5,(BOARDING_MIN_Z+BOARDING_MAX_Z)*.5),granite)

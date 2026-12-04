@@ -10,22 +10,28 @@ func build_connector(root: Node3D, source: Node3D, binding: Dictionary, profile:
     var mouth: Dictionary = binding.station_mouth
     root.set_meta("station_mouth",mouth.duplicate(true))
     root.set_meta("technical_rectangle",Vector3(half_width*2,top-profile[0].y,1.0))
-    var lining := SurfaceTool.new()
-    lining.begin(Mesh.PRIMITIVE_TRIANGLES)
-    lining.set_smooth_group(0)
-    for step in range(ceili(_transition.w*2.0)):
-        var z1 := minf(_transition.w,float(step+1)*.5)
-        var z0 := maxf(float(step)*.5,float(mouth.retain_depth))
-        if z1<=z0: continue
-        for i in range(profile.size()-1):
-            var a := _lining_point(i,z0,mouth,profile,half_width,top)
-            var b := _lining_point(i+1,z0,mouth,profile,half_width,top)
-            var c := _lining_point(i,z1,mouth,profile,half_width,top)
-            var d := _lining_point(i+1,z1,mouth,profile,half_width,top)
-            _quad(lining,a,c,b,d)
-    lining.generate_normals()
-    lining.generate_tangents()
-    _mesh(root,"RectangularPortalToNativeProfile",lining.commit(),source.get("_concrete"))
+    # Keep the existing short bindings unchanged. A longer under-concourse loft
+    # is split into 8 m objects so mobile per-object light selection stays local.
+    var chunk_length: float=8.0 if _transition.w>32.0 else _transition.w
+    for chunk in range(ceili(_transition.w/chunk_length)):
+        var first_step: int=int(float(chunk)*chunk_length*2.0)
+        var last_step: int=mini(ceili(_transition.w*2.0),int(float(chunk+1)*chunk_length*2.0))
+        var lining := SurfaceTool.new()
+        lining.begin(Mesh.PRIMITIVE_TRIANGLES)
+        lining.set_smooth_group(0)
+        for step in range(first_step,last_step):
+            var z1 := minf(_transition.w,float(step+1)*.5)
+            var z0 := maxf(float(step)*.5,float(mouth.retain_depth))
+            if z1<=z0: continue
+            for i in range(profile.size()-1):
+                var a := _lining_point(i,z0,mouth,profile,half_width,top)
+                var b := _lining_point(i+1,z0,mouth,profile,half_width,top)
+                var c := _lining_point(i,z1,mouth,profile,half_width,top)
+                var d := _lining_point(i+1,z1,mouth,profile,half_width,top)
+                _quad(lining,a,c,b,d)
+        lining.generate_normals()
+        lining.generate_tangents()
+        _mesh(root,"RectangularPortalToNativeProfile%02d" % chunk,lining.commit(),source.get("_concrete"))
     # A station may provide its own exact trackwork, while retaining this
     # universal shell and connection geometry. Other station bindings are unchanged.
     if binding.has("trackwork_builder"): return

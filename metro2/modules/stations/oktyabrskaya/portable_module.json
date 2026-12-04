@@ -126,6 +126,25 @@
         "textmesh_pixel_size": 0.01,
         "scale_method": "cap_height_m / actual TextMesh.get_aabb().size.y for glyph Н; depth axis remains 1"
       }
+    },
+    {
+      "id": "station_matched_connector_trackwork",
+      "kind": "generator",
+      "path": "res://modules/stations/oktyabrskaya/connector_trackwork.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "gauge_half_m": 0.8075,
+        "rail_top_y_m": 0,
+        "sleeper_pitch_m": 0.65,
+        "track_origin_z_m": -20.888,
+        "source": "res://modules/stations/oktyabrskaya/track_detail.gd",
+        "output": [
+          "Mesh",
+          "MultiMesh"
+        ],
+        "connector_binding": "res://modules/stations/oktyabrskaya/tunnel_connections.json"
+      }
     }
   ],
   "materials": [
@@ -216,7 +235,124 @@
       "usage": "albedo"
     }
   ],
-  "points": [],
+  "points": [
+    {
+      "id": "Track1NoseStop",
+      "role": "connection",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        0.992,
+        0,
+        -0.4520003051757815,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track1HeadMirror",
+      "role": "equipment",
+      "node_path": "Track1HeadMirror",
+      "transform": [
+        0.9659258262890683,
+        0,
+        -0.25881904510252074,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.25881904510252074,
+        0,
+        0.9659258262890683,
+        0,
+        -0.79,
+        2.6005,
+        -1.5520003051757816,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track2NoseStop",
+      "role": "connection",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        79.67600030517579,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track2HeadMirror",
+      "role": "equipment",
+      "node_path": "Track2HeadMirror",
+      "transform": [
+        -0.9659258262890684,
+        0,
+        0.25881904510252035,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.25881904510252035,
+        0,
+        -0.9659258262890684,
+        0,
+        -9.95,
+        2.6005,
+        80.77600030517578,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    }
+  ],
   "zones": [],
   "data": {
     "parameters": [],
@@ -237,6 +373,20 @@
         "path": "res://modules/stations/oktyabrskaya/art/bronze_station_letters.ttf",
         "format": "ttf",
         "notes": "Dedicated heavy glyph outlines manually reconstructed from owner reference photos. Contours and metric parameters retained in bronze_letter_shapes.json."
+      },
+      {
+        "id": "tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/oktyabrskaya/tunnel_connections.json",
+        "format": "json",
+        "notes": "Native metre coordinates; source-derived optional tunnel sockets / four-car stopping envelopes. No control logic changed."
+      },
+      {
+        "id": "operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/oktyabrskaya/operational_markers.json",
+        "format": "json",
+        "notes": "Native metre coordinates; source-derived optional tunnel sockets / four-car stopping envelopes. No control logic changed."
       }
     ]
   },
@@ -257,6 +407,10 @@
     {
       "code": "bronze_letter_portability",
       "detail": "Keep custom TTF, closed contour/counter data and initialized TextMesh geometry. Shader grain and separate face/side bronze finishes need baking or material adaptation. Glyph geometry is inferred from photos; no game, visual or export checks performed."
+    },
+    {
+      "code": "tz75_4_connections",
+      "detail": "16.5 m escalator halls from -4.976 / 84.20; expansion begins at 17 m, beyond walls ending 16.20 m outward. Preserve the open centre transfer crossing. Live planar reflection uses the existing station driver_mirrors.gd; platform view and installation sight lines require owner device review."
     }
   ]
 }

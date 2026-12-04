@@ -70,6 +70,25 @@
           "MultiMesh"
         ]
       }
+    },
+    {
+      "id": "station_matched_connector_trackwork",
+      "kind": "generator",
+      "path": "res://modules/stations/ploshchad_pobedy/connector_trackwork.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "gauge_half_m": 0.8075,
+        "rail_top_y_m": 0,
+        "sleeper_pitch_m": 0.65,
+        "track_origin_z_m": -20.888,
+        "source": "res://modules/stations/ploshchad_pobedy/track_detail.gd",
+        "output": [
+          "Mesh",
+          "MultiMesh"
+        ],
+        "connector_binding": "res://modules/stations/ploshchad_pobedy/tunnel_connections.json"
+      }
     }
   ],
   "materials": [
@@ -211,6 +230,122 @@
         "controller_booth": true,
         "implementation": "static geometry; passenger validation and payment logic not connected"
       }
+    },
+    {
+      "id": "Track1NoseStop",
+      "role": "connection",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        0.992,
+        0,
+        -0.4520003051757815,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track1HeadMirror",
+      "role": "equipment",
+      "node_path": "Track1HeadMirror",
+      "transform": [
+        0.9659258262890683,
+        0,
+        -0.25881904510252074,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.25881904510252074,
+        0,
+        0.9659258262890683,
+        0,
+        -0.79,
+        2.6005,
+        -1.5520003051757816,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track2NoseStop",
+      "role": "connection",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        79.67600030517579,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track2HeadMirror",
+      "role": "equipment",
+      "node_path": "Track2HeadMirror",
+      "transform": [
+        -0.9659258262890684,
+        0,
+        0.25881904510252035,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.25881904510252035,
+        0,
+        -0.9659258262890684,
+        0,
+        -9.95,
+        2.6005,
+        80.77600030517578,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
     }
   ],
   "zones": [],
@@ -236,6 +371,20 @@
         "path": "res://modules/stations/ploshchad_pobedy/lighting_profile.json",
         "format": "json",
         "notes": "Original fixture geometry, emission and local light parameters; local dimensions in metres."
+      },
+      {
+        "id": "tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/ploshchad_pobedy/tunnel_connections.json",
+        "format": "json",
+        "notes": "Native metre coordinates; source-derived optional tunnel sockets / four-car stopping envelopes. No control logic changed."
+      },
+      {
+        "id": "operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/ploshchad_pobedy/operational_markers.json",
+        "format": "json",
+        "notes": "Native metre coordinates; source-derived optional tunnel sockets / four-car stopping envelopes. No control logic changed."
       }
     ]
   },
@@ -268,6 +417,10 @@
     {
       "code": "concourse_shader",
       "detail": "Upper corridors use surface UV projection and distance darkening. Preserve concourse_fade.gdshader and source textures for future baking."
+    },
+    {
+      "code": "tz75_4_connections",
+      "detail": "25 m fare concourse after 14.7 m exit hall (overlap 1.15 m): north far wall -43.65, south 122.75. Expansion begins at 41 m beyond portal. Only the below-floor concourse foundation is recessed to 8.50 m; upper paving, walls, booths, gates and passages unchanged. Live planar reflection uses the existing station driver_mirrors.gd; platform view and installation sight lines require owner device review."
     }
   ]
 }

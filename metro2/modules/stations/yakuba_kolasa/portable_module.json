@@ -1,0 +1,214 @@
+{
+  "format_version": 1,
+  "module": {
+    "id": "yakuba_kolasa",
+    "type": "station",
+    "scene": "res://modules/stations/yakuba_kolasa/yakuba_kolasa.tscn"
+  },
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "-Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "geometry_sources": [
+    {
+      "id": "existing_station_geometry",
+      "kind": "generator",
+      "path": "res://modules/stations/yakuba_kolasa/yakuba_kolasa.gd",
+      "requires_initialization": true,
+      "status": "unassessed",
+      "parameters": {
+        "output": [
+          "ArrayMesh",
+          "MultiMesh"
+        ],
+        "source_commit": "d6eb16157f1a9929d825100883cbb0e5944904b9"
+      }
+    },
+    {
+      "id": "station_matched_connector_trackwork",
+      "kind": "generator",
+      "path": "res://modules/stations/yakuba_kolasa/connector_trackwork.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "gauge_half_m": 0.8075,
+        "rail_top_y_m": 0,
+        "sleeper_pitch_m": 0.65,
+        "track_origin_z_m": -20.888,
+        "source": "res://modules/stations/yakuba_kolasa/trackwork.gd",
+        "output": [
+          "Mesh",
+          "MultiMesh"
+        ],
+        "connector_binding": "res://modules/stations/yakuba_kolasa/tunnel_connections.json"
+      }
+    }
+  ],
+  "materials": [],
+  "textures": [],
+  "points": [
+    {
+      "id": "Track1NoseStop",
+      "role": "connection",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        0.992,
+        0,
+        -0.4520003051757815,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track1HeadMirror",
+      "role": "equipment",
+      "node_path": "Track1HeadMirror",
+      "transform": [
+        0.9659258262890683,
+        0,
+        -0.25881904510252074,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.25881904510252074,
+        0,
+        0.9659258262890683,
+        0,
+        -0.79,
+        2.6005,
+        -1.5520003051757816,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track2NoseStop",
+      "role": "connection",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        79.67600030517579,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track2HeadMirror",
+      "role": "equipment",
+      "node_path": "Track2HeadMirror",
+      "transform": [
+        -0.9659258262890684,
+        0,
+        0.25881904510252035,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.25881904510252035,
+        0,
+        -0.9659258262890684,
+        0,
+        -9.95,
+        2.6005,
+        80.77600030517578,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "train_length_m": 80.72875107237697,
+        "coordinates_source": "operational_markers.json"
+      }
+    }
+  ],
+  "zones": [],
+  "data": {
+    "parameters": [],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": [
+      {
+        "id": "tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/yakuba_kolasa/tunnel_connections.json",
+        "format": "json",
+        "notes": "Native metre coordinates; source-derived optional tunnel sockets / four-car stopping envelopes. No control logic changed."
+      },
+      {
+        "id": "operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/yakuba_kolasa/operational_markers.json",
+        "format": "json",
+        "notes": "Native metre coordinates; source-derived optional tunnel sockets / four-car stopping envelopes. No control logic changed."
+      }
+    ]
+  },
+  "adapter_hints": [],
+  "limitations": [
+    {
+      "code": "source_only",
+      "detail": "Existing source geometry/materials retained. Procedural shaders and live mirror views require target adaptation; no export or runtime verification."
+    },
+    {
+      "code": "tz75_4_connections",
+      "detail": "19.4 m hall from stair starts -2.80 / 82.024; outermost end 0.30 m short of each hall length. Expansion at 9.5 m beyond the slab ends clears both halls. Live planar reflection uses the existing station driver_mirrors.gd; platform view and installation sight lines require owner device review."
+    }
+  ]
+}

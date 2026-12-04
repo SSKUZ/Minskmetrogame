@@ -18,7 +18,7 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
     # The existing tunnel section is ALWAYS 16 m; only this reusable loft varies.
     var connector_length: float=float(binding.get("connector_length_m",LENGTH))
     var transition: Array=binding.get("profile_transition_m",[8.5,12.0,13.0,LENGTH])
-    if not is_finite(connector_length) or connector_length<16.0 or connector_length>32.0 or transition.size()!=4:
+    if not is_finite(connector_length) or connector_length<16.0 or connector_length>48.0 or transition.size()!=4:
         error_message="Некорректная длина сопряжения"
         return false
     if not (0.0<float(transition[0]) and float(transition[0])<float(transition[1]) and float(transition[1])<=float(transition[2]) and float(transition[2])<float(transition[3]) and is_equal_approx(float(transition[3]),connector_length)):
@@ -27,8 +27,8 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
     if connector_length>LENGTH and not binding.has("trackwork_builder"):
         error_message="Удлинённому сопряжению нужен станционный профиль пути"
         return false
-    # Publish the extended-loft contract together with the TZ75.3 stations.
-    set_meta("connector_interface_revision",2)
+    # TZ75.4 also clears the 25 m Pobedy upper fare concourse before expansion.
+    set_meta("connector_interface_revision",3)
     set_meta("connector_length_m",connector_length)
     var provider: Node3D = tunnel_scene.instantiate() as Node3D
     # Deliberately outside the tree: no pool, process loop or default section.
