@@ -65,7 +65,30 @@
       "source_path": "res://modules/stations/vostok/trackwork.gd"
     }
   ],
-  "textures": [],
+  "textures": [
+    {
+      "id": "zvkadre_graffiti_01",
+      "source": "file",
+      "path": "res://modules/stations/vostok/art/zvkadre_graffiti_01.png",
+      "usage": "albedo",
+      "parameters": {
+        "alpha": "blend",
+        "approved_variant": 1,
+        "handle": "@zvkadre",
+        "size_m": [
+          8.0,
+          4.5
+        ],
+        "node_path": "DeveloperGraffiti01_NorthStairRear",
+        "position_m": [
+          -5.37,
+          3.4805,
+          -11.3355
+        ],
+        "rotation_y_rad": 3.141592653589793
+      }
+    }
+  ],
   "points": [
     {
       "id": "Track1NoseStop",
