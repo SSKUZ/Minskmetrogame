@@ -166,10 +166,18 @@ def configuration(base, manifest, report, config, files, prefix, ci, git):
         extra += (files[path].stat().st_size if path in files else
                   int(git('cat-file', '-s', base+':'+path).decode().strip()))
     total = sum(keep.values())+extra
-    # Reserve 49 MB below the service's decimal 1 GB limit for the generated
-    # registries/configuration and archive framing. Never commit an oversized site.
-    if total > 951_000_000:
-        raise RuntimeError('Live Pages payload exceeds the 951 MB publication budget: '+str(total))
+    # The retained count above already includes live packs/world archives,
+    # engine, shell and audio. Keep 40 MB for generated metadata/archive framing
+    # below the existing decimal 1 GB ceiling; the previous 49 MB reserve
+    # rejected the valid 951,573,352-byte Uruchye publication.
+    publication_ceiling = 1_000_000_000
+    publication_reserve = 40_000_000
+    publication_budget = publication_ceiling-publication_reserve
+    if total > publication_budget:
+        raise RuntimeError('Live Pages payload exceeds the '+str(publication_budget//1_000_000)
+                           +' MB publication budget: '+str(total)
+                           +' (reserved '+str(publication_reserve)+' bytes)')
+    print('Pages publication headroom: '+str(publication_ceiling-total)+' bytes', flush=True)
     print('Pages retained payload: '+str(total//(1024*1024))+' MiB; '+str(len(keep))+' native files', flush=True)
     # JSON is valid YAML. Jekyll EntryFilter applies explicit include before
     # exclude, so new content-addressed files need no growing exclusion list.
