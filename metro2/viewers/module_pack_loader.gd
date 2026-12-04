@@ -8,6 +8,47 @@ var _textures: Dictionary = {}
 var _base_url := ""
 var error_message := ""
 var _last_download_error: String = ""
+var _primary_module := ""
+var _temporary_root := "/tmp/metro2-viewer" if OS.has_feature("web") else "user://metro2-viewer-cache"
+var publication_changed := false
+
+func _ready() -> void:
+    DirAccess.make_dir_recursive_absolute(_temporary_root)
+    # Old versions placed multi-megabyte runtime packs in persistent userfs.
+    # Do not touch saves, departure clocks or other user data.
+    var legacy := DirAccess.open("user://")
+    if legacy!=null:
+        var pattern := RegEx.new()
+        pattern.compile("^(module-[a-f0-9]{64}\\.pck|download-[a-f0-9]{64}\\.part)$")
+        for name in legacy.get_files():
+            if pattern.search(name)!=null: legacy.remove(name)
+
+func _family(key: String) -> String:
+    return "v106" if key=="v106" or key in ["car1","car2","car3","car4"] else key
+
+func requires_new_session(key: String) -> bool:
+    return OS.has_feature("web") and not _mounted.is_empty() and _primary_module!=_family(key)
+
+func restart_viewer(key: String, state: Dictionary = {}) -> bool:
+    if not OS.has_feature("web"): return false
+    # A full navigation destroys the old WebAssembly heap, WebGL context and
+    # MEMFS/PCK mounts. Recreating only a Godot scene cannot release these.
+    var payload := JSON.stringify({"module":key,"state":state})
+    var script := "(function(p){try{sessionStorage.setItem('metro2-viewer-resume',JSON.stringify(p));}catch(e){}const u=new URL(window.location.href);u.searchParams.set('module',p.module);u.searchParams.set('viewer_session',String(Date.now()));window.location.replace(u.href);return true;})("+payload+")"
+    return bool(JavaScriptBridge.eval(script,true))
+
+func resume_state(key: String) -> Dictionary:
+    if not OS.has_feature("web"): return {}
+    var raw: Variant=JavaScriptBridge.eval("(function(){try{const p=JSON.parse(sessionStorage.getItem('metro2-viewer-resume')||'null');sessionStorage.removeItem('metro2-viewer-resume');return p?JSON.stringify(p):'';}catch(e){return '';}})()",true)
+    if raw==null: return {}
+    var parsed: Variant=JSON.parse_string(str(raw))
+    if parsed is Dictionary and str(parsed.get("module",""))==key and parsed.get("state") is Dictionary: return parsed.state
+    return {}
+
+func release_all_resources() -> void:
+    _textures.clear()
+    _train_models.clear()
+
 
 func ensure_module(key: String, consumer: Node = null) -> bool:
     var consumer_ref: WeakRef=weakref(consumer) if consumer!=null else null
@@ -17,6 +58,7 @@ func ensure_module(key: String, consumer: Node = null) -> bool:
         await get_tree().process_frame
     if not _consumer_alive(consumer_ref): return false
     _loading_module=true
+    if consumer==null: _primary_module=_family(key)
     var result: bool=await _ensure_module(key,consumer_ref)
     _loading_module=false
     return result
@@ -54,7 +96,9 @@ func _ensure_module(key: String, consumer_ref: WeakRef) -> bool:
         var data: Variant=JSON.parse_string(FileAccess.get_file_as_string(prepared_index))
         prepared_station=data is Dictionary and not bool(data.get("legacy",false))
     for pack_id in _manifest.modules[id]:
-        if prepared_station: continue
+        # NPC textures are warmed from the SELECTED model's dependency graph,
+        # never all 50 textures from every character in the package.
+        if prepared_station or id=="passenger_npc_viewer": continue
         # Godot 4.3 imported GLTF scenes can use a generic Texture2D hint for
         # compressed image dependencies. Resolve their real texture type first.
         var warmup: Array = _manifest.packs[pack_id].get("warmup", [])
@@ -90,6 +134,8 @@ func release_module_resources(key: String) -> void:
     # train, station or another scene. Godot's Resource cache itself is weak.
     # Mounted PCK files are retained by Godot 4.3. This releases decoded Resource
     # references, not the browser's mounted pack storage or HTTP cache.
+    if _family(key)=="v106": _train_models.clear()
+    key=_family(key)
     if not _manifest.get("modules",{}).has(key): return
     for id in _manifest.modules[key]:
         for path in _manifest.packs[id].get("warmup",[]):
@@ -112,13 +158,13 @@ func _consumer_alive(consumer: WeakRef) -> bool:
 func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool:
     var info: Dictionary = _manifest.packs[id]
     var resumable: bool = id=="passenger_npc_viewer"
-    var target := "user://module-" + str(info.sha256) + ".pck"
+    var target := _temporary_root+"/module-" + str(info.sha256) + ".pck"
     # A complete, verified local file may survive a browser session. Otherwise
     # the standard browser cache still reuses the same content-hashed URL.
     if FileAccess.file_exists(target):
         if await _verified_file(target,str(info.sha256),consumer) and ProjectSettings.load_resource_pack(target, false):
             _mounted[id] = str(info.sha256)
-            if resumable: _discard_cached_chunks(info)
+            _discard_cached_chunks(info)
             return true
         if not _consumer_alive(consumer): return false
         DirAccess.remove_absolute(target)
@@ -130,7 +176,7 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
     var max_attempts: int = 6 if resumable else 3
     for index in range(chunks.size()):
         var chunk: Dictionary = chunks[index]
-        var partial := "user://download-" + str(chunk.sha256) + ".part"
+        var partial := _temporary_root+"/download-" + str(chunk.sha256) + ".part"
         var success := false
         for attempt in range(max_attempts):
             if not _consumer_alive(consumer): break
@@ -139,18 +185,20 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
                 break
             if resumable and attempt+1<max_attempts and _consumer_alive(consumer):
                 var retry_delay: int = mini(attempt+1,4)
-                progress.emit("%s · повтор части %d/%d, попытка %d/%d через %d с; готовые части сохранены" % [_last_download_error,index+1,chunks.size(),attempt+2,max_attempts,retry_delay])
+                progress.emit("%s · повтор части %d/%d, попытка %d/%d через %d с; полученные данные собраны в пакет" % [_last_download_error,index+1,chunks.size(),attempt+2,max_attempts,retry_delay])
                 await get_tree().create_timer(float(retry_delay)).timeout
             else: await get_tree().process_frame
         if not success:
             output.close()
             DirAccess.remove_absolute(target)
+            _discard_cached_chunks(info)
             if not _consumer_alive(consumer): return false
-            return _fail("Загрузка «%s» прервана на части %d/%d; готовые части %s%s" % [title,index+1,chunks.size(),"сохранены" if resumable else "потребуется загрузить повторно"," · "+_last_download_error if resumable else ""])
+            return _fail("Загрузка «%s» прервана на части %d/%d%s" % [title,index+1,chunks.size()," · "+_last_download_error if not _last_download_error.is_empty() else ""])
         var input := FileAccess.open(partial, FileAccess.READ)
         if input==null:
             output.close()
             DirAccess.remove_absolute(target)
+            _discard_cached_chunks(info)
             return _fail("Не удалось прочитать загруженную часть %d/%d" % [index+1,chunks.size()])
         var copied_at: int=Time.get_ticks_usec()
         while input.get_position() < input.get_length():
@@ -158,13 +206,16 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
                 input.close()
                 output.close()
                 DirAccess.remove_absolute(target)
+                _discard_cached_chunks(info)
                 return false
             output.store_buffer(input.get_buffer(262144))
             if Time.get_ticks_usec()-copied_at>=2000:
                 await get_tree().process_frame
                 copied_at=Time.get_ticks_usec()
         input.close()
-        if not resumable: DirAccess.remove_absolute(partial)
+        # Verified bytes now belong to the assembled PCK. Keeping every NPC
+        # part too used to double its ~62 MB footprint before textures/meshes.
+        DirAccess.remove_absolute(partial)
         completed_bytes += int(chunk.bytes)
         await get_tree().process_frame
     output.close()
@@ -177,16 +228,14 @@ func _download_pack(id: String, title: String, consumer: WeakRef = null) -> bool
         DirAccess.remove_absolute(target)
         return _fail("Не удалось подключить пакет «%s»" % title)
     _mounted[id] = str(info.sha256)
-    # Good parts survive failed/cancelled attempts. Once the verified complete
-    # pack is mounted, release part copies instead of retaining a second pack.
-    if resumable: _discard_cached_chunks(info)
+    _discard_cached_chunks(info)
     return true
 
 func _discard_cached_chunks(info: Dictionary) -> void:
     var chunks: Array = info.get("chunks",[])
     if chunks.is_empty(): chunks=[info]
     for chunk in chunks:
-        var path: String = "user://download-"+str(chunk.sha256)+".part"
+        var path: String = _temporary_root+"/download-"+str(chunk.sha256)+".part"
         if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
 
 func _verified_file(path: String, digest: String, consumer: WeakRef) -> bool:
@@ -227,6 +276,7 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
     if started != OK:
         _last_download_error="Не удалось начать запрос (код %d)" % started
         request.queue_free()
+        DirAccess.remove_absolute(target)
         return false
     var last_bytes := -1
     var last_change := Time.get_ticks_msec()
@@ -306,11 +356,13 @@ func prepare_train_scene(path: String) -> PackedScene:
     return scene
 
 func _refresh_manifest(consumer_ref: WeakRef) -> bool:
+    publication_changed=false
     progress.emit("Получение списка модулей…")
     var request := HTTPRequest.new()
     # Web Fetch already decodes Content-Encoding; do not decompress twice.
     request.accept_gzip = false
     request.timeout = 30.0
+    request.body_size_limit = 2*1024*1024
     add_child(request)
     var started := request.request(_base_url + "module-packs.json?publication=%d" % int(Time.get_unix_time_from_system()*1000.0), PackedStringArray(["Cache-Control: no-store"]))
     if started != OK:
@@ -322,12 +374,14 @@ func _refresh_manifest(consumer_ref: WeakRef) -> bool:
     if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
         return _fail("Не удалось получить список модулей (HTTP %d, код %d)" % [int(response[1]), int(response[0])])
     var parsed = JSON.parse_string((response[3] as PackedByteArray).get_string_from_utf8())
-    if not parsed is Dictionary or not parsed.has("modules") or not parsed.has("packs"):
+    if not parsed is Dictionary or not parsed.get("modules") is Dictionary or not parsed.get("packs") is Dictionary or not parsed.get("names") is Dictionary:
         return _fail("Некорректный список модулей")
+    if not _valid_manifest(parsed): return _fail("Некорректные размеры или ссылки в списке пакетов",false)
     # Godot 4.3 cannot unmount PCKs or replace already cached Scripts safely.
     # Never combine newly published files with the code of a mounted old line.
     for mounted_id in _mounted:
         if not parsed.packs.has(mounted_id) or str(parsed.packs[mounted_id].get("sha256",""))!=str(_mounted[mounted_id]):
+            publication_changed=true
             return _fail("Опубликовано обновление. Закройте страницу просмотрщика и откройте её заново, чтобы загрузить новую версию.",false)
     _manifest = parsed
     return true
@@ -348,3 +402,51 @@ func _current_gameplay_contract() -> bool:
     if revision.is_empty() or not marker_access:
         return _fail("Пакет полной линии устарел: отсутствует прямой запуск кабины. Закройте страницу и откройте просмотрщик заново.",false)
     return true
+
+func _valid_manifest(data: Dictionary) -> bool:
+    var filename := RegEx.new()
+    filename.compile("^[a-zA-Z0-9_-]+\\.(pck|bin)$")
+    var digest := RegEx.new()
+    digest.compile("^[a-f0-9]{64}$")
+    for id in data.modules:
+        if not data.names.has(id): return false
+        if not data.modules[id] is Array: return false
+        for key in data.modules[id]:
+            if not data.packs.has(key): return false
+    for key in data.packs:
+        var info: Variant=data.packs[key]
+        if not info is Dictionary or int(info.get("bytes",0))<=0 or digest.search(str(info.get("sha256","")))==null: return false
+        var chunks: Variant=info.get("chunks",[])
+        if not chunks is Array: return false
+        var records: Array=chunks if not chunks.is_empty() else [info]
+        var total := 0
+        for record in records:
+            if not record is Dictionary: return false
+            if filename.search(str(record.get("file","")))==null or int(record.get("bytes",0))<=0 or digest.search(str(record.get("sha256","")))==null: return false
+            total+=int(record.bytes)
+        if total!=int(info.bytes): return false
+    return true
+
+func prepare_model_resource(path: String, consumer: Node) -> PackedScene:
+    # Keep Godot's typed texture workaround but restrict it to one requested
+    # model. PackedScene then owns its dependencies; no session-wide warm cache.
+    var pending: Array[String]=[path]
+    var visited: Dictionary={}
+    var warmed: Array[Resource]=[]
+    while not pending.is_empty():
+        if not is_instance_valid(consumer) or not consumer.is_inside_tree(): return null
+        var resource_path: String=pending.pop_back()
+        if visited.has(resource_path): continue
+        visited[resource_path]=true
+        for item in ResourceLoader.get_dependencies(resource_path):
+            var dependency := str(item).get_slice("::",0)
+            for field in str(item).split("::"):
+                if field.begins_with("res://"): dependency=field
+            if not visited.has(dependency): pending.append(dependency)
+        if resource_path.get_extension().to_lower() in ["png","jpg","jpeg","webp","svg","ctex"] and not _import_settings_only(resource_path):
+            var texture := ResourceLoader.load(resource_path,"Texture2D",ResourceLoader.CACHE_MODE_REUSE)
+            if texture==null: return null
+            warmed.append(texture)
+        await get_tree().process_frame
+    if not is_instance_valid(consumer) or not consumer.is_inside_tree(): return null
+    return ResourceLoader.load(path,"PackedScene",ResourceLoader.CACHE_MODE_REUSE) as PackedScene

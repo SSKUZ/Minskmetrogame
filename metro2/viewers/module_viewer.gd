@@ -48,6 +48,11 @@ func _ready() -> void:
     _layout_ui()
     _set_status("Выберите модуль для осмотра")
     _publish_state()
+    if OS.has_feature("web"):
+        var selected: Variant=JavaScriptBridge.eval("new URL(window.location.href).searchParams.get('module') || ''",true)
+        var key := str(selected) if selected!=null else ""
+        if Catalog.SCENES.has(key) or key in ["car1","car2","car3","car4"]:
+            call_deferred("open_module",key)
 
 func _create_world() -> void:
     var world := WorldEnvironment.new()
@@ -158,6 +163,13 @@ func open_module(key: String) -> void:
         _set_status("Неизвестный модуль: " + key)
         return
     busy = true
+    if _pack_loader.requires_new_session(key):
+        _set_status("Освобождение памяти перед сменой модуля…")
+        await unload_module()
+        if _pack_loader.restart_viewer(key): return
+        _set_status("Не удалось перезапустить просмотрщик")
+        busy=false
+        return
     _status.show()
     _diagnostics.show()
     _hint.show()
@@ -179,13 +191,14 @@ func open_module(key: String) -> void:
         busy=false
         _publish_state()
         return
-    # Cancels an in-flight streamed station before the next viewer request.
-    if active_key=="full_line": await unload_module()
+    # The old scene, textures and model references must be gone BEFORE the
+    # next package starts downloading/warming, not after its peak allocation.
+    await unload_module()
     if not await _pack_loader.ensure_module(key):
+        if _pack_loader.publication_changed and _pack_loader.restart_viewer(key): return
         busy = false
         _menu.show()
         return
-    await unload_module()
     if key=="full_line": _pack_loader.retain_only_module_resources(key)
     await get_tree().process_frame
     var train_selection := key == "v106" or key.begins_with("car")
@@ -204,6 +217,13 @@ func open_module(key: String) -> void:
         _menu.show()
         _set_status("Ошибка загрузки модуля: " + key + ". Можно повторить выбор.")
         busy = false
+        return
+    if key=="passenger_npc_viewer" and not _attach_npc_memory_lifecycle(active_module):
+        active_module.free()
+        active_module=null
+        _set_status("Не удалось подготовить безопасную загрузку NPC")
+        busy=false
+        _menu.show()
         return
     active_key = key
     if key=="full_line": active_module.set("pack_loader",_pack_loader)
@@ -273,6 +293,7 @@ func open_module(key: String) -> void:
             busy = false
             return
         active_module.set("camera",rig.camera)
+        _pack_loader.release_module_resources("v106")
         _set_car_visibility()
         _diagnostics.text = AD_STATUS + "\nWARNING STICKER RESTORE: DISABLED IN VIEWER"
         if _single_car: _diagnostics.text += "\nSINGLE CAR: FULL CONSIST LOADED (V47 DEPENDENCY)"
@@ -365,6 +386,7 @@ func unload_module() -> void:
     active_module = null
     active_key = ""
     _train_tools.hide()
+    _pack_loader.release_all_resources()
     # Never instantiate the next module while the old subtree is pending deletion.
     await get_tree().process_frame
 
@@ -513,6 +535,7 @@ func _toggle_tunnel_connections() -> void:
     if is_instance_valid(_connection_preview):
         _discard_tunnel_connections()
         _connection_button.text = "Показать соединения с тоннелем"
+        await get_tree().process_frame
         _set_status("Соединения скрыты · станция остаётся загруженной")
         return
     busy = true
@@ -557,3 +580,66 @@ func _discard_tunnel_connections() -> void:
     _connection_preview = null
     _pack_loader.release_module_resources("tunnel_connector")
     _pack_loader.release_module_resources("tunnel_16m")
+
+# Compile this small host subclass only AFTER the optional published NPC PCK is
+# mounted. A static extends/preload here would pull the entire NPC dependency
+# graph into boot or overwrite newer independently published actor scripts.
+# The mounted scene/controller remains the authoritative base implementation.
+func _attach_npc_memory_lifecycle(module: Node3D) -> bool:
+    var base := module.get_script() as Script
+    if base==null or base.resource_path.is_empty(): return false
+    var adapter := GDScript.new()
+    adapter.source_code = "extends "+JSON.stringify(base.resource_path)+"\n"+NPC_MEMORY_LIFECYCLE
+    if adapter.reload()!=OK: return false
+    module.set_script(adapter)
+    return true
+
+const NPC_MEMORY_LIFECYCLE := """
+var _memory_preview_started := false
+var _memory_initial_pending := false
+
+func configure_viewer(camera_rig: Node3D, pack_loader: Node, scene_environment: Environment, light: DirectionalLight3D) -> void:
+    super.configure_viewer(camera_rig,pack_loader,scene_environment,light)
+    var saved: Dictionary=packs.resume_state("passenger_npc_viewer")
+    if saved.is_empty(): return
+    categories.select(clampi(int(saved.get("category",0)),0,categories.item_count-1))
+    category=categories.get_item_text(categories.selected)
+    genders.select(clampi(int(saved.get("gender",0)),0,genders.item_count-1))
+    # The base queued its initial load. Rebuild only the list synchronously;
+    # its deferred reload is coalesced by the guard below before actor creation.
+    _filter()
+    for i in range(filtered.size()):
+        if str(filtered[i].id)==str(saved.get("actor","")):
+            actors.select(i)
+            selected=filtered[i]
+            break
+    zones.select(clampi(int(saved.get("zone",0)),0,zones.item_count-1))
+    group_count.select(clampi(int(saved.get("count",0)),0,group_count.item_count-1))
+    comparison.select(clampi(int(saved.get("comparison",0)),0,comparison.item_count-1))
+
+func _reload() -> void:
+    if selected.is_empty() or packs==null: return
+    if _memory_initial_pending: return
+    if _memory_preview_started and OS.has_feature("web"):
+        var saved := {"category":categories.selected,"gender":genders.selected,"actor":selected.get("id",""),"zone":zones.selected,"count":group_count.selected,"comparison":comparison.selected}
+        packs.restart_viewer("passenger_npc_viewer",saved)
+        return
+    _memory_initial_pending=true
+    # Both configure/list restoration may have queued an initial reload. Give
+    # them one frame to coalesce before starting the actual actor initializer.
+    await get_tree().process_frame
+    _memory_initial_pending=false
+    _memory_preview_started=true
+    _progress("Подготовка ресурсов выбранного NPC…")
+    var requested: Array=[selected]
+    if comparison.selected>0 and zones.get_item_text(zones.selected) in ["Площадка","Ходьба","Телефон"]:
+        requested.append(filtered[comparison.selected-1])
+    var models: Array[PackedScene]=[]
+    for entry in requested:
+        var scene: PackedScene=await packs.prepare_model_resource(str(entry.get("resource","")),self)
+        if scene==null:
+            status.text="Не удалось подготовить ресурс выбранного NPC"
+            return
+        models.append(scene)
+    await super._reload()
+"""

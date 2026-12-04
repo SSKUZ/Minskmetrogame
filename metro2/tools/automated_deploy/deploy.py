@@ -43,9 +43,67 @@ def boot_config(ref):
     return html,match,json.loads(match[1])
 
 
+def memory_safe_viewer_shell(html):
+    """Discard legacy download-cache keys before Godot restores persistent FS."""
+    if 'METRO_VIEWER_MEMORY_V1' in html:
+        return html
+    anchor = '\t\tengine = new Engine(GODOT_CONFIG);'
+    if anchor not in html:
+        raise RuntimeError('Unknown viewer startup; refusing to omit cache migration')
+    migration = r"""
+        // METRO_VIEWER_MEMORY_V1: read KEYS only, never restore old PCK blobs.
+        // The current loader downloads to ephemeral /tmp; user saves stay intact.
+        await new Promise((resolve, reject) => {
+            if (!window.indexedDB) { resolve(); return; }
+            let database = null;
+            let transaction = null;
+            let settled = false;
+            const finish = (error) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                if (database) database.close();
+                if (error) reject(error); else resolve();
+            };
+            const timer = setTimeout(() => {
+                if (transaction) transaction.abort();
+                finish(new Error('Очистка старого кэша занята другой вкладкой. Закройте другие вкладки просмотрщика и обновите страницу.'));
+            }, 10000);
+            let request;
+            try { request = indexedDB.open('/userfs'); }
+            catch (error) { finish(); return; }
+            // No existing database means no legacy cache. Do not create a new
+            // persistent database or change Godot's schema/version here.
+            request.onupgradeneeded = () => request.transaction.abort();
+            request.onerror = () => finish();
+            request.onsuccess = () => {
+                database = request.result;
+                if (settled) { database.close(); return; }
+                if (!database.objectStoreNames.contains('FILE_DATA')) { finish(); return; }
+                try { transaction = database.transaction('FILE_DATA', 'readwrite'); }
+                catch (error) { finish(error); return; }
+                const store = transaction.objectStore('FILE_DATA');
+                const cursor = store.openKeyCursor();
+                cursor.onsuccess = () => {
+                    const entry = cursor.result;
+                    if (!entry) return;
+                    if (/\/(?:module-[a-f0-9]{64}\.pck|download-[a-f0-9]{64}\.part)$/.test(String(entry.primaryKey))) {
+                        store.delete(entry.primaryKey);
+                    }
+                    entry.continue();
+                };
+                transaction.oncomplete = () => finish();
+                transaction.onerror = () => finish(new Error('Не удалось очистить старый кэш загрузок'));
+                transaction.onabort = () => finish(new Error('Очистка старого кэша прервана. Обновите страницу.'));
+            };
+        });
+"""
+    return html.replace(anchor, migration+'\n'+anchor, 1)
+
+
 def fresh_boot_shell(html):
     """Keep cached shell HTML from pinning an obsolete Godot boot PCK."""
-    if 'METRO_FRESH_BOOT_V1' in html:return html
+    if 'METRO_FRESH_BOOT_V1' in html:return memory_safe_viewer_shell(html)
     engine='const engine = new Engine(GODOT_CONFIG);'
     opening='(function () {'
     feature_check='\tconst missing = Engine.getMissingFeatures({'
@@ -53,7 +111,7 @@ def fresh_boot_shell(html):
         raise RuntimeError('Unknown viewer startup; refusing to omit the fresh-boot guard')
     html=html.replace(engine,'let engine;',1).replace(opening,'(async function () {',1)
     bootstrap="\n\t// METRO_FRESH_BOOT_V1: resolve the current published boot before Godot exists.\n\tsetStatusMode('progress');\n\tsetStatusNotice('Получение актуальной версии игры…');\n\tconst bootAbort = new AbortController();\n\tconst bootTimeout = setTimeout(() => bootAbort.abort(), 30000);\n\ttry {\n\t\tconst stateURL = new URL('module-deploy-state.json', window.location.href);\n\t\tstateURL.searchParams.set('startup', String(Date.now()));\n\t\tconst response = await fetch(stateURL.href, {cache: 'no-store', signal: bootAbort.signal});\n\t\tif (!response.ok) throw new Error('Не удалось получить версию игры: HTTP ' + response.status);\n\t\tconst state = await response.json();\n\t\tconst boot = state.boot;\n\t\tif (!boot || !/^boot-[a-f0-9]+[.]pck$/.test(boot.file)) throw new Error('В публикации не указан загрузочный пакет игры');\n\t\tconst previous = GODOT_CONFIG.mainPack;\n\t\tGODOT_CONFIG.mainPack = boot.file;\n\t\tGODOT_CONFIG.fileSizes = GODOT_CONFIG.fileSizes || {};\n\t\tif (previous !== boot.file) delete GODOT_CONFIG.fileSizes[previous];\n\t\tif (Number.isSafeInteger(boot.bytes) && boot.bytes > 0) GODOT_CONFIG.fileSizes[boot.file] = boot.bytes;\n\t\tengine = new Engine(GODOT_CONFIG);\n\t} catch (error) {\n\t\tdisplayFailureNotice('Не удалось загрузить актуальную игру. Обновите страницу для повторной попытки. · ' + String(error.message || error));\n\t\treturn;\n\t} finally {\n\t\tclearTimeout(bootTimeout);\n\t}\n"
-    return html.replace(feature_check,bootstrap+'\n'+feature_check,1)
+    return memory_safe_viewer_shell(html.replace(feature_check,bootstrap+'\n'+feature_check,1))
 
 def source_name(value):
     name=value.removeprefix('res://').removeprefix('metro2/')
