@@ -720,7 +720,7 @@ func _head_stop_markers(side: float,z: float,direction: float) -> void:
     var x: float=0.992 if track==1 else -11.732
     var chalk:=_material(Color("#e9ebe5"),0.0,0.76)
     var ink:=_material(Color("#202321"),0.0,0.78)
-    for span in [Vector2(-1.36,-.905),Vector2(-.710,.710),Vector2(.905,1.36)]:
+    for span in [Vector2(-1.36,-.950),Vector2(-.670,.670),Vector2(.950,1.36)]:
         for i in range(10):
             if not await _line_checkpoint(): return
             var a: float=lerpf(span.x,span.y,float(i)/10.0)

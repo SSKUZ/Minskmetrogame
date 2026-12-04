@@ -678,7 +678,7 @@ func _exit_hall(direction: float,start: float,width: float,top: float,length: fl
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         var x: float=CX+side*(width*0.5+0.16)
-        box(Vector3(0.30,roof_y-FY,length),Vector3(x,(roof_y+FY)*0.5,start+direction*(length*0.5-0.30)),wall_stone)
+        box(Vector3(0.32,roof_y-FY,length),Vector3(x,(roof_y+FY)*0.5,start+direction*(length*0.5-0.30)),wall_stone)
         box(Vector3(0.31,0.09,length),Vector3(x,FY+0.045,start+direction*(length*0.5-0.30)),black)
         for y in [FY+0.6,FY+1.2,FY+1.8,FY+2.4,FY+3.0,FY+3.6,FY+4.2]:
             if not await _line_checkpoint(): return
@@ -721,7 +721,9 @@ func _gate_concourse(direction: float,landing: float,width: float,top: float,roo
     var wall := _concourse_material("wall_marble.jpg",landing,direction)
     var paving := _concourse_material("floor_grey.jpg",landing,direction)
     var soffit := _concourse_material("ceiling_paint.jpg",landing,direction)
-    box(Vector3(8.50,top-FY, length),Vector3(CX,(top+FY)*0.5,middle),wall)
+    box(Vector3(8.50,top-FY-.20,length),Vector3(CX,(top+FY-.20)*0.5,middle),wall)
+    # Retain a full structural deck over the recessed lower foundation.
+    box(Vector3(9.30,.20,length),Vector3(CX,top-.10,middle),wall)
     box(Vector3(9.30,0.045,length),Vector3(CX,top-0.020,middle),paving)
     box(Vector3(9.58,0.18,length),Vector3(CX,roof_y+0.09,middle),soffit)
     for side in [-1.0,1.0]:
@@ -1060,7 +1062,7 @@ func _head_stop_markers(side: float,z: float,direction: float) -> void:
     var x: float=0.992 if track==1 else -11.732
     var chalk:=_material(Color("#e9ebe5"),0.0,0.76)
     var ink:=_material(Color("#202321"),0.0,0.78)
-    for span in [Vector2(-1.36,-.905),Vector2(-.710,.710),Vector2(.905,1.36)]:
+    for span in [Vector2(-1.36,-.950),Vector2(-.670,.670),Vector2(.950,1.36)]:
         for i in range(10):
             if not await _line_checkpoint(): return
             var a: float=lerpf(span.x,span.y,float(i)/10.0)
@@ -1095,5 +1097,9 @@ func _close_track_foundations() -> void:
         box(Vector3(0.3,.55,105.0),Vector3(CX+side*8.90,-.275,MID),granite)
         # Source wall top does not quite meet the existing ceiling underside.
         box(Vector3(0.36,0.010000,105.0),Vector3(CX+side*9.1,6.205000,MID),wall_stone)
+    # The north thin tread/riser flight continues beyond the 105 m base slab.
+    # Close its missing bottom only outside that slab, down to the original hall walls.
+    var hall_end: float=NORTH-(14.7-.30)
+    box(Vector3(7.14,.20,ZA-hall_end),Vector3(CX,FY-.10,(ZA+hall_end)*.5),granite)
     # Back the slab below floor level only; all transfer passages stay open.
     box(Vector3(9.52,FY-.20+.55,BOARDING_MAX_Z-BOARDING_MIN_Z),Vector3(CX,(FY-.20-.55)*.5,(BOARDING_MIN_Z+BOARDING_MAX_Z)*.5),granite)

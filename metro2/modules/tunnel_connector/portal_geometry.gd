@@ -31,7 +31,8 @@ func build_connector(root: Node3D, source: Node3D, binding: Dictionary, profile:
                 _quad(lining,a,c,b,d)
         lining.generate_normals()
         lining.generate_tangents()
-        _mesh(root,"RectangularPortalToNativeProfile%02d" % chunk,lining.commit(),source.get("_concrete"))
+        var label: String="RectangularPortalToNativeProfile" if _transition.w<=32.0 else "RectangularPortalToNativeProfile%02d" % chunk
+        _mesh(root,label,lining.commit(),source.get("_concrete"))
     # A station may provide its own exact trackwork, while retaining this
     # universal shell and connection geometry. Other station bindings are unchanged.
     if binding.has("trackwork_builder"): return
