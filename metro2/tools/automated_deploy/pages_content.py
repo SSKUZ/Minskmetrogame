@@ -116,7 +116,22 @@ def configuration(base, manifest, report, config, files, prefix, ci, git):
     metro_dirs = {path.split('/')[1] for path in paths
                   if path.startswith('metro2/') and path.count('/') >= 2}
     excluded = ['cab-preview', 'preview', 'v106',
-                prefix+'*.pck', prefix+'*.bin']
+                prefix+'*.pck', prefix+'*.bin',
+                prefix+'pack-resources.json']
+    # This 3.7 MB build report is read from the Git tree by deploy.py, never
+    # by the viewer. Keep it in gh-pages for CI, outside the served artifact.
+    # Preserve existing exclusions outside the live viewer/runtime paths too:
+    # regenerating the policy must not silently republish archived root media.
+    previous = git('show', base+':_config.yml', check=False)
+    if previous.returncode == 0:
+        try:
+            prior = json.loads(previous.stdout)
+        except ValueError as error:
+            raise RuntimeError('Cannot preserve existing Pages exclusion policy') from error
+        live_roots = (prefix, 'metro2/runtime', 'metro2/audio-library', 'metro2/audio')
+        for item in prior.get('exclude', []):
+            if isinstance(item, str) and not item.startswith(live_roots) and item not in excluded:
+                excluded.append(item)
     excluded += ['metro2/'+name for name in sorted(metro_dirs-{
         'module-viewer', 'runtime', 'audio-library', 'audio'})]
     # The current shell uses a content-addressed engine executable. Older
