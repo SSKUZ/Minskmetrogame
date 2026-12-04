@@ -42,6 +42,7 @@ jobs:
     outputs:
       active: ${{ steps.select.outputs.active }}
       matrix: ${{ steps.select.outputs.matrix }}
+      delivery_only: ${{ steps.select.outputs.delivery_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -124,7 +125,7 @@ jobs:
           retention-days: 7
   publish:
     needs: [plan, build]
-    if: needs.plan.outputs.active == 'true'
+    if: always() && needs.plan.result == 'success' && ((needs.plan.outputs.active == 'true' && needs.build.result == 'success') || needs.plan.outputs.delivery_only == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -141,6 +142,7 @@ jobs:
           name: metro2-deploy-plan-${{ github.sha }}
           path: .metro2-ci
       - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.active == 'true'
         with:
           pattern: metro2-module-*-${{ github.sha }}
           path: .metro2-ci/downloads

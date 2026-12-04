@@ -198,6 +198,20 @@ def plan():
     CI.mkdir(exist_ok=True)
     event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
     head=os.environ['GITHUB_SHA'];before=event.get('before','')
+    # Explicit delivery-policy changes publish metadata only. They must not
+    # import/export models or implicitly republish another task's module work.
+    delivery_inputs={'metro2/tools/automated_deploy/pages_content.py',
+                     'metro2/tools/automated_deploy/deploy.py',
+                     '.github/workflows/metro2-module-viewer-v49.yml'}
+    parent=git('rev-parse',head+'^',check=False)
+    if parent.returncode==0:
+        revision=set(git('diff','--name-only',parent.stdout.decode().strip(),head).decode().splitlines())
+        if 'metro2/tools/automated_deploy/pages_content.py' in revision and revision<=delivery_inputs:
+            write(PLAN,{'active':False,'delivery_only':True,'head':head,
+                        'branch':os.environ['GITHUB_REF_NAME'],'modules':{},
+                        'reason':'Pages delivery policy only; preserve all published module packs'})
+            output('active','false');output('delivery_only','true');output('matrix','{"include":[]}')
+            return
     # Resume from the last atomic viewer/line publication, not months of
     # already published source changes on a newly created recovery branch.
     ref=fetch_pages()
