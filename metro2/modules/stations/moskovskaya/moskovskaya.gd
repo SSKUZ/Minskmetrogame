@@ -3,6 +3,11 @@ extends "res://modules/stations/moskovskaya/station_builder.gd"
 const ART := "res://modules/stations/moskovskaya/art/"
 const NORTH := -2.8
 const SOUTH := 82.024
+const V106_NOSE_LOCAL_Z := -10.055000305175781
+const V106_FULL_LENGTH := 80.72875107237697
+const HEAD_STOP_NORTH := STOP_Z+V106_NOSE_LOCAL_Z
+const HEAD_STOP_SOUTH := 2.0*MID-HEAD_STOP_NORTH
+const WALL_STOP_OFFSET := 8.685
 var column_stone: StandardMaterial3D
 var wall_stone: StandardMaterial3D
 var stair_stone: StandardMaterial3D
@@ -70,6 +75,10 @@ func _ready() -> void:
             await _bench(Vector3(CX+side*2.36,FY,float(z)))
     if not await _line_checkpoint(): return
     await _small_fittings()
+    if not await _line_checkpoint(): return
+    await _close_portal_returns()
+    if not await _line_checkpoint(): return
+    await _close_track_foundations()
     if not await _line_checkpoint(): return
     await flush()
     if line_work!=null: line_work.finish(self)
@@ -242,6 +251,9 @@ func _columns() -> void:
 
 func _ceiling() -> void:
     if not await _line_checkpoint(): return
+    # Close the 45 mm gap from the authored wall top (5.00) to soffit (5.045).
+    for side in [-1.0,1.0]:
+        box(Vector3(.26,.054,105),Vector3(CX+side*8.90,5.0225,MID),white)
     # Three structural fields share one paint tone; only the height changes.
     # The centre slab and both column girders stop before the stair openings.
     var z0: float=NORTH+0.55
@@ -558,7 +570,10 @@ func _portal_equipment() -> void:
             display.set_instance_color(i,Color(1.0,0.12,0.045))
     for node in infra.get_children():
         if not await _line_checkpoint(): return
-        if node is Node3D and "Portal" in str(node.name):node.position.y=4.16
+        if node is Node3D and "Portal" in str(node.name):
+            node.position.y=4.16
+            node.position.z=NORTH+0.46 if "Portal1" in str(node.name) else SOUTH-0.46
+            node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for direction in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         var end: float=ZA if direction<0.0 else ZB
@@ -573,8 +588,10 @@ func _portal_equipment() -> void:
         var side: float=1.0 if direction<0.0 else -1.0
         var tx: float=CX+side*6.362
         var yaw: float=0.0 if direction<0.0 else PI
-        await _driver_mirror(Vector3(CX+side*4.58,FY+1.50,end-direction*2.6),yaw-side*0.13)
-        var p := Vector3(tx-side*1.63,4.15,end-direction*0.18)
+        var stop: float=HEAD_STOP_NORTH if direction<0.0 else HEAD_STOP_SOUTH
+        await _head_stop_markers(side,stop,direction)
+        await _driver_mirror(Vector3(CX+side*4.58,FY+1.50,stop+direction*1.10),yaw-side*direction*deg_to_rad(15.0),side)
+        var p := Vector3(tx-side*1.63,4.15,stop+direction*1.55)
         box(Vector3(0.82,0.52,0.095),p,black)
         var monitor := MeshInstance3D.new()
         monitor.name="LiveRearPlatformMonitor"
@@ -589,9 +606,9 @@ func _portal_equipment() -> void:
         # Physical camera housing is at the opposite (rear) platform end.
         _camera_box(Vector3(CX+side*4.13,3.65,tail+direction*1.2),yaw+PI)
 
-func _driver_mirror(p: Vector3,yaw: float) -> void:
+func _driver_mirror(p: Vector3,yaw: float,side: float) -> void:
     if not await _line_checkpoint(): return
-    var root := Node3D.new();root.name="HeadOfTrainDriverMirror";root.position=p;root.rotation.y=yaw;add_child(root)
+    var root := Node3D.new();root.name="Track1HeadMirror" if side>0.0 else "Track2HeadMirror";root.position=p;root.rotation.y=yaw;add_child(root)
     var mirror := MeshInstance3D.new()
     mirror.set_script(preload("res://modules/stations/moskovskaya/driver_mirrors.gd"))
     mirror.name="ReflectingPlatformSurface";mirror.position.z=0.022
@@ -669,3 +686,56 @@ func _line_checkpoint() -> bool:
     var work: RefCounted=_line_work()
     if work==null: return true
     return await work.checkpoint()
+
+func _close_portal_returns() -> void:
+    for z in [ZA,ZB]:
+        if not await _line_checkpoint(): return
+        var inward: float=1.0 if z<MID else -1.0
+        for side in [-1.0,1.0]:
+            # Exact free spans between stair-wall outer face, technical opening,
+            # and wall inside face. No new surface crosses the aperture.
+            box(Vector3(4.985,.659,.12),Vector3(CX+side*6.3875,4.7175,z+inward*.09),white)
+            box(Vector3(.597,4.94,.12),Vector3(CX+side*4.1935,1.92,z+inward*.09),wall_stone)
+            box(Vector3(.538,4.94,.12),Vector3(CX+side*8.501,1.92,z+inward*.09),wall_stone)
+
+func _head_stop_markers(side: float,z: float,direction: float) -> void:
+    var track: int=1 if side>0.0 else 2
+    var x: float=0.992 if track==1 else -11.732
+    var chalk:=_material(Color("#e9ebe5"),0.0,0.76)
+    var ink:=_material(Color("#202321"),0.0,0.78)
+    for span in [Vector2(-1.36,-.905),Vector2(-.710,.710),Vector2(.905,1.36)]:
+        for i in range(10):
+            if not await _line_checkpoint(): return
+            var a: float=lerpf(span.x,span.y,float(i)/10.0)
+            var b: float=lerpf(span.x,span.y,float(i+1)/10.0)
+            box(Vector3(b-a,.025,.18),Vector3(x+(a+b)*.5,-.158,z),chalk if i%2==0 else ink)
+    var wall_x: float=CX+side*WALL_STOP_OFFSET
+    for i in range(16):
+        if not await _line_checkpoint(): return
+        box(Vector3(.035,.12,.26),Vector3(wall_x,.45+(float(i)+.5)*.12,z),chalk if i%2==0 else ink)
+    var point:=Marker3D.new()
+    point.name="Track%dNoseStop" % track
+    point.position=Vector3(x,0,z)
+    point.rotation.y=0.0 if direction>0.0 else PI
+    point.set_meta("travel_direction_z",direction)
+    point.set_meta("train_length_m",V106_FULL_LENGTH)
+    point.set_meta("tail_z",z-direction*V106_FULL_LENGTH)
+    point.set_meta("head_boarding_margin_m",z-NORTH if direction<0.0 else SOUTH-z)
+    point.set_meta("tail_boarding_margin_m",SOUTH-z-V106_FULL_LENGTH if direction<0.0 else z-V106_FULL_LENGTH-NORTH)
+    get_node("Connections").add_child(point)
+
+func _close_track_foundations() -> void:
+    if not await _line_checkpoint(): return
+    var source:=preload("res://modules/stations/moskovskaya/trackwork.gd").new()
+    var ballast: Material=source.call("_grain",Color("#383b38"),false)
+    source.free()
+    var low: float=-12.888
+    var high: float=92.112
+    # Close the missing shoulders up to the wall's inner face; rail datum and
+    # existing platform overhang/escape recess remain unchanged.
+    for side in [-1.0,1.0]:
+        box(Vector3(.808,.22,high-low),Vector3(CX+side*8.356,-.44,(low+high)*.5),ballast)
+        box(Vector3(.28,.55,high-low),Vector3(CX+side*8.90,-.275,(low+high)*.5),granite)
+    # A recessed opaque backing closes the floating slab's underside while
+    # retaining a 240 mm recess behind the original platform edge.
+    box(Vector3(9.52,FY-.20+.55,SOUTH-NORTH),Vector3(CX,(FY-.20-.55)*.5,Mmoskovskaya),granite)

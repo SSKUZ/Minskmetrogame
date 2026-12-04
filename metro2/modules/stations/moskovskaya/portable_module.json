@@ -1,0 +1,315 @@
+{
+  "format_version": 1,
+  "module": {
+    "id": "moskovskaya",
+    "type": "station",
+    "scene": "res://modules/stations/moskovskaya/moskovskaya.tscn"
+  },
+  "source_frame": {
+    "engine": "Godot",
+    "engine_version": "4.3",
+    "metres_per_unit": 1,
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "+Z",
+    "route_positive_axis": "+Z",
+    "origin": "module_root",
+    "matrix_layout": "column_major_4x4",
+    "quaternion_layout": "xyzw"
+  },
+  "target_frame": {
+    "platform": "Roblox",
+    "studs_per_metre": null,
+    "basis_from_source": null
+  },
+  "geometry_sources": [
+    {
+      "id": "tz75_3_connector_trackwork",
+      "kind": "generator",
+      "path": "res://modules/stations/moskovskaya/connector_trackwork.gd",
+      "requires_initialization": true,
+      "status": "declared",
+      "parameters": {
+        "connector_length_m": 16,
+        "native_tunnel_section_length_m": 16,
+        "profile_transition_m": [
+          8.5,
+          12,
+          13,
+          16
+        ],
+        "rail_centres_m": [
+          -0.8075,
+          0.8075
+        ],
+        "rail_head_y_m": 0,
+        "sleeper_pitch_m": 0.65
+      }
+    },
+    {
+      "id": "station",
+      "kind": "generator",
+      "path": "res://modules/stations/moskovskaya/moskovskaya.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required"
+    }
+  ],
+  "materials": [
+    {
+      "id": "authored_finishes",
+      "source_class": "StandardMaterial3D / ShaderMaterial",
+      "source_path": "res://modules/stations/moskovskaya/moskovskaya.gd"
+    }
+  ],
+  "textures": [],
+  "points": [
+    {
+      "id": "Track1NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        0.992,
+        0,
+        -0.4520003051757815,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          1.42,
+          0.025,
+          0.18
+        ]
+      },
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "nose_z": -0.4520003051757815,
+        "tail_z": 80.27675076720118,
+        "mirror_z": -1.5520003051757816,
+        "head_margin_m": 2.2029996948242183,
+        "tail_margin_m": 1.602249232798826
+      }
+    },
+    {
+      "id": "Track2NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        79.67600030517579,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          1.42,
+          0.025,
+          0.18
+        ]
+      },
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "nose_z": 79.67600030517579,
+        "tail_z": -1.052750767201175,
+        "mirror_z": 80.77600030517578,
+        "head_margin_m": 2.2029996948242143,
+        "tail_margin_m": 1.6022492327988247
+      }
+    },
+    {
+      "id": "TunnelTrack1North",
+      "role": "track",
+      "node_path": "Connections/TunnelTrack1North",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        0,
+        -12.888,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          3.74,
+          4.24,
+          0.15
+        ]
+      },
+      "properties": {
+        "outward_z": -1,
+        "conductor_world_side": 1
+      }
+    },
+    {
+      "id": "TunnelTrack1South",
+      "role": "track",
+      "node_path": "Connections/TunnelTrack1South",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        0,
+        92.112,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          3.74,
+          4.24,
+          0.15
+        ]
+      },
+      "properties": {
+        "outward_z": 1,
+        "conductor_world_side": 1
+      }
+    },
+    {
+      "id": "TunnelTrack2North",
+      "role": "track",
+      "node_path": "Connections/TunnelTrack2North",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        -12.888,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          3.74,
+          4.24,
+          0.15
+        ]
+      },
+      "properties": {
+        "outward_z": -1,
+        "conductor_world_side": -1
+      }
+    },
+    {
+      "id": "TunnelTrack2South",
+      "role": "track",
+      "node_path": "Connections/TunnelTrack2South",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        92.112,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          3.74,
+          4.24,
+          0.15
+        ]
+      },
+      "properties": {
+        "outward_z": 1,
+        "conductor_world_side": -1
+      }
+    }
+  ],
+  "zones": [],
+  "data": {
+    "parameters": [
+      {
+        "id": "tz75_3_stop_envelope",
+        "purpose": "other",
+        "path": "res://modules/stations/moskovskaya/operational_markers.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_3_tunnel_binding",
+        "purpose": "other",
+        "path": "res://modules/stations/moskovskaya/tunnel_connections.json",
+        "format": "json"
+      }
+    ],
+    "routes": [],
+    "equipment_states": [],
+    "animations": [],
+    "references": []
+  },
+  "adapter_hints": [],
+  "limitations": [
+    {
+      "code": "tz75_3_owner_review",
+      "detail": "Source-only geometry/stop-envelope derivation. No game, test scene, browser, local export or Roblox export was run. Cab reflection and seams require owner device review."
+    }
+  ]
+}

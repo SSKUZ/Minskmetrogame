@@ -23,3 +23,15 @@ position = Vector3(-5.37, 1.1805, 39.612)
 position = Vector3(-5.37, 1.1805, -3)
 [node name="ExitSouth" type="Marker3D" parent="PassengerAnchors"]
 position = Vector3(-5.37, 1.1805, 82)
+
+[node name="TunnelTrack1North" type="Marker3D" parent="Connections"]
+position = Vector3(0.992, 0, -2.8)
+
+[node name="TunnelTrack1South" type="Marker3D" parent="Connections"]
+position = Vector3(0.992, 0, 82.024)
+
+[node name="TunnelTrack2North" type="Marker3D" parent="Connections"]
+position = Vector3(-11.732, 0, -2.8)
+
+[node name="TunnelTrack2South" type="Marker3D" parent="Connections"]
+position = Vector3(-11.732, 0, 82.024)

@@ -14,6 +14,16 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
     if binding.get("standard","") != "MetroTunnelConnector/1" or binding.get("sockets",[]).size()!=4:
         error_message = "Неподдерживаемый интерфейс станции"
         return false
+    # Long stair/exit halls may require the throat to remain narrow longer.
+    # The existing tunnel section is ALWAYS 16 m; only this reusable loft varies.
+    var connector_length: float=float(binding.get("connector_length_m",LENGTH))
+    var transition: Array=binding.get("profile_transition_m",[8.5,12.0,13.0,LENGTH])
+    if not is_finite(connector_length) or connector_length<16.0 or connector_length>32.0 or transition.size()!=4:
+        error_message="Некорректная длина сопряжения"
+        return false
+    if not (0.0<float(transition[0]) and float(transition[0])<float(transition[1]) and float(transition[1])<=float(transition[2]) and float(transition[2])<float(transition[3]) and is_equal_approx(float(transition[3]),connector_length)):
+        error_message="Некорректные зоны перехода профиля"
+        return false
     var provider: Node3D = tunnel_scene.instantiate() as Node3D
     # Deliberately outside the tree: no pool, process loop or default section.
     if provider==null or not provider.has_method("_prepare_bank") or not provider.has_method("make_section"):
@@ -56,7 +66,7 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
             error_message = "Тоннель ТЗ №69 не создал секцию 16 м"
             return false
         section.name = "ExistingTZ69Section16m"
-        section.position.z = LENGTH
+        section.position.z = connector_length
         branch.add_child(section)
         for lamp in section.find_children("WallLight","OmniLight3D",true,false): lamp.visible = true
         if binding.has("trackwork_builder"):
@@ -69,7 +79,9 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
             var tracks: Node3D=builder.new()
             tracks.name="StationMatchedTrackwork"
             branch.add_child(tracks)
-            tracks.call("build_span",LENGTH*2,float(socket.position[2]),direction,float(binding.station_mouth.half_width))
+            if tracks.has_method("configure_profile_transition"):
+                tracks.call("configure_profile_transition",transition,float(binding.track.existing_min_z))
+            tracks.call("build_span",connector_length+LENGTH,float(socket.position[2]),direction,float(binding.station_mouth.half_width))
         if binding.has("spill_lighting"):
             var spill: Dictionary=binding.spill_lighting
             for i in range(spill.stations_m.size()):
@@ -86,7 +98,7 @@ func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) ->
         for label in ["Station","Tunnel"]:
             var marker := Marker3D.new()
             marker.name = str(socket.id)+label
-            marker.transform = pose*Transform3D(Basis.IDENTITY,Vector3(0,0,0 if label=="Station" else LENGTH))
+            marker.transform = pose*Transform3D(Basis.IDENTITY,Vector3(0,0,0 if label=="Station" else connector_length))
             marker.set_meta("conductor_offset_m",1.48*float(socket.conductor_world_side)/direction)
             marker.set_meta("rail_head_y_m",0.0)
             connections.add_child(marker)
@@ -126,7 +138,7 @@ func _prepare_portals(binding: Dictionary) -> bool:
     var processed := 0
     for item in nodes:
         var node := item as GeometryInstance3D
-        if not node.is_visible_in_tree() or _protected(node): continue
+        if self.is_ancestor_of(node) or not node.is_visible_in_tree() or _protected(node): continue
         var pose: Transform3D = _station.global_transform.affine_inverse()*node.global_transform
         var local_bounds: AABB
         if node is MeshInstance3D: local_bounds = (node as MeshInstance3D).get_aabb()

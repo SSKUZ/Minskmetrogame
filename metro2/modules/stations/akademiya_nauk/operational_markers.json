@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "module_id": "akademiya_nauk",
+  "units": "metres",
+  "platform_z": [
+    -2.6485,
+    81.844
+  ],
+  "unchanged_train_root_stop_z": 9.603,
+  "consist_length_m": 80.72875107237697,
+  "consist_local_z": [
+    -10.055000305175781,
+    70.67375076720118
+  ],
+  "car_offsets_z": [
+    0,
+    0.3147501263320436,
+    0.45775029417872304,
+    0.6007504620254025
+  ],
+  "derivation": "GLB POSITION accessor min/max transformed by node TRS; same body filter, fallback and half_body_gap as scripts/depot/v106_bogies.gd. Conservative full bounds, including outer coupler envelopes. No scene execution.",
+  "model_sources": [
+    "metro2/assets/v106_lod1/parts/manifest.json",
+    "metro2/assets/v106_original/car02/parts/manifest.json",
+    "metro2/assets/v106_original/car03/parts/manifest.json",
+    "metro2/assets/v106_original/car04/parts/manifest.json"
+  ],
+  "stops": [
+    {
+      "track": 1,
+      "direction_z": -1,
+      "nose_z": -0.4520003051757815,
+      "tail_z": 80.27675076720118,
+      "mirror_z": -1.5520003051757816,
+      "head_margin_m": 2.1964996948242184,
+      "tail_margin_m": 1.5672492327988152
+    },
+    {
+      "track": 2,
+      "direction_z": 1,
+      "nose_z": 79.67600030517579,
+      "tail_z": -1.052750767201175,
+      "mirror_z": 80.77600030517578,
+      "head_margin_m": 2.1679996948242035,
+      "tail_margin_m": 1.5957492327988247
+    }
+  ],
+  "limitations": [
+    "Visible markers and functional anchors only; this station refinement does not change train control or the existing line stop configuration.",
+    "Device/visual checks are performed by the owner after normal CI publication."
+  ],
+  "door_clearance_basis": "The complete conservative four-car envelope fits inside the usable platform at both marked stops; therefore all side doors within that envelope remain opposite platform. Door positions and control are unchanged.",
+  "platform_slab_z": [
+    -12.888,
+    92.112
+  ],
+  "platform_slab_length_m": 105,
+  "boarding_threshold_z": [
+    -2.8,
+    82.024
+  ],
+  "available_boarding_length_m": 84.49249999999999,
+  "boarding_bounds_basis": "Conservative clear interval after the north first tread (0.303 m depth) and before the south escalator casing (-0.18 m approach); source _stairs/_escalators.",
+  "direction_basis": "Existing station _portal_equipment: Track1 (+X) travels toward -Z; Track2 (-X) toward +Z."
+}

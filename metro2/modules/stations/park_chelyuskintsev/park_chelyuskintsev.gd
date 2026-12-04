@@ -4,6 +4,11 @@ const ART := "res://modules/stations/park_chelyuskintsev/art/"
 const P := preload("res://modules/stations/park_chelyuskintsev/interior_profile.gd")
 const NORTH := -2.8
 const SOUTH := 82.024
+const V106_NOSE_LOCAL_Z := -10.055000305175781
+const V106_FULL_LENGTH := 80.72875107237697
+const HEAD_STOP_NORTH := STOP_Z+V106_NOSE_LOCAL_Z
+const HEAD_STOP_SOUTH := 2.0*MID-HEAD_STOP_NORTH
+const WALL_STOP_OFFSET := 8.57
 var stair_wall: ShaderMaterial
 var stair_stone: ShaderMaterial
 var dark_stone: ShaderMaterial
@@ -88,6 +93,8 @@ func _ready() -> void:
         await _island_bench([25.8,53.4][i])
     if not await _line_checkpoint(): return
     construction_group="PlatformFittings";await _fittings()
+    if not await _line_checkpoint(): return
+    await _close_track_foundations()
     if not await _line_checkpoint(): return
     await flush()
     if line_work!=null: line_work.finish(self)
@@ -240,6 +247,8 @@ func _vault() -> void:
         for side in [-1.0,1.0]:
             if not await _line_checkpoint(): return
             await curved_band(float(side),0.0,1.314,z,end,3.20,4.48,0.0,vault_field)
+            # Continue the authored ellipse to the wall; the old 1.314 rad cutoff left an open outer band.
+            await curved_band(float(side),1.314,PI/2.0,z,end,3.20,4.48,0.0,vault_field)
             if rib>=NORTH and rib<=SOUTH:
                 await _recessed_rib(float(side),rib)
                 await _side_lantern(float(side),rib)
@@ -433,6 +442,7 @@ func _portal_equipment() -> void:
         if node is Node3D and "Portal" in str(node.name):
             node.position.y=4.35
             node.position.z=NORTH+0.46 if "Portal1" in str(node.name) else SOUTH-0.46
+            node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for direction in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         var end: float=NORTH if direction<0.0 else SOUTH
@@ -442,12 +452,15 @@ func _portal_equipment() -> void:
             var tx: float=CX+side*6.362
             box(Vector3(3.95,0.15,0.40),Vector3(tx,4.02,end-direction*0.10),plaster)
             # Track 1 arrives toward -Z; track 2 toward +Z: one mirror at each leading cab stop.
-            if side*direction<0.0:await _driver_platform_mirror(side,end,direction)
+            if side*direction<0.0:
+                var stop: float=HEAD_STOP_NORTH if direction<0.0 else HEAD_STOP_SOUTH
+                await _head_stop_markers(side,stop,direction)
+                await _driver_platform_mirror(side,stop,direction)
             _camera_box(Vector3(CX+side*3.8,4.30,start-direction*0.4),0.0 if direction<0.0 else PI)
 
 func _driver_platform_mirror(side: float,end: float,direction: float) -> void:
     if not await _line_checkpoint(): return
-    var root := Node3D.new();root.name="WhiteBlueDriverMirrorTrack1" if side>0.0 else "WhiteBlueDriverMirrorTrack2";root.position=Vector3(CX+side*4.54,FY+1.39,end-direction*2.5);root.rotation.y=(0.0 if direction<0.0 else PI)-side*0.12;add_child(root)
+    var root := Node3D.new();root.name="WhiteBlueDriverMirrorTrack1" if side>0.0 else "WhiteBlueDriverMirrorTrack2";root.position=Vector3(CX+side*4.54,FY+1.39,end+direction*1.10);root.rotation.y=(0.0 if direction<0.0 else PI)-side*direction*deg_to_rad(15.0);add_child(root)
     var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/park_chelyuskintsev/driver_mirrors.gd"));mirror.name="ReflectingSurface";mirror.position.z=0.016
     var q := QuadMesh.new();q.size=Vector2(0.56,1.54);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);root.add_child(mirror)
     var pts: Array[Vector3]=[]
@@ -1029,3 +1042,45 @@ func _line_checkpoint() -> bool:
     var work: RefCounted=_line_work()
     if work==null: return true
     return await work.checkpoint()
+
+func _head_stop_markers(side: float,z: float,direction: float) -> void:
+    var track: int=1 if side>0.0 else 2
+    var x: float=0.992 if track==1 else -11.732
+    var chalk:=_material(Color("#e9ebe5"),0.0,0.76)
+    var ink:=_material(Color("#202321"),0.0,0.78)
+    for span in [Vector2(-1.36,-.905),Vector2(-.710,.710),Vector2(.905,1.36)]:
+        for i in range(10):
+            if not await _line_checkpoint(): return
+            var a: float=lerpf(span.x,span.y,float(i)/10.0)
+            var b: float=lerpf(span.x,span.y,float(i+1)/10.0)
+            box(Vector3(b-a,.025,.18),Vector3(x+(a+b)*.5,-.158,z),chalk if i%2==0 else ink)
+    var wall_x: float=CX+side*WALL_STOP_OFFSET
+    for i in range(16):
+        if not await _line_checkpoint(): return
+        box(Vector3(.035,.12,.26),Vector3(wall_x,.45+(float(i)+.5)*.12,z),chalk if i%2==0 else ink)
+    var point:=Marker3D.new()
+    point.name="Track%dNoseStop" % track
+    point.position=Vector3(x,0,z)
+    point.rotation.y=0.0 if direction>0.0 else PI
+    point.set_meta("travel_direction_z",direction)
+    point.set_meta("train_length_m",V106_FULL_LENGTH)
+    point.set_meta("tail_z",z-direction*V106_FULL_LENGTH)
+    point.set_meta("head_boarding_margin_m",z-NORTH if direction<0.0 else SOUTH-z)
+    point.set_meta("tail_boarding_margin_m",SOUTH-z-V106_FULL_LENGTH if direction<0.0 else z-V106_FULL_LENGTH-NORTH)
+    get_node("Connections").add_child(point)
+
+func _close_track_foundations() -> void:
+    if not await _line_checkpoint(): return
+    var source:=preload("res://modules/stations/park_chelyuskintsev/trackwork.gd").new()
+    var ballast: Material=source.call("_grain",Color("#383b38"),false)
+    source.free()
+    var low: float=-2.8
+    var high: float=82.024
+    # Close the missing shoulders up to the wall's inner face; rail datum and
+    # existing platform overhang/escape recess remain unchanged.
+    for side in [-1.0,1.0]:
+        box(Vector3(.808,.22,high-low),Vector3(CX+side*8.356,-.44,(low+high)*.5),ballast)
+        box(Vector3(.28,.55,high-low),Vector3(CX+side*8.90,-.275,(low+high)*.5),dark_stone)
+    # A recessed opaque backing closes the floating slab's underside while
+    # retaining a 240 mm recess behind the original platform edge.
+    box(Vector3(9.52,FY-.20+.55,SOUTH-NORTH),Vector3(CX,(FY-.20-.55)*.5,Mpark_chelyuskintsev),dark_stone)

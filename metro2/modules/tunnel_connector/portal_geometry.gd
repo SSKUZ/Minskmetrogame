@@ -2,16 +2,19 @@ extends RefCounted
 ## Native ArrayMesh data only. No CSG, generated imagery or exporter dependency.
 const LENGTH := 16.0
 var _mirrors: Dictionary = {}
+var _transition := Vector4(8.5,12.0,13.0,16.0)
 
 func build_connector(root: Node3D, source: Node3D, binding: Dictionary, profile: Array[Vector2], half_width: float, top: float) -> void:
+    var zones: Array=binding.get("profile_transition_m",[8.5,12.0,13.0,LENGTH])
+    _transition=Vector4(float(zones[0]),float(zones[1]),float(zones[2]),float(zones[3]))
     var mouth: Dictionary = binding.station_mouth
     root.set_meta("station_mouth",mouth.duplicate(true))
     root.set_meta("technical_rectangle",Vector3(half_width*2,top-profile[0].y,1.0))
     var lining := SurfaceTool.new()
     lining.begin(Mesh.PRIMITIVE_TRIANGLES)
     lining.set_smooth_group(0)
-    for step in range(32):
-        var z1 := float(step+1)*.5
+    for step in range(ceili(_transition.w*2.0)):
+        var z1 := minf(_transition.w,float(step+1)*.5)
         var z0 := maxf(float(step)*.5,float(mouth.retain_depth))
         if z1<=z0: continue
         for i in range(profile.size()-1):
@@ -106,8 +109,8 @@ func _lining_point(i: int,z: float,mouth: Dictionary,profile: Array[Vector2],wid
     var rectangle := _rectangle_point(t,width,top,profile[0].y,0)
     # Retain the whole authored short throat. Expansion starts beyond all
     # existing gallery/portal structure, not underneath a staircase landing.
-    var p := station.lerp(rectangle,smoothstep(8.5,12,z))
-    p = p.lerp(profile[i],smoothstep(13,LENGTH,z))
+    var p := station.lerp(rectangle,smoothstep(_transition.x,_transition.y,z))
+    p = p.lerp(profile[i],smoothstep(_transition.z,_transition.w,z))
     return Vector3(p.x,p.y,z)
 
 func _rectangle_point(t: float,width: float,top: float,bottom: float,crown: float) -> Vector2:
