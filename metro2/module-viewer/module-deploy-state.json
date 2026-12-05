@@ -2,15 +2,15 @@
   "schema": 1,
   "modules": {
     "borisovsky_trakt": {
-      "source_commit": "b704cd053483fed76292c68dfda82d2b2474aa78",
-      "pack_sha256": "91d49278f64508f953ef63e12d0e008c8fb7f8826164e94615e30f034f30c0f1",
+      "source_commit": "9e8cbd5d9403fc35fda1ef33b949e85d2b7b9f8d",
+      "pack_sha256": "ae121c2f76aff107bef3cbfbf44696762f061f6e53ada1137f6584237d9e4a94",
       "category": "station",
       "scene": "modules/stations/borisovsky_trakt/borisovsky_trakt.tscn",
       "dependencies": []
     },
     "vostok": {
-      "source_commit": "1a1e35b73a4accd7d99e33b531cdcbc8d15208ef",
-      "pack_sha256": "308b64d637fe851bba4f64982a8a67a8355d026c87977013a62408c622468a3c",
+      "source_commit": "9e8cbd5d9403fc35fda1ef33b949e85d2b7b9f8d",
+      "pack_sha256": "c2cf890d91b3e1409e8266f3c0c773ff9a0293a36d6918133a6276be119eb8bf",
       "category": "station",
       "scene": "modules/stations/vostok/vostok.tscn",
       "dependencies": []
@@ -109,8 +109,8 @@
       ]
     },
     "uruchye": {
-      "source_commit": "13efba18defd66d1c693cb368778dc65345dadb1",
-      "pack_sha256": "022fec8120ab1cb1ca5e8d9d5b42f0e04a6c7678c23c70af06a0b5c6de605bf5",
+      "source_commit": "9e8cbd5d9403fc35fda1ef33b949e85d2b7b9f8d",
+      "pack_sha256": "6398b520a8e5f6840cc0f0f8d5d31f28ea57fe74c732edfa1218fd4ab9ab3e28",
       "category": "station",
       "scene": "modules/stations/uruchye/uruchye.tscn",
       "dependencies": [
