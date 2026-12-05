@@ -43,7 +43,16 @@
         "roof": "shallow parabolic native mesh, column-free",
         "star_seed": 1112026,
         "source_dependency_fix": "6a248992a6b2cc63a5068df0f276d3f4aff1c913",
-        "viewer_registration_base_commit": "743df62db5865c23fa7f932bc7bf43ea1ce0a779"
+        "viewer_registration_base_commit": "743df62db5865c23fa7f932bc7bf43ea1ce0a779",
+        "malinovka_head_layout_key": "malinovka_head",
+        "detail_layout_key": "detail_refinement",
+        "driver_mirrors_key": "driver_mirrors",
+        "ceiling_devices_key": "ceiling_devices",
+        "bench_seats": 10,
+        "bench_axis": "Z",
+        "bench_count": 2,
+        "surface_generator": "res://modules/stations/petrovshchina/art/build_finish_maps.py",
+        "platform_lighting_key": "platform_lighting"
       }
     },
     {
@@ -78,6 +87,13 @@
       "id": "station_infrastructure",
       "kind": "generator",
       "path": "res://modules/stations/petrovshchina/station_infrastructure.gd",
+      "requires_initialization": true,
+      "status": "unassessed"
+    },
+    {
+      "id": "petrovshchina_driver_mirror_reflection",
+      "kind": "generator",
+      "path": "res://modules/stations/petrovshchina/driver_mirrors.gd",
       "requires_initialization": true,
       "status": "unassessed"
     }
@@ -162,13 +178,18 @@
       "id": "rail_grain",
       "source_class": "ShaderMaterial",
       "source_path": "res://modules/stations/petrovshchina/track_detail.gd"
+    },
+    {
+      "id": "glass_parapets",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/petrovshchina/petrovshchina.gd"
     }
   ],
   "textures": [
     {
       "id": "black_granite",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/black_granite.jpg",
+      "path": "res://modules/stations/petrovshchina/art/dark_clean.png",
       "usage": "albedo"
     },
     {
@@ -180,7 +201,7 @@
     {
       "id": "exit_north",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/exit_north.jpg",
+      "path": "res://modules/stations/petrovshchina/art/head_exit.svg",
       "usage": "albedo"
     },
     {
@@ -192,7 +213,7 @@
     {
       "id": "floor_granite",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/floor_granite.jpg",
+      "path": "res://modules/stations/petrovshchina/art/floor_clean.png",
       "usage": "albedo"
     },
     {
@@ -204,7 +225,7 @@
     {
       "id": "lift",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/lift.svg",
+      "path": "res://modules/stations/petrovshchina/art/head_lift.svg",
       "usage": "albedo"
     },
     {
@@ -222,7 +243,7 @@
     {
       "id": "seat_wood",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/seat_wood.jpg",
+      "path": "res://modules/stations/petrovshchina/art/oak_clean.png",
       "usage": "albedo"
     },
     {
@@ -234,7 +255,7 @@
     {
       "id": "stair_granite",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/stair_granite.jpg",
+      "path": "res://modules/stations/petrovshchina/art/stair_clean.png",
       "usage": "albedo"
     },
     {
@@ -246,7 +267,73 @@
     {
       "id": "wall_stone",
       "source": "file",
-      "path": "res://modules/stations/petrovshchina/art/wall_stone.jpg",
+      "path": "res://modules/stations/petrovshchina/art/wall_clean.png",
+      "usage": "albedo"
+    },
+    {
+      "id": "head_exit",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/head_exit.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "head_lift",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/head_lift.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "tail_exit",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/tail_exit.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "street_south_right",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/street_south_right.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "street_north_left",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/street_north_left.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "fascia_uruchye",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/fascia_uruchye.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "street_south_left",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/street_south_left.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "fascia_malinovka",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/fascia_malinovka.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_malinovka",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/wall_malinovka.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_uruchye",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/wall_uruchye.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "street_north_right",
+      "source": "file",
+      "path": "res://modules/stations/petrovshchina/art/street_north_right.svg",
       "usage": "albedo"
     }
   ],
@@ -411,6 +498,98 @@
         1
       ],
       "node_path": "PassengerAnchors/V106StopTrack2"
+    },
+    {
+      "id": "MalinovkaHeadDriverMirror",
+      "role": "waypoint",
+      "node_path": "MalinovkaHeadDriverMirror",
+      "transform": [
+        0.9982005399352042,
+        0,
+        -0.059964006479444595,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.059964006479444595,
+        0,
+        0.9982005399352042,
+        0,
+        -0.67,
+        3.0005,
+        -8.538,
+        1
+      ]
+    },
+    {
+      "id": "MalinovkaHeadLiftEntry",
+      "role": "waypoint",
+      "node_path": "PassengerAnchors/MalinovkaHeadLiftEntry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1.61,
+        1.1805,
+        -8.888,
+        1
+      ]
+    },
+    {
+      "id": "MalinovkaHeadLiftDoor",
+      "role": "waypoint",
+      "node_path": "PassengerAnchors/MalinovkaHeadLiftDoor",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1.61,
+        1.1805,
+        -14.238,
+        1
+      ]
+    },
+    {
+      "id": "UruchyeHeadDriverMirror",
+      "role": "waypoint",
+      "node_path": "UruchyeHeadDriverMirror",
+      "transform": [
+        -0.9982005399352042,
+        0,
+        0.05996400647944453,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.05996400647944453,
+        0,
+        -0.9982005399352042,
+        0,
+        -10.07,
+        3.0005,
+        88.362,
+        1
+      ]
     }
   ],
   "zones": [],
@@ -420,6 +599,18 @@
         "id": "authored_layout",
         "purpose": "other",
         "path": "res://modules/stations/petrovshchina/art/station_layout.json",
+        "format": "json"
+      },
+      {
+        "id": "head_wayfinding",
+        "purpose": "other",
+        "path": "res://modules/stations/petrovshchina/art/head_wayfinding.json",
+        "format": "json"
+      },
+      {
+        "id": "detail_wayfinding",
+        "purpose": "other",
+        "path": "res://modules/stations/petrovshchina/art/detail_wayfinding.json",
         "format": "json"
       }
     ],
@@ -441,7 +632,12 @@
       }
     ]
   },
-  "adapter_hints": [],
+  "adapter_hints": [
+    {
+      "id": "platform_lighting_sections",
+      "reason": "Preserve authored surface coordinates and collision. Native MultiMesh floor/cladding batches are partitioned by 12 m station-local Z sectors so nearby lights affect each section; long instances are divided without changing total dimensions. Twenty downward spotlights replace twenty omni fills, with settings in station_layout.json. Future Roblox lights need platform-specific adaptation."
+    }
+  ],
   "limitations": [
     {
       "code": "photo_scaled_architecture",
@@ -449,7 +645,7 @@
     },
     {
       "code": "static_equipment",
-      "detail": "Lift doorway, cabinets and cameras are static models. Clocks reuse local Station Base time/departure hooks. No gameplay or passenger AI added. PassengerAnchors exposes waiting, seat, lift/stair and stop markers with portable_role metadata."
+      "detail": "One walkable side corridor at the Malinovka-bound head leads to static lift doors; no lift operation or concealed upper passage invented. Cabinet/cameras remain static. One clock per departure head reuses local time/departure hooks; both tail clock meshes removed. No train/passenger AI changes."
     },
     {
       "code": "photo_relief",
@@ -458,6 +654,22 @@
     {
       "code": "future_portability",
       "detail": "Native Mesh/ArrayMesh/MultiMesh, source textures and layout preserved. Triplanar material UVs and rail grain shader require future baking/adaptation. Emissive stars/fluorescents require Roblox lighting adaptation. No glTF/Roblox export or compatibility tests performed."
+    },
+    {
+      "code": "head_photo_refinement",
+      "detail": "Latest owner-photo correction extends closures to both ends, adds opposite head mirror and glass parapets; only one lift corridor remains. North mirror now stands 0.75 m in front of corridor entrance. Two ten-section benches run along Z. Geometry/material dimensions and device positions are proportional estimates within retained Station Base."
+    },
+    {
+      "code": "mirror_reflection",
+      "detail": "Two tall framed departure-head mirrors with station-local nearest-visible SubViewport reflections, updated at six fps and clipped at physical mirror plane. Source mesh geometry, poses and implementation retained; reflection requires Roblox-specific adaptation. No game execution or visual/performance test."
+    },
+    {
+      "code": "materials_and_signs",
+      "detail": "Fine seeded granite/oak albedo maps replace repeated architectural crops. Original photographs/crops remain as source history. Direction-specific SVG signs use outlined glyphs, section clipping and actual passenger path numbers; no external runtime font. UV/material/shader adaptation still needed for Roblox. Screen devices are off, ceiling device purpose is unconfirmed."
+    },
+    {
+      "code": "platform_lighting_refinement",
+      "detail": "Platform lighting uses 20 broad downward spotlights, 2.6 energy, 11 m range, neutral warm white; floor/cladding rendering sections are limited along Z. No added global environment, material emission, camera changes, extra lights or other-module changes. No game execution, visual test, FPS measurement or local Godot export."
     }
   ]
 }

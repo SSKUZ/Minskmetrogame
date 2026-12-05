@@ -34,9 +34,8 @@
         "platform_width_m": 10,
         "platform_top_y_m": 1.1805,
         "side_ceiling_y_m": 5.65,
-        "central_ceiling_y_m": 6.55,
-        "upper_landing_y_m": 5.5005,
-        "stairs_per_end": 30,
+        "central_ceiling_y_m": 6.4325,
+        "upper_landing_y_m": 6.6525,
         "stair_rise_m": 0.144,
         "stair_tread_m": 0.3,
         "stair_width_m": 5.45,
@@ -44,7 +43,38 @@
         "column_radius_m": 0.5,
         "layout_resource": "res://modules/stations/mihalovo/art/station_layout.json",
         "glass_thickness_m": 0.012,
-        "seat_edge_thickness_m": 0.055
+        "seat_edge_thickness_m": 0.055,
+        "upper_ceiling_y_m": 9.65,
+        "stair_count": 2,
+        "steps_per_stair": 38,
+        "stair_arrangement": "central_inward",
+        "common_upper_landing_z_m": [
+          35.7,
+          45.7
+        ],
+        "upper_hall_z_m": [
+          22.9,
+          58.5
+        ],
+        "north_stair_direction": "+Z",
+        "south_stair_direction": "-Z",
+        "column_rows_x_m": [
+          -2.94,
+          2.94
+        ],
+        "column_schedule_key": "columns",
+        "round_column_radius_m": 0.5,
+        "round_column_foot_outer_radius_m": 0.55,
+        "support_count": 16,
+        "bench_long_axis": "+Z",
+        "bench_yaw_radians": 1.5707963267948966,
+        "stair_side_opening_profile_key": "stair_side_openings",
+        "directional_wayfinding_resource": "res://modules/stations/mihalovo/art/wayfinding_source.json",
+        "stair_glass_junction_key": "stair_glass_junctions",
+        "material_partition_key": "material_partitions",
+        "driver_equipment_key": "driver_equipment",
+        "surface_finish_key": "surface_finish",
+        "stone_texture_generator": "res://modules/stations/mihalovo/art/build_stone_textures.py"
       }
     },
     {
@@ -79,6 +109,20 @@
       "id": "station_infrastructure",
       "kind": "generator",
       "path": "res://modules/stations/mihalovo/station_infrastructure.gd",
+      "requires_initialization": true,
+      "status": "unassessed"
+    },
+    {
+      "id": "mihalovo_driver_mirror_reflection",
+      "kind": "generator",
+      "path": "res://modules/stations/mihalovo/driver_mirrors.gd",
+      "requires_initialization": true,
+      "status": "unassessed"
+    },
+    {
+      "id": "mihalovo_floor_light_reflection",
+      "kind": "generator",
+      "path": "res://modules/stations/mihalovo/floor_reflections.gd",
       "requires_initialization": true,
       "status": "unassessed"
     }
@@ -133,6 +177,16 @@
       "id": "fluorescent_housings",
       "source_class": "StandardMaterial3D",
       "source_path": "res://modules/stations/mihalovo/mihalovo.gd"
+    },
+    {
+      "id": "polished_granite_floor",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/mihalovo/art/polished_floor.gdshader"
+    },
+    {
+      "id": "warm_track_panels",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/mihalovo/mihalovo.gd"
     }
   ],
   "textures": [
@@ -151,13 +205,13 @@
     {
       "id": "floor_dark",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/floor_dark.jpg",
+      "path": "res://modules/stations/mihalovo/art/granite_dark.png",
       "usage": "albedo"
     },
     {
       "id": "floor_light",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/floor_light.jpg",
+      "path": "res://modules/stations/mihalovo/art/granite_light.png",
       "usage": "albedo"
     },
     {
@@ -187,25 +241,61 @@
     {
       "id": "stair_granite",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/stair_granite.jpg",
+      "path": "res://modules/stations/mihalovo/art/stair_granite_clean.png",
       "usage": "albedo"
     },
     {
       "id": "wall_granite",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/wall_granite.jpg",
+      "path": "res://modules/stations/mihalovo/art/wall_granite_clean.png",
       "usage": "albedo"
     },
     {
       "id": "wall_marble",
       "source": "file",
-      "path": "res://modules/stations/mihalovo/art/wall_marble.jpg",
+      "path": "res://modules/stations/mihalovo/art/wall_marble_clean.png",
       "usage": "albedo"
     },
     {
       "id": "wall_route",
       "source": "file",
       "path": "res://modules/stations/mihalovo/art/wall_route.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_to_malinovka",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/wall_to_malinovka.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "wall_to_uruchye",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/wall_to_uruchye.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "platform_north",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/platform_north.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "platform_south",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/platform_south.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "exit_left",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/exit_left.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "exit_right",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/exit_right.svg",
       "usage": "albedo"
     }
   ],
@@ -324,6 +414,328 @@
         1
       ],
       "node_path": "PassengerAnchors/PlatformCentre"
+    },
+    {
+      "id": "StairNorth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        22.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairNorth"
+    },
+    {
+      "id": "StairSouth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        59.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairSouth"
+    },
+    {
+      "id": "UpperLandingNorth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        6.6525,
+        36.6,
+        1
+      ],
+      "node_path": "PassengerAnchors/UpperLandingNorth"
+    },
+    {
+      "id": "UpperLandingSouth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        6.6525,
+        44.8,
+        1
+      ],
+      "node_path": "PassengerAnchors/UpperLandingSouth"
+    },
+    {
+      "id": "LiftApproach",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        39.8,
+        1
+      ],
+      "node_path": "PassengerAnchors/LiftApproach"
+    },
+    {
+      "id": "LiftUpperApproach",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        6.6525,
+        39.83,
+        1
+      ],
+      "node_path": "PassengerAnchors/LiftUpperApproach"
+    },
+    {
+      "id": "LowerCrossPassageNorth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        38.5,
+        1
+      ],
+      "node_path": "PassengerAnchors/LowerCrossPassageNorth"
+    },
+    {
+      "id": "LowerCrossPassageSouth",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.1805,
+        44.6,
+        1
+      ],
+      "node_path": "PassengerAnchors/LowerCrossPassageSouth"
+    },
+    {
+      "id": "StairNorthLeftBypass",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -9.42,
+        1.1805,
+        27.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairNorthLeftBypass"
+    },
+    {
+      "id": "StairNorthRightBypass",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1.3200000000000003,
+        1.1805,
+        27.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairNorthRightBypass"
+    },
+    {
+      "id": "StairSouthLeftBypass",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -9.42,
+        1.1805,
+        54.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairSouthLeftBypass"
+    },
+    {
+      "id": "StairSouthRightBypass",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1.3200000000000003,
+        1.1805,
+        54.2,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairSouthRightBypass"
+    },
+    {
+      "id": "HeadDriverMirrorTrack1",
+      "role": "waypoint",
+      "node_path": "HeadDriverMirrorTrack1",
+      "transform": [
+        0.9982005399352042,
+        0,
+        -0.059964006479444595,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.059964006479444595,
+        0,
+        0.9982005399352042,
+        0,
+        -0.79,
+        2.6005000000000003,
+        -12.038,
+        1
+      ]
+    },
+    {
+      "id": "HeadDriverMirrorTrack2",
+      "role": "waypoint",
+      "node_path": "HeadDriverMirrorTrack2",
+      "transform": [
+        -0.9982005399352042,
+        0,
+        0.05996400647944453,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.05996400647944453,
+        0,
+        -0.9982005399352042,
+        0,
+        -9.95,
+        2.6005000000000003,
+        91.262,
+        1
+      ]
     }
   ],
   "zones": [],
@@ -333,6 +745,12 @@
         "id": "authored_layout",
         "purpose": "other",
         "path": "res://modules/stations/mihalovo/art/station_layout.json",
+        "format": "json"
+      },
+      {
+        "id": "directional_wayfinding",
+        "purpose": "other",
+        "path": "res://modules/stations/mihalovo/art/wayfinding_source.json",
         "format": "json"
       }
     ],
@@ -364,19 +782,55 @@
   "limitations": [
     {
       "code": "photo_scaled_architecture",
-      "detail": "Source is the complete 190-image owner archive and 7.584 s video. Station Base metric rail/platform datum retained; two column rows, stair/core dimensions, repetition and obscured far-end arrangement are proportional estimates, not survey measurements."
+      "detail": "Station Base 10 x 105 m, FY, rail axes and Connections remain unchanged. Inward central stair topology is confirmed by the owner; step count, level heights and architectural coordinates are photo-scaled estimates, not survey measurements. Real published station dimensions are not imposed."
     },
     {
-      "code": "photo_surface_inference",
-      "detail": "Photographic stone/wood and relief height fields retain source images; birds and name depth are inferred, not scanned. Glazing uses native smoke-tinted alpha panels without captured realtime reflections."
+      "code": "opposite_artwork",
+      "detail": "Village/stork composition retains the photographed relief. The opposite city/pigeon composition is separate native outline geometry based on the supplied technical description; exact unphotographed artwork details are not verified."
+    },
+    {
+      "code": "upper_circulation",
+      "detail": "Owner-confirmed topology: two central staircases ascend inward, north +Z and south -Z, into the same upper landing. Upper floor, roof and galleries are restricted to the central complex. End technical premises and longitudinal side aisles stay on platform level. Exact offsets, concealed room depths and street/ticketing connections remain inferred."
     },
     {
       "code": "static_equipment",
-      "detail": "Lift doors and cabinet doors are static geometry. Upper landing and visible side alcoves are modelled; inaccessible street vestibules are not surveyed."
+      "detail": "Lift shaft and two pairs of landing doors are static geometry; no lift simulation was requested. Technical doors are static."
+    },
+    {
+      "code": "material_reconstruction",
+      "detail": "Fine isotropic seeded granite/marble maps replace woven-looking cropped finishes. Original photos/crops remain in source history; current asset generator and colour/roughness parameters are retained. Materials are photo-based estimates, not measured samples. Floor polish uses standard PBR plus analytic fixture highlights; full scene floor reflection/occlusion is not simulated. Smoked glazing remains alpha material."
     },
     {
       "code": "future_portability",
-      "detail": "Native mesh/MultiMesh, relief grids, images and layout retained. Track grain shader and world triplanar mapping require future baking/adaptation. No Roblox export or compatibility verification performed."
+      "detail": "All new shapes use native Mesh/ArrayMesh/MultiMesh, collision shapes, image files and structured parameters. Relief grids and source images retained. World-triplanar materials and local track shader still require baking/adaptation in a future exporter. No Roblox export or compatibility test performed."
+    },
+    {
+      "code": "support_schedule",
+      "detail": "Uniform circular rows replaced with explicit round, oval and elongated stair-pier sections. No supports within either terminal technical-room longitudinal interval. New native mesh and convex capsule collision data share the authored schedule; metric placement and section sizes remain photographic estimates. No runtime clearance tests performed."
+    },
+    {
+      "code": "bench_orientation",
+      "detail": "Existing native timber/stainless bench geometry rotates about its own centre by +pi/2 around Y, making the 2.8 m long axis parallel to platform Z; materials and bench centre positions retained."
+    },
+    {
+      "code": "passenger_path_numbers",
+      "detail": "Passenger path 1 corresponds to internal track 2 (x=-11.732), +Z towards Uruchye; passenger path 2 corresponds to internal track 1 (x=0.992), -Z towards Malinovka. Only signs use passenger numbers; dispatch/clock hooks and rail coordinates are unchanged."
+    },
+    {
+      "code": "vector_signs",
+      "detail": "New sign labels are font glyph contours inside standard SVG, not SVG text. Source labels, codes, colours, interchange information and direction mapping are preserved in wayfinding_source.json. No game launch or visual test performed."
+    },
+    {
+      "code": "glass_end_junctions",
+      "detail": "Four apron end junctions derive glass span from the matching elongated pier body and head outline; 30 mm glass gap, steel end profiles and opaque shoulder/soffit infills retained as native meshes and layout parameters. Stair-side pane starts beyond the pier footprint. No game or visual tests."
+    },
+    {
+      "code": "driver_mirrors",
+      "detail": "Two framed driver mirrors at departure tunnel portals, 0.85 m inside Station Base ends. Physical plane clips virtual camera near plane; nearest visible actual scene reflection updates at six fps. SubViewport needs a platform-specific Roblox implementation; native frame/pole/surface geometry, poses and sizes remain transferable. No game execution or visual verification."
+    },
+    {
+      "code": "floor_light_reflection",
+      "detail": "Portable stone albedo PNG maps, native meshes and layout material parameters are retained. View-dependent analytic fluorescent reflections use the actual fixture segment endpoints, capped at 12 nearest strips per module; shader/selection code needs Roblox adaptation. No shader baking, export, game execution or visual/performance test performed."
     }
   ]
 }
