@@ -63,6 +63,7 @@ func _ready() -> void:
     for z in layout.benches_z_m:_bench(float(z))
     for stair in layout.stairs:_stair_node(stair)
     _lift();_service_core();_mezzanine();_railway();_equipment();_driver_mirrors();_anchors()
+    _tz_integrity();_tz_clocks_and_stops()
     flush()
     _start_floor_reflections()
 
@@ -163,7 +164,7 @@ func _track_walls() -> void:
             var a = float(j)*PI/48.0;var b = float(j+1)*PI/48.0
             var xa = CX+side*(7.35+1.20*sin(a));var xb = CX+side*(7.35+1.20*sin(b))
             var ya = 4.45+1.20*cos(a);var yb = 4.45+1.20*cos(b)
-            quad(Vector3(xa,ya,ZA),Vector3(xb,yb,ZA),Vector3(xb,yb,ZB),Vector3(xa,ya,ZB),cream,Vector3(-side,-1,0))
+            _tz_roof_strip(Vector3(xa,ya,ZA),Vector3(xb,yb,ZA),Vector3(xb,yb,ZB),Vector3(xa,ya,ZB),cream,Vector3(side*.12,.04,0),Vector3(-side,-1,0))
         for i in range(1051):
             var z = ZA+float(i)*0.10
             for j in range(12):
@@ -633,9 +634,9 @@ func _terminal_walls() -> void:
     var concrete = _material(Color("#858783"),0.0,0.86)
     for z in [ZA,ZB]:
         for tx in [0.992,-11.732]:
-            box(Vector3(4.20,CENTRAL_ROOF-4.60,0.32),Vector3(float(tx),(CENTRAL_ROOF+4.60)*0.5,float(z)),concrete)
+            box(Vector3(4.20,CENTRAL_ROOF-TZ_PORTAL_TOP,0.32),Vector3(float(tx),(CENTRAL_ROOF+TZ_PORTAL_TOP)*0.5,float(z)),concrete)
             for side in [-1.0,1.0]:
-                box(Vector3(0.25,4.60,0.32),Vector3(float(tx)+side*2.05,2.30,float(z)),concrete)
+                box(Vector3(0.25,TZ_PORTAL_TOP+.55,0.32),Vector3(float(tx)+side*(TZ_PORTAL_HALF+.125),(TZ_PORTAL_TOP-.55)*.5,float(z)),concrete)
         _solid(Vector3(8.374,CENTRAL_ROOF-FY,0.30),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,float(z)),wall_marble)
         for side in [-1.0,1.0]:
             var x = CX+side*3.45
@@ -697,12 +698,11 @@ func _railway() -> void:
         var end = ZA if direction<0.0 else ZB
         for tx in [0.992,-11.732]:
             var length = 10.0
-            box(Vector3(3.85,0.20,length),Vector3(float(tx),4.65,end+direction*length*0.5),navy)
+            _solid(Vector3(3.85,0.20,length),Vector3(float(tx),4.65,end+direction*length*0.5),navy)
             for side in [-1.0,1.0]:
-                box(Vector3(0.22,4.6,length),Vector3(float(tx)+side*1.96,2.25,end+direction*length*0.5),wall_dark)
+                _solid(Vector3(.22,5.10,length),Vector3(float(tx)+side*1.96,2.0,end+direction*length*.5),wall_dark)
                 for h in [0.7,1.1,1.65,2.1]:rod(Vector3(float(tx)+side*1.82,float(h),end),Vector3(float(tx)+side*1.82,float(h),end+direction*length),0.017,black)
                 for i in range(12):box(Vector3(0.025,0.55,0.06),Vector3(float(tx)+side*1.84,1.65,end+direction*(float(i)+0.5)*0.8),metal)
-            box(Vector3(3.7,4.5,0.15),Vector3(float(tx),2.2,end+direction*9.9),black)
 
 func _exit_sign(stair: Dictionary) -> void:
     # Exactly one board before this stair, long edge parallel to tracks, readable from both sides.
@@ -743,7 +743,9 @@ func _driver_mirrors() -> void:
         var root = Node3D.new()
         root.name="HeadDriverMirrorTrack%d" % int(pose.engine_track)
         root.position=Vector3(CX+float(pose.side)*float(data.platform_offset_x_m),FY+float(data.height_above_platform_m),float(pose.z_m))
-        root.rotation.y=float(pose.yaw_radians)
+        var side: float=float(pose.side)
+        root.position.z=(ZA+1.0 if side>0.0 else ZB-1.0)
+        _tz_aim_mirror(root,side)
         root.set_meta("passenger_path",int(pose.passenger_path))
         root.set_meta("head_only",true)
         add_child(root)
@@ -780,3 +782,137 @@ func _anchors() -> void:
     for data in [{"id":"LowerCrossPassageNorth","z":38.5},{"id":"LowerCrossPassageSouth","z":44.6}]:
         var point = Marker3D.new();point.name=str(data.id)
         point.position=Vector3(CX,FY,float(data.z));anchors.add_child(point)
+
+
+# TZ75.6: station-local geometry/equipment; no runtime source construction adapter.
+const TZ_CONSIST_LENGTH := 80.72875107237697
+const TZ_NOSE_LOCAL_Z := -10.055000305175781
+const TZ_CLOCK_Y := 5.05
+const TZ_HEADER_FRONT := 0.16
+const TZ_PORTAL_HALF := 1.85
+const TZ_PORTAL_TOP := 4.55
+var _tz_boxes: Array[Dictionary]=[]
+
+func _tz_stop_z(side: float) -> float:
+    return ZA+2.10 if side>0.0 else ZB-2.10
+
+func _tz_aim_mirror(root: Node3D,side: float) -> void:
+    var direction: float=-side
+    var stop: float=_tz_stop_z(side)
+    var train_root: float=stop+direction*TZ_NOSE_LOCAL_Z
+    var eye:=Vector3((0.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
+    var target:=Vector3(CX+side*4.45,FY+1.10,ZB-.40 if side>0.0 else ZA+.40)
+    var normal: Vector3=((eye-root.position).normalized()+(target-root.position).normalized()).normalized()
+    root.basis=Basis.looking_at(-normal,Vector3.UP)
+    root.set_meta("active_cab_eye_m",eye)
+    root.set_meta("platform_far_target_m",target)
+
+func _tz_collision(label: String,size: Vector3,p: Vector3) -> void:
+    var body:=StaticBody3D.new();body.name=label;body.position=p
+    var shape:=BoxShape3D.new();shape.size=size
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"type":"box","size_m":size,"position_m":p})
+    _tz_boxes.append({"id":label,"size_m":[size.x,size.y,size.z],"position_m":[p.x,p.y,p.z]})
+
+func _tz_solid(label: String,size: Vector3,p: Vector3,mat: Material) -> void:
+    box(size,p,mat)
+    _tz_collision(label,size,p)
+
+func _tz_clocks_and_stops() -> void:
+    var infrastructure:=get_node("StationInfrastructure")
+    for side in [1.0,-1.0]:
+        var track: int=1 if side>0.0 else 2
+        var direction: float=-side
+        var x: float=.992 if side>0.0 else -11.732
+        var portal: float=ZA if side>0.0 else ZB
+        var clock:=infrastructure.get_node("Track1Portal1Clock" if side>0.0 else "Track2Portal2Clock") as Node3D
+        clock.position=Vector3(x,TZ_CLOCK_Y,portal-direction*(TZ_HEADER_FRONT+.09))
+        clock.rotation.y=0.0 if side>0.0 else PI
+        clock.set_meta("mount","portal_lintel");clock.set_meta("head_only",true)
+        for dx in [-.82,.82]:
+            box(Vector3(.055,.085,.020),Vector3(x+float(dx),TZ_CLOCK_Y,portal-direction*(TZ_HEADER_FRONT+.0075)),metal)
+        var stop: float=_tz_stop_z(side)
+        var chalk:=_material(Color("#e9ebe5"),0.0,.76)
+        var ink:=_material(Color("#202321"),0.0,.78)
+        # Keep rail crowns unobstructed; paint bed spans clear of both rail feet.
+        for span in [Vector2(-1.36,-.950),Vector2(-.670,.670),Vector2(.950,1.36)]:
+            for i in range(10):
+                var a: float=lerpf(span.x,span.y,float(i)/10.0)
+                var b: float=lerpf(span.x,span.y,float(i+1)/10.0)
+                box(Vector3(b-a,.025,.18),Vector3(x+(a+b)*.5,-.158,stop),chalk if i%2==0 else ink)
+        for i in range(16):
+            box(Vector3(.045,.12,.20),Vector3(CX+side*TZ_STOP_WALL_X,.45+(float(i)+.5)*.12,stop),chalk if i%2==0 else ink)
+        var marker:=Marker3D.new();marker.name="Track%dNoseStop" % track
+        marker.position=Vector3(x,0,stop);marker.rotation.y=PI if direction<0.0 else 0.0
+        marker.set_meta("travel_direction_z",direction);marker.set_meta("train_length_m",TZ_CONSIST_LENGTH)
+        marker.set_meta("train_root_stop_z",stop+direction*TZ_NOSE_LOCAL_Z)
+        marker.set_meta("tail_z",stop-direction*TZ_CONSIST_LENGTH)
+        get_node("Connections").add_child(marker)
+        var old:=get_node("PassengerAnchors").get_node_or_null("V106StopTrack"+str(track)) as Node3D
+        if old!=null:
+            old.position=Vector3(x,0,stop+direction*TZ_NOSE_LOCAL_Z)
+            old.rotation.y=marker.rotation.y
+            old.set_meta("nose_stop_z",stop);old.set_meta("train_root_stop_z",old.position.z)
+
+func _tz_foundation(finish: Material) -> void:
+    var height: float=FY-.20+.55
+    _tz_solid("PlatformFoundation",Vector3(10,height,ZB-ZA),Vector3(CX,(FY-.20-.55)*.5,MID),finish)
+    var source:=load(TZ_TRACK_SCRIPT).new() as Node3D
+    var ballast: Material=source.call("_grain",Color("#383b38"),false)
+    source.free()
+    for x in [.992,-11.732]:
+        _tz_collision("TrackBedFoundation",Vector3(3.18,.22,ZB-ZA),Vector3(float(x),-.44,MID))
+    for side in [-1.0,1.0]:
+        _tz_solid("TrackOuterShoulder",Vector3(.483,.22,ZB-ZA),Vector3(CX+side*8.1935,-.44,MID),ballast)
+        _tz_solid("TrackWallFoot",Vector3(.25,.55,ZB-ZA),Vector3(CX+side*8.56,-.275,MID),finish)
+
+func _tz_roof_strip(a: Vector3,b: Vector3,c: Vector3,d: Vector3,mat: Material,offset: Vector3=Vector3(0,.16,0),hint: Vector3=Vector3.DOWN) -> void:
+    # Same original interior profile, with a 160 mm back and closed perimeter.
+    var up: Vector3=offset
+    var faces: Array=[ [a,b,c,d], [a+up,d+up,c+up,b+up],
+        [a,b,b+up,a+up], [b,c,c+up,b+up],
+        [c,d,d+up,c+up], [d,a,a+up,d+up] ]
+    var shape:=ConcavePolygonShape3D.new()
+    var triangles:=PackedVector3Array()
+    for face_index in range(faces.size()):
+        var face: Array=faces[face_index]
+        quad(face[0],face[1],face[2],face[3],mat,hint if face_index==0 else -hint if face_index==1 else Vector3.ZERO)
+        for index in [0,2,1,0,3,2]: triangles.append(face[index])
+    shape.set_faces(triangles);shape.backface_collision=true
+    var body:=StaticBody3D.new();body.name="RoofProfileCollision"
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"type":"static_trimesh","faces_m":triangles})
+
+const TZ_TRACK_SCRIPT := "res://modules/stations/mihalovo/track_detail.gd"
+const TZ_STOP_WALL_X := 8.20
+
+func _tz_integrity() -> void:
+    _tz_foundation(wall_dark)
+    for side in [-1.0,1.0]:
+        # Backing is behind the original cream panels and rounded wall return.
+        _tz_solid("TrackWallBacking",Vector3(.12,6.38,105),Vector3(CX+side*8.68,2.64,MID),wall_marble)
+        _tz_solid("CeilingEdgeClosure",Vector3(.020,CENTRAL_ROOF-SOFFIT,105),Vector3(CX+side*2.99,(CENTRAL_ROOF+SOFFIT)*.5,MID),cream)
+    for stair in layout.stairs:
+        var start: float=float(stair.start_z_m)
+        var direction: float=float(stair.direction)
+        var width: float=float(layout.stair_geometry.width_m)
+        var run: float=float(layout.stair_geometry.run_m)
+        var half: int=int(layout.stair_geometry.steps/2)
+        var landing: float=float(layout.stair_geometry.landing_m)
+        var y: float=FY+float(half)*float(layout.stair_geometry.rise_m)-.20
+        var z: float=start+direction*((float(half)-.5)*run+landing*.5)
+        _tz_solid("MidLandingFoundation",Vector3(width,y-FY,landing),Vector3(CX,(y+FY)*.5,z),stair_stone)
+        # Retain both real cross-passages beneath the COMMON upper landing.
+        # Only the existing thick stair-cheek skins get their missing edge caps.
+        var length: float=float(layout.stair_side_openings.cheek_length_m)
+        var wall_top: float=UPPER_ROOF-.12
+        for side in [-1.0,1.0]:
+            var x: float=CX+side*(width*.5+.105)
+            _tz_solid("StairCheekHead",Vector3(.17,.12,length),Vector3(x,UPPER_ROOF-.06,start+direction*length*.5),wall_marble)
+            for depth in [0.0,length]:
+                quad(Vector3(x-.085,FY,start+direction*float(depth)),Vector3(x+.085,FY,start+direction*float(depth)),Vector3(x+.085,wall_top,start+direction*float(depth)),Vector3(x-.085,wall_top,start+direction*float(depth)),wall_marble)
+
+    for end in [ZA,ZB]:
+        for side in [-1.0,1.0]:
+            _tz_solid("PortalOuterReturn",Vector3(.158,CENTRAL_ROOF+.55,.32),Vector3(CX+side*8.541,(CENTRAL_ROOF-.55)*.5,float(end)),wall_marble)
+            _tz_solid("PortalInnerReturn",Vector3(.075,CENTRAL_ROOF-FY,.32),Vector3(CX+side*4.2245,(CENTRAL_ROOF+FY)*.5,float(end)),wall_marble)

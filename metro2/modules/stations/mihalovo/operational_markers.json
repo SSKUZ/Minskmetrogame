@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "module_id": "mihalovo",
+  "units": "metres",
+  "v106_source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+  "consist_length_m": 80.72875107237697,
+  "consist_local_z": [
+    -10.055000305175781,
+    70.67375076720118
+  ],
+  "car_offsets_z": [
+    0,
+    0.3147501263320436,
+    0.45775029417872304,
+    0.6007504620254025
+  ],
+  "derivation": "GLB POSITION bounds transformed by node TRS; source v106_bogies.gd body filter, fallback and half_body_gap. Full conservative envelope includes external couplers; existing model geometry unchanged.",
+  "platform_slab_z": [
+    -12.888,
+    92.112
+  ],
+  "platform_slab_length_m": 105,
+  "boarding_z": [
+    -12.488,
+    91.712
+  ],
+  "available_boarding_length_m": 104.2,
+  "legacy_station_base_stop_z": 9.603,
+  "stops": [
+    {
+      "track": 1,
+      "direction_z": -1,
+      "nose_z": -10.788,
+      "tail_z": 69.94075107237697,
+      "train_root_stop_z": -0.732999694824219,
+      "occupied_z": [
+        -10.788,
+        69.94075107237697
+      ],
+      "head_margin_m": 1.6999999999999993,
+      "tail_margin_m": 21.771248927623034,
+      "portal_z": -12.888,
+      "clock_node": "Track1Portal1Clock",
+      "clock_position_m": [
+        0.992,
+        5.05,
+        -12.638
+      ],
+      "clock_case_m": [
+        2.3,
+        0.46,
+        0.15
+      ],
+      "wall_front_depth_m": 0.16,
+      "mount_gap_m": 0.015,
+      "mirror_position_m": [
+        -0.79,
+        2.6005000000000003,
+        -11.888
+      ],
+      "mirror_size_m": [
+        0.57,
+        1.5
+      ],
+      "mirror_normal": [
+        0.2520235721707982,
+        0.00713761085157564,
+        0.9676947729432054
+      ],
+      "active_cab_eye_m": [
+        0.642,
+        2.65,
+        -9.332999694824219
+      ],
+      "far_platform_target_m": [
+        -0.9199999999999999,
+        2.2805,
+        91.712
+      ],
+      "wall_stop_x": 2.829999999999999
+    },
+    {
+      "track": 2,
+      "direction_z": 1,
+      "nose_z": 90.012,
+      "tail_z": 9.283248927623035,
+      "train_root_stop_z": 79.95699969482422,
+      "occupied_z": [
+        9.283248927623035,
+        90.012
+      ],
+      "head_margin_m": 1.7000000000000028,
+      "tail_margin_m": 21.771248927623034,
+      "portal_z": 92.112,
+      "clock_node": "Track2Portal2Clock",
+      "clock_position_m": [
+        -11.732,
+        5.05,
+        91.862
+      ],
+      "clock_case_m": [
+        2.3,
+        0.46,
+        0.15
+      ],
+      "wall_front_depth_m": 0.16,
+      "mount_gap_m": 0.015,
+      "mirror_position_m": [
+        -9.95,
+        2.6005000000000003,
+        91.112
+      ],
+      "mirror_size_m": [
+        0.57,
+        1.5
+      ],
+      "mirror_normal": [
+        -0.25202357217079824,
+        0.007137610851575639,
+        -0.9676947729432054
+      ],
+      "active_cab_eye_m": [
+        -11.382,
+        2.65,
+        88.55699969482421
+      ],
+      "far_platform_target_m": [
+        -9.82,
+        2.2805,
+        -12.488
+      ],
+      "wall_stop_x": -13.57
+    }
+  ],
+  "mirror_alignment_source": "Existing CAB_EYE (-0.35,2.65,-8.6), rotated by travel direction. Normal bisects the rays to the active eye and opposite boarding edge, including the last car. Existing planar reflector/frustum implementation retained.",
+  "door_containment": "All unchanged passenger door transforms lie inside the full four-car envelope; the entire conservative envelope is opposite the boarding platform.",
+  "collision_source": "structural_geometry.json",
+  "limitations": [
+    "Module functional points only: later line integration must consume the per-track train_root_stop_z. No global train/game logic altered.",
+    "Maximum mirror sight lines and gameplay collision behaviour require owner device review; no game, scene, visual test or export performed."
+  ]
+}

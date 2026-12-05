@@ -363,18 +363,30 @@
         "passenger_path": 2,
         "side": 1,
         "departure_axis": "-Z",
-        "z_m": -12.038,
-        "yaw_radians": 0.06,
-        "clock_node": "Track1Portal1Clock"
+        "z_m": -11.888,
+        "yaw_radians": 0.2547773913312272,
+        "clock_node": "Track1Portal1Clock",
+        "pitch_radians": -0.007137671457810537,
+        "surface_normal": [
+          0.2520235721707982,
+          0.00713761085157564,
+          0.9676947729432054
+        ]
       },
       {
         "engine_track": 2,
         "passenger_path": 1,
         "side": -1,
         "departure_axis": "+Z",
-        "z_m": 91.262,
-        "yaw_radians": 3.201592653589793,
-        "clock_node": "Track2Portal2Clock"
+        "z_m": 91.112,
+        "yaw_radians": -2.886815262258566,
+        "clock_node": "Track2Portal2Clock",
+        "pitch_radians": -0.007137671457810536,
+        "surface_normal": [
+          -0.25202357217079824,
+          0.007137610851575639,
+          -0.9676947729432054
+        ]
       }
     ],
     "source": "Owner correction 2026-12-01: mirrors at departure tunnel portals, 0.85 m inside the retained Station Base ends. Surface faces back along platform with 0.06 rad cab-side cant. Train STOP_Z, cab eye and controls unchanged.",
@@ -408,5 +420,19 @@
     ],
     "track_panel_color_srgb": "#e8d8ba",
     "method": "Fine isotropic seeded stone grain, no architectural or joint pattern in texture. Native tile/triangle geometry retained. Lower floor uses PBR polish plus analytic view-dependent reflection of the actual lower-ceiling fixture segments; no screen-space reflections or extra floor viewport. Hidden lamp occlusion and full scene reflections are not simulated."
+  },
+  "tz75_6_equipment": {
+    "parameters": "../operational_markers.json",
+    "nose_stop_z_by_engine_track_m": [
+      -10.788,
+      90.012
+    ],
+    "train_root_stop_z_by_engine_track_m": [
+      -0.732999694824219,
+      79.95699969482422
+    ],
+    "legacy_station_base_stop_z_m": 9.603,
+    "clocks": "Two driver clocks only, mounted to actual rectangular portal lintels with visible standoffs.",
+    "mirror_orientation": "Physical surface normal bisects directions to active cab and opposite boarding edge; original planar reflection implementation retained."
   }
 }
