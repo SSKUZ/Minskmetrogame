@@ -13,7 +13,10 @@ const WALL_MARK_INSET := 0.275
 func _ready() -> void:
     var work: RefCounted=_line_work()
     if work!=null: work.begin(self)
-    if not prepared_equipment:
+    # Prepared fragments arrive separately; a missing sibling is not a request
+    # to rerun the source generator against the still-loading static station.
+    var build_structure: bool=not prepared_equipment
+    if build_structure:
         # Scene children enter before Station Base's _ready. Wait only for the
         # original architecture/equipment jobs, never for our own pending job.
         var architecture: Node
@@ -53,7 +56,7 @@ func _ready() -> void:
         camera.keep_aspect=Camera3D.KEEP_WIDTH
         camera.fov=110.0
     _creator_graffiti()
-    if not get_parent().has_node("OwnerStructureRefinement"):
+    if build_structure and not get_parent().has_node("OwnerStructureRefinement"):
         var structure:=preload("res://modules/stations/uruchye/structure_refinement.gd").new()
         structure.name="OwnerStructureRefinement";get_parent().add_child(structure)
         await structure.apply()
