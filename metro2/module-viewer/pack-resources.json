@@ -34229,16 +34229,20 @@
       "res://modules/stations/mihalovo/art/wall_to_uruchye.svg.import",
       "res://modules/stations/mihalovo/art/wall_to_uruchye.svg.remap",
       "res://modules/stations/mihalovo/art/wayfinding_source.json",
+      "res://modules/stations/mihalovo/connector_trackwork.gd",
       "res://modules/stations/mihalovo/driver_mirrors.gd",
       "res://modules/stations/mihalovo/floor_reflections.gd",
       "res://modules/stations/mihalovo/mihalovo.gd",
       "res://modules/stations/mihalovo/mihalovo.tscn",
+      "res://modules/stations/mihalovo/operational_markers.json",
       "res://modules/stations/mihalovo/portable_module.json",
       "res://modules/stations/mihalovo/station_base.gd",
       "res://modules/stations/mihalovo/station_builder.gd",
       "res://modules/stations/mihalovo/station_infrastructure.gd",
+      "res://modules/stations/mihalovo/structural_geometry.json",
       "res://modules/stations/mihalovo/track_detail.gd",
-      "res://modules/stations/mihalovo/track_path.gd"
+      "res://modules/stations/mihalovo/track_path.gd",
+      "res://modules/stations/mihalovo/tunnel_connections.json"
     ],
     "petrovshchina": [
       "res://.godot/imported/black_granite.jpg-bb6592153872ee3f005b2c2f0206397a.ctex",
