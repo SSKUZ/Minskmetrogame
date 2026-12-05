@@ -62,23 +62,8 @@
       ],
       "backing": "Existing 160 mm stair-hall side-wall end faces; 140 mm wide steel fixing plate."
     },
-    "guards": {
-      "height_m": 1.05,
-      "edge_relative_x_m": 4.9,
-      "north_wall_z_m": -12.843,
-      "south_wall_z_m": 91.912,
-      "head_end_z_m": [
-        -11.788,
-        91.012
-      ],
-      "tail_length_m": 2,
-      "west_returns_relative_x_m": [
-        3.98,
-        4.9
-      ],
-      "collisions": "Native BoxShape3D, kept wholly on platform side"
-    },
     "graffiti_visible": false,
-    "mirror_parameters": "operational_markers.json"
+    "mirror_parameters": "operational_markers.json",
+    "mirror_and_stop_changes": "Reverted to 9e8cbd5 source positions, orientation, marker data and mirror implementation; added end barriers removed."
   }
 }

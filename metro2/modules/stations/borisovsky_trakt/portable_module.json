@@ -74,19 +74,19 @@
       "transform": [
         -1,
         0,
-        0,
+        -1.2246467991473532e-16,
         0,
         0,
         1,
         0,
         0,
-        0,
+        1.2246467991473532e-16,
         0,
         -1,
         0,
         0.992,
         0,
-        -10.687999999999999,
+        -0.4520003051757815,
         1
       ],
       "shape": {
@@ -100,32 +100,11 @@
       "properties": {
         "track": 1,
         "direction_z": -1,
-        "nose_z": -10.687999999999999,
-        "tail_z": 70.04075107237696,
-        "mirror_z": -11.787999999999998,
-        "head_margin_m": 2.2,
-        "tail_margin_m": 22.071248927623035,
-        "train_root_stop_z": -0.6329996948242176,
-        "mirror_position_m": [
-          -0.9400000000000004,
-          2.5405,
-          -11.787999999999998
-        ],
-        "active_cab_eye_m": [
-          0.642,
-          2.65,
-          -9.232999694824217
-        ],
-        "far_platform_target_m": [
-          -0.9199999999999999,
-          2.2805,
-          91.712
-        ],
-        "mirror_normal": [
-          0.2736245607909618,
-          0.01762621043145411,
-          0.9616750576144623
-        ]
+        "nose_z": -0.4520003051757815,
+        "tail_z": 80.27675076720118,
+        "mirror_z": -1.5520003051757816,
+        "head_margin_m": 12.435999694824218,
+        "tail_margin_m": 11.835249232798816
       }
     },
     {
@@ -133,21 +112,21 @@
       "role": "equipment",
       "node_path": "Track1HeadMirror",
       "transform": [
-        0.9618244806201998,
+        0.9659258262890683,
         0,
-        -0.2736670759877461,
+        -0.25881904510252074,
         0,
-        -0.004823713469520754,
-        0.9998446462855246,
-        -0.016953320693535695,
         0,
-        0.2736245607909618,
-        0.01762621043145411,
-        0.9616750576144623,
+        1,
+        0,
+        0,
+        0.25881904510252074,
+        0,
+        0.9659258262890683,
         0,
         -0.9400000000000004,
         2.5405,
-        -11.787999999999998,
+        -1.5520003051757816,
         1
       ],
       "shape": {
@@ -164,22 +143,7 @@
           1.78
         ],
         "ahead_of_nose_stop_m": 1.1,
-        "reflection": "viewer-eye planar reflection with off-axis camera frustum",
-        "active_cab_eye_m": [
-          0.642,
-          2.65,
-          -9.232999694824217
-        ],
-        "far_platform_target_m": [
-          -0.9199999999999999,
-          2.2805,
-          91.712
-        ],
-        "mirror_normal": [
-          0.2736245607909618,
-          0.01762621043145411,
-          0.9616750576144623
-        ]
+        "reflection": "viewer-eye planar reflection with off-axis camera frustum"
       }
     },
     {
@@ -201,7 +165,7 @@
         0,
         -11.732,
         0,
-        89.91199999999999,
+        79.67600030517579,
         1
       ],
       "shape": {
@@ -215,32 +179,11 @@
       "properties": {
         "track": 2,
         "direction_z": 1,
-        "nose_z": 89.91199999999999,
-        "tail_z": 9.183248927623026,
-        "mirror_z": 91.01199999999999,
-        "head_margin_m": 2.2,
-        "tail_margin_m": 22.071248927623035,
-        "train_root_stop_z": 79.85699969482421,
-        "mirror_position_m": [
-          -9.8,
-          2.5405,
-          91.01199999999999
-        ],
-        "active_cab_eye_m": [
-          -11.382,
-          2.65,
-          88.4569996948242
-        ],
-        "far_platform_target_m": [
-          -9.82,
-          2.2805,
-          -12.488
-        ],
-        "mirror_normal": [
-          -0.27362456079096165,
-          0.017626210431454115,
-          -0.9616750576144625
-        ]
+        "nose_z": 79.67600030517579,
+        "tail_z": -1.052750767201175,
+        "mirror_z": 80.77600030517578,
+        "head_margin_m": 12.435999694824204,
+        "tail_margin_m": 11.835249232798825
       }
     },
     {
@@ -248,21 +191,21 @@
       "role": "equipment",
       "node_path": "Track2HeadMirror",
       "transform": [
-        -0.9618244806202,
+        -0.9659258262890683,
         0,
-        0.2736670759877459,
+        0.2588190451025208,
         0,
-        0.004823713469520753,
-        0.9998446462855249,
-        0.016953320693535705,
         0,
-        -0.27362456079096165,
-        0.017626210431454115,
-        -0.9616750576144625,
+        1,
+        0,
+        0,
+        -0.2588190451025208,
+        0,
+        -0.9659258262890683,
         0,
         -9.8,
         2.5405,
-        91.01199999999999,
+        80.77600030517578,
         1
       ],
       "shape": {
@@ -279,22 +222,7 @@
           1.78
         ],
         "ahead_of_nose_stop_m": 1.1,
-        "reflection": "viewer-eye planar reflection with off-axis camera frustum",
-        "active_cab_eye_m": [
-          -11.382,
-          2.65,
-          88.4569996948242
-        ],
-        "far_platform_target_m": [
-          -9.82,
-          2.2805,
-          -12.488
-        ],
-        "mirror_normal": [
-          -0.27362456079096165,
-          0.017626210431454115,
-          -0.9616750576144625
-        ]
+        "reflection": "viewer-eye planar reflection with off-axis camera frustum"
       }
     },
     {
@@ -410,7 +338,7 @@
     },
     {
       "code": "owner_refinement",
-      "detail": "Original pier marble exposed below retained steel head; relocated head equipment and end guards; effective station world and physical-plane clipping for mirrors. Source-only work, no visual/gameplay verification."
+      "detail": "Original pier marble exposed below retained steel head; call panels mounted on existing stair-wall end faces; graffiti removed. Mirrors, stop markers and reflection implementation restored to pre-refinement version; new end guards removed. Source-only work, no visual/gameplay verification."
     }
   ]
 }

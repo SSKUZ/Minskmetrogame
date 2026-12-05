@@ -13,8 +13,8 @@ const MID := 39.612
 # -X head at +Z. This does not change train control or route signage.
 const V106_NOSE_LOCAL_Z := -10.055000305175781
 const V106_FULL_LENGTH := 80.72875107237697
-const HEAD_STOP_NORTH := Z0+2.20
-const HEAD_STOP_SOUTH := Z1-2.20
+const HEAD_STOP_NORTH := STOP_Z+V106_NOSE_LOCAL_Z
+const HEAD_STOP_SOUTH := 2.0*MID-HEAD_STOP_NORTH
 const WEST_HALL_CENTRE_Z := 91.95
 const WEST_HALL_LENGTH := 14.30
 const WEST_STAIR_WALL_FRONT := WEST_HALL_CENTRE_Z-WEST_HALL_LENGTH*.5
@@ -107,7 +107,6 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     await _finish_details()
     if not await _line_checkpoint(): return
-    await _end_safety_barriers()
     _refine_platform_foundation()
     await _flush_batches()
     if line_work!=null: line_work.finish(self)
@@ -555,12 +554,7 @@ func _equipment() -> void:
         var root := Node3D.new()
         root.name="Track1HeadMirror" if side>0.0 else "Track2HeadMirror"
         root.position=Vector3(CX+side*4.43,FY+1.36,stop+direction*1.10)
-        var train_root: float=stop+direction*V106_NOSE_LOCAL_Z
-        var eye:=Vector3((.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
-        var target:=Vector3(CX+side*4.45,FY+1.10,Z1-.40 if side>0.0 else Z0+.40)
-        var normal: Vector3=((eye-root.position).normalized()+(target-root.position).normalized()).normalized()
-        root.basis=Basis.looking_at(-normal,Vector3.UP)
-        root.set_meta("active_cab_eye_m",eye);root.set_meta("platform_far_target_m",target)
+        root.rotation.y=(PI if direction>0.0 else 0.0)-side*direction*deg_to_rad(15.0)
         add_child(root)
         var backing := MeshInstance3D.new();var body := BoxMesh.new()
         body.size=Vector3(0.71,1.88,0.06);backing.mesh=body;backing.material_override=white;root.add_child(backing)
@@ -872,7 +866,6 @@ func _head_stop_markers(side: float,z: float,direction: float) -> void:
     point.position=Vector3(x,0,z)
     point.rotation.y=0.0 if direction>0.0 else PI
     point.set_meta("travel_direction_z",direction)
-    point.set_meta("train_root_stop_z",z+direction*V106_NOSE_LOCAL_Z)
     point.set_meta("train_length_m",V106_FULL_LENGTH)
     point.set_meta("tail_z",z-direction*V106_FULL_LENGTH)
     point.set_meta("head_platform_margin_m",z-Z0 if direction<0.0 else Z1-z)
@@ -904,40 +897,3 @@ func _refine_platform_foundation() -> void:
         for dx in [-.82,.82]:
             _b("ClockWallStandoff",Vector3(.055,.085,.020),Vector3(clock.position.x+float(dx),4.45,z-direction*(.14+.0075)),steel)
 
-func _end_safety_barriers() -> void:
-    # Each head has a short guard between its mirror and the actual end wall.
-    # The other two corners have 2 m guards; all stay on the platform side.
-    for direction in [-1.0,1.0]:
-        var wall_z: float=Z0+.045 if direction<0.0 else Z1-.20
-        for side in [-1.0,1.0]:
-            if not await _line_checkpoint(): return
-            var head: bool=direction==-side
-            var mirror_z: float=(HEAD_STOP_NORTH-1.10) if direction<0.0 else (HEAD_STOP_SOUTH+1.10)
-            var finish_z: float=mirror_z if head else wall_z-direction*2.0
-            var x: float=CX+side*4.90
-            await _safety_guard_run(Vector3(x,FY,wall_z),Vector3(x,FY,finish_z))
-            # Join west guard returns to the existing stair-wall outside face.
-            if direction>0.0:
-                await _safety_guard_run(Vector3(CX+side*3.98,FY,wall_z),Vector3(x,FY,wall_z))
-
-func _safety_guard_run(a: Vector3,b: Vector3) -> void:
-    var length: float=a.distance_to(b)
-    var count: int=maxi(1,ceili(length/.65))
-    for height in [.50,1.05]:
-        _rod(a+Vector3.UP*float(height),b+Vector3.UP*float(height),.023,steel)
-    for i in range(count+1):
-        if not await _line_checkpoint(): return
-        var at: Vector3=a.lerp(b,float(i)/float(count))
-        _rod(at,at+Vector3.UP*1.05,.024,steel)
-        _b("EndGuardFoot",Vector3(.11,.018,.11),at+Vector3.UP*.009,steel)
-    # Closely spaced native infill bars and a simple future-character collider.
-    var bars: int=maxi(1,ceili(length/.12))
-    for i in range(1,bars):
-        if not await _line_checkpoint(): return
-        var at: Vector3=a.lerp(b,float(i)/float(bars))
-        _rod(at+Vector3.UP*.10,at+Vector3.UP*1.02,.010,steel)
-    var body:=StaticBody3D.new();body.name="EndSafetyGuardCollision"
-    body.position=(a+b)*.5+Vector3.UP*.525
-    var shape:=BoxShape3D.new();shape.size=Vector3(absf(b.x-a.x)+.05,1.05,absf(b.z-a.z)+.05)
-    var collision:=CollisionShape3D.new();collision.shape=shape;body.add_child(collision);add_child(body)
-    body.set_meta("portable_collision",{"size_m":shape.size,"position_m":body.position})

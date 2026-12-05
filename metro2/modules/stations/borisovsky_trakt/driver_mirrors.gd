@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
     var distance := maxf(0.10,local_eye.z)
     _camera.global_transform=Transform3D(global_basis*Basis(Vector3.UP,PI),to_global(Vector3(local_eye.x,local_eye.y,-local_eye.z)))
     var size: Vector2=get_meta("mirror_size",Vector2(0.55,1.53))
-    var near: float=distance+.012 # Clip the backing/case and all geometry behind the mirror plane.
+    var near := 0.05
     _camera.set_frustum(size.y*near/distance,Vector2(local_eye.x,-local_eye.y)*near/distance,near,140.0)
     _view.render_target_update_mode=SubViewport.UPDATE_ONCE
     if not _has_frame:
@@ -53,8 +53,8 @@ func _process(delta: float) -> void:
 func _create_reflection(viewer: Camera3D) -> void:
     _view=SubViewport.new()
     _view.name="NearestMirrorReflection"
-    _view.size=Vector2i(224,633)
-    _view.world_3d=get_world_3d() # Effective shared world, including inherited viewport worlds.
+    _view.size=Vector2i(192,512)
+    _view.world_3d=get_viewport().world_3d
     _view.handle_input_locally=false
     _view.render_target_update_mode=SubViewport.UPDATE_DISABLED
     add_child(_view)
