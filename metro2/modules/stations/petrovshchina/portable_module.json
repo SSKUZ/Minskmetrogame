@@ -457,7 +457,7 @@
       "id": "V106StopTrack1",
       "role": "stop",
       "transform": [
-        1,
+        -1,
         0,
         0,
         0,
@@ -467,14 +467,19 @@
         0,
         0,
         0,
-        1,
+        -1,
         0,
         0.992,
         0,
-        9.603,
+        -0.732999694824219,
         1
       ],
-      "node_path": "PassengerAnchors/V106StopTrack1"
+      "node_path": "PassengerAnchors/V106StopTrack1",
+      "properties": {
+        "train_root_stop_z": -0.732999694824219,
+        "nose_stop_z": -10.788,
+        "direction_z": -1
+      }
     },
     {
       "id": "V106StopTrack2",
@@ -494,33 +499,59 @@
         0,
         -11.732,
         0,
-        9.603,
+        79.95699969482422,
         1
       ],
-      "node_path": "PassengerAnchors/V106StopTrack2"
+      "node_path": "PassengerAnchors/V106StopTrack2",
+      "properties": {
+        "train_root_stop_z": 79.95699969482422,
+        "nose_stop_z": 90.012,
+        "direction_z": 1
+      }
     },
     {
       "id": "MalinovkaHeadDriverMirror",
       "role": "waypoint",
       "node_path": "MalinovkaHeadDriverMirror",
       "transform": [
-        0.9982005399352042,
+        0.9724924504671765,
         0,
-        -0.059964006479444595,
+        -0.2329343980273118,
         0,
+        0.015375106325669172,
+        0.9978192151754344,
+        0.06419049721067921,
         0,
-        1,
-        0,
-        0,
-        0.059964006479444595,
-        0,
-        0.9982005399352042,
+        0.23242641822697457,
+        -0.06600616506569555,
+        0.9703716536891932,
         0,
         -0.67,
         3.0005,
-        -8.538,
+        -11.888,
         1
-      ]
+      ],
+      "properties": {
+        "active_cab_eye_m": [
+          0.642,
+          2.65,
+          -9.332999694824219
+        ],
+        "far_platform_target_m": [
+          -0.9199999999999999,
+          2.2805,
+          91.712
+        ],
+        "surface_size_m": [
+          0.5,
+          2.64
+        ],
+        "normal": [
+          0.23242641822697457,
+          -0.06600616506569555,
+          0.9703716536891932
+        ]
+      }
     },
     {
       "id": "MalinovkaHeadLiftEntry",
@@ -573,23 +604,262 @@
       "role": "waypoint",
       "node_path": "UruchyeHeadDriverMirror",
       "transform": [
-        -0.9982005399352042,
+        -0.9724924504671765,
         0,
-        0.05996400647944453,
+        0.23293439802731172,
+        0,
+        -0.01537510632566917,
+        0.9978192151754344,
+        -0.06419049721067922,
+        0,
+        -0.2324264182269745,
+        -0.06600616506569557,
+        -0.9703716536891932,
+        0,
+        -10.07,
+        3.0005,
+        91.112,
+        1
+      ],
+      "properties": {
+        "active_cab_eye_m": [
+          -11.382,
+          2.65,
+          88.55699969482421
+        ],
+        "far_platform_target_m": [
+          -9.82,
+          2.2805,
+          -12.488
+        ],
+        "surface_size_m": [
+          0.5,
+          2.64
+        ],
+        "normal": [
+          -0.2324264182269745,
+          -0.06600616506569557,
+          -0.9703716536891932
+        ]
+      }
+    },
+    {
+      "id": "Track1NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        0,
         0,
         0,
         1,
         0,
         0,
-        -0.05996400647944453,
         0,
-        -0.9982005399352042,
         0,
-        -10.07,
-        3.0005,
-        88.362,
+        -1,
+        0,
+        0.992,
+        0,
+        -10.788,
         1
-      ]
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "nose_z": -10.788,
+        "tail_z": 69.94075107237697,
+        "train_root_stop_z": -0.732999694824219,
+        "occupied_z": [
+          -10.788,
+          69.94075107237697
+        ],
+        "head_margin_m": 1.6999999999999993,
+        "tail_margin_m": 21.771248927623034,
+        "portal_z": -12.888,
+        "clock_node": "Track1Portal1Clock",
+        "clock_position_m": [
+          0.992,
+          5,
+          -12.783
+        ],
+        "clock_case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.015,
+        "mount_gap_m": 0.015,
+        "mirror_position_m": [
+          -0.67,
+          3.0005,
+          -11.888
+        ],
+        "mirror_size_m": [
+          0.5,
+          2.64
+        ],
+        "mirror_normal": [
+          0.23242641822697457,
+          -0.06600616506569555,
+          0.9703716536891932
+        ],
+        "active_cab_eye_m": [
+          0.642,
+          2.65,
+          -9.332999694824219
+        ],
+        "far_platform_target_m": [
+          -0.9199999999999999,
+          2.2805,
+          91.712
+        ],
+        "wall_stop_x": 2.8600000000000003
+      }
+    },
+    {
+      "id": "Track2NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        90.012,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "nose_z": 90.012,
+        "tail_z": 9.283248927623035,
+        "train_root_stop_z": 79.95699969482422,
+        "occupied_z": [
+          9.283248927623035,
+          90.012
+        ],
+        "head_margin_m": 1.7000000000000028,
+        "tail_margin_m": 21.771248927623034,
+        "portal_z": 92.112,
+        "clock_node": "Track2Portal2Clock",
+        "clock_position_m": [
+          -11.732,
+          5,
+          92.00699999999999
+        ],
+        "clock_case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.015,
+        "mount_gap_m": 0.015,
+        "mirror_position_m": [
+          -10.07,
+          3.0005,
+          91.112
+        ],
+        "mirror_size_m": [
+          0.5,
+          2.64
+        ],
+        "mirror_normal": [
+          -0.2324264182269745,
+          -0.06600616506569557,
+          -0.9703716536891932
+        ],
+        "active_cab_eye_m": [
+          -11.382,
+          2.65,
+          88.55699969482421
+        ],
+        "far_platform_target_m": [
+          -9.82,
+          2.2805,
+          -12.488
+        ],
+        "wall_stop_x": -13.600000000000001
+      }
+    },
+    {
+      "id": "Track1Portal1Clock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track1Portal1Clock",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        5,
+        -12.783,
+        1
+      ],
+      "properties": {
+        "wall_mount": "portal_lintel",
+        "case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.015,
+        "mount_gap_m": 0.015,
+        "head_only": true
+      }
+    },
+    {
+      "id": "Track2Portal2Clock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track2Portal2Clock",
+      "transform": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        -11.732,
+        5,
+        92.00699999999999,
+        1
+      ],
+      "properties": {
+        "wall_mount": "portal_lintel",
+        "case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.015,
+        "mount_gap_m": 0.015,
+        "head_only": true
+      }
     }
   ],
   "zones": [],
@@ -628,6 +898,24 @@
         "id": "name_relief",
         "purpose": "other",
         "path": "res://modules/stations/petrovshchina/art/name_relief.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_6_tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/petrovshchina/tunnel_connections.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_6_operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/petrovshchina/operational_markers.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_6_structural_geometry",
+        "purpose": "equipment",
+        "path": "res://modules/stations/petrovshchina/structural_geometry.json",
         "format": "json"
       }
     ]
@@ -670,6 +958,10 @@
     {
       "code": "platform_lighting_refinement",
       "detail": "Platform lighting uses 20 broad downward spotlights, 2.6 energy, 11 m range, neutral warm white; floor/cladding rendering sections are limited along Z. No added global environment, material emission, camera changes, extra lights or other-module changes. No game execution, visual test, FPS measurement or local Godot export."
+    },
+    {
+      "code": "tz75_6_source_only",
+      "detail": "Original station architecture retained. New native mesh and collision parameters remain portable; Godot mirror viewports require Roblox adaptation. No export or gameplay/visual verification."
     }
   ]
 }

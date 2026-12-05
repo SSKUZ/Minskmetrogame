@@ -121,16 +121,16 @@
     "corridor_clear_width_m": 1.2,
     "corridor_clear_height_m": 3.2,
     "lift_entrance_count": 1,
-    "mirror_z_m": -8.538,
+    "mirror_z_m": -11.888,
     "mirror_x_m": -0.67,
     "mirror_centre_y_m": 3.0005,
     "mirror_size_m": [
       0.5,
       2.64
     ],
-    "mirror_yaw_radians": 0.06,
+    "mirror_yaw_radians": 0.2350939971163218,
     "head_clock_node": "Track1Portal1Clock",
-    "head_clock_y_m": 4.97,
+    "head_clock_y_m": 5,
     "head_exit_art": "head_exit.svg",
     "lift_sign_art": "head_lift.svg",
     "placement_note": "Photo-proportional reconstruction. North stair width/step dimensions retained; the whole north stair is shifted -0.40 m across the platform to provide a 1.20 m right-side lift corridor. Other end and benches unchanged. Lift stops at static doors; no hidden connection or lift motion inferred."
@@ -141,16 +141,28 @@
       "engine_track": 1,
       "departure_axis": "-Z",
       "x_m": -0.67,
-      "z_m": -8.538,
-      "yaw_radians": 0.06
+      "z_m": -11.888,
+      "yaw_radians": 0.2350939971163218,
+      "pitch_radians": 0.06605418870770016,
+      "surface_normal": [
+        0.23242641822697457,
+        -0.06600616506569555,
+        0.9703716536891932
+      ]
     },
     {
       "name": "UruchyeHeadDriverMirror",
       "engine_track": 2,
       "departure_axis": "+Z",
       "x_m": -10.07,
-      "z_m": 88.362,
-      "yaw_radians": 3.201592653589793
+      "z_m": 91.112,
+      "yaw_radians": -2.9064986564734716,
+      "pitch_radians": 0.06605418870770018,
+      "surface_normal": [
+        -0.2324264182269745,
+        -0.06600616506569557,
+        -0.9703716536891932
+      ]
     }
   ],
   "detail_refinement": {
@@ -217,5 +229,19 @@
     "shadows": false,
     "render_sector_length_m": 12,
     "source": "Owner request: increase real downward illumination of platform/floor. Replace the former 20 omni fills (1.35 energy, 10 m range). Geometry, texture colours, emissive fixture brightness, stairs/corridor lights and camera remain unchanged."
+  },
+  "tz75_6_equipment": {
+    "parameters": "../operational_markers.json",
+    "nose_stop_z_by_engine_track_m": [
+      -10.788,
+      90.012
+    ],
+    "train_root_stop_z_by_engine_track_m": [
+      -0.732999694824219,
+      79.95699969482422
+    ],
+    "legacy_station_base_stop_z_m": 9.603,
+    "clocks": "Two driver clocks only, mounted to actual rectangular portal lintels with visible standoffs.",
+    "mirror_orientation": "Physical surface normal bisects directions to active cab and opposite boarding edge; original planar reflection implementation retained."
   }
 }
