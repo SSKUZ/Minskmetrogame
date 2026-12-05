@@ -109,8 +109,8 @@
       ]
     },
     "uruchye": {
-      "source_commit": "ccb5501e66db92f96870274fe0509ab720c15172",
-      "pack_sha256": "4a5ecf1b94a96011ee0039318f2dd108cb6982b8d61a3397fbf3eef225338dda",
+      "source_commit": "cc78402ae5db559022389d6596e28460dec006cb",
+      "pack_sha256": "e9e9e2847b5bdb874f855313cdfd3acb3939e8cb0168a8a1b9cf4c76c37cb925",
       "category": "station",
       "scene": "modules/stations/uruchye/uruchye.tscn",
       "dependencies": [

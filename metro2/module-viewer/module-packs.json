@@ -151,9 +151,9 @@
       "world_files": []
     },
     "uruchye": {
-      "file": "uruchye-4a5ecf1b94a96011ee00.pck",
-      "sha256": "4a5ecf1b94a96011ee0039318f2dd108cb6982b8d61a3397fbf3eef225338dda",
-      "bytes": 8902464,
+      "file": "uruchye-e9e9e2847b5bdb874f85.pck",
+      "sha256": "e9e9e2847b5bdb874f855313cdfd3acb3939e8cb0168a8a1b9cf4c76c37cb925",
+      "bytes": 8849696,
       "warmup": [
         "res://assets/signage_v54/uruchye_name.svg",
         "res://assets/signage_v63/uruchye_route.svg",
