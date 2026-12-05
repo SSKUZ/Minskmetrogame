@@ -22,4 +22,4 @@ position = Vector3(-5.37, 1.1805, 39.612)
 [node name="NorthExit" type="Marker3D" parent="PassengerAnchors"]
 position = Vector3(-5.37, 1.1805, -7.5)
 [node name="ServiceApproach" type="Marker3D" parent="PassengerAnchors"]
-position = Vector3(-5.37, 1.1805, 86.7)
+position = Vector3(-5.37, 1.1805, 83.02)
