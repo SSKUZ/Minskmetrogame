@@ -432,6 +432,190 @@
         "direction_z": 1,
         "tail_display": false
       }
+    },
+    {
+      "id": "NorthUnderStairRoom",
+      "role": "interaction",
+      "node_path": "NorthUnderStairRoom",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        -0.55,
+        -7.843999999999999,
+        1
+      ]
+    },
+    {
+      "id": "NorthFutureEasterEggWall",
+      "role": "interaction",
+      "node_path": "NorthFutureEasterEggWall",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        0.18,
+        -12.612,
+        1
+      ]
+    },
+    {
+      "id": "NorthRoomTrack2Entry",
+      "role": "interaction",
+      "node_path": "NorthRoomTrack2Entry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -10.27,
+        -0.55,
+        -7.843999999999999,
+        1
+      ]
+    },
+    {
+      "id": "NorthRoomTrack1Entry",
+      "role": "interaction",
+      "node_path": "NorthRoomTrack1Entry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.46999999999999975,
+        -0.55,
+        -7.843999999999999,
+        1
+      ]
+    },
+    {
+      "id": "SouthUnderStairRoom",
+      "role": "interaction",
+      "node_path": "SouthUnderStairRoom",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        -0.55,
+        87.068,
+        1
+      ]
+    },
+    {
+      "id": "SouthFutureEasterEggWall",
+      "role": "interaction",
+      "node_path": "SouthFutureEasterEggWall",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        -5.37,
+        0.18,
+        91.83599999999998,
+        1
+      ]
+    },
+    {
+      "id": "SouthRoomTrack2Entry",
+      "role": "interaction",
+      "node_path": "SouthRoomTrack2Entry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -10.27,
+        -0.55,
+        87.068,
+        1
+      ]
+    },
+    {
+      "id": "SouthRoomTrack1Entry",
+      "role": "interaction",
+      "node_path": "SouthRoomTrack1Entry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.46999999999999975,
+        -0.55,
+        87.068,
+        1
+      ]
     }
   ],
   "zones": [],
@@ -453,13 +637,24 @@
     "routes": [],
     "equipment_states": [],
     "animations": [],
-    "references": []
+    "references": [
+      {
+        "id": "owner_ceiling_and_under_stair_niches",
+        "purpose": "other",
+        "path": "res://modules/stations/moskovskaya/owner_ceiling_niches.json",
+        "format": "json"
+      }
+    ]
   },
   "adapter_hints": [],
   "limitations": [
     {
       "code": "tz75_3_owner_review",
       "detail": "Source-only geometry/stop-envelope derivation. No game, test scene, browser, local export or Roblox export was run. Cab reflection and seams require owner device review."
+    },
+    {
+      "code": "under_stair_clearance",
+      "detail": "Both rail-side faces stay open. The original slab covers low 1.5305 m niches with new lower floors and transverse rear walls. Free-flight access; full-height Roblox access not verified. Artwork deferred."
     }
   ]
 }

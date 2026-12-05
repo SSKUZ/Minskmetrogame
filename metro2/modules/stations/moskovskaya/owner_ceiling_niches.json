@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "module_id": "moskovskaya",
+  "units": "metres",
+  "source_commit": "311f4667c0d885b39a34c0df9d2ea8f8e741e1ad",
+  "owner_references": [
+    "11258.jpg",
+    "11260.jpg",
+    "11262.jpg",
+    "11264.jpg",
+    "11266.jpg",
+    "11268.jpg",
+    "11270.jpg"
+  ],
+  "ceiling": {
+    "original_three_field_layout_retained": true,
+    "paint_sources": [
+      "art/ceiling_pale.jpg",
+      "art/ceiling_normal_v60_2.png"
+    ],
+    "receiver_sector_length_m": 6,
+    "receiver_fields": [
+      "left track soffit",
+      "central field and longitudinal girders",
+      "right track soffit"
+    ],
+    "central_rib": {
+      "pitch_m": 1.5,
+      "depth_along_z_m": 0.24,
+      "centre_underside_y_m": 5.02,
+      "haunch_radius_m": 0.22
+    },
+    "side_rib": {
+      "pitch_m": 1.5,
+      "depth_along_z_m": 0.22,
+      "centre_underside_y_m": 4.72,
+      "haunch_radius_m": 0.18
+    },
+    "real_native_geometry": "Closed rounded extrusion profiles; no flat imitation texture",
+    "local_upwash": {
+      "spacing_m": 7.2,
+      "row_offsets_x_m": [
+        -4.8,
+        4.8
+      ],
+      "y_m": 4.44,
+      "energy": 0.72,
+      "range_m": 6.6,
+      "shadow_every_third_pair": true
+    }
+  },
+  "beam_clearance": {
+    "girder_ends_shortened_by_m": 0.55,
+    "new_z_limits_m": [
+      -1.7,
+      80.924
+    ],
+    "exit_board_centres_z_m": [
+      -2.37,
+      81.594
+    ],
+    "sign_geometry_art_and_position_unchanged": true,
+    "ceiling_slab_coverage_retained": true
+  },
+  "under_stair_rooms": [
+    {
+      "id": "North",
+      "rail_side_faces": "both open",
+      "floor_top_y_m": -0.55,
+      "floor_size_m": [
+        10,
+        0.18,
+        10.088000000000001
+      ],
+      "floor_center_m": [
+        -5.37,
+        -0.64,
+        -7.843999999999999
+      ],
+      "rear_wall_size_m": [
+        10,
+        1.5305,
+        0.18
+      ],
+      "rear_wall_center_m": [
+        -5.37,
+        0.21525,
+        -12.708
+      ],
+      "ceiling_y_m": 0.9805,
+      "clear_height_m": 1.5305,
+      "existing_platform_roof_retained": true,
+      "new_artwork": false
+    },
+    {
+      "id": "South",
+      "rail_side_faces": "both open",
+      "floor_top_y_m": -0.55,
+      "floor_size_m": [
+        10,
+        0.18,
+        10.087999999999994
+      ],
+      "floor_center_m": [
+        -5.37,
+        -0.64,
+        87.068
+      ],
+      "rear_wall_size_m": [
+        10,
+        1.5305,
+        0.18
+      ],
+      "rear_wall_center_m": [
+        -5.37,
+        0.21525,
+        91.93199999999999
+      ],
+      "ceiling_y_m": 0.9805,
+      "clear_height_m": 1.5305,
+      "existing_platform_roof_retained": true,
+      "new_artwork": false
+    }
+  ],
+  "collision": "Native BoxShape3D for both floors and both rear transverse walls; no new rail-side wall or portal blocker",
+  "limitations": [
+    "Low service niches with 1.5305 m clear height: free-flight access retained; standing Roblox character clearance is not claimed.",
+    "No game, scene, visual check or local export performed. No Easter egg artwork added."
+  ]
+}
