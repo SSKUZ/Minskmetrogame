@@ -37,8 +37,8 @@
       "dependencies": []
     },
     "yakuba_kolasa": {
-      "source_commit": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
-      "pack_sha256": "12dbd222ee222383913089b071735c48189bb14485c3a7f1deb676c66b32b884",
+      "source_commit": "415c7f0405aff9e2a3fdaa8c57268a67bc55e72f",
+      "pack_sha256": "1b8c426b4cd1696a9712b0dbf5a6d11827aefeff8587b2e3170a87f4426d768c",
       "category": "station",
       "scene": "modules/stations/yakuba_kolasa/yakuba_kolasa.tscn",
       "dependencies": []
