@@ -69,20 +69,20 @@
       "upper_floor_y_m": -0.33,
       "lower_floor_y_m": -1.41
     },
-    "platform_notch": {
-      "x_m": [
-        -2.77,
-        -0.37
-      ],
-      "z_m": [
-        17.4,
-        18.6
-      ],
-      "guarded_platform_faces": 3
-    },
     "location": "Track 1 side, next to the first information/furniture group at z=17 m; rail-side entry centred at z=18 m.",
     "future_wall_marker": "OwnerStructureRefinement/FutureEasterEggWall",
-    "artwork_added": false
+    "artwork_added": false,
+    "platform_cover": {
+      "original_slab_preserved": true,
+      "top_y_m": 1.1805,
+      "underside_y_m": 0.9805,
+      "granite_edge_preserved": true,
+      "tactile_strip": "original continuous strip retained",
+      "platform_opening": false,
+      "entry_glass": false
+    },
+    "entry_clear_height_at_approach_m": 1.3105,
+    "access_policy": "Low rail-side opening only; free-flight access retained. Roblox character passage is not guaranteed by this clearance."
   },
   "upper_lift": {
     "landing_y_m": 4.6055,
@@ -116,6 +116,6 @@
     ],
     "original_outer_and_lower_stair_rails": "retained"
   },
-  "private_geometry_policy": "Only box floor/bed pieces intersecting the small entry notch are split. Original shared meshes stay stored and hidden only in this module. Only upper southern inner-rail portions are clipped where glass replaces them.",
-  "publication_batch": "platform-closures-room-lift-clock-fix-budget-registration"
+  "private_geometry_policy": "Only below-slab floor/bed pieces intersecting the rail-side access are split. Original platform slab, floor finish, edge and tactile strip remain uncut. Upper southern inner stair rails are still clipped only where lift glass replaces them.",
+  "publication_batch": "uruchye-secret-room-solid-platform-cover"
 }

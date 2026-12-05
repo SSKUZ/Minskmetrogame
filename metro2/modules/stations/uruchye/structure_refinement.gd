@@ -76,8 +76,10 @@ func _copy_mm(source: MultiMeshInstance3D,poses: Array[Transform3D]) -> void:
     source.get_parent().add_child(node);source.hide()
 
 func _cut_entrance_floor() -> void:
-    # Notch headroom is open above six descending treads, outside both running rails.
-    var cut:=AABB(Vector3(CX+2.60,-.55,17.40),Vector3(2.40,FY+.61,1.20))
+    # Rail-side access stays below the existing solid platform slab.
+    # Preserve the original floor, granite edge and continuous tactile strip.
+    var ceiling: float=FY-.20
+    var cut:=AABB(Vector3(CX+2.60,-.55,17.40),Vector3(2.40,ceiling+.55,1.20))
     var nodes:=_station.find_children("*","GeometryInstance3D",true,false)
     var counter:=0
     for found in nodes:
@@ -88,7 +90,7 @@ func _cut_entrance_floor() -> void:
             var node:=item as MeshInstance3D
             if not _aligned(frame): continue
             var bounds: AABB=frame*node.mesh.get_aabb()
-            if not bounds.intersects(cut): continue
+            if bounds.position.y>=ceiling-.0001 or not bounds.intersects(cut): continue
             var mat: Material=node.material_override if node.material_override!=null else (node.mesh as BoxMesh).material
             for part in _subtract(bounds,cut): _box("PrivateFloorPart",part.size,part.get_center(),mat)
             node.hide()
@@ -102,7 +104,7 @@ func _cut_entrance_floor() -> void:
                 var local_pose:=mm.get_instance_transform(i)
                 var pose: Transform3D=frame*local_pose
                 var bounds: AABB=pose*mm.mesh.get_aabb()
-                if _aligned(pose) and bounds.intersects(cut):
+                if _aligned(pose) and bounds.position.y<ceiling-.0001 and bounds.intersects(cut):
                     changed=true
                     for part in _subtract(bounds,cut): _box("PrivateFloorPart",part.size,part.get_center(),mat)
                 else: poses.append(local_pose)
@@ -171,10 +173,8 @@ func _platform_and_room() -> void:
     var approach:=StaticBody3D.new();approach.name="RoomRailSideApproach";approach.position=Vector3(CX+5.20,-.44,18)
     var approach_shape:=BoxShape3D.new();approach_shape.size=Vector3(.40,.22,1.20)
     var approach_collider:=CollisionShape3D.new();approach_collider.shape=approach_shape;approach.add_child(approach_collider);add_child(approach)
-    # Three guard faces protect the platform-side opening; the rail-side mouth stays open.
-    for z in [17.31,18.69]:
-        _box("EntryWellGuard",Vector3(2.48,1.10,.045),Vector3(CX+3.80,FY+.60,float(z)),_glass())
-    _box("EntryWellRearGuard",Vector3(.045,1.10,1.42),Vector3(CX+2.52,FY+.60,18),_glass())
+    # The uncut original platform slab roofs the entire room access.
+    # No platform opening or room glass: only the low rail-side mouth remains.
     var light:=OmniLight3D.new();light.name="HiddenRoomLight";light.position=Vector3(CX+1,.65,18)
     light.light_color=Color(1.0,.95,.84);light.light_energy=.45;light.omni_range=4.5;light.shadow_enabled=false;add_child(light)
     for label in ["RoomEntry","RoomInterior","FutureEasterEggWall"]:

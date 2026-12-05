@@ -300,7 +300,14 @@
         -0.33,
         18,
         1
-      ]
+      ],
+      "properties": {
+        "access": "rail_side_only",
+        "opening_width_m": 1.2,
+        "clear_height_at_approach_m": 1.3105,
+        "platform_top_closed": true,
+        "roblox_character_access": "not verified; free-flight access supported by geometry"
+      }
     },
     {
       "id": "RoomInterior",
