@@ -116,5 +116,6 @@
     ],
     "original_outer_and_lower_stair_rails": "retained"
   },
-  "private_geometry_policy": "Only box floor/bed pieces intersecting the small entry notch are split. Original shared meshes stay stored and hidden only in this module. Only upper southern inner-rail portions are clipped where glass replaces them."
+  "private_geometry_policy": "Only box floor/bed pieces intersecting the small entry notch are split. Original shared meshes stay stored and hidden only in this module. Only upper southern inner-rail portions are clipped where glass replaces them.",
+  "publication_batch": "platform-closures-room-lift-clock-fix-budget-registration"
 }

@@ -16,7 +16,10 @@ func apply() -> void:
         if ancestor.has_meta("metro_line_work"):
             _work=ancestor.get_meta("metro_line_work");break
         ancestor=ancestor.get_parent()
-    if _work!=null: _work.begin(self)
+    if _work!=null:
+        # Budget.release_sources reads this metadata for every registered source.
+        set_meta("metro_line_work",_work)
+        _work.begin(self)
     var architecture:=_station.get_node("UruchyeArchitecture") as Node3D
     _stone=architecture.get("stone");_metal=architecture.get("steel");_white=architecture.get("white")
     await _cut_entrance_floor()

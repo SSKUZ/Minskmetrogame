@@ -42,5 +42,6 @@
   "tail_clock_policy": "Hidden locally; shared live-clock indices and departure logic retained.",
   "limitations": [
     "Source-only refinement; no gameplay, visual check or export. Native meshes, original materials and collision geometry remain available for future Roblox adaptation."
-  ]
+  ],
+  "publication_batch": "platform-closures-room-lift-clock-fix-budget-registration"
 }

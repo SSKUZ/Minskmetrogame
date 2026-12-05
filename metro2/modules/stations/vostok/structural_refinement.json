@@ -73,5 +73,6 @@
     "implementation": "Existing planar driver_mirrors.gd unchanged",
     "alignment": "Normal bisects the source CAB_EYE-to-mirror and mirror-to-far-boarding-edge directions; no viewer camera/control changes",
     "full_visibility": "requires owner device review"
-  }
+  },
+  "publication_batch": "platform-closures-room-lift-clock-fix-budget-registration"
 }
