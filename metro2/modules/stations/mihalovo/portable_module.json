@@ -696,46 +696,306 @@
       "role": "waypoint",
       "node_path": "HeadDriverMirrorTrack1",
       "transform": [
-        0.9982005399352042,
+        0.9677194237266389,
         0,
-        -0.059964006479444595,
+        -0.25202999214812105,
         0,
+        -0.0017988920068789521,
+        0.999974526931227,
+        -0.006907204660071782,
         0,
-        1,
-        0,
-        0,
-        0.059964006479444595,
-        0,
-        0.9982005399352042,
+        0.2520235721707982,
+        0.00713761085157564,
+        0.9676947729432054,
         0,
         -0.79,
         2.6005000000000003,
-        -12.038,
+        -11.888,
         1
-      ]
+      ],
+      "properties": {
+        "active_cab_eye_m": [
+          0.642,
+          2.65,
+          -9.332999694824219
+        ],
+        "far_platform_target_m": [
+          -0.9199999999999999,
+          2.2805,
+          91.712
+        ],
+        "surface_size_m": [
+          0.57,
+          1.5
+        ],
+        "normal": [
+          0.2520235721707982,
+          0.00713761085157564,
+          0.9676947729432054
+        ]
+      }
     },
     {
       "id": "HeadDriverMirrorTrack2",
       "role": "waypoint",
       "node_path": "HeadDriverMirrorTrack2",
       "transform": [
-        -0.9982005399352042,
+        -0.9677194237266389,
         0,
-        0.05996400647944453,
+        0.2520299921481211,
+        0,
+        0.0017988920068789523,
+        0.9999745269312271,
+        0.006907204660071781,
+        0,
+        -0.25202357217079824,
+        0.007137610851575639,
+        -0.9676947729432054,
+        0,
+        -9.95,
+        2.6005000000000003,
+        91.112,
+        1
+      ],
+      "properties": {
+        "active_cab_eye_m": [
+          -11.382,
+          2.65,
+          88.55699969482421
+        ],
+        "far_platform_target_m": [
+          -9.82,
+          2.2805,
+          -12.488
+        ],
+        "surface_size_m": [
+          0.57,
+          1.5
+        ],
+        "normal": [
+          -0.25202357217079824,
+          0.007137610851575639,
+          -0.9676947729432054
+        ]
+      }
+    },
+    {
+      "id": "Track1NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        0,
         0,
         0,
         1,
         0,
         0,
-        -0.05996400647944453,
         0,
-        -0.9982005399352042,
         0,
-        -9.95,
-        2.6005000000000003,
-        91.262,
+        -1,
+        0,
+        0.992,
+        0,
+        -10.788,
         1
-      ]
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "nose_z": -10.788,
+        "tail_z": 69.94075107237697,
+        "train_root_stop_z": -0.732999694824219,
+        "occupied_z": [
+          -10.788,
+          69.94075107237697
+        ],
+        "head_margin_m": 1.6999999999999993,
+        "tail_margin_m": 21.771248927623034,
+        "portal_z": -12.888,
+        "clock_node": "Track1Portal1Clock",
+        "clock_position_m": [
+          0.992,
+          5.05,
+          -12.638
+        ],
+        "clock_case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.16,
+        "mount_gap_m": 0.015,
+        "mirror_position_m": [
+          -0.79,
+          2.6005000000000003,
+          -11.888
+        ],
+        "mirror_size_m": [
+          0.57,
+          1.5
+        ],
+        "mirror_normal": [
+          0.2520235721707982,
+          0.00713761085157564,
+          0.9676947729432054
+        ],
+        "active_cab_eye_m": [
+          0.642,
+          2.65,
+          -9.332999694824219
+        ],
+        "far_platform_target_m": [
+          -0.9199999999999999,
+          2.2805,
+          91.712
+        ],
+        "wall_stop_x": 2.829999999999999
+      }
+    },
+    {
+      "id": "Track2NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        90.012,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "nose_z": 90.012,
+        "tail_z": 9.283248927623035,
+        "train_root_stop_z": 79.95699969482422,
+        "occupied_z": [
+          9.283248927623035,
+          90.012
+        ],
+        "head_margin_m": 1.7000000000000028,
+        "tail_margin_m": 21.771248927623034,
+        "portal_z": 92.112,
+        "clock_node": "Track2Portal2Clock",
+        "clock_position_m": [
+          -11.732,
+          5.05,
+          91.862
+        ],
+        "clock_case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.16,
+        "mount_gap_m": 0.015,
+        "mirror_position_m": [
+          -9.95,
+          2.6005000000000003,
+          91.112
+        ],
+        "mirror_size_m": [
+          0.57,
+          1.5
+        ],
+        "mirror_normal": [
+          -0.25202357217079824,
+          0.007137610851575639,
+          -0.9676947729432054
+        ],
+        "active_cab_eye_m": [
+          -11.382,
+          2.65,
+          88.55699969482421
+        ],
+        "far_platform_target_m": [
+          -9.82,
+          2.2805,
+          -12.488
+        ],
+        "wall_stop_x": -13.57
+      }
+    },
+    {
+      "id": "Track1Portal1Clock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track1Portal1Clock",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        5.05,
+        -12.638,
+        1
+      ],
+      "properties": {
+        "wall_mount": "portal_lintel",
+        "case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.16,
+        "mount_gap_m": 0.015,
+        "head_only": true
+      }
+    },
+    {
+      "id": "Track2Portal2Clock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track2Portal2Clock",
+      "transform": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        -11.732,
+        5.05,
+        91.862,
+        1
+      ],
+      "properties": {
+        "wall_mount": "portal_lintel",
+        "case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.16,
+        "mount_gap_m": 0.015,
+        "head_only": true
+      }
     }
   ],
   "zones": [],
@@ -774,6 +1034,24 @@
         "id": "birds_relief",
         "purpose": "other",
         "path": "res://modules/stations/mihalovo/art/birds_relief.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_6_tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/mihalovo/tunnel_connections.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_6_operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/mihalovo/operational_markers.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_6_structural_geometry",
+        "purpose": "equipment",
+        "path": "res://modules/stations/mihalovo/structural_geometry.json",
         "format": "json"
       }
     ]
@@ -826,11 +1104,15 @@
     },
     {
       "code": "driver_mirrors",
-      "detail": "Two framed driver mirrors at departure tunnel portals, 0.85 m inside Station Base ends. Physical plane clips virtual camera near plane; nearest visible actual scene reflection updates at six fps. SubViewport needs a platform-specific Roblox implementation; native frame/pole/surface geometry, poses and sizes remain transferable. No game execution or visual verification."
+      "detail": "Two original framed planar driver mirrors, one per departure head, 1 m inside each actual portal. Updated exact poses and ray targets are in operational_markers.json; complete viewport visibility requires owner review. Native frames and surfaces preserved; Godot viewport needs Roblox adaptation."
     },
     {
       "code": "floor_light_reflection",
       "detail": "Portable stone albedo PNG maps, native meshes and layout material parameters are retained. View-dependent analytic fluorescent reflections use the actual fixture segment endpoints, capped at 12 nearest strips per module; shader/selection code needs Roblox adaptation. No shader baking, export, game execution or visual/performance test performed."
+    },
+    {
+      "code": "tz75_6_source_only",
+      "detail": "Original station architecture retained. New native mesh and collision parameters remain portable; Godot mirror viewports require Roblox adaptation. No export or gameplay/visual verification."
     }
   ]
 }

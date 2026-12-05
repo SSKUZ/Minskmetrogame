@@ -43,5 +43,42 @@
   "limitations": [
     "Source-only refinement; no gameplay, visual check or export. Native meshes, original materials and collision geometry remain available for future Roblox adaptation."
   ],
-  "publication_batch": "platform-closures-room-lift-clock-fix-budget-registration"
+  "publication_batch": "platform-closures-room-lift-clock-fix-budget-registration",
+  "owner_equipment_refinement": {
+    "pier": "Dropped steel patches removed; underlying original marble remains. Upper grey steel belt retained.",
+    "buttons": {
+      "wall_front_z_m": 84.8,
+      "panel_centres_m": [
+        [
+          -9.27,
+          2.27,
+          84.77
+        ],
+        [
+          -1.47,
+          2.27,
+          84.77
+        ]
+      ],
+      "backing": "Existing 160 mm stair-hall side-wall end faces; 140 mm wide steel fixing plate."
+    },
+    "guards": {
+      "height_m": 1.05,
+      "edge_relative_x_m": 4.9,
+      "north_wall_z_m": -12.843,
+      "south_wall_z_m": 91.912,
+      "head_end_z_m": [
+        -11.788,
+        91.012
+      ],
+      "tail_length_m": 2,
+      "west_returns_relative_x_m": [
+        3.98,
+        4.9
+      ],
+      "collisions": "Native BoxShape3D, kept wholly on platform side"
+    },
+    "graffiti_visible": false,
+    "mirror_parameters": "operational_markers.json"
+  }
 }
