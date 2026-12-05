@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "module_id": "yakuba_kolasa",
-  "source_commit": "d6eb16157f1a9929d825100883cbb0e5944904b9",
+  "source_commit": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
   "units": "metres",
   "source_geometry": "modules/stations/yakuba_kolasa/yakuba_kolasa.gd::_track_details",
   "tunnel_source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
   "standard": "MetroTunnelConnector/1",
   "mode": "optional_viewer_attachment",
-  "connector_length_m": 16,
+  "connector_length_m": 24,
   "profile_transition_m": [
-    9.5,
-    12,
-    13,
-    16
+    18.5,
+    21,
+    22,
+    24
   ],
   "station_mouth": {
     "half_width": 1.87,
@@ -45,7 +45,7 @@
       "position": [
         0.992,
         0,
-        -12.888
+        -3.8
       ],
       "outward_z": -1,
       "conductor_world_side": 1,
@@ -56,7 +56,7 @@
       "position": [
         0.992,
         0,
-        92.112
+        83.024
       ],
       "outward_z": 1,
       "conductor_world_side": 1,
@@ -67,7 +67,7 @@
       "position": [
         -11.732,
         0,
-        -12.888
+        -3.8
       ],
       "outward_z": -1,
       "conductor_world_side": -1,
@@ -78,7 +78,7 @@
       "position": [
         -11.732,
         0,
-        92.112
+        83.024
       ],
       "outward_z": 1,
       "conductor_world_side": -1,
@@ -113,9 +113,9 @@
     ]
   },
   "limitations": [
-    "19.4 m hall from stair starts -2.80 / 82.024; outermost end 0.30 m short of each hall length. Expansion at 9.5 m beyond the slab ends clears both halls.",
+    "Portal planes are 1.0 m beyond the existing north stair / south escalator starts (-3.800 / 83.024 m). The 19.40 m halls end 18.10 m outward from the new socket planes; profile expansion begins at 18.50 m.",
+    "The 4.02 m authored end cap now fits the existing reversible 4.022 m cut envelope. It is removed with optional connections and restored when they are hidden.",
     "Source-only refinement; no device/visual verification or Roblox export performed."
   ],
-  "publication_revision": 2,
-  "publication_batch": "tz75.4-source-reconciliation"
+  "publication_revision": 3
 }

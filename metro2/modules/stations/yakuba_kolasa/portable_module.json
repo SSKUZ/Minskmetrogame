@@ -34,7 +34,9 @@
           "ArrayMesh",
           "MultiMesh"
         ],
-        "source_commit": "d6eb16157f1a9929d825100883cbb0e5944904b9"
+        "source_commit": "d6eb16157f1a9929d825100883cbb0e5944904b9",
+        "portal_setback_m": 1,
+        "visible_slab_source": "_floor / _close_track_foundations; original IslandPlatform hidden locally, not deleted or changed in Station Base"
       }
     },
     {
@@ -175,6 +177,74 @@
         "train_length_m": 80.72875107237697,
         "coordinates_source": "operational_markers.json"
       }
+    },
+    {
+      "id": "Track1PortalClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track1Portal1Clock",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1.142,
+        4.75,
+        -3.6799999999999997,
+        1
+      ],
+      "properties": {
+        "mount": "recessed_portal_header",
+        "case_size_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "header_recess_depth_m": 0.18,
+        "portal_z_m": -3.8,
+        "source": "operational_markers.json"
+      }
+    },
+    {
+      "id": "Track2PortalClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track2Portal2Clock",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        -11.882,
+        4.75,
+        82.904,
+        1
+      ],
+      "properties": {
+        "mount": "recessed_portal_header",
+        "case_size_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "header_recess_depth_m": 0.18,
+        "portal_z_m": 83.024,
+        "source": "operational_markers.json"
+      }
     }
   ],
   "zones": [],
@@ -208,7 +278,7 @@
     },
     {
       "code": "tz75_4_connections",
-      "detail": "19.4 m hall from stair starts -2.80 / 82.024; outermost end 0.30 m short of each hall length. Expansion at 9.5 m beyond the slab ends clears both halls. Live planar reflection uses the existing station driver_mirrors.gd; platform view and installation sight lines require owner device review."
+      "detail": "Portal offsets and 24 m connector transition are recorded in tunnel_connections.json. Native tunnel section stays 16 m. Stair/boarding/train frames unchanged; clocks and driver monitor cases are recessed into load-bearing portal headers. Existing functional mirror implementation retained; device review pending."
     }
   ]
 }

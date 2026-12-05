@@ -10,6 +10,8 @@ const BOARDING_MAX_Z := 81.524
 const WALL_STOP_OFFSET := 8.7
 ## Yakuba Kolasa V64: 40 owner photographs; thirteen opposing relief pairs.
 const ART := "res://modules/stations/yakuba_kolasa/art/"
+const PORTAL_SETBACK := 1.0
+const PORTAL_CLOCK_HEIGHT := 4.75
 const NORTH := -2.80
 const SOUTH := 82.024
 const PITCH := 6.80
@@ -134,7 +136,15 @@ func _photo(file: String,slab: Vector2,roughness: float) -> StandardMaterial3D:
 
 func _floor() -> void:
     if not await _line_checkpoint(): return
-    (get_node("IslandPlatform") as MeshInstance3D).material_override=floor_stone
+    # Station Base markers and original 105 m envelope stay intact. Only the
+    # visible slab wings end at the moved portals; centre backing remains below stairs.
+    (get_node("IslandPlatform") as MeshInstance3D).hide()
+    var portal_low: float=_portal_z(-1.0)
+    var portal_high: float=_portal_z(1.0)
+    var portal_length: float=portal_high-portal_low
+    box(Vector3(10.0,.20,portal_length),Vector3(CX,FY-.10,(portal_low+portal_high)*.5),floor_stone)
+    box(Vector3(8.704,.20,portal_low-ZA),Vector3(CX,FY-.10,(ZA+portal_low)*.5),floor_stone)
+    box(Vector3(8.704,.20,ZB-portal_high),Vector3(CX,FY-.10,(ZB+portal_high)*.5),floor_stone)
     # Parallel reddish granite fields and narrow beige/brown strips, not a square grid.
     var red: Array[StandardMaterial3D]=[]
     for i in range(4):
@@ -153,13 +163,14 @@ func _floor() -> void:
     edge.albedo_color=Color(1.08,1.07,1.03)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        box(Vector3(0.45,0.014,105),Vector3(CX+side*4.77,FY+0.011,MID),edge)
-        box(Vector3(0.19,0.013,105),Vector3(CX+side*4.43,FY+0.017,MID),yellow)
+        box(Vector3(0.45,0.014,portal_length),Vector3(CX+side*4.77,FY+0.011,(portal_low+portal_high)*.5),edge)
+        box(Vector3(0.19,0.013,portal_length),Vector3(CX+side*4.43,FY+0.017,(portal_low+portal_high)*.5),yellow)
         # Tactile studs stay at their exact original coordinates; yield per
         # 32 rows instead of per stud to avoid thousands of tiny awaits.
         for i in range(1312):
             if i%32==0 and not await _line_checkpoint(): return
             var z: float=ZA+0.04+float(i)*0.08
+            if z-.011<portal_low or z+.011>portal_high: continue
             for dx in [-0.058,0.0,0.058]:
                 cylinder(0.011,0.004,Vector3(CX+side*4.43+float(dx),FY+0.026,z),yellow)
 
@@ -547,7 +558,7 @@ func _track_details() -> void:
         if not await _line_checkpoint(): return
         for direction in [-1.0,1.0]:
             if not await _line_checkpoint(): return
-            var end: float=ZA if direction<0.0 else ZB
+            var end: float=_portal_z(direction)
             box(Vector3(3.94,0.20,8.12),Vector3(x,4.90,end+direction*3.9),wall_stone)
             for side in [-1.0,1.0]:
                 if not await _line_checkpoint(): return
@@ -555,7 +566,9 @@ func _track_details() -> void:
                 for h in [0.70,1.1,1.5,1.9,2.35,2.65]:
                     if not await _line_checkpoint(): return
                     rod(Vector3(x+side*1.84,float(h),end),Vector3(x+side*1.84,float(h),end+direction*7.8),0.015,black)
-            box(Vector3(4.04,5.45,0.14),Vector3(x,2.275,end+direction*8.0),black)
+            # Exactly match the authored 2.01 m outer half-width. The opt-in
+            # connector can now remove this end face; hiding it restores the stub.
+            box(Vector3(4.02,5.45,0.14),Vector3(x,2.275,end+direction*8.0),black)
 
 func _portal_equipment() -> void:
     if not await _line_checkpoint(): return
@@ -570,14 +583,19 @@ func _portal_equipment() -> void:
     for node in infra.get_children():
         if not await _line_checkpoint(): return
         if node is Node3D and "Portal" in str(node.name):
-            node.position.y=4.68
+            var first_track: bool="Track1" in str(node.name)
+            node.position.x=(0.992 if first_track else -11.732)+(0.15 if first_track else -0.15)
+            node.position.y=PORTAL_CLOCK_HEIGHT
             var at_north: bool="Portal1" in str(node.name)
-            node.position.z=HEAD_STOP_NORTH-2.0 if at_north else HEAD_STOP_SOUTH+2.0
+            var outward: float=-1.0 if at_north else 1.0
+            node.position.z=_portal_z(outward)-outward*.12
+            node.set_meta("mount","RecessedPortalHeader")
+            node.set_meta("portal_z_m",_portal_z(outward))
             # Track 1 leads toward -Z, Track 2 toward +Z; rear clocks are hidden.
             node.visible=str(node.name)=="Track1Portal1Clock" or str(node.name)=="Track2Portal2Clock"
     for direction in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        var end: float=ZA if direction<0.0 else ZB
+        var end: float=_portal_z(direction)
         for side in [-1.0,1.0]:
             if not await _line_checkpoint(): return
             var tx: float=CX+side*6.362
@@ -602,7 +620,7 @@ func _portal_equipment() -> void:
                     _local_rod(root,Vector3(float(dx),-1.42,0),Vector3(float(dx),-0.52,0.10),0.023,metal)
                 _local_rod(root,Vector3(-0.42,-0.52,0.10),Vector3(0.42,-0.52,0.10),0.023,metal)
                 await _head_stop_markers(side,HEAD_STOP_NORTH if side>0.0 else HEAD_STOP_SOUTH,direction)
-                var p := Vector3(tx-side*1.42,4.68,(HEAD_STOP_NORTH if side>0.0 else HEAD_STOP_SOUTH)+direction*2.0)
+                var p := Vector3(tx-side*1.42,PORTAL_CLOCK_HEIGHT,end-direction*.16)
                 box(Vector3(0.72,0.46,0.08),p,black)
                 picture("platform_cctv.jpg",Vector2(0.66,0.371),p+Vector3(0,0,-direction*0.048),yaw)
             _camera_box(Vector3(CX+side*3.95,4.56,end-direction*0.35),yaw)
@@ -653,10 +671,30 @@ func _close_portal_joints() -> void:
     var roof_top := 6.56
     for direction in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        var end: float=ZA if direction<0.0 else ZB
+        var end: float=_portal_z(direction)
         for side in [-1.0,1.0]:
             if not await _line_checkpoint(): return
-            box(Vector3(3.96,roof_top-4.44,0.36),Vector3(CX+side*6.362,(roof_top+4.44)*0.5,end),wall_stone)
+            var tx: float=CX+side*6.362
+            if side==-direction:
+                # Physical 180 mm recesses in the portal header: retain the
+                # masonry back, top, bottom and narrow webs around both cases.
+                box(Vector3(3.96,.06,.36),Vector3(tx,4.47,end),wall_stone)
+                box(Vector3(3.96,roof_top-5.0,.36),Vector3(tx,(roof_top+5.0)*.5,end),wall_stone)
+                box(Vector3(3.96,.50,.18),Vector3(tx,4.75,end+direction*.09),wall_stone)
+                var monitor_x: float=-side*1.42
+                var clock_x: float=side*.15
+                var cuts: Array[float]=[-1.98,monitor_x-.38,monitor_x+.38,clock_x-1.17,clock_x+1.17,1.98]
+                cuts.sort()
+                for i in range(cuts.size()-1):
+                    if not await _line_checkpoint(): return
+                    var centre: float=(cuts[i]+cuts[i+1])*.5
+                    if absf(centre-clock_x)<1.17 or absf(centre-monitor_x)<.38: continue
+                    box(Vector3(cuts[i+1]-cuts[i],.50,.36),Vector3(tx+centre,4.75,end),wall_stone)
+                for dx in [-.80,.80]:
+                    box(Vector3(.06,.08,.05),Vector3(tx+clock_x+float(dx),4.75,end-direction*.0225),metal)
+                box(Vector3(.06,.08,.125),Vector3(tx+monitor_x,4.75,end-direction*.060),metal)
+            else:
+                box(Vector3(3.96,roof_top-4.44,.36),Vector3(tx,(roof_top+4.44)*.5,end),wall_stone)
             box(Vector3(0.94,roof_top-FY,0.36),Vector3(CX+side*4.01,(roof_top+FY)*0.5,end),wall_stone)
             box(Vector3(0.66,roof_top+0.45,0.36),Vector3(CX+side*8.57,(roof_top-0.45)*0.5,end),wall_stone)
     # Native upstands close the raised centre roof/girder seams.
@@ -789,8 +827,8 @@ func _close_track_foundations() -> void:
     var source:=preload("res://modules/stations/yakuba_kolasa/trackwork.gd").new()
     var ballast: Material=source.call("_grain",Color("#383b38"),false)
     source.free()
-    var low: float=-12.888
-    var high: float=92.112
+    var low: float=_portal_z(-1.0)
+    var high: float=_portal_z(1.0)
     # Match the existing bed up to the inner plinth; retain the escape recess.
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
@@ -798,5 +836,14 @@ func _close_track_foundations() -> void:
         box(Vector3(0.28,.55,105.0),Vector3(CX+side*8.90,-.275,MID),granite)
         # Source wall top does not quite meet the existing ceiling underside.
         box(Vector3(0.28,0.015000,105.0),Vector3(CX+side*8.9,6.407500,MID),wall_stone)
-    # Back the slab below floor level only; all transfer passages stay open.
-    box(Vector3(9.52,FY-.20+.55,BOARDING_MAX_Z-BOARDING_MIN_Z),Vector3(CX,(FY-.20-.55)*.5,(BOARDING_MIN_Z+BOARDING_MAX_Z)*.5),granite)
+    # Close the complete platform face down to the track foundation, including
+    # the former open ends between the first steps and each moved portal.
+    var height: float=FY-.20+.55
+    var centre_y: float=(FY-.20-.55)*.5
+    box(Vector3(10.0,height,high-low),Vector3(CX,centre_y,(low+high)*.5),granite)
+    # Narrow tails continue under the stairs without entering either throat.
+    box(Vector3(8.704,height,low-ZA),Vector3(CX,centre_y,(ZA+low)*.5),granite)
+    box(Vector3(8.704,height,ZB-high),Vector3(CX,centre_y,(ZB+high)*.5),granite)
+
+func _portal_z(direction: float) -> float:
+    return NORTH-PORTAL_SETBACK if direction<0.0 else SOUTH+PORTAL_SETBACK
