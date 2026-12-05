@@ -2,8 +2,8 @@
   "schema": 1,
   "modules": {
     "borisovsky_trakt": {
-      "source_commit": "9e8cbd5d9403fc35fda1ef33b949e85d2b7b9f8d",
-      "pack_sha256": "ae121c2f76aff107bef3cbfbf44696762f061f6e53ada1137f6584237d9e4a94",
+      "source_commit": "bf76fbe0c5687d6f6aa4b61c8c6cd7d2bd9945da",
+      "pack_sha256": "05015b87e58e821f8e01bdf3894b4f4275d161271bfe6a4f94c309edc529cf0f",
       "category": "station",
       "scene": "modules/stations/borisovsky_trakt/borisovsky_trakt.tscn",
       "dependencies": []
