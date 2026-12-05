@@ -58,22 +58,22 @@
       "dependencies": []
     },
     "ploshchad_lenina": {
-      "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
-      "pack_sha256": "478c24df6783b9e8410130ebfbb99c21b74bd7b0bbcddaf72d2fa884cc85de71",
+      "source_commit": "c10eb74c2112443770765328c59f000b0f67b41b",
+      "pack_sha256": "6ea46297376da959f3e2d88c4c171688c7b13efdb237a74cb3474a61e583ca5e",
       "category": "station",
       "scene": "modules/stations/ploshchad_lenina/ploshchad_lenina.tscn",
       "dependencies": []
     },
     "institut_kultury": {
-      "source_commit": "2900287e6bad1174a11e8645875a764e951f863a",
-      "pack_sha256": "6e2c0e0670e53769e58b2d5eb30fbc6288e010d734d9542502e33bb8bebb39fb",
+      "source_commit": "c10eb74c2112443770765328c59f000b0f67b41b",
+      "pack_sha256": "3468770ef748775ba178474f059588e0f4a38bb9ea21bcc9ba0db1d17d960428",
       "category": "station",
       "scene": "modules/stations/institut_kultury/institut_kultury.tscn",
       "dependencies": []
     },
     "grushevka": {
-      "source_commit": "b1e81373f120d651d12a70ca314c8fe25ca19a87",
-      "pack_sha256": "6eab78dd63ce0a9fb431d8d68c19974e61e62136e1bf82b17155022689f6da4b",
+      "source_commit": "c10eb74c2112443770765328c59f000b0f67b41b",
+      "pack_sha256": "c1eb9fb79f00707017534dff42870d349d7517f0ae4a3e3c128ea3901cf79c5e",
       "category": "station",
       "scene": "modules/stations/grushevka/grushevka.tscn",
       "dependencies": []

@@ -708,9 +708,9 @@
       "embedded_station_archives": 1
     },
     "ploshchad_lenina": {
-      "file": "ploshchad_lenina-478c24df6783b9e84101.pck",
-      "sha256": "478c24df6783b9e8410130ebfbb99c21b74bd7b0bbcddaf72d2fa884cc85de71",
-      "bytes": 12796384,
+      "file": "ploshchad_lenina-6ea46297376da959f3e2.pck",
+      "sha256": "6ea46297376da959f3e2d88c4c171688c7b13efdb237a74cb3474a61e583ca5e",
+      "bytes": 12907616,
       "warmup": [
         "res://modules/stations/ploshchad_lenina/art/ceiling_paint.jpg",
         "res://modules/stations/ploshchad_lenina/art/ceiling_paint_normal.png",
@@ -749,9 +749,9 @@
       "embedded_station_archives": 1
     },
     "institut_kultury": {
-      "file": "institut_kultury-6e2c0e0670e53769e58b.pck",
-      "sha256": "6e2c0e0670e53769e58b2d5eb30fbc6288e010d734d9542502e33bb8bebb39fb",
-      "bytes": 5191136,
+      "file": "institut_kultury-3468770ef748775ba178.pck",
+      "sha256": "3468770ef748775ba178474f059588e0f4a38bb9ea21bcc9ba0db1d17d960428",
+      "bytes": 5224704,
       "warmup": [
         "res://modules/stations/institut_kultury/art/advert.jpg",
         "res://modules/stations/institut_kultury/art/exit_surazhskaya.svg",
@@ -777,9 +777,9 @@
       "world_files": []
     },
     "grushevka": {
-      "file": "grushevka-6eab78dd63ce0a9fb431.pck",
-      "sha256": "6eab78dd63ce0a9fb431d8d68c19974e61e62136e1bf82b17155022689f6da4b",
-      "bytes": 11757920,
+      "file": "grushevka-c1eb9fb79f0070701753.pck",
+      "sha256": "c1eb9fb79f00707017534dff42870d349d7517f0ae4a3e3c128ea3901cf79c5e",
+      "bytes": 11788448,
       "warmup": [
         "res://modules/stations/grushevka/art/accessible.svg",
         "res://modules/stations/grushevka/art/advert.jpg",
