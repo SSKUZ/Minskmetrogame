@@ -105,6 +105,7 @@ func _ready() -> void:
     await _finish_details()
     if not await _line_checkpoint(): return
     _creator_graffiti()
+    _refine_platform_foundation()
     await _flush_batches()
     if line_work!=null: line_work.finish(self)
 func _photo_stone(file: String, tint: Color, rough: float, scale_uv: Vector3) -> StandardMaterial3D:
@@ -880,3 +881,28 @@ func _creator_graffiti() -> void:
     # A 3 mm offset prevents coplanar flicker against the 120 mm gypsum wall.
     var node:=_mesh("CreatorGraffiti03",quad,Vector3(CX+4.94-0.063,FY+0.45,-11.03),paint)
     node.rotation.y=-PI/2.0
+
+func _refine_platform_foundation() -> void:
+    var material: Material=(get_node("IslandPlatform") as MeshInstance3D).material_override
+    var size:=Vector3(10.0,FY-.20+.55,Z1-Z0)
+    var centre:=Vector3(CX,(FY-.20-.55)*.5,MID)
+    _b("ClosedPlatformFoundation",size,centre,material)
+    var body:=StaticBody3D.new();body.name="PlatformFoundationCollision";body.position=centre
+    var shape:=BoxShape3D.new();shape.size=size
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"size_m":size,"position_m":centre})
+    var infra:=get_node("StationInfrastructure")
+    for item in infra.get_children():
+        if not item is Node3D or not "Portal" in str(item.name): continue
+        var clock:=item as Node3D
+        var north: bool="Portal1" in str(clock.name)
+        var direction: float=-1.0 if north else 1.0
+        var z: float=Z0 if north else Z1
+        clock.visible=str(clock.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
+        clock.position.y=4.45
+        # The existing 120 mm facade is centred 80 mm toward the platform.
+        clock.position.z=z-direction*(.14+.09)
+        clock.set_meta("mount","ExistingPortalWall")
+        if not clock.visible: continue
+        for dx in [-.82,.82]:
+            _b("ClockWallStandoff",Vector3(.055,.085,.020),Vector3(clock.position.x+float(dx),4.45,z-direction*(.14+.0075)),steel)

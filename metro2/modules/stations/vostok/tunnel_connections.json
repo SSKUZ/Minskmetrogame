@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "module_id": "vostok",
-  "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
+  "source_commit": "1a1e35b73a4accd7d99e33b531cdcbc8d15208ef",
   "units": "metres",
   "source_geometry": "modules/stations/vostok/vostok.gd::_tunnel_mouth",
   "tunnel_source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
@@ -12,7 +12,7 @@
     "top_y": 4.14,
     "crown_rise": 0.32,
     "floor_y": -0.33,
-    "retain_depth": 0.15,
+    "retain_depth": 0.125,
     "existing_throat_depth": 8.04,
     "existing_outer_half_width": 2.24,
     "existing_roof_top": 4.46
@@ -82,16 +82,16 @@
   "trackwork_builder": "res://modules/stations/vostok/connector_trackwork.gd",
   "spill_lighting": {
     "color": [
-      1.0,
+      1,
       0.975,
       0.92
     ],
-    "height_m": 3.0,
+    "height_m": 3,
     "stations_m": [
       1.5,
-      6.0,
-      12.0,
-      21.0
+      6,
+      12,
+      21
     ],
     "energies": [
       0.62,
@@ -101,9 +101,9 @@
     ],
     "ranges_m": [
       8.5,
-      9.0,
-      10.0,
-      11.0
+      9,
+      10,
+      11
     ]
   }
 }

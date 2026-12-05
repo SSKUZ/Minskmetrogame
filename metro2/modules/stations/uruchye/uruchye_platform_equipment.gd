@@ -53,6 +53,10 @@ func _ready() -> void:
         camera.keep_aspect=Camera3D.KEEP_WIDTH
         camera.fov=110.0
     _creator_graffiti()
+    if not get_parent().has_node("OwnerStructureRefinement"):
+        var structure:=preload("res://modules/stations/uruchye/structure_refinement.gd").new()
+        structure.name="OwnerStructureRefinement";get_parent().add_child(structure)
+        await structure.apply()
     if work!=null: work.finish(self)
 
 func _stop_marks() -> void:

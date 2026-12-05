@@ -73,6 +73,7 @@ func _ready() -> void:
     await _floor_fittings()
     if not await _line_checkpoint(): return
     await _photo_clocks()
+    _close_platform_and_rear_passages()
     if not await _line_checkpoint(): return
     await flush()
     if line_work!=null: line_work.finish(self)
@@ -646,8 +647,14 @@ func _driver_mirror(p: Vector3,direction: float,side: float) -> void:
     var root := Node3D.new()
     root.name="Track1HeadMirror" if side>0.0 else "Track2HeadMirror"
     root.position=p
-    root.rotation.y=(0.0 if direction<0.0 else PI)-side*0.16
     add_child(root)
+    var stop: float=HEAD_STOP_NORTH if direction<0.0 else HEAD_STOP_SOUTH
+    var train_root: float=stop+direction*V106_NOSE_LOCAL_Z
+    var eye:=Vector3((0.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
+    var far_edge:=Vector3(CX+side*4.45,FY+1.1,stop-direction*V106_FULL_LENGTH)
+    var normal: Vector3=((eye-p).normalized()+(far_edge-p).normalized()).normalized()
+    root.basis=Basis.looking_at(-normal,Vector3.UP)
+    root.set_meta("active_cab_eye_m",eye);root.set_meta("platform_far_target_m",far_edge)
     var frame := _material(Color("#e3e9df"),0.12,0.38)
     var blue := _material(Color("#265785"),0.3,0.42)
     # Build in local coordinates so both portal ends face back into the hall.
@@ -732,11 +739,15 @@ func _photo_clocks() -> void:
         if node is Node3D and "Portal" in str(node.name):
             var portal := node as Node3D
             var near_end: bool=portal.position.z<MID
-            portal.position=Vector3(0.992 if portal.position.x>CX else -11.732,4.93,ZA+0.50 if near_end else ZB-0.50)
-            portal.show()
+            var direction: float=-1.0 if near_end else 1.0
+            var end: float=ZA if near_end else ZB
+            portal.position=Vector3(0.992 if portal.position.x>CX else -11.732,4.93,end+direction*(.125-.09))
+            portal.visible=str(portal.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
+            portal.set_meta("mount","PortalFasciaStandoffs")
+            if not portal.visible: continue
             for dx in [-0.85,0.85]:
                 if not await _line_checkpoint(): return
-                box(Vector3(0.035,0.31,0.04),Vector3(portal.position.x+float(dx),5.315,portal.position.z),metal)
+                box(Vector3(.055,.085,.020),Vector3(portal.position.x+float(dx),4.93,end+direction*(.125-.0075)),metal)
 
 func _stair_material() -> ShaderMaterial:
     var shader := Shader.new()
@@ -815,6 +826,11 @@ func _portal_upper_panels(x: float,z: float,direction: float,side: float) -> voi
         var ya := 4.14+.32*maxf(0,1-pow(a/2.04,2))*(1.0-.125/1.1)
         var yb := 4.14+.32*maxf(0,1-pow(b/2.04,2))*(1.0-.125/1.1)
         quad(Vector3(x+a,ya,face_z),Vector3(x+b,yb,face_z),Vector3(x+b,top,face_z),Vector3(x+a,top,face_z),white,Vector3(0,0,-direction))
+        var back_z: float=face_z+direction*.15
+        quad(Vector3(x+a,top,back_z),Vector3(x+b,top,back_z),Vector3(x+b,yb,back_z),Vector3(x+a,ya,back_z),white,Vector3(0,0,direction))
+        quad(Vector3(x+a,ya,face_z),Vector3(x+a,ya,back_z),Vector3(x+b,yb,back_z),Vector3(x+b,yb,face_z),white,Vector3.DOWN)
+        quad(Vector3(x+a,top,face_z),Vector3(x+b,top,face_z),Vector3(x+b,top,back_z),Vector3(x+a,top,back_z),white,Vector3.UP)
+    # Closed thickness around the clock-bearing end facade.
     # Return the panel into the existing longitudinal wall, outside the clear
     # aperture. Clocks are half a metre in front, not buried in these panels.
     var inner := x+side*2.24
@@ -844,3 +860,24 @@ func _head_stop_markers(track_x: float,z: float,direction: float,side: float) ->
     point.set_meta("head_platform_margin_m",z-ZA if direction<0 else ZB-z)
     point.set_meta("tail_platform_margin_m",ZB-(z+V106_FULL_LENGTH) if direction<0 else z-V106_FULL_LENGTH-ZA)
     get_node("Connections").add_child(point)
+
+func _refinement_solid(label: String,size: Vector3,p: Vector3,mat: Material) -> void:
+    box(size,p,mat)
+    var body:=StaticBody3D.new();body.name=label;body.position=p
+    var shape:=BoxShape3D.new();shape.size=size
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"size_m":size,"position_m":p})
+
+func _close_platform_and_rear_passages() -> void:
+    var facing: Material=sampled_stone("red_granite.jpg",Color(.96,.95,.94),.31,1.55)
+    _refinement_solid("PlatformFoundation",Vector3(10,FY-.20+.55,ZB-ZA),Vector3(CX,(FY-.20-.55)*.5,MID),facing)
+    var underside: float=FY+4.60-.32
+    # North: original mural at z=-11.3355 remains untouched. Side entries are
+    # open between the stair cheek end (-11.4) and this opposite wall (-12.51).
+    _refinement_solid("MuralPassageOppositeWall",Vector3(8.244,underside-FY,.18),Vector3(CX,(underside+FY)*.5,-12.60),white)
+    for side in [-1.0,1.0]:
+        _refinement_solid("MuralWallPortalReturn",Vector3(.10,underside-FY,.503),Vector3(CX+side*4.172,(underside+FY)*.5,-12.7615),white)
+    var south_rear: float=STAIR_SOUTH+39.0*.255+.95+(.255+.002)*.5
+    _refinement_solid("ClosedSouthStairRear",Vector3(8.244,underside-FY,ZB+.125-south_rear),Vector3(CX,(underside+FY)*.5,(south_rear+ZB+.125)*.5),white)
+    var marker:=Marker3D.new();marker.name="MuralCrossPassage"
+    marker.position=Vector3(CX,FY,-11.95);marker.set_meta("clear_depth_m",1.11);add_child(marker)
