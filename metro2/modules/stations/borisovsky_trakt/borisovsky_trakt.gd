@@ -8,6 +8,13 @@ const FY := 1.1805
 const Z0 := -12.888
 const Z1 := 92.112
 const MID := 39.612
+# Same source-derived full V106 envelope as Vostok, with this station's
+# head-end equipment placement corrected by the owner: +X head at -Z,
+# -X head at +Z. This does not change train control or route signage.
+const V106_NOSE_LOCAL_Z := -10.055000305175781
+const V106_FULL_LENGTH := 80.72875107237697
+const HEAD_STOP_NORTH := STOP_Z+V106_NOSE_LOCAL_Z
+const HEAD_STOP_SOUTH := 2.0*MID-HEAD_STOP_NORTH
 # +X edge: +Z west/Vostok/centre (route 2). -X edge: -Z east/Uruchye (route 1).
 # One binding supplies both wall maps and every face of the hanging boards.
 const PLATFORM_ROUTES := {
@@ -91,10 +98,13 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     await _ends()
     if not await _line_checkpoint(): return
+    await _portal_finish()
+    if not await _line_checkpoint(): return
     await _equipment()
     if not await _line_checkpoint(): return
     await _finish_details()
     if not await _line_checkpoint(): return
+    _creator_graffiti()
     await _flush_batches()
     if line_work!=null: line_work.finish(self)
 func _photo_stone(file: String, tint: Color, rough: float, scale_uv: Vector3) -> StandardMaterial3D:
@@ -529,10 +539,13 @@ func _equipment() -> void:
     # Photo 6731: full-height reflecting mirror on a short metal pedestal.
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        var direction := 1.0 if side>0.0 else -1.0
-        var root := Node3D.new();root.name="DriverPlatformMirror"
-        root.position=Vector3(CX+side*4.43,FY+1.36,82.4 if direction>0.0 else -9.0)
-        root.rotation.y=(PI if direction>0.0 else 0.0)-side*0.13
+        var direction := -1.0 if side>0.0 else 1.0
+        var stop: float=HEAD_STOP_SOUTH if direction>0.0 else HEAD_STOP_NORTH
+        await _head_stop_markers(side,stop,direction)
+        var root := Node3D.new()
+        root.name="Track1HeadMirror" if side>0.0 else "Track2HeadMirror"
+        root.position=Vector3(CX+side*4.43,FY+1.36,stop+direction*1.10)
+        root.rotation.y=(PI if direction>0.0 else 0.0)-side*direction*deg_to_rad(15.0)
         add_child(root)
         var backing := MeshInstance3D.new();var body := BoxMesh.new()
         body.size=Vector3(0.71,1.88,0.06);backing.mesh=body;backing.material_override=white;root.add_child(backing)
@@ -789,3 +802,81 @@ func _line_checkpoint() -> bool:
     var work: RefCounted=_line_work()
     if work==null: return true
     return await work.checkpoint()
+
+func _portal_finish() -> void:
+    # Close only the facade around each technical aperture; keep the track
+    # rectangle and the central stair/closed-exit architecture unobstructed.
+    for z in [Z0,Z1]:
+        var inward: float=1.0 if z<MID else -1.0
+        var face_z: float=z+inward*0.08
+        for side in [-1.0,1.0]:
+            if not await _line_checkpoint(): return
+            var track_x: float=0.992 if side>0.0 else -11.732
+            _b("PortalUpperWallPanel",Vector3(5.10,1.75,0.12),Vector3(CX+side*6.45,4.775,face_z),white)
+            var outer: float=CX+side*9.0
+            var inner: float=CX+side*3.90
+            var mouth_outer: float=track_x+side*2.175
+            var mouth_inner: float=track_x-side*2.175
+            _b("PortalOuterReturn",Vector3(absf(outer-mouth_outer),4.23,0.12),Vector3((outer+mouth_outer)*0.5,1.785,face_z),white)
+            _b("PortalInnerReturn",Vector3(absf(inner-mouth_inner),4.23,0.12),Vector3((inner+mouth_inner)*0.5,1.785,face_z),white)
+    # Join the raised stair hall to the low track ceilings. The side panels
+    # sit outside the existing stair/handrail width and close its open returns.
+    for side in [-1.0,1.0]:
+        if not await _line_checkpoint(): return
+        _b("StairHallSideClosure",Vector3(0.16,8.04-FY,14.30),Vector3(CX+side*3.90,(8.04+FY)*0.5,91.95),white)
+        _b("StairHallLandingSideInfill",Vector3(0.22,0.20,3.80),Vector3(CX+side*3.71,FY+4.25,97.13),stairs)
+        _b("StairHallBackEdgeClosure",Vector3(0.07,2.51,0.16),Vector3(CX+side*3.785,FY+4.35+1.255,99.0),white)
+        _b("StairHallTrackCeilingReturn",Vector3(1.10,0.16,Z1-84.8),Vector3(CX+side*4.45,5.73,(Z1+84.8)*0.5),white)
+    _b("StairHallBackHeaderClosure",Vector3(7.64,8.04-(FY+6.77),0.16),Vector3(CX,(8.04+FY+6.77)*0.5,99.0),white)
+    var infrastructure:=get_node("StationInfrastructure")
+    for label in ["Track1Portal2Clock","Track2Portal1Clock"]:
+        (infrastructure.get_node(label) as Node3D).hide()
+    # Cases remain in front of the new wall, with unchanged live clock logic.
+    (infrastructure.get_node("Track1Portal1Clock") as Node3D).position.z=Z0+0.50
+    (infrastructure.get_node("Track2Portal2Clock") as Node3D).position.z=Z1-0.50
+
+func _head_stop_markers(side: float,z: float,direction: float) -> void:
+    var track: int=1 if side>0.0 else 2
+    var x: float=0.992 if track==1 else -11.732
+    var chalk:=_material(Color("#e9ebe5"),0.0,0.76)
+    var black:=_material(Color("#202321"),0.0,0.78)
+    # Low indicators between/alongside the rails, clear of the wheel paths.
+    for span in [Vector2(-1.36,-0.905),Vector2(-0.710,0.710),Vector2(0.905,1.36)]:
+        for i in range(10):
+            if not await _line_checkpoint(): return
+            var a: float=lerpf(span.x,span.y,float(i)/10.0)
+            var b: float=lerpf(span.x,span.y,float(i+1)/10.0)
+            _b("Track%dHeadStopStripe" % track,Vector3(b-a,0.025,0.18),Vector3(x+(a+b)*0.5,-0.158,z),chalk if i%2==0 else black)
+    # Innermost original cladding face is 0.12 m from the wall centre.
+    # The complete marker is in front of it, across plinth and marble courses.
+    var wall_x: float=CX+side*(9.0-0.16)
+    for i in range(16):
+        if not await _line_checkpoint(): return
+        _b("Track%dWallStopStripe" % track,Vector3(0.04,0.12,0.26),Vector3(wall_x,0.45+(float(i)+0.5)*0.12,z),chalk if i%2==0 else black)
+    var point:=Marker3D.new()
+    point.name="Track%dNoseStop" % track
+    point.position=Vector3(x,0,z)
+    point.rotation.y=0.0 if direction>0.0 else PI
+    point.set_meta("travel_direction_z",direction)
+    point.set_meta("train_length_m",V106_FULL_LENGTH)
+    point.set_meta("tail_z",z-direction*V106_FULL_LENGTH)
+    point.set_meta("head_platform_margin_m",z-Z0 if direction<0.0 else Z1-z)
+    point.set_meta("tail_platform_margin_m",Z1-z-V106_FULL_LENGTH if direction<0.0 else z-V106_FULL_LENGTH-Z0)
+    get_node("Connections").add_child(point)
+
+func _creator_graffiti() -> void:
+    # Original owner-selected artwork 3, unchanged. Sample only its design,
+    # leaving out the sheet number and the neighbouring design at the edge.
+    var atlas:=AtlasTexture.new()
+    atlas.atlas=preload("res://modules/stations/borisovsky_trakt/art_v69/zvkadre_graffiti_03.png")
+    atlas.region=Rect2(18,112,696,360)
+    atlas.filter_clip=true
+    var paint:=_material(Color.WHITE,0.0,0.88)
+    paint.albedo_texture=atlas
+    paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var quad:=QuadMesh.new()
+    quad.size=Vector2(0.60,0.60*360.0/696.0)
+    # Right-hand inner return of the CLOSED east exit, just above the skirting.
+    # A 3 mm offset prevents coplanar flicker against the 120 mm gypsum wall.
+    var node:=_mesh("CreatorGraffiti03",quad,Vector3(CX+4.94-0.063,FY+0.45,-11.03),paint)
+    node.rotation.y=-PI/2.0

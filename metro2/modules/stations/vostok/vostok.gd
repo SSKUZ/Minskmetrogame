@@ -374,8 +374,34 @@ func _photo_stairs(direction: float,start: float) -> void:
             var zz: float=start+direction*entry.x
             quad(Vector3(x-.12,FY,zz),Vector3(x+.12,FY,zz),Vector3(x+.12,FY+entry.y+.90,zz),Vector3(x-.12,FY+entry.y+.90,zz),white,Vector3(0,0,direction))
         picture("stair_caution.svg",Vector2(0.16,0.23),Vector3(x-direction*0.01,FY+0.61,start-direction*0.135),0.0 if direction<0.0 else PI)
+    # Owner-approved Easter egg on the outside rear face of the north stairs.
+    if direction<0.0:
+        _developer_graffiti(direction,start,width,40.0*rise,39.0*run+landing+(run+0.002)*0.5)
     foot_grille(start-direction*0.40,8.0)
     board("exit_north.svg" if direction<0.0 else "exit_south.svg",Vector3(CX,6.89,start+direction*6.4),Vector2(5.65,0.82))
+
+func _developer_graffiti(direction: float,start: float,width: float,height: float,rear_offset: float) -> void:
+    # Standard UV-mapped mesh + original RGBA PNG, reusable by the future exporter.
+    # Face outward, behind the stairs; never overlay the walkable stair treads.
+    var paint := StandardMaterial3D.new()
+    paint.resource_name="ZvkadreGraffiti01Paint"
+    paint.albedo_texture=preload("res://modules/stations/vostok/art/zvkadre_graffiti_01.png")
+    paint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+    paint.roughness=0.96
+    paint.specular_mode=BaseMaterial3D.SPECULAR_DISABLED
+    paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var surface := QuadMesh.new()
+    surface.size=Vector2(width-0.10,height-0.10)
+    surface.material=paint
+    var mural := MeshInstance3D.new()
+    mural.name="DeveloperGraffiti01_NorthStairRear"
+    mural.mesh=surface
+    mural.position=Vector3(CX,FY+height*0.5,start+direction*(rear_offset+0.012))
+    mural.rotation.y=PI if direction<0.0 else 0.0
+    mural.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    mural.set_meta("author_handle","@zvkadre")
+    mural.set_meta("approved_variant",1)
+    add_child(mural)
 
 func _upper_landing(direction: float,end: float) -> void:
     if not await _line_checkpoint(): return
