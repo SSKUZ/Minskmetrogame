@@ -34339,15 +34339,19 @@
       "res://modules/stations/petrovshchina/art/wall_stone.jpg.remap",
       "res://modules/stations/petrovshchina/art/wall_uruchye.svg.import",
       "res://modules/stations/petrovshchina/art/wall_uruchye.svg.remap",
+      "res://modules/stations/petrovshchina/connector_trackwork.gd",
       "res://modules/stations/petrovshchina/driver_mirrors.gd",
+      "res://modules/stations/petrovshchina/operational_markers.json",
       "res://modules/stations/petrovshchina/petrovshchina.gd",
       "res://modules/stations/petrovshchina/petrovshchina.tscn",
       "res://modules/stations/petrovshchina/portable_module.json",
       "res://modules/stations/petrovshchina/station_base.gd",
       "res://modules/stations/petrovshchina/station_builder.gd",
       "res://modules/stations/petrovshchina/station_infrastructure.gd",
+      "res://modules/stations/petrovshchina/structural_geometry.json",
       "res://modules/stations/petrovshchina/track_detail.gd",
-      "res://modules/stations/petrovshchina/track_path.gd"
+      "res://modules/stations/petrovshchina/track_path.gd",
+      "res://modules/stations/petrovshchina/tunnel_connections.json"
     ],
     "malinovka": [
       "res://.godot/imported/bark_stone.jpg-bdb858a99ef7ac5ddd30945280d7d69c.ctex",
