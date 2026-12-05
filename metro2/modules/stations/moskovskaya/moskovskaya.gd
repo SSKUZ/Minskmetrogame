@@ -15,6 +15,7 @@ var oak: StandardMaterial3D
 var trim: StandardMaterial3D
 var yellow: StandardMaterial3D
 var _advert: StandardMaterial3D
+var _ceiling_finishes: Dictionary={}
 
 func _ready() -> void:
     var line_work: RefCounted=_line_work()
@@ -79,6 +80,8 @@ func _ready() -> void:
     await _close_portal_returns()
     if not await _line_checkpoint(): return
     await _close_track_foundations()
+    if not await _line_checkpoint(): return
+    await _under_stair_rooms()
     if not await _line_checkpoint(): return
     await flush()
     if line_work!=null: line_work.finish(self)
@@ -259,32 +262,33 @@ func _ceiling() -> void:
     var z0: float=NORTH+0.55
     var z1: float=SOUTH-0.55
     var length: float=z1-z0
-    box(Vector3(4.52,0.11,length),Vector3(CX,5.44,(z0+z1)*0.5),white)
+    _ceiling_box(Vector3(4.52,0.11,length),Vector3(CX,5.44,(z0+z1)*0.5))
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         var beam_x: float=CX+side*2.25
-        box(Vector3(0.44,0.48,length),Vector3(beam_x,4.91,(z0+z1)*0.5),white)
-        box(Vector3(6.42,0.11,length),Vector3(CX+side*5.67,5.10,(z0+z1)*0.5),white)
+        _ceiling_box(Vector3(.44,.48,length-1.10),Vector3(beam_x,4.91,(z0+z1)*.5))
+        _ceiling_box(Vector3(6.42,0.11,length),Vector3(CX+side*5.67,5.10,(z0+z1)*0.5))
         # Over the portal ends retain the track soffit outside the stairwell.
         for ends in [Vector2(ZA,z0),Vector2(z1,ZB)]:
             if not await _line_checkpoint(): return
-            box(Vector3(4.93,0.11,ends.y-ends.x),Vector3(CX+side*6.415,5.10,(ends.x+ends.y)*0.5),white)
-    for i in range(int(ceil(length/1.80))):
+            _ceiling_box(Vector3(4.93,0.11,ends.y-ends.x),Vector3(CX+side*6.415,5.10,(ends.x+ends.y)*0.5))
+    for i in range(int(ceil(length/1.50))):
         if not await _line_checkpoint(): return
-        var z: float=z0+0.22+float(i)*1.80
+        var z: float=z0+0.22+float(i)*1.50
         if z>z1-0.12:continue
         # Deep, closed ribs with rounded haunches, rather than thin strips.
-        await _rib(CX,4.46,5.39,5.08,z,0.24,0.30)
+        await _rib(CX,4.46,5.39,5.02,z,.24,.22)
         for side in [-1.0,1.0]:
             if not await _line_checkpoint(): return
-            await _rib(CX+side*5.67,6.42,5.05,4.80,z,0.19,0.22)
+            await _rib(CX+side*5.67,6.42,5.05,4.72,z,.22,.18)
             var x: float=CX+side*2.25
-            await _luminaire(Vector3(x-side*0.275,5.17,z+0.80),1.43,side)
+            await _luminaire(Vector3(x-side*.275,5.17,z+.66),1.26,side)
+            await _luminaire(Vector3(x+side*.355,4.96,z+.66),1.26,-side)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         for z in [ZA+1.8,ZA+3.6,ZA+5.4,ZA+7.2,ZB-1.8,ZB-3.6,ZB-5.4,ZB-7.2]:
             if not await _line_checkpoint(): return
-            await _rib(CX+side*6.415,4.93,5.05,4.80,float(z),0.19,0.22)
+            await _rib(CX+side*6.415,4.93,5.05,4.72,float(z),.22,.18)
     # Light reflects off the rounded soffits; it is not a different white paint.
     for child in get_children():
         if not await _line_checkpoint(): return
@@ -307,6 +311,19 @@ func _ceiling() -> void:
     for z in [12.3,39.3,66.3]:
         if not await _line_checkpoint(): return
         box(Vector3(0.24,0.006,0.19),Vector3(CX+0.42,5.381,float(z)),white)
+
+    # A short local upwash lights real rib faces and their haunches.
+    # Sector materials bound each receiver so Web's light limit selects nearby fixtures.
+    for i in range(ceili(length/7.2)):
+        if not await _line_checkpoint(): return
+        var z: float=minf(z1-1.0,z0+3.0+float(i)*7.2)
+        for side in [-1.0,1.0]:
+            var lamp:=OmniLight3D.new();lamp.name="RibbedCeilingWash"
+            lamp.position=Vector3(CX+side*4.8,4.44,z)
+            lamp.light_color=Color(1.0,.985,.94);lamp.light_energy=.72
+            lamp.omni_range=6.6;lamp.omni_attenuation=1.5
+            lamp.shadow_enabled=i%3==0;lamp.shadow_bias=.035
+            add_child(lamp)
 
 func _luminaire(p: Vector3,length: float,side: float) -> void:
     if not await _line_checkpoint(): return
@@ -333,7 +350,7 @@ func _rib(x: float,width: float,top: float,underside: float,z: float,depth: floa
         if not await _line_checkpoint(): return
         var a: float=float(j)*PI/24.0
         pts.append(Vector2(left+radius-radius*sin(a),underside-radius+radius*cos(a)))
-    await extrusion(pts,z-depth*0.5,z+depth*0.5,white)
+    await extrusion(pts,z-depth*.5,z+depth*.5,_ceiling_finish(z,x))
 
 func _round_box(size: Vector3,p: Vector3,mat: Material,radius: float=0.03) -> void:
     if not await _line_checkpoint(): return
@@ -741,3 +758,55 @@ func _close_track_foundations() -> void:
     # A recessed opaque backing closes the floating slab's underside while
     # retaining a 240 mm recess behind the original platform edge.
     box(Vector3(9.52,FY-.20+.55,SOUTH-NORTH),Vector3(CX,(FY-.20-.55)*.5,MID),granite)
+
+func _ceiling_finish(z: float,x: float) -> StandardMaterial3D:
+    var field: int=0 if absf(x-CX)<3.0 else 1 if x>CX else -1
+    var key: String=str(floori((z-ZA)/6.0))+"_"+str(field)
+    if not _ceiling_finishes.has(key):
+        var mat:=white.duplicate() as StandardMaterial3D
+        mat.roughness=.64;mat.metallic=0.0;mat.metallic_specular=.38
+        mat.normal_scale=.24
+        _ceiling_finishes[key]=mat
+    return _ceiling_finishes[key]
+
+func _ceiling_box(size: Vector3,p: Vector3) -> void:
+    var low: float=p.z-size.z*.5
+    var high: float=p.z+size.z*.5
+    var first: int=floori((low-ZA)/6.0)
+    var last: int=ceili((high-ZA)/6.0)
+    for sector in range(first,last):
+        var a: float=maxf(low,ZA+float(sector)*6.0)
+        var b: float=minf(high,ZA+float(sector+1)*6.0)
+        if b>a:
+            var z: float=(a+b)*.5
+            box(Vector3(size.x,size.y,b-a),Vector3(p.x,p.y,z),_ceiling_finish(z,p.x))
+
+func _room_solid(label: String,size: Vector3,p: Vector3,mat: Material) -> void:
+    box(size,p,mat)
+    var body:=StaticBody3D.new();body.name=label;body.position=p
+    var shape:=BoxShape3D.new();shape.size=size
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"size_m":size,"position_m":p})
+
+func _under_stair_rooms() -> void:
+    # Existing platform slab is the opaque roof. No cut in its top or yellow edge.
+    # Only the floor and rear transverse wall are added: both track-side faces stay open.
+    for direction in [-1.0,1.0]:
+        if not await _line_checkpoint(): return
+        var edge: float=ZA if direction<0.0 else ZB
+        var front: float=NORTH if direction<0.0 else SOUTH
+        var centre: float=(edge+front)*.5
+        var label: String="North" if direction<0.0 else "South"
+        _room_solid(label+"UnderStairFloor",Vector3(10,.18,absf(front-edge)),Vector3(CX,-.64,centre),stair_stone)
+        var rear: float=edge-direction*.18
+        _room_solid(label+"UnderStairRearWall",Vector3(10,FY-.20+.55,.18),Vector3(CX,(FY-.20-.55)*.5,rear),wall_stone)
+        var room:=Marker3D.new();room.name=label+"UnderStairRoom"
+        room.position=Vector3(CX,-.55,centre);room.set_meta("portable_role","interaction");add_child(room)
+        var art:=Marker3D.new();art.name=label+"FutureEasterEggWall"
+        art.position=Vector3(CX,.18,rear-direction*.096)
+        art.rotation.y=0.0 if direction<0.0 else PI
+        art.set_meta("portable_role","future_artwork");add_child(art)
+        for side in [-1.0,1.0]:
+            var entry:=Marker3D.new();entry.name=label+("RoomTrack2Entry" if side<0.0 else "RoomTrack1Entry")
+            entry.position=Vector3(CX+side*4.9,-.55,centre)
+            entry.set_meta("portable_role","entry");add_child(entry)
