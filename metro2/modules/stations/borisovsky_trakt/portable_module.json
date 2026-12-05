@@ -300,7 +300,7 @@
     {
       "id": "StairWallSOSLeft",
       "role": "equipment",
-      "node_path": null,
+      "node_path": "StairWallSOSLeft",
       "transform": [
         1,
         0,
@@ -329,7 +329,7 @@
     {
       "id": "StairWallSOSRight",
       "role": "equipment",
-      "node_path": null,
+      "node_path": "StairWallSOSRight",
       "transform": [
         1,
         0,

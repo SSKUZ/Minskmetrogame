@@ -542,6 +542,9 @@ func _equipment() -> void:
         _b("CallPanelWallMount",Vector3(.14,.35,.015),Vector3(x,2.27,WEST_STAIR_WALL_FRONT-.005),steel)
         _b("EmergencyCallPanel",Vector3(.24,.45,.05),Vector3(x,2.27,WEST_STAIR_WALL_FRONT-.030),_material(Color(.95,.77,.12)))
         _b("SOSButton",Vector3(.08,.10,.035),Vector3(x,2.27,WEST_STAIR_WALL_FRONT-.0725),_material(Color(.75,.08,.04)))
+        var anchor:=Marker3D.new();anchor.name="StairWallSOSLeft" if side<0.0 else "StairWallSOSRight"
+        anchor.position=Vector3(x,2.27,WEST_STAIR_WALL_FRONT-.030)
+        anchor.set_meta("portable_role","equipment");add_child(anchor)
 
     # Photo 6731: full-height reflecting mirror on a short metal pedestal.
     for side in [-1.0,1.0]:
