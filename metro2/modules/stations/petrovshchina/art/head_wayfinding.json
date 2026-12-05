@@ -1,0 +1,36 @@
+{
+  "authority": "Owner photograph 9007.jpg and close-ups 9000/9001/9006",
+  "font": "DejaVu Sans Bold, outlined glyph contours",
+  "exit": {
+    "be_title": "праспект Дзяржынскага",
+    "ru_title": "проспект Дзержинского",
+    "destinations": [
+      {
+        "be": "вуліца Сямашкі",
+        "ru": "улица Семашко"
+      },
+      {
+        "be": "вуліца Голубева",
+        "ru": "улица Голубева"
+      },
+      {
+        "be": "праспект газеты «Праўда»",
+        "ru": "проспект газеты «Правда»"
+      },
+      {
+        "be": "мікрараён Паўднёвы Захад",
+        "ru": "микрорайон Юго-Запад"
+      }
+    ]
+  },
+  "lift": {
+    "primary": "Ліфт",
+    "secondary": "Lifts",
+    "icons": [
+      "forward chevrons",
+      "elevator",
+      "wheelchair"
+    ]
+  },
+  "scope": "Negative-Z Malinovka-bound head only; photo-scaled sign dimensions."
+}
