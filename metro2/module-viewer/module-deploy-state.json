@@ -16,8 +16,8 @@
       "dependencies": []
     },
     "moskovskaya": {
-      "source_commit": "311f4667c0d885b39a34c0df9d2ea8f8e741e1ad",
-      "pack_sha256": "36087bb24bccca50f7073e2f6e16ff968a991ba273eb713582ac22bcdc383a05",
+      "source_commit": "f31137648a27fb98f9d9e7781fc785880ff36d89",
+      "pack_sha256": "26d6e16b64a6d34630b0b29f67dd11fb24506f9143c94d7260250c792ecf755d",
       "category": "station",
       "scene": "modules/stations/moskovskaya/moskovskaya.tscn",
       "dependencies": []

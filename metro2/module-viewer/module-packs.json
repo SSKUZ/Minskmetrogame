@@ -497,9 +497,9 @@
       "embedded_station_archives": 1
     },
     "moskovskaya": {
-      "file": "moskovskaya-36087bb24bccca50f707.pck",
-      "sha256": "36087bb24bccca50f7073e2f6e16ff968a991ba273eb713582ac22bcdc383a05",
-      "bytes": 37743712,
+      "file": "moskovskaya-26d6e16b64a6d34630b0.pck",
+      "sha256": "26d6e16b64a6d34630b0b29f67dd11fb24506f9143c94d7260250c792ecf755d",
+      "bytes": 39091744,
       "warmup": [
         "res://modules/stations/moskovskaya/art/advert_atlas.svg",
         "res://modules/stations/moskovskaya/art/bench_oak.jpg",
@@ -559,29 +559,29 @@
       "embedded_station_archives": 1,
       "chunks": [
         {
-          "file": "moskovskaya-part-0c663b627c348b1203b2.bin",
+          "file": "moskovskaya-part-150e138e517c9b0f847e.bin",
           "bytes": 8388608,
-          "sha256": "0c663b627c348b1203b244202d41d28065eb4b80382540e5d1478975eb125158"
+          "sha256": "150e138e517c9b0f847ec13a2ed15066337ac496a3c2708fc733f119e7d64bbf"
         },
         {
-          "file": "moskovskaya-part-9a9ce4ceb2bed41b3902.bin",
+          "file": "moskovskaya-part-ff7b98ab393b57c9d1f6.bin",
           "bytes": 8388608,
-          "sha256": "9a9ce4ceb2bed41b3902bfa5532fa95585e76f390d3f9ea88b2c863b58a32d2e"
+          "sha256": "ff7b98ab393b57c9d1f617f73260d91422c20f99e4e7a8af43e603ba62d01587"
         },
         {
-          "file": "moskovskaya-part-917ac1dd711cc5bef1de.bin",
+          "file": "moskovskaya-part-f5bc3adb541161453bf9.bin",
           "bytes": 8388608,
-          "sha256": "917ac1dd711cc5bef1de2350621faeb875e54e3f882e34f9ead67f5cc26f98f8"
+          "sha256": "f5bc3adb541161453bf95cd6b8ea67ed4b0f70912270c52da06a8f9c56b9de84"
         },
         {
-          "file": "moskovskaya-part-5f895a42ad32a008fd45.bin",
+          "file": "moskovskaya-part-f89017b80293b8757a4d.bin",
           "bytes": 8388608,
-          "sha256": "5f895a42ad32a008fd4590b81ac969e5e612a88c6472c43e0b41eef32f3f68f6"
+          "sha256": "f89017b80293b8757a4dd0e6a050bdd598584291c5eb1112d44370c6ab4d6b7e"
         },
         {
-          "file": "moskovskaya-part-ccc0be1a904e075baf30.bin",
-          "bytes": 4189280,
-          "sha256": "ccc0be1a904e075baf305b0a0ca09d0d5cae58abc76fd32197219e67570cc024"
+          "file": "moskovskaya-part-7d9a1c4740e4620bae8b.bin",
+          "bytes": 5537312,
+          "sha256": "7d9a1c4740e4620bae8be6c3d5d77544a7022293592ff90fb1d6d5509f0bacee"
         }
       ],
       "chunk_bytes": 8388608
