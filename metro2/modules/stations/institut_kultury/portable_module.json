@@ -92,6 +92,20 @@
       "path": "res://modules/stations/institut_kultury/station_base.gd",
       "requires_initialization": true,
       "status": "unassessed"
+    },
+    {
+      "id": "tz75_5_connections",
+      "kind": "generator",
+      "path": "res://modules/stations/institut_kultury/connector_trackwork.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "native_section_length_m": 16,
+        "station_binding": "tunnel_connections.json",
+        "collision_parameters": "structural_geometry.json",
+        "source_profile": "res://modules/stations/institut_kultury/track_detail.gd",
+        "retain_models_and_materials": true
+      }
     }
   ],
   "materials": [
@@ -413,6 +427,174 @@
         86.7,
         1
       ]
+    },
+    {
+      "id": "TZ75_5Track1NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        0.992,
+        0,
+        -0.4520003051757815,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track1HeadMirror",
+      "role": "equipment",
+      "node_path": "Track1HeadMirror",
+      "transform": [
+        0.9708657427386579,
+        0,
+        -0.23962410057528483,
+        0,
+        -0.004282971135265166,
+        0.9998402525266233,
+        -0.017352970516674022,
+        0,
+        0.23958582123065775,
+        0.017873707715470578,
+        0.9707106493892673,
+        0,
+        -0.71,
+        2.5405,
+        -1.5520003051757816,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track1PortalClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track1Portal1Clock",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        4.99,
+        -7.91,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        79.67600030517579,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2HeadMirror",
+      "role": "equipment",
+      "node_path": "Track2HeadMirror",
+      "transform": [
+        -0.9708657427386579,
+        0,
+        0.23962410057528466,
+        0,
+        0.0042829711352651645,
+        0.9998402525266232,
+        0.01735297051667403,
+        0,
+        -0.23958582123065758,
+        0.017873707715470585,
+        -0.9707106493892673,
+        0,
+        -10.030000000000001,
+        2.5405,
+        80.77600030517578,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2PortalClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track2Portal2Clock",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        -11.732,
+        4.99,
+        87.134,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
     }
   ],
   "zones": [],
@@ -472,6 +654,27 @@
         "purpose": "equipment",
         "path": "res://modules/stations/institut_kultury/driver_mirrors.gd",
         "format": "gdscript"
+      },
+      {
+        "id": "tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/institut_kultury/tunnel_connections.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/institut_kultury/operational_markers.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "structural_geometry",
+        "purpose": "equipment",
+        "path": "res://modules/stations/institut_kultury/structural_geometry.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
       }
     ]
   },
@@ -492,6 +695,10 @@
     {
       "code": "transfer_not_exported",
       "detail": "No Roblox implementation, mass export or game execution has been performed."
+    },
+    {
+      "code": "tz75_5_source_only",
+      "detail": "Existing live mirror implementation and clock model retained. Alignment is derived from active CAB_EYE to the far boarding-side train tail; device visibility/occlusion and collision operation require owner review. Closed native collision meshes and parameters retained; no Roblox export."
     }
   ]
 }

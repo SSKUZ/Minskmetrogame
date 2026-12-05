@@ -64,6 +64,20 @@
         "start_z_m": -22.888,
         "finish_z_m": 102.112
       }
+    },
+    {
+      "id": "tz75_5_connections",
+      "kind": "generator",
+      "path": "res://modules/stations/grushevka/connector_trackwork.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "native_section_length_m": 16,
+        "station_binding": "tunnel_connections.json",
+        "collision_parameters": "structural_geometry.json",
+        "source_profile": "res://modules/stations/grushevka/track_detail.gd",
+        "retain_models_and_materials": true
+      }
     }
   ],
   "materials": [
@@ -617,6 +631,174 @@
         1
       ],
       "node_path": "PassengerAnchors/ServiceDoorApproachRight"
+    },
+    {
+      "id": "TZ75_5Track1NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        0.992,
+        0,
+        -5.9,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track1HeadMirror",
+      "role": "equipment",
+      "node_path": "Track1HeadMirror",
+      "transform": [
+        0.9708657427386579,
+        0,
+        -0.23962410057528488,
+        0,
+        -0.004282971135265168,
+        0.9998402525266233,
+        -0.017352970516674025,
+        0,
+        0.2395858212306578,
+        0.01787370771547058,
+        0.9707106493892673,
+        0,
+        -0.71,
+        2.5405,
+        -7,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track1PortalClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track1Portal1Clock",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        5,
+        -7.71,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        90.012,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2HeadMirror",
+      "role": "equipment",
+      "node_path": "Track2HeadMirror",
+      "transform": [
+        -0.9708657427386579,
+        0,
+        0.23962410057528466,
+        0,
+        0.0042829711352651645,
+        0.9998402525266232,
+        0.01735297051667403,
+        0,
+        -0.23958582123065758,
+        0.017873707715470585,
+        -0.9707106493892673,
+        0,
+        -10.030000000000001,
+        2.5405,
+        91.112,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2PortalClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track2Portal2Clock",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        -11.732,
+        5,
+        91.82199999999999,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
     }
   ],
   "zones": [],
@@ -726,6 +908,27 @@
         "path": "res://modules/stations/grushevka/art/station_layout.json",
         "format": "json",
         "notes": "Lighting, bench UV/boards and enlarged service-end dimensions follow owner photo feedback 10520..10494. Geometry is native mesh/MultiMesh; dimensions remain photo-based estimates. Follow-up screenshots 10532/10531/10527 specify transverse +X fixture geometry on both sides, deletion of the physical service-door pillar, a 0.85 m mirror setback from each head portal and uniform grey concrete on portal masonry and both approach walls. Follow-up 10541/10539: one pair at each actual yellow-crown intersection, derived from the common crown radius; no equally spaced intermediate panels in the close column row or beyond its last crown. Earlier entrance/lift lighting stays unchanged."
+      },
+      {
+        "id": "tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/grushevka/tunnel_connections.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/grushevka/operational_markers.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "structural_geometry",
+        "purpose": "equipment",
+        "path": "res://modules/stations/grushevka/structural_geometry.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
       }
     ]
   },
@@ -754,6 +957,10 @@
     {
       "code": "bench_generated_texture",
       "detail": "Original mirrored-diamond seat_wood.jpg is retained but no longer used on benches. A new generated straight-grain beech PNG is applied with explicit UV per board; material does not use world triplanar mapping."
+    },
+    {
+      "code": "tz75_5_source_only",
+      "detail": "Existing live mirror implementation and clock model retained. Alignment is derived from active CAB_EYE to the far boarding-side train tail; device visibility/occlusion and collision operation require owner review. Closed native collision meshes and parameters retained; no Roblox export."
     }
   ]
 }

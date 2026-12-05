@@ -1,0 +1,376 @@
+{
+  "schema": 1,
+  "module_id": "ploshchad_lenina",
+  "units": "metres",
+  "station_base_unchanged": true,
+  "collision_layer": 1,
+  "new_box_colliders": [
+    {
+      "id": "PlatformFoundation",
+      "type": "box",
+      "size_m": [
+        10,
+        1.5305000000000002,
+        45.976
+      ],
+      "position_m": [
+        -5.37,
+        0.21525000000000005,
+        18.012
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "PlatformFoundation",
+      "type": "box",
+      "size_m": [
+        10,
+        1.5305000000000002,
+        31.200000000000003
+      ],
+      "position_m": [
+        -5.37,
+        0.21525000000000005,
+        68.6
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "InterchangeBypassFoundation",
+      "type": "box",
+      "size_m": [
+        2.84,
+        1.5305000000000002,
+        12
+      ],
+      "position_m": [
+        -8.95,
+        0.21525000000000005,
+        47
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "InterchangeBypassFoundation",
+      "type": "box",
+      "size_m": [
+        2.84,
+        1.5305000000000002,
+        12
+      ],
+      "position_m": [
+        -1.79,
+        0.21525000000000005,
+        47
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StairSupportSlab",
+      "type": "box",
+      "size_m": [
+        8.704,
+        0.2,
+        7.912
+      ],
+      "position_m": [
+        -5.37,
+        1.0805,
+        -8.932
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StairFoundation",
+      "type": "box",
+      "size_m": [
+        8.704,
+        1.5305000000000002,
+        7.912
+      ],
+      "position_m": [
+        -5.37,
+        0.21525000000000005,
+        -8.932
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StairSupportSlab",
+      "type": "box",
+      "size_m": [
+        8.704,
+        0.2,
+        7.911999999999992
+      ],
+      "position_m": [
+        -5.37,
+        1.0805,
+        88.156
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StairFoundation",
+      "type": "box",
+      "size_m": [
+        8.704,
+        1.5305000000000002,
+        7.911999999999992
+      ],
+      "position_m": [
+        -5.37,
+        0.21525000000000005,
+        88.156
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "TrackShoulder",
+      "type": "box",
+      "size_m": [
+        0.8079999999999998,
+        0.22,
+        89.176
+      ],
+      "position_m": [
+        -13.725999999999999,
+        -0.44,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "WallFoot",
+      "type": "box",
+      "size_m": [
+        0.28,
+        0.55,
+        89.176
+      ],
+      "position_m": [
+        -14.27,
+        -0.275,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "VaultWallJoint",
+      "type": "box",
+      "size_m": [
+        0.28,
+        0.04,
+        105
+      ],
+      "position_m": [
+        -14.27,
+        3.92,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "TrackShoulder",
+      "type": "box",
+      "size_m": [
+        0.8079999999999998,
+        0.22,
+        89.176
+      ],
+      "position_m": [
+        2.9859999999999998,
+        -0.44,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "WallFoot",
+      "type": "box",
+      "size_m": [
+        0.28,
+        0.55,
+        89.176
+      ],
+      "position_m": [
+        3.5300000000000002,
+        -0.275,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "VaultWallJoint",
+      "type": "box",
+      "size_m": [
+        0.28,
+        0.04,
+        105
+      ],
+      "position_m": [
+        3.5300000000000002,
+        3.92,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "LandingFoundation",
+      "type": "box",
+      "size_m": [
+        7.2,
+        3.6304999999999996,
+        1.2
+      ],
+      "position_m": [
+        -5.37,
+        1.26525,
+        -9.776
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "LandingFoundation",
+      "type": "box",
+      "size_m": [
+        7.2,
+        5.7305,
+        4.5
+      ],
+      "position_m": [
+        -5.37,
+        2.3152500000000003,
+        -16.826
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "LandingFoundation",
+      "type": "box",
+      "size_m": [
+        7.2,
+        3.6304999999999996,
+        1.2
+      ],
+      "position_m": [
+        -5.37,
+        1.26525,
+        89
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "LandingFoundation",
+      "type": "box",
+      "size_m": [
+        7.2,
+        5.7305,
+        4.5
+      ],
+      "position_m": [
+        -5.37,
+        2.3152500000000003,
+        96.05
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    }
+  ],
+  "closed_stair_sections": [
+    {
+      "source": "_tz_stair_body",
+      "start_z": -4.976,
+      "direction_z": -1,
+      "width_m": 7.2,
+      "step_count": 14,
+      "run_m": 0.3,
+      "rise_m": 0.15,
+      "base_height_m": 0,
+      "tread_thickness_m": 0.16,
+      "foundation_bottom_y_m": -0.55,
+      "collision": "closed_static_trimesh",
+      "keep_existing_steps": true
+    },
+    {
+      "source": "_tz_stair_body",
+      "start_z": -10.376000000000001,
+      "direction_z": -1,
+      "width_m": 7.2,
+      "step_count": 14,
+      "run_m": 0.3,
+      "rise_m": 0.15,
+      "base_height_m": 2.1,
+      "tread_thickness_m": 0.16,
+      "foundation_bottom_y_m": -0.55,
+      "collision": "closed_static_trimesh",
+      "keep_existing_steps": true
+    },
+    {
+      "source": "_tz_stair_body",
+      "start_z": 84.2,
+      "direction_z": 1,
+      "width_m": 7.2,
+      "step_count": 14,
+      "run_m": 0.3,
+      "rise_m": 0.15,
+      "base_height_m": 0,
+      "tread_thickness_m": 0.16,
+      "foundation_bottom_y_m": -0.55,
+      "collision": "closed_static_trimesh",
+      "keep_existing_steps": true
+    },
+    {
+      "source": "_tz_stair_body",
+      "start_z": 89.60000000000001,
+      "direction_z": 1,
+      "width_m": 7.2,
+      "step_count": 14,
+      "run_m": 0.3,
+      "rise_m": 0.15,
+      "base_height_m": 2.1,
+      "tread_thickness_m": 0.16,
+      "foundation_bottom_y_m": -0.55,
+      "collision": "closed_static_trimesh",
+      "keep_existing_steps": true
+    }
+  ],
+  "preserved_openings": [
+    {
+      "id": "LowerInterchange",
+      "x": [
+        -7.37,
+        -3.37
+      ],
+      "z": [
+        41,
+        53
+      ],
+      "keep_open": true
+    }
+  ],
+  "optional_tunnel_collision": {
+    "activation": "Only with the optional attachment.",
+    "source": "Use final private lining/track meshes after reversible cuts; exclude all uncut original throat colliders and open end planes. Bake static triangle surfaces from visible walls, roof and foundation only.",
+    "binding": "tunnel_connections.json",
+    "export_performed": false
+  },
+  "validation": "Source geometry only; full collision operation is deferred to character integration."
+}

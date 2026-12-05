@@ -68,6 +68,20 @@
         "rise_m": 5.4,
         "moving_treads": true
       }
+    },
+    {
+      "id": "tz75_5_connections",
+      "kind": "generator",
+      "path": "res://modules/stations/ploshchad_lenina/connector_trackwork.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "native_section_length_m": 16,
+        "station_binding": "tunnel_connections.json",
+        "collision_parameters": "structural_geometry.json",
+        "source_profile": "res://modules/stations/ploshchad_lenina/track_detail.gd",
+        "retain_models_and_materials": true
+      }
     }
   ],
   "materials": [
@@ -148,7 +162,176 @@
       "usage": "albedo"
     }
   ],
-  "points": [],
+  "points": [
+    {
+      "id": "TZ75_5Track1NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        0.992,
+        0,
+        -0.4520003051757815,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track1HeadMirror",
+      "role": "equipment",
+      "node_path": "Track1HeadMirror",
+      "transform": [
+        0.9677613894140227,
+        0,
+        -0.25186880148093055,
+        0,
+        -0.001690838876105977,
+        0.9999774663992292,
+        -0.006496749777639508,
+        0,
+        0.2518631259699114,
+        0.006713173152705829,
+        0.9677395822652323,
+        0,
+        -0.79,
+        2.6005000000000003,
+        -1.5520003051757816,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track1PortalClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track1Portal1Clock",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        5.12,
+        -4.761,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        79.67600030517579,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2HeadMirror",
+      "role": "equipment",
+      "node_path": "Track2HeadMirror",
+      "transform": [
+        -0.9677613894140227,
+        0,
+        0.25186880148093066,
+        0,
+        0.001690838876105978,
+        0.9999774663992294,
+        0.006496749777639508,
+        0,
+        -0.2518631259699115,
+        0.006713173152705829,
+        -0.9677395822652323,
+        0,
+        -9.95,
+        2.6005000000000003,
+        80.77600030517578,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
+    },
+    {
+      "id": "TZ75_5Track2PortalClock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track2Portal2Clock",
+      "transform": [
+        -1,
+        0,
+        -1.2246467991473532e-16,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.2246467991473532e-16,
+        0,
+        -1,
+        0,
+        -11.732,
+        5.12,
+        83.985,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "parameters": "operational_markers.json"
+      }
+    }
+  ],
   "zones": [],
   "data": {
     "parameters": [],
@@ -189,6 +372,27 @@
         "path": "res://modules/stations/ploshchad_lenina/art/police_playlist.json",
         "format": "json",
         "notes": "Three generated public-service pictures, 8-second slots and 0.85-second crossfades; billboard aspect preserved. Driver CCTV panels retain their existing feed."
+      },
+      {
+        "id": "tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/ploshchad_lenina/tunnel_connections.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/ploshchad_lenina/operational_markers.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "structural_geometry",
+        "purpose": "equipment",
+        "path": "res://modules/stations/ploshchad_lenina/structural_geometry.json",
+        "format": "json",
+        "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
       }
     ]
   },
@@ -209,6 +413,10 @@
     {
       "code": "advertising_shader_time",
       "detail": "Advert crossfades use Godot shader TIME; image files and playlist timing are preserved for an adapted texture slideshow in other engines."
+    },
+    {
+      "code": "tz75_5_source_only",
+      "detail": "Existing live mirror implementation and clock model retained. Alignment is derived from active CAB_EYE to the far boarding-side train tail; device visibility/occlusion and collision operation require owner review. Closed native collision meshes and parameters retained; no Roblox export."
     }
   ]
 }

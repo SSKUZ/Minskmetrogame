@@ -1,4 +1,12 @@
 extends "res://modules/stations/grushevka/station_builder.gd"
+
+# TZ75.5: portable head-stop envelope; original Station Base frames remain intact.
+const TZ_CONSIST_LENGTH := 80.72875107237697
+const TZ_NOSE_LOCAL_Z := -10.055000305175781
+const TZ_CLOCK_Y := 5
+const TZ_HEADER_FRONT := 0.2
+const TZ_MIRROR_LEAD := 1.10
+const TZ_TAIL_HALF := 4.312
 ## Owner-photo reproduction: one central column row, open golden lattice crowns and a pear vestibule.
 const ART := "res://modules/stations/grushevka/art/"
 const NORTH := -8.0
@@ -51,7 +59,7 @@ func _ready() -> void:
     for z in layout.television_z_m:_televisions(float(z))
     _lift_core();_elongated_core();_circulation_markers()
     _stair_exit();_service_end();_railway();_portal_masonry();_driver_equipment();_small_details()
-    flush()
+    _tz_integrity();flush()
 
 func _photo(file: String,slab: Vector2,roughness: float) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new();mat.albedo_texture=load(ART+file);mat.roughness=roughness
@@ -67,13 +75,13 @@ func _solid(size: Vector3,p: Vector3,mat: Material) -> void:
     var collision := CollisionShape3D.new();collision.shape=shape;root.add_child(collision);add_child(root)
 
 func _floor() -> void:
-    _solid(Vector3(10,0.20,105),Vector3(CX,FY-0.10,MID),light_stone)
+    _solid(Vector3(10,0.20,SOUTH-NORTH),Vector3(CX,FY-0.10,(NORTH+SOUTH)*.5),light_stone)
     for row in range(175):
         for col in range(16):
-            box(Vector3(0.597,0.010,0.597),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),light_stone)
+            _tz_paving(Vector3(0.597,0.010,0.597),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),light_stone)
     for i in range(layout.column_z_m.size()):
         var z: float=float(layout.column_z_m[i])
-        box(Vector3(2.18,0.012,2.18),Vector3(CX,FY+0.017,z),dark_stone)
+        _tz_paving(Vector3(2.18,0.012,2.18),Vector3(CX,FY+0.017,z),dark_stone)
         # Asymmetric black triangular inlays clustered between the pillars, as in 171110/171306.
         for side in [-1.0,1.0]:
             for j in range(5):
@@ -84,10 +92,11 @@ func _floor() -> void:
                 var basis := Basis(Vector3.UP,turn)
                 triangle(p+basis*Vector3(-0.48,0,-0.34),p+basis*Vector3(0.48,0,-0.34),p+basis*Vector3(0.15,0,0.35),dark_stone,Vector3.UP)
     for side in [-1.0,1.0]:
-        box(Vector3(0.35,0.022,105),Vector3(CX+side*4.825,FY+0.017,MID),light_stone)
-        box(Vector3(0.16,0.012,105),Vector3(CX+side*4.54,FY+0.032,MID),tactile)
-        box(Vector3(0.18,0.012,105),Vector3(CX+side*4.36,FY+0.033,MID),dark_stone)
+        _tz_paving(Vector3(0.35,0.022,105),Vector3(CX+side*4.825,FY+0.017,MID),light_stone)
+        _tz_paving(Vector3(0.16,0.012,105),Vector3(CX+side*4.54,FY+0.032,MID),tactile)
+        _tz_paving(Vector3(0.18,0.012,105),Vector3(CX+side*4.36,FY+0.033,MID),dark_stone)
         for i in range(875):
+            if ZA+float(i)*.12-.01<NORTH or ZA+float(i)*.12+.01>SOUTH: continue
             for dx in [-0.048,0.0,0.048]:cylinder(0.009,0.003,Vector3(CX+side*4.54+float(dx),FY+0.040,ZA+float(i)*0.12),tactile)
 
 func _walls() -> void:
@@ -659,13 +668,13 @@ func _railway() -> void:
             var end: float=NORTH if direction<0 else SOUTH
             var length: float=absf((track_min_z if direction<0 else track_max_z)-end)
             var mid: float=end+direction*length*0.5
-            box(Vector3(3.8,0.20,length),Vector3(float(x),4.70,mid),black)
+            box(Vector3(3.8,0.20,length),Vector3(float(x),4.7,mid),service_stone)
             for side in [-1.0,1.0]:
-                box(Vector3(0.20,4.60,length),Vector3(float(x)+side*1.95,2.30,mid),service_stone)
+                box(Vector3(0.20,5.15,length),Vector3(float(x)+side*1.95,2.025,mid),service_stone)
                 for h in [0.6,1.0,1.5,2.0,2.5]:rod(Vector3(float(x)+side*1.82,float(h),end),Vector3(float(x)+side*1.82,float(h),end+direction*length),0.018,black)
                 for j in range(int(length/0.8)):
                     box(Vector3(0.025,0.55,0.055),Vector3(float(x)+side*1.83,1.65,end+direction*(float(j)+0.5)*0.8),metal)
-            box(Vector3(3.8,4.6,0.10),Vector3(float(x),2.3,end+direction*(length-0.1)),black)
+            # Keep all four running mouths open; never add a black end cap.
 
 
 func _driver_equipment() -> void:
@@ -677,14 +686,17 @@ func _driver_equipment() -> void:
     for node in infrastructure.get_children():
         if node is Node3D and "Portal" in str(node.name):
             var north: bool=node.position.z<MID
-            node.position.y=float(layout.lighting.clock_y_m);node.position.z=(NORTH+0.13) if north else (SOUTH-0.13)
-            node.set_meta("mount","FlushPortalHeader")
+            var direction: float=-1.0 if north else 1.0
+            node.position.y=TZ_CLOCK_Y;node.position.z=_tz_portal_z(direction)-direction*(TZ_HEADER_FRONT+.09)
+            node.set_meta("mount","PortalWallStandoffs")
             node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for side in [-1.0,1.0]:
+        _tz_head_markers(side)
+        _tz_clock_brackets(side)
         var direction: float=-side
         var end: float=NORTH if direction<0 else SOUTH
         var yaw: float=0 if direction<0 else PI
-        var root := Node3D.new();root.name="HeadDriverMirror";root.position=Vector3(CX+side*4.66,FY+1.36,end-direction*float(layout.driver_equipment.mirror_portal_inset_m));root.rotation.y=yaw-side*0.13;add_child(root)
+        var root := Node3D.new();root.name="Track%dHeadMirror" % (1 if side>0.0 else 2);root.position=Vector3(CX+side*4.66,FY+1.36,_tz_stop_z(side)+direction*TZ_MIRROR_LEAD);add_child(root);_tz_aim_mirror(root,side)
         var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/grushevka/driver_mirrors.gd"));mirror.name="ReflectingSurface"
         var q := QuadMesh.new();q.size=Vector2(0.57,1.52);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);mirror.position.z=0.022;root.add_child(mirror)
         var frame := _material(Color("#d8d8c7"),0.18,0.42)
@@ -722,3 +734,128 @@ func _small_details() -> void:
             picture("sos.svg",Vector2(0.30,0.50),Vector3(x,2.25,end+direction*0.65),-side*PI/2.0)
             picture("no_smoking.svg",Vector2(0.18,0.18),Vector3(x,2.72,end+direction*0.65),-side*PI/2.0)
 
+
+
+func _tz_portal_z(direction: float) -> float:
+    return NORTH if direction<0.0 else SOUTH
+
+func _tz_stop_z(side: float) -> float:
+    # 1 m mirror-to-portal clearance + 1.10 m mirror lead; V106 envelope checked.
+    return NORTH+2.10 if side>0.0 else SOUTH-2.10
+
+func _tz_aim_mirror(root: Node3D,side: float) -> void:
+    var direction: float=-side
+    var stop: float=_tz_stop_z(side)
+    var train_root: float=stop+direction*TZ_NOSE_LOCAL_Z
+    var eye:=Vector3((0.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
+    var target:=Vector3(CX+side*4.45,FY+1.10,stop-direction*TZ_CONSIST_LENGTH)
+    var normal: Vector3=((eye-root.position).normalized()+(target-root.position).normalized()).normalized()
+    root.basis=Basis.looking_at(-normal,Vector3.UP)
+    root.set_meta("active_cab_eye_m",eye)
+    root.set_meta("platform_far_target_m",target)
+
+func _tz_clock_brackets(side: float) -> void:
+    var direction: float=-side
+    var x: float=0.992 if side>0.0 else -11.732
+    var z: float=_tz_portal_z(direction)-direction*(TZ_HEADER_FRONT+.0075)
+    for dx in [-.82,.82]:
+        box(Vector3(.055,.085,.020),Vector3(x+float(dx),TZ_CLOCK_Y,z),metal)
+
+func _tz_head_markers(side: float) -> void:
+    var direction: float=-side
+    var z: float=_tz_stop_z(side)
+    var x: float=0.992 if side>0.0 else -11.732
+    var chalk:=_material(Color("#e9ebe5"),0.0,.76)
+    var ink:=_material(Color("#202321"),0.0,.78)
+    for span in [Vector2(-1.36,-.950),Vector2(-.670,.670),Vector2(.950,1.36)]:
+        for i in range(10):
+            var a: float=lerpf(span.x,span.y,float(i)/10.0)
+            var b: float=lerpf(span.x,span.y,float(i+1)/10.0)
+            box(Vector3(b-a,.025,.18),Vector3(x+(a+b)*.5,-.158,z),chalk if i%2==0 else ink)
+    for i in range(16):
+        box(Vector3(0.05,0.12,.26),Vector3(CX+side*8.75,0.45+(float(i)+.5)*0.12,z),chalk if i%2==0 else ink)
+    var marker:=Marker3D.new();marker.name="Track%dNoseStop" % (1 if side>0.0 else 2)
+    marker.position=Vector3(x,0,z);marker.rotation.y=0.0 if direction>0.0 else PI
+    marker.set_meta("travel_direction_z",direction);marker.set_meta("train_length_m",TZ_CONSIST_LENGTH)
+    marker.set_meta("train_root_stop_z",z+direction*TZ_NOSE_LOCAL_Z)
+    marker.set_meta("tail_z",z-direction*TZ_CONSIST_LENGTH)
+    get_node("Connections").add_child(marker)
+
+func _tz_solid(label: String,size: Vector3,p: Vector3,mat: Material) -> void:
+    box(size,p,mat)
+    var body:=StaticBody3D.new();body.name=label;body.position=p
+    var shape:=BoxShape3D.new();shape.size=size
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"type":"box","size_m":size,"position_m":p})
+
+func _tz_paving(size: Vector3,p: Vector3,mat: Material) -> void:
+    var low: float=p.z-size.z*.5
+    var high: float=p.z+size.z*.5
+    var cuts: Array[float]=[low,high]
+    for z in [NORTH,SOUTH]:
+        if z>low and z<high: cuts.append(z)
+    cuts.sort()
+    for i in range(cuts.size()-1):
+        var mid: float=(cuts[i]+cuts[i+1])*.5
+        var half: float=5.0 if mid>=NORTH and mid<=SOUTH else TZ_TAIL_HALF
+        var left: float=maxf(p.x-size.x*.5,CX-half)
+        var right: float=minf(p.x+size.x*.5,CX+half)
+        if right>left: box(Vector3(right-left,size.y,cuts[i+1]-cuts[i]),Vector3((left+right)*.5,p.y,mid),mat)
+
+func _tz_integrity() -> void:
+    var source:=preload("res://modules/stations/grushevka/track_detail.gd").new()
+    var ballast: Material=source.call("_grain",Color("#383b38"),false)
+    source.free()
+    var h: float=FY-.20+.55
+    var y: float=(FY-.20-.55)*.5
+    _tz_solid("PlatformFoundation",Vector3(10,h,SOUTH-NORTH),Vector3(CX,y,(NORTH+SOUTH)*.5),green_stone)
+    for interval in [Vector2(ZA,NORTH),Vector2(SOUTH,ZB)]:
+        if interval.y-interval.x>.001:
+            _tz_solid("StairSupportSlab",Vector3(TZ_TAIL_HALF*2.0,.20,interval.y-interval.x),Vector3(CX,FY-.10,(interval.x+interval.y)*.5),light_stone)
+            _tz_solid("StairFoundation",Vector3(TZ_TAIL_HALF*2.0,h,interval.y-interval.x),Vector3(CX,y,(interval.x+interval.y)*.5),green_stone)
+    for side in [-1.0,1.0]:
+        _tz_solid("TrackShoulder",Vector3(0.823,.22,SOUTH-NORTH),Vector3(CX+side*8.3635,-.44,(NORTH+SOUTH)*.5),ballast)
+        _tz_solid("WallFoot",Vector3(0.25,.55,SOUTH-NORTH),Vector3(CX+side*8.90,-.275,(NORTH+SOUTH)*.5),green_stone)
+    # Close the authored stub floor up to the lining. Optional geometry owns
+    # its own final collision envelope; no hidden collider crosses the rails.
+    for x in [.992,-11.732]:
+        for direction in [-1.0,1.0]:
+            var start: float=_tz_portal_z(direction)
+            var length: float=absf((track_min_z if direction<0.0 else track_max_z)-start)
+            for side in [-1.0,1.0]:
+                box(Vector3(0.46,.22,length),Vector3(float(x)+side*1.82,-.44,start+direction*length*.5),ballast)
+
+    for flight in range(2):
+        _tz_stair_body(NORTH-float(flight)*6.0,-1.0,7.2,16,.30,.15,float(flight)*2.4,.18,marble_stone)
+    _tz_under_landing(NORTH-5.4,7.2,1.2,FY+2.2,marble_stone)
+    _tz_under_landing(NORTH-12.1,7.2,2.6,FY+4.6,marble_stone)
+
+func _tz_under_landing(z: float,width: float,length: float,underside: float,mat: Material) -> void:
+    _tz_solid("LandingFoundation",Vector3(width,underside+.55,length),Vector3(CX,(underside-.55)*.5,z),mat)
+
+func _tz_stair_body(start: float,direction: float,width: float,count: int,run: float,rise: float,base_height: float,tread: float,mat: Material) -> void:
+    # One closed mesh and one static triangle collider per existing flight.
+    # Top follows each original tread UNDERSIDE; neither tread shape nor route changes.
+    var points:=PackedVector2Array([Vector2(0,-.55),Vector2(float(count)*run,-.55),Vector2(float(count)*run,FY+base_height+float(count)*rise-tread)])
+    for i in range(count-1,-1,-1):
+        points.append(Vector2(float(i)*run,FY+base_height+float(i+1)*rise-tread))
+        if i>0: points.append(Vector2(float(i)*run,FY+base_height+float(i)*rise-tread))
+    var caps:=Geometry2D.triangulate_polygon(points)
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for side in [-1.0,1.0]:
+        for i in range(0,caps.size(),3):
+            var order: Array=[caps[i],caps[i+1],caps[i+2]] if side<0.0 else [caps[i+2],caps[i+1],caps[i]]
+            for index in order:
+                var point: Vector2=points[int(index)]
+                st.add_vertex(Vector3(side*width*.5,point.y,point.x))
+    for i in range(points.size()):
+        var a: Vector2=points[i];var b: Vector2=points[(i+1)%points.size()]
+        var vertices: Array[Vector3]=[Vector3(-width*.5,a.y,a.x),Vector3(width*.5,a.y,a.x),Vector3(-width*.5,b.y,b.x),Vector3(width*.5,b.y,b.x)]
+        for index in [0,1,2,2,1,3]: st.add_vertex(vertices[index])
+    st.generate_normals()
+    var mesh:=st.commit()
+    var root:=StaticBody3D.new();root.name="ClosedStairFoundation"
+    root.position=Vector3(CX,0,start);root.rotation.y=PI if direction<0.0 else 0.0
+    var visual:=MeshInstance3D.new();visual.mesh=mesh;visual.material_override=mat;root.add_child(visual)
+    var collider:=CollisionShape3D.new();collider.shape=mesh.create_trimesh_shape();root.add_child(collider);add_child(root)
+    root.set_meta("portable_collision",{"type":"closed_static_trimesh","profile_z_y_m":points,"width_m":width})

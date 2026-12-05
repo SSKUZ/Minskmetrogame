@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "module_id": "institut_kultury",
+  "source_commit": "2900287e6bad1174a11e8645875a764e951f863a",
+  "units": "metres",
+  "source_geometry": "modules/stations/institut_kultury/institut_kultury.gd::_railway",
+  "tunnel_source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
+  "standard": "MetroTunnelConnector/1",
+  "mode": "optional_viewer_attachment",
+  "connector_length_m": 34,
+  "profile_transition_m": [
+    27,
+    30,
+    31,
+    34
+  ],
+  "station_mouth": {
+    "half_width": 1.85,
+    "top_y": 4.62,
+    "crown_rise": 0,
+    "floor_y": -0.33,
+    "retain_depth": 0.3,
+    "existing_throat_depth": 12.888,
+    "existing_outer_half_width": 2.05,
+    "existing_roof_top": 4.82
+  },
+  "track": {
+    "rail_head_y": 0,
+    "rail_centres": [
+      -0.8075,
+      0.8075
+    ],
+    "head_width": 0.068,
+    "foundation_width": 3.18,
+    "foundation_top_y": -0.33,
+    "foundation_bottom_y": -0.55,
+    "conductor_offset": 1.48,
+    "conductor_underside_y": 0.1325,
+    "existing_min_z": -20.888,
+    "existing_max_z": 100.112
+  },
+  "sockets": [
+    {
+      "id": "Track1North",
+      "position": [
+        0.992,
+        0,
+        -8
+      ],
+      "outward_z": -1,
+      "conductor_world_side": 1,
+      "existing_throat_depth": 12.888000000000002
+    },
+    {
+      "id": "Track1South",
+      "position": [
+        0.992,
+        0,
+        87.224
+      ],
+      "outward_z": 1,
+      "conductor_world_side": 1,
+      "existing_throat_depth": 12.887999999999991
+    },
+    {
+      "id": "Track2North",
+      "position": [
+        -11.732,
+        0,
+        -8
+      ],
+      "outward_z": -1,
+      "conductor_world_side": -1,
+      "existing_throat_depth": 12.888000000000002
+    },
+    {
+      "id": "Track2South",
+      "position": [
+        -11.732,
+        0,
+        87.224
+      ],
+      "outward_z": 1,
+      "conductor_world_side": -1,
+      "existing_throat_depth": 12.887999999999991
+    }
+  ],
+  "trackwork_builder": "res://modules/stations/institut_kultury/connector_trackwork.gd",
+  "spill_lighting": {
+    "color": [
+      1,
+      0.96,
+      0.87
+    ],
+    "height_m": 3,
+    "stations_m": [
+      1.5,
+      6,
+      12,
+      21,
+      30,
+      39
+    ],
+    "energies": [
+      0.62,
+      0.36,
+      0.19,
+      0.09,
+      0.075,
+      0.055
+    ],
+    "ranges_m": [
+      8.5,
+      9,
+      10,
+      11,
+      12,
+      12
+    ]
+  },
+  "limitations": [
+    "Upper fare halls and their rear wall extend to 26.245 m; expansion starts at 27 m. Preserve the existing recessed vault, granite apron and signage intervals.",
+    "All four authored rail mouths remain open; no end caps. Optional geometry loads only on request.",
+    "Final private lining/track meshes, after reversible station cuts, are the collision source for future character integration. Never place a collider across the open track."
+  ],
+  "publication_revision": 1
+}

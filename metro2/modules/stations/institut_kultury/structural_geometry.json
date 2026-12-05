@@ -1,0 +1,289 @@
+{
+  "schema": 1,
+  "module_id": "institut_kultury",
+  "units": "metres",
+  "station_base_unchanged": true,
+  "collision_layer": 1,
+  "new_box_colliders": [
+    {
+      "id": "PlatformFoundation",
+      "type": "box",
+      "size_m": [
+        10,
+        1.5305000000000002,
+        95.224
+      ],
+      "position_m": [
+        -5.37,
+        0.21525000000000005,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StairSupportSlab",
+      "type": "box",
+      "size_m": [
+        8.624,
+        0.2,
+        4.888
+      ],
+      "position_m": [
+        -5.37,
+        1.0805,
+        -10.443999999999999
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StairFoundation",
+      "type": "box",
+      "size_m": [
+        8.624,
+        1.5305000000000002,
+        4.888
+      ],
+      "position_m": [
+        -5.37,
+        0.21525000000000005,
+        -10.443999999999999
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StairSupportSlab",
+      "type": "box",
+      "size_m": [
+        8.624,
+        0.2,
+        4.887999999999991
+      ],
+      "position_m": [
+        -5.37,
+        1.0805,
+        89.668
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StairFoundation",
+      "type": "box",
+      "size_m": [
+        8.624,
+        1.5305000000000002,
+        4.887999999999991
+      ],
+      "position_m": [
+        -5.37,
+        0.21525000000000005,
+        89.668
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "TrackShoulder",
+      "type": "box",
+      "size_m": [
+        0.8079999999999998,
+        0.22,
+        95.224
+      ],
+      "position_m": [
+        -13.725999999999999,
+        -0.44,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "WallFoot",
+      "type": "box",
+      "size_m": [
+        0.28,
+        0.55,
+        95.224
+      ],
+      "position_m": [
+        -14.27,
+        -0.275,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "TrackShoulder",
+      "type": "box",
+      "size_m": [
+        0.8079999999999998,
+        0.22,
+        95.224
+      ],
+      "position_m": [
+        2.9859999999999998,
+        -0.44,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "WallFoot",
+      "type": "box",
+      "size_m": [
+        0.28,
+        0.55,
+        95.224
+      ],
+      "position_m": [
+        3.5300000000000002,
+        -0.275,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "LandingFoundation",
+      "type": "box",
+      "size_m": [
+        7.2,
+        4.2305,
+        1.2
+      ],
+      "position_m": [
+        -5.37,
+        1.5652500000000003,
+        -14
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "LandingFoundation",
+      "type": "box",
+      "size_m": [
+        7.2,
+        6.9305,
+        4
+      ],
+      "position_m": [
+        -5.37,
+        2.9152500000000003,
+        -22
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "LandingFoundation",
+      "type": "box",
+      "size_m": [
+        7.2,
+        4.2305,
+        1.2
+      ],
+      "position_m": [
+        -5.37,
+        1.5652500000000003,
+        93.224
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "LandingFoundation",
+      "type": "box",
+      "size_m": [
+        7.2,
+        6.9305,
+        4
+      ],
+      "position_m": [
+        -5.37,
+        2.9152500000000003,
+        101.224
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_integrity / _tz_solid"
+    }
+  ],
+  "closed_stair_sections": [
+    {
+      "source": "_tz_stair_body",
+      "start_z": -8,
+      "direction_z": -1,
+      "width_m": 7.2,
+      "step_count": 18,
+      "run_m": 0.3,
+      "rise_m": 0.15,
+      "base_height_m": 0,
+      "tread_thickness_m": 0.18,
+      "foundation_bottom_y_m": -0.55,
+      "collision": "closed_static_trimesh",
+      "keep_existing_steps": true
+    },
+    {
+      "source": "_tz_stair_body",
+      "start_z": -14.6,
+      "direction_z": -1,
+      "width_m": 7.2,
+      "step_count": 18,
+      "run_m": 0.3,
+      "rise_m": 0.15,
+      "base_height_m": 2.7,
+      "tread_thickness_m": 0.18,
+      "foundation_bottom_y_m": -0.55,
+      "collision": "closed_static_trimesh",
+      "keep_existing_steps": true
+    },
+    {
+      "source": "_tz_stair_body",
+      "start_z": 87.224,
+      "direction_z": 1,
+      "width_m": 7.2,
+      "step_count": 18,
+      "run_m": 0.3,
+      "rise_m": 0.15,
+      "base_height_m": 0,
+      "tread_thickness_m": 0.18,
+      "foundation_bottom_y_m": -0.55,
+      "collision": "closed_static_trimesh",
+      "keep_existing_steps": true
+    },
+    {
+      "source": "_tz_stair_body",
+      "start_z": 93.824,
+      "direction_z": 1,
+      "width_m": 7.2,
+      "step_count": 18,
+      "run_m": 0.3,
+      "rise_m": 0.15,
+      "base_height_m": 2.7,
+      "tread_thickness_m": 0.18,
+      "foundation_bottom_y_m": -0.55,
+      "collision": "closed_static_trimesh",
+      "keep_existing_steps": true
+    }
+  ],
+  "preserved_openings": [
+    {
+      "id": "DeepVaultRecesses",
+      "source": "_vault_bay / _recess_reveal / _vitral_arch",
+      "keep_open": true
+    }
+  ],
+  "optional_tunnel_collision": {
+    "activation": "Only with the optional attachment.",
+    "source": "Use final private lining/track meshes after reversible cuts; exclude all uncut original throat colliders and open end planes. Bake static triangle surfaces from visible walls, roof and foundation only.",
+    "binding": "tunnel_connections.json",
+    "export_performed": false
+  },
+  "validation": "Source geometry only; full collision operation is deferred to character integration."
+}

@@ -1,4 +1,12 @@
 extends "res://modules/stations/ploshchad_lenina/station_builder.gd"
+
+# TZ75.5: portable head-stop envelope; original Station Base frames remain intact.
+const TZ_CONSIST_LENGTH := 80.72875107237697
+const TZ_NOSE_LOCAL_Z := -10.055000305175781
+const TZ_CLOCK_Y := 5.12
+const TZ_HEADER_FRONT := 0.125
+const TZ_MIRROR_LEAD := 1.10
+const TZ_TAIL_HALF := 4.352
 ## Owner archive V67. Independent Station Base block, with a true hole for the lower interchange.
 const ART := "res://modules/stations/ploshchad_lenina/art/"
 const NORTH := -4.976
@@ -63,6 +71,8 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     await _track_details();await _portal_equipment();await _fittings()
     if not await _line_checkpoint(): return
+    _tz_integrity()
+    if not await _line_checkpoint(): return
     await flush()
     if line_work!=null: line_work.finish(self)
 func _photo(file: String,slab: Vector2,roughness: float) -> StandardMaterial3D:
@@ -81,10 +91,10 @@ func _floor_rectangle(x0: float,x1: float,z0: float,z1: float,mat: Material,y: f
     if x1-x0<0.001 or z1-z0<0.001:return
     # Clip every paving/inlay rectangle around the actual stairwell, including narrow crossing strips.
     var xs: Array[float]=[x0,x1];var zs: Array[float]=[z0,z1]
-    for x in [CX-WELL_HALF,CX+WELL_HALF]:
+    for x in [CX-WELL_HALF,CX+WELL_HALF,CX-TZ_TAIL_HALF,CX+TZ_TAIL_HALF]:
         if not await _line_checkpoint(): return
         if x>x0 and x<x1:xs.append(x)
-    for z in [WELL_BACK,WELL_TOP]:
+    for z in [WELL_BACK,WELL_TOP,NORTH,SOUTH]:
         if not await _line_checkpoint(): return
         if z>z0 and z<z1:zs.append(z)
     xs.sort();zs.sort()
@@ -93,6 +103,7 @@ func _floor_rectangle(x0: float,x1: float,z0: float,z1: float,mat: Material,y: f
         for j in range(zs.size()-1):
             if not await _line_checkpoint(): return
             var x: float=(xs[i]+xs[i+1])*0.5;var z: float=(zs[j]+zs[j+1])*0.5
+            if (z<NORTH or z>SOUTH) and absf(x-CX)>TZ_TAIL_HALF: continue
             if absf(x-CX)<WELL_HALF and z>WELL_BACK and z<WELL_TOP:continue
             box(Vector3(xs[i+1]-xs[i],0.012,zs[j+1]-zs[j]),Vector3(x,y,z),mat)
 
@@ -101,8 +112,8 @@ func _platform() -> void:
     # Station Base is deliberately split; no original full platform or hidden collider covers the opening.
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        _solid_box(Vector3(3.0,0.20,105),Vector3(CX+side*3.5,FY-0.10,MID),grey)
-    for interval in [Vector2(ZA,WELL_BACK),Vector2(WELL_TOP,ZB)]:
+        _solid_box(Vector3(3.0,0.20,SOUTH-NORTH),Vector3(CX+side*3.5,FY-0.10,(NORTH+SOUTH)*.5),grey)
+    for interval in [Vector2(NORTH,WELL_BACK),Vector2(WELL_TOP,SOUTH)]:
         if not await _line_checkpoint(): return
         _solid_box(Vector3(4.0,0.20,interval.y-interval.x),Vector3(CX,FY-0.10,(interval.x+interval.y)*0.5),grey)
     await _floor_rectangle(CX-5,CX+5,ZA,ZB,grey)
@@ -128,9 +139,10 @@ func _platform() -> void:
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         await _floor_rectangle(CX+side*4.75-0.25,CX+side*4.75+0.25,ZA,ZB,grey,FY+0.032)
-        box(Vector3(0.17,0.014,105),Vector3(CX+side*4.40,FY+0.037,MID),yellow)
+        box(Vector3(0.17,0.014,SOUTH-NORTH),Vector3(CX+side*4.40,FY+0.037,(NORTH+SOUTH)*.5),yellow)
         for i in range(875):
             if not await _line_checkpoint(): return
+            if ZA+float(i)*.12-.010<NORTH or ZA+float(i)*.12+.010>SOUTH: continue
             for dx in [-0.05,0.0,0.05]:
                 if not await _line_checkpoint(): return
                 cylinder(0.010,0.004,Vector3(CX+side*4.40+float(dx),FY+0.047,ZA+float(i)*0.12),yellow)
@@ -669,11 +681,11 @@ func _track_details() -> void:
             box(Vector3(3.78,0.20,8.0),Vector3(float(x),4.90,end+direction*3.9),wall_stone)
             for side in [-1.0,1.0]:
                 if not await _line_checkpoint(): return
-                box(Vector3(0.14,4.60,8.0),Vector3(float(x)+side*1.94,2.12,end+direction*3.9),wall_stone)
+                box(Vector3(0.14,5.35,8.0),Vector3(float(x)+side*1.94,2.125,end+direction*3.9),wall_stone)
                 for h in [0.70,1.1,1.5,1.9,2.35,2.65]:
                     if not await _line_checkpoint(): return
                     rod(Vector3(float(x)+side*1.84,float(h),end),Vector3(float(x)+side*1.84,float(h),end+direction*7.8),0.015,black)
-            box(Vector3(3.85,4.65,0.10),Vector3(float(x),2.13,end+direction*8.0),black)
+            # Open rail passage: no full-width end cap or hidden blocker.
 
 func _portal_equipment() -> void:
     if not await _line_checkpoint(): return
@@ -690,8 +702,9 @@ func _portal_equipment() -> void:
         if node is Node3D and "Portal" in str(node.name):
             var north_end: bool=node.position.z<MID
             var direction: float=-1.0 if north_end else 1.0
-            node.position.y=4.22
-            node.position.z=(NORTH if north_end else SOUTH)-direction*0.55
+            node.position.y=TZ_CLOCK_Y
+            node.position.z=_tz_portal_z(direction)-direction*(TZ_HEADER_FRONT+.09)
+            node.set_meta("mount","PortalWallStandoffs")
             # Track 1 heads north (-Z), Track 2 south (+Z). Keep array indices for the live clock system.
             node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for direction in [-1.0,1.0]:
@@ -701,13 +714,15 @@ func _portal_equipment() -> void:
             if not await _line_checkpoint(): return
             var tx: float=CX+side*6.362
             var yaw: float=0.0 if direction<0.0 else PI
-            box(Vector3(3.90,0.48,0.25),Vector3(tx,4.33,end),wall_stone)
-            var p := Vector3(tx-side*1.42,4.68,end-direction*0.16)
-            box(Vector3(0.72,0.46,0.08),p,black)
-            picture("platform_cctv.jpg",Vector2(0.66,0.371),p+Vector3(0,0,-direction*0.048),yaw)
+            box(Vector3(3.90,0.48,0.25),Vector3(tx,5.12,end),wall_stone)
             _camera_box(Vector3(CX+side*3.95,4.56,end-direction*0.35),yaw)
             if direction!=-side:continue
-            var root := Node3D.new();root.name="WhiteDriverMirror";root.position=Vector3(CX+side*4.58,FY+1.42,end-direction*2.6);root.rotation.y=yaw-side*0.12;add_child(root)
+            _tz_head_markers(side)
+            _tz_clock_brackets(side)
+            var p := Vector3(tx-side*1.60,TZ_CLOCK_Y,end-direction*(TZ_HEADER_FRONT+.055))
+            box(Vector3(0.72,0.46,0.08),p,black)
+            picture("platform_cctv.jpg",Vector2(0.66,0.371),p+Vector3(0,0,-direction*0.048),yaw)
+            var root := Node3D.new();root.name="Track%dHeadMirror" % (1 if side>0.0 else 2);root.position=Vector3(CX+side*4.58,FY+1.42,_tz_stop_z(side)+direction*TZ_MIRROR_LEAD);add_child(root);_tz_aim_mirror(root,side)
             var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/ploshchad_lenina/driver_mirrors.gd"));mirror.name="ReflectingSurface";mirror.position.z=0.016
             var q := QuadMesh.new();q.size=Vector2(0.60,1.56);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);root.add_child(mirror)
             var pts: Array[Vector3]=[]
@@ -781,3 +796,136 @@ func _line_checkpoint() -> bool:
     var work: RefCounted=_line_work()
     if work==null: return true
     return await work.checkpoint()
+
+
+func _tz_portal_z(direction: float) -> float:
+    return NORTH if direction<0.0 else SOUTH
+
+func _tz_stop_z(side: float) -> float:
+    var north_stop: float=STOP_Z+TZ_NOSE_LOCAL_Z
+    return north_stop if side>0.0 else 2.0*MID-north_stop
+
+func _tz_aim_mirror(root: Node3D,side: float) -> void:
+    var direction: float=-side
+    var stop: float=_tz_stop_z(side)
+    var train_root: float=stop+direction*TZ_NOSE_LOCAL_Z
+    var eye:=Vector3((0.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
+    var target:=Vector3(CX+side*4.45,FY+1.10,stop-direction*TZ_CONSIST_LENGTH)
+    var normal: Vector3=((eye-root.position).normalized()+(target-root.position).normalized()).normalized()
+    root.basis=Basis.looking_at(-normal,Vector3.UP)
+    root.set_meta("active_cab_eye_m",eye)
+    root.set_meta("platform_far_target_m",target)
+
+func _tz_clock_brackets(side: float) -> void:
+    var direction: float=-side
+    var x: float=0.992 if side>0.0 else -11.732
+    var z: float=_tz_portal_z(direction)-direction*(TZ_HEADER_FRONT+.0075)
+    for dx in [-.82,.82]:
+        box(Vector3(.055,.085,.020),Vector3(x+float(dx),TZ_CLOCK_Y,z),metal)
+
+func _tz_head_markers(side: float) -> void:
+    var direction: float=-side
+    var z: float=_tz_stop_z(side)
+    var x: float=0.992 if side>0.0 else -11.732
+    var chalk:=_material(Color("#e9ebe5"),0.0,.76)
+    var ink:=_material(Color("#202321"),0.0,.78)
+    for span in [Vector2(-1.36,-.950),Vector2(-.670,.670),Vector2(.950,1.36)]:
+        for i in range(10):
+            var a: float=lerpf(span.x,span.y,float(i)/10.0)
+            var b: float=lerpf(span.x,span.y,float(i+1)/10.0)
+            box(Vector3(b-a,.025,.18),Vector3(x+(a+b)*.5,-.158,z),chalk if i%2==0 else ink)
+    for i in range(16):
+        box(Vector3(0.035,0.12,.26),Vector3(CX+side*8.7275,0.45+(float(i)+.5)*0.12,z),chalk if i%2==0 else ink)
+    var marker:=Marker3D.new();marker.name="Track%dNoseStop" % (1 if side>0.0 else 2)
+    marker.position=Vector3(x,0,z);marker.rotation.y=0.0 if direction>0.0 else PI
+    marker.set_meta("travel_direction_z",direction);marker.set_meta("train_length_m",TZ_CONSIST_LENGTH)
+    marker.set_meta("train_root_stop_z",z+direction*TZ_NOSE_LOCAL_Z)
+    marker.set_meta("tail_z",z-direction*TZ_CONSIST_LENGTH)
+    get_node("Connections").add_child(marker)
+
+func _tz_solid(label: String,size: Vector3,p: Vector3,mat: Material) -> void:
+    box(size,p,mat)
+    var body:=StaticBody3D.new();body.name=label;body.position=p
+    var shape:=BoxShape3D.new();shape.size=size
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"type":"box","size_m":size,"position_m":p})
+
+func _tz_paving(size: Vector3,p: Vector3,mat: Material) -> void:
+    var low: float=p.z-size.z*.5
+    var high: float=p.z+size.z*.5
+    var cuts: Array[float]=[low,high]
+    for z in [NORTH,SOUTH]:
+        if z>low and z<high: cuts.append(z)
+    cuts.sort()
+    for i in range(cuts.size()-1):
+        var mid: float=(cuts[i]+cuts[i+1])*.5
+        var half: float=5.0 if mid>=NORTH and mid<=SOUTH else TZ_TAIL_HALF
+        var left: float=maxf(p.x-size.x*.5,CX-half)
+        var right: float=minf(p.x+size.x*.5,CX+half)
+        if right>left: box(Vector3(right-left,size.y,cuts[i+1]-cuts[i]),Vector3((left+right)*.5,p.y,mid),mat)
+
+func _tz_integrity() -> void:
+    var source:=preload("res://modules/stations/ploshchad_lenina/track_detail.gd").new()
+    var ballast: Material=source.call("_grain",Color("#383b38"),false)
+    source.free()
+    var h: float=FY-.20+.55
+    var y: float=(FY-.20-.55)*.5
+    for interval in [Vector2(NORTH,WELL_BACK),Vector2(WELL_TOP,SOUTH)]:
+        _tz_solid("PlatformFoundation",Vector3(10,h,interval.y-interval.x),Vector3(CX,y,(interval.x+interval.y)*.5),dark)
+    for side in [-1.0,1.0]:
+        _tz_solid("InterchangeBypassFoundation",Vector3(2.84,h,WELL_TOP-WELL_BACK),Vector3(CX+side*3.58,y,(WELL_TOP+WELL_BACK)*.5),dark)
+    for interval in [Vector2(ZA,NORTH),Vector2(SOUTH,ZB)]:
+        if interval.y-interval.x>.001:
+            _tz_solid("StairSupportSlab",Vector3(TZ_TAIL_HALF*2.0,.20,interval.y-interval.x),Vector3(CX,FY-.10,(interval.x+interval.y)*.5),grey)
+            _tz_solid("StairFoundation",Vector3(TZ_TAIL_HALF*2.0,h,interval.y-interval.x),Vector3(CX,y,(interval.x+interval.y)*.5),dark)
+    for side in [-1.0,1.0]:
+        _tz_solid("TrackShoulder",Vector3(0.808,.22,SOUTH-NORTH),Vector3(CX+side*8.356,-.44,(NORTH+SOUTH)*.5),ballast)
+        _tz_solid("WallFoot",Vector3(0.28,.55,SOUTH-NORTH),Vector3(CX+side*8.90,-.275,(NORTH+SOUTH)*.5),dark)
+    # Close the authored stub floor up to the lining. Optional geometry owns
+    # its own final collision envelope; no hidden collider crosses the rails.
+    for x in [.992,-11.732]:
+        for direction in [-1.0,1.0]:
+            var start: float=_tz_portal_z(direction)
+            var length: float=8.0
+            for side in [-1.0,1.0]:
+                box(Vector3(0.42,.22,length),Vector3(float(x)+side*1.8,-.44,start+direction*length*.5),ballast)
+
+    for direction in [-1.0,1.0]:
+        var start: float=_tz_portal_z(direction)
+        for flight in range(2):
+            _tz_stair_body(start+direction*float(flight)*5.4,direction,7.2,14,.30,.15,float(flight)*2.1,.16,pale)
+        _tz_under_landing(start+direction*4.8,7.2,1.2,FY+1.9,pale)
+        _tz_under_landing(start+direction*11.85,7.2,4.5,FY+4.0,pale)
+    # The original wall cap ends at 3.90 m; the vault spring is 3.94 m.
+    for side in [-1.0,1.0]:
+        _tz_solid("VaultWallJoint",Vector3(.28,.04,105),Vector3(CX+side*8.9,3.92,MID),pale)
+
+func _tz_under_landing(z: float,width: float,length: float,underside: float,mat: Material) -> void:
+    _tz_solid("LandingFoundation",Vector3(width,underside+.55,length),Vector3(CX,(underside-.55)*.5,z),mat)
+
+func _tz_stair_body(start: float,direction: float,width: float,count: int,run: float,rise: float,base_height: float,tread: float,mat: Material) -> void:
+    # One closed mesh and one static triangle collider per existing flight.
+    # Top follows each original tread UNDERSIDE; neither tread shape nor route changes.
+    var points:=PackedVector2Array([Vector2(0,-.55),Vector2(float(count)*run,-.55),Vector2(float(count)*run,FY+base_height+float(count)*rise-tread)])
+    for i in range(count-1,-1,-1):
+        points.append(Vector2(float(i)*run,FY+base_height+float(i+1)*rise-tread))
+        if i>0: points.append(Vector2(float(i)*run,FY+base_height+float(i)*rise-tread))
+    var caps:=Geometry2D.triangulate_polygon(points)
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for side in [-1.0,1.0]:
+        for i in range(0,caps.size(),3):
+            var order: Array=[caps[i],caps[i+1],caps[i+2]] if side<0.0 else [caps[i+2],caps[i+1],caps[i]]
+            for index in order:
+                var point: Vector2=points[int(index)]
+                st.add_vertex(Vector3(side*width*.5,point.y,point.x))
+    for i in range(points.size()):
+        var a: Vector2=points[i];var b: Vector2=points[(i+1)%points.size()]
+        var vertices: Array[Vector3]=[Vector3(-width*.5,a.y,a.x),Vector3(width*.5,a.y,a.x),Vector3(-width*.5,b.y,b.x),Vector3(width*.5,b.y,b.x)]
+        for index in [0,1,2,2,1,3]: st.add_vertex(vertices[index])
+    st.generate_normals()
+    var mesh:=st.commit()
+    var root:=StaticBody3D.new();root.name="ClosedStairFoundation"
+    root.position=Vector3(CX,0,start);root.rotation.y=PI if direction<0.0 else 0.0
+    var visual:=MeshInstance3D.new();visual.mesh=mesh;visual.material_override=mat;root.add_child(visual)
+    var collider:=CollisionShape3D.new();collider.shape=mesh.create_trimesh_shape();root.add_child(collider);add_child(root)
+    root.set_meta("portable_collision",{"type":"closed_static_trimesh","profile_z_y_m":points,"width_m":width})
