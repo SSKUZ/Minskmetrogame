@@ -409,7 +409,18 @@ func _upper_landing(direction: float,end: float) -> void:
     var y := FY+4.60
     # Only the steps use dark marble. The upper floor is grey; the canopy,
     # parapets and rear wall retain the station's light plaster/stone finish.
-    box(Vector3(17.9,0.32,5.4),Vector3(CX,y-0.16,end+direction*1.10),_quiet_floor_stone())
+    var gallery_floor: Material=_quiet_floor_stone()
+    if direction<0.0:
+        # Keep the upper floor level; a local solid deck above the mural
+        # gives the lower cross-passage clearance over the complete artwork.
+        var back: float=end-3.80
+        var front: float=end+1.60
+        box(Vector3(17.9,.32,-12.51-back),Vector3(CX,y-.16,(back-12.51)*.5),gallery_floor)
+        box(Vector3(8.244,.04,front+12.51),Vector3(CX,y-.02,(front-12.51)*.5),gallery_floor)
+        for side in [-1.0,1.0]:
+            box(Vector3(4.828,.32,front+12.51),Vector3(CX+side*6.536,y-.16,(front-12.51)*.5),gallery_floor)
+    else:
+        box(Vector3(17.9,.32,5.4),Vector3(CX,y-.16,end+direction*1.10),gallery_floor)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         var x: float=CX+side*6.60

@@ -7,18 +7,28 @@ var _station: Node3D
 var _stone: Material
 var _metal: Material
 var _white: Material
+var _work: RefCounted
 
 func apply() -> void:
     _station=get_parent() as Node3D
+    var ancestor: Node=self
+    while ancestor!=null:
+        if ancestor.has_meta("metro_line_work"):
+            _work=ancestor.get_meta("metro_line_work");break
+        ancestor=ancestor.get_parent()
+    if _work!=null: _work.begin(self)
     var architecture:=_station.get_node("UruchyeArchitecture") as Node3D
     _stone=architecture.get("stone");_metal=architecture.get("steel");_white=architecture.get("white")
     await _cut_entrance_floor()
+    if not is_inside_tree() or (_work!=null and _work.cancelled): return
     await _replace_upper_inner_rails(architecture)
+    if not is_inside_tree() or (_work!=null and _work.cancelled): return
     _platform_and_room()
     _upper_guards_and_lift()
     _portal_clocks()
     set_meta("units","metres")
     set_meta("room_clear_bounds_m",AABB(Vector3(CX-.60,ROOM_FLOOR,16.2),Vector3(3.2,.9805-ROOM_FLOOR,3.6)))
+    if _work!=null: _work.finish(self)
 
 func _material(tint: Color,metallic: float=0.0) -> StandardMaterial3D:
     var mat:=StandardMaterial3D.new();mat.albedo_color=tint;mat.metallic=metallic;mat.roughness=.42
@@ -54,11 +64,11 @@ func _aligned(pose: Transform3D) -> bool:
 
 func _copy_mm(source: MultiMeshInstance3D,poses: Array[Transform3D]) -> void:
     var original:=source.multimesh
-    var duplicate:=original.duplicate() as MultiMesh
-    duplicate.instance_count=poses.size()
-    for i in range(poses.size()): duplicate.set_instance_transform(i,poses[i])
+    var private_mm:=original.duplicate() as MultiMesh
+    private_mm.instance_count=poses.size()
+    for i in range(poses.size()): private_mm.set_instance_transform(i,poses[i])
     var node:=MultiMeshInstance3D.new();node.name="PrivateUruchyeStructureInstances"
-    node.multimesh=duplicate;node.transform=source.transform
+    node.multimesh=private_mm;node.transform=source.transform
     node.material_override=source.material_override;node.layers=source.layers;node.cast_shadow=source.cast_shadow
     source.get_parent().add_child(node);source.hide()
 
@@ -67,8 +77,9 @@ func _cut_entrance_floor() -> void:
     var cut:=AABB(Vector3(CX+2.60,-.55,17.40),Vector3(2.40,FY+.61,1.20))
     var nodes:=_station.find_children("*","GeometryInstance3D",true,false)
     var counter:=0
-    for item in nodes:
-        if is_ancestor_of(item) or not item.is_visible_in_tree(): continue
+    for found in nodes:
+        var item:=found as GeometryInstance3D
+        if item==null or is_ancestor_of(item) or not item.is_visible_in_tree(): continue
         var frame: Transform3D=_station.global_transform.affine_inverse()*item.global_transform
         if item is MeshInstance3D and (item as MeshInstance3D).mesh is BoxMesh:
             var node:=item as MeshInstance3D
@@ -151,7 +162,12 @@ func _platform_and_room() -> void:
         _box("EntryStairSide",Vector3(2.40,height,.16),Vector3(CX+3.80,(ROOM_FLOOR+.9805)*.5,float(z)),_stone)
     for i in range(6):
         var top: float=-.33-float(i+1)*.18
-        _box("RoomEntryStep",Vector3(.40,top-(ROOM_FLOOR-.16),1.20),Vector3(CX+5.0-(float(i)+.5)*.40,(top+ROOM_FLOOR-.16)*.5,18),_stone)
+        var run: float=.24 if i==5 else .40
+        var centre_x: float=CX+2.88 if i==5 else CX+5.0-(float(i)+.5)*.40
+        _box("RoomEntryStep",Vector3(run,top-(ROOM_FLOOR-.16),1.20),Vector3(centre_x,(top+ROOM_FLOOR-.16)*.5,18),_stone)
+    var approach:=StaticBody3D.new();approach.name="RoomRailSideApproach";approach.position=Vector3(CX+5.20,-.44,18)
+    var approach_shape:=BoxShape3D.new();approach_shape.size=Vector3(.40,.22,1.20)
+    var approach_collider:=CollisionShape3D.new();approach_collider.shape=approach_shape;approach.add_child(approach_collider);add_child(approach)
     # Three guard faces protect the platform-side opening; the rail-side mouth stays open.
     for z in [17.31,18.69]:
         _box("EntryWellGuard",Vector3(2.48,1.10,.045),Vector3(CX+3.80,FY+.60,float(z)),_glass())
@@ -196,8 +212,9 @@ func _guard_run(a: Vector3,b: Vector3,glass: bool) -> void:
 func _upper_guards_and_lift() -> void:
     var top: float=FY+3.40+.025
     var roof_level: float=FY+3.40
-    var corners: Array[Vector3]=[Vector3(CX-.94,roof_level,-8.46),Vector3(CX+.94,roof_level,-8.46),Vector3(CX+.94,roof_level,-1.86),Vector3(CX-.94,roof_level,-1.86)]
-    for i in range(4): _guard_run(corners[i],corners[(i+1)%4],false)
+    var corners: Array[Vector3]=[Vector3(CX-.80,roof_level,-8.40),Vector3(CX+.80,roof_level,-8.40),Vector3(CX+.80,roof_level,-1.98),Vector3(CX-.80,roof_level,-1.98)]
+    for i in range(1,4): _guard_run(corners[i],corners[(i+1)%4],false)
+    _guard_run(Vector3(CX-1.07,roof_level,-8.40),Vector3(CX+1.07,roof_level,-8.40),false)
     _box("UpperLiftAccessDeck",Vector3(2.24,.08,5.65),Vector3(CX,top-.04,84.825),_metal)
     for side in [-1.0,1.0]: _guard_run(Vector3(CX+side*1.07,top,82.0),Vector3(CX+side*1.07,top,88.86),true)
     var dark:=_material(Color("#29333c"))

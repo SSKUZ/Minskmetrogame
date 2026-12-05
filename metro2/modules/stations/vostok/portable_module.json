@@ -76,7 +76,7 @@
         "approved_variant": 1,
         "handle": "@zvkadre",
         "size_m": [
-          8.0,
+          8,
           4.5
         ],
         "node_path": "DeveloperGraffiti01_NorthStairRear",
@@ -234,7 +234,15 @@
     "routes": [],
     "equipment_states": [],
     "animations": [],
-    "references": []
+    "references": [
+      {
+        "id": "owner_structural_refinement",
+        "purpose": "equipment",
+        "path": "res://modules/stations/vostok/structural_refinement.json",
+        "format": "json",
+        "notes": "Platform closure, native collisions, wall-mounted clocks and owner-specific passages; no export."
+      }
+    ]
   },
   "adapter_hints": [
     {
@@ -250,6 +258,10 @@
     {
       "code": "source_dimensions",
       "detail": "Stop calculation uses source GLB accessor envelopes and the existing coupler algorithm, not a physical survey or a run of the train."
+    },
+    {
+      "code": "owner_structural_refinement",
+      "detail": "New structural meshes and primitive collisions are native source geometry. Clock and passage visibility/collision operation require owner review; shared models/control logic are unchanged."
     }
   ]
 }

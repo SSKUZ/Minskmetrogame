@@ -51,6 +51,22 @@
         "conductor_offset_m": 1.48,
         "preview_span_m": 32
       }
+    },
+    {
+      "id": "uruchye_private_structure",
+      "kind": "generator",
+      "path": "res://modules/stations/uruchye/structure_refinement.gd",
+      "requires_initialization": true,
+      "status": "adaptation_required",
+      "parameters": {
+        "shared_sources_unchanged": true,
+        "collision": "BoxShape3D",
+        "room_parameters": "structural_refinement.json",
+        "native_output": [
+          "BoxMesh",
+          "MultiMesh"
+        ]
+      }
     }
   ],
   "materials": [
@@ -262,6 +278,98 @@
       "properties": {
         "location": "Low on the service-door face between the two south stair flights."
       }
+    },
+    {
+      "id": "RoomEntry",
+      "role": "interaction",
+      "node_path": "OwnerStructureRefinement/RoomEntry",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.27,
+        -0.33,
+        18,
+        1
+      ]
+    },
+    {
+      "id": "RoomInterior",
+      "role": "interaction",
+      "node_path": "OwnerStructureRefinement/RoomInterior",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -4.37,
+        -1.41,
+        18,
+        1
+      ]
+    },
+    {
+      "id": "FutureEasterEggWall",
+      "role": "interaction",
+      "node_path": "OwnerStructureRefinement/FutureEasterEggWall",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.96,
+        -0.31,
+        18,
+        1
+      ]
+    },
+    {
+      "id": "UpperLiftDoor",
+      "role": "interaction",
+      "node_path": "OwnerStructureRefinement/UpperLiftDoor",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        4.6055,
+        82.13,
+        1
+      ]
     }
   ],
   "zones": [],
@@ -283,7 +391,15 @@
     "routes": [],
     "equipment_states": [],
     "animations": [],
-    "references": []
+    "references": [
+      {
+        "id": "owner_structural_refinement",
+        "purpose": "equipment",
+        "path": "res://modules/stations/uruchye/structural_refinement.json",
+        "format": "json",
+        "notes": "Platform closure, native collisions, wall-mounted clocks and owner-specific passages; no export."
+      }
+    ]
   },
   "adapter_hints": [
     {
@@ -303,6 +419,10 @@
     {
       "code": "future_export",
       "detail": "Native mesh construction and source PNG are preserved. Shader grain and viewport mirror views need platform adaptation; no Roblox export performed."
+    },
+    {
+      "code": "owner_structural_refinement",
+      "detail": "New structural meshes and primitive collisions are native source geometry. Clock and passage visibility/collision operation require owner review; shared models/control logic are unchanged."
     }
   ]
 }

@@ -49,5 +49,26 @@
     "Visible markers and functional anchors only; this station refinement does not change train control or the existing line stop configuration.",
     "Device/visual checks are performed by the owner after normal CI publication."
   ],
-  "door_clearance_basis": "The complete conservative four-car envelope fits inside the usable platform at both marked stops; therefore all side doors within that envelope remain opposite platform. Door positions and control are unchanged."
+  "door_clearance_basis": "The complete conservative four-car envelope fits inside the usable platform at both marked stops; therefore all side doors within that envelope remain opposite platform. Door positions and control are unchanged.",
+  "clock_mounts": [
+    {
+      "node": "StationInfrastructure/Track1Portal1Clock",
+      "position_m": [
+        0.992,
+        4.93,
+        -12.923
+      ],
+      "wall_plane_z_m": -13.013
+    },
+    {
+      "node": "StationInfrastructure/Track2Portal2Clock",
+      "position_m": [
+        -11.732,
+        4.93,
+        92.147
+      ],
+      "wall_plane_z_m": 92.237
+    }
+  ],
+  "structural_parameters": "structural_refinement.json"
 }

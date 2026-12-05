@@ -300,7 +300,15 @@
     "routes": [],
     "equipment_states": [],
     "animations": [],
-    "references": []
+    "references": [
+      {
+        "id": "owner_structural_refinement",
+        "purpose": "equipment",
+        "path": "res://modules/stations/borisovsky_trakt/structural_refinement.json",
+        "format": "json",
+        "notes": "Platform closure, native collisions, wall-mounted clocks and owner-specific passages; no export."
+      }
+    ]
   },
   "adapter_hints": [
     {
@@ -320,6 +328,10 @@
     {
       "code": "roblox_export_not_performed",
       "detail": "Procedural geometry requires initialization and mesh extraction; grain shaders and live mirror views require adaptation."
+    },
+    {
+      "code": "owner_structural_refinement",
+      "detail": "New structural meshes and primitive collisions are native source geometry. Clock and passage visibility/collision operation require owner review; shared models/control logic are unchanged."
     }
   ]
 }

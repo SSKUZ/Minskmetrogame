@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "module_id": "uruchye",
+  "units": "metres",
+  "source_commit": "13efba18defd66d1c693cb368778dc65345dadb1",
+  "platform_backing": {
+    "extent_z": [
+      -12.888,
+      92.112
+    ],
+    "width_m": 10,
+    "bottom_y_m": -0.55,
+    "top_y_m": 0.9805,
+    "collision": "native static box shapes; matching module platform materials"
+  },
+  "clock_mounts": [
+    {
+      "node": "StationInfrastructure/Track1Portal1Clock",
+      "position_m": [
+        0.992,
+        4.98,
+        -19.798
+      ],
+      "wall_plane_z_m": -19.888
+    },
+    {
+      "node": "StationInfrastructure/Track2Portal2Clock",
+      "position_m": [
+        -11.732,
+        4.98,
+        92.022
+      ],
+      "wall_plane_z_m": 92.112
+    }
+  ],
+  "clock_case_m": [
+    2.3,
+    0.46,
+    0.15
+  ],
+  "wall_standoff_gap_m": 0.015,
+  "tail_clock_policy": "Hidden locally; shared live-clock indices and departure logic retained.",
+  "limitations": [
+    "Source-only refinement; no gameplay, visual check or export. Native meshes, original materials and collision geometry remain available for future Roblox adaptation."
+  ],
+  "room": {
+    "clear_x_m": [
+      -5.97,
+      -2.77
+    ],
+    "clear_z_m": [
+      16.2,
+      19.8
+    ],
+    "floor_y_m": -1.41,
+    "ceiling_y_m": 0.9805,
+    "clear_height_m": 2.3905,
+    "rail_side_entry_m": [
+      -0.27,
+      -0.33,
+      18
+    ],
+    "entry_width_m": 1.2,
+    "stairs": {
+      "count": 6,
+      "run_m": 0.4,
+      "rise_m": 0.18,
+      "axis": "-X",
+      "upper_floor_y_m": -0.33,
+      "lower_floor_y_m": -1.41
+    },
+    "platform_notch": {
+      "x_m": [
+        -2.77,
+        -0.37
+      ],
+      "z_m": [
+        17.4,
+        18.6
+      ],
+      "guarded_platform_faces": 3
+    },
+    "location": "Track 1 side, next to the first information/furniture group at z=17 m; rail-side entry centred at z=18 m.",
+    "future_wall_marker": "OwnerStructureRefinement/FutureEasterEggWall",
+    "artwork_added": false
+  },
+  "upper_lift": {
+    "landing_y_m": 4.6055,
+    "door_threshold_m": [
+      -5.37,
+      4.6055,
+      82.13
+    ],
+    "glass_guard_x_m": [
+      -6.44,
+      -4.3
+    ],
+    "glass_guard_z_m": [
+      82,
+      88.86
+    ],
+    "door_operation": "Static upper door model; no lift control logic added."
+  },
+  "north_technical_roof": {
+    "guarded_perimeter_x_m": [
+      -6.17,
+      -4.57
+    ],
+    "guarded_perimeter_z_m": [
+      -8.4,
+      -1.98
+    ],
+    "entry_cross_guard_x_m": [
+      -6.44,
+      -4.3
+    ],
+    "original_outer_and_lower_stair_rails": "retained"
+  },
+  "private_geometry_policy": "Only box floor/bed pieces intersecting the small entry notch are split. Original shared meshes stay stored and hidden only in this module. Only upper southern inner-rail portions are clipped where glass replaces them."
+}

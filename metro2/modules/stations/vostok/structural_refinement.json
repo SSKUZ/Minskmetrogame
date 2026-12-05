@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "module_id": "vostok",
+  "units": "metres",
+  "source_commit": "1a1e35b73a4accd7d99e33b531cdcbc8d15208ef",
+  "platform_backing": {
+    "extent_z": [
+      -12.888,
+      92.112
+    ],
+    "width_m": 10,
+    "bottom_y_m": -0.55,
+    "top_y_m": 0.9805,
+    "collision": "native static box shapes; matching module platform materials"
+  },
+  "clock_mounts": [
+    {
+      "node": "StationInfrastructure/Track1Portal1Clock",
+      "position_m": [
+        0.992,
+        4.93,
+        -12.923
+      ],
+      "wall_plane_z_m": -13.013
+    },
+    {
+      "node": "StationInfrastructure/Track2Portal2Clock",
+      "position_m": [
+        -11.732,
+        4.93,
+        92.147
+      ],
+      "wall_plane_z_m": 92.237
+    }
+  ],
+  "clock_case_m": [
+    2.3,
+    0.46,
+    0.15
+  ],
+  "wall_standoff_gap_m": 0.015,
+  "tail_clock_policy": "Hidden locally; shared live-clock indices and departure logic retained.",
+  "limitations": [
+    "Source-only refinement; no gameplay, visual check or export. Native meshes, original materials and collision geometry remain available for future Roblox adaptation."
+  ],
+  "mural_passage": {
+    "preserved_art": "DeveloperGraffiti01_NorthStairRear",
+    "opposite_wall_z_m": -12.6,
+    "side_entry_clear_z_m": [
+      -12.51,
+      -11.4
+    ],
+    "clear_depth_m": 1.11,
+    "floor_y_m": 1.1805,
+    "local_ceiling_y_m": 5.7405,
+    "upper_floor_y_m": 5.7805,
+    "through_direction": "X; both platform sides remain accessible",
+    "mural_geometry_unchanged": true
+  },
+  "south_rear": {
+    "closed": true,
+    "x_m": [
+      -9.492,
+      -1.248
+    ],
+    "z_m": [
+      90.5475,
+      92.237
+    ],
+    "top_y_m": 5.4605
+  },
+  "mirrors": {
+    "implementation": "Existing planar driver_mirrors.gd unchanged",
+    "alignment": "Normal bisects the source CAB_EYE-to-mirror and mirror-to-far-boarding-edge directions; no viewer camera/control changes",
+    "full_visibility": "requires owner device review"
+  }
+}

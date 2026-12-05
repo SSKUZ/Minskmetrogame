@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "module_id": "borisovsky_trakt",
+  "units": "metres",
+  "source_commit": "b704cd053483fed76292c68dfda82d2b2474aa78",
+  "platform_backing": {
+    "extent_z": [
+      -12.888,
+      92.112
+    ],
+    "width_m": 10,
+    "bottom_y_m": -0.55,
+    "top_y_m": 0.9805,
+    "collision": "native static box shapes; matching module platform materials"
+  },
+  "clock_mounts": [
+    {
+      "node": "StationInfrastructure/Track1Portal1Clock",
+      "position_m": [
+        0.992,
+        4.45,
+        -12.658
+      ],
+      "wall_plane_z_m": -12.748
+    },
+    {
+      "node": "StationInfrastructure/Track2Portal2Clock",
+      "position_m": [
+        -11.732,
+        4.45,
+        91.882
+      ],
+      "wall_plane_z_m": 91.972
+    }
+  ],
+  "clock_case_m": [
+    2.3,
+    0.46,
+    0.15
+  ],
+  "wall_standoff_gap_m": 0.015,
+  "tail_clock_policy": "Hidden locally; shared live-clock indices and departure logic retained.",
+  "limitations": [
+    "Source-only refinement; no gameplay, visual check or export. Native meshes, original materials and collision geometry remain available for future Roblox adaptation."
+  ]
+}
