@@ -6,7 +6,7 @@
   "collision_layer": 1,
   "new_box_colliders": [
     {
-      "id": "PlatformFoundation",
+      "id": "PlatformFoundation_-5370_18012",
       "type": "box",
       "size_m": [
         10,
@@ -22,7 +22,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "PlatformFoundation",
+      "id": "PlatformFoundation_-5370_68600",
       "type": "box",
       "size_m": [
         10,
@@ -38,7 +38,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "InterchangeBypassFoundation",
+      "id": "InterchangeBypassFoundation_-8950_47000",
       "type": "box",
       "size_m": [
         2.84,
@@ -54,7 +54,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "InterchangeBypassFoundation",
+      "id": "InterchangeBypassFoundation_-1790_47000",
       "type": "box",
       "size_m": [
         2.84,
@@ -70,7 +70,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "StairSupportSlab",
+      "id": "StairSupportSlab_-5370_-8932",
       "type": "box",
       "size_m": [
         8.704,
@@ -86,7 +86,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "StairFoundation",
+      "id": "StairFoundation_-5370_-8932",
       "type": "box",
       "size_m": [
         8.704,
@@ -102,7 +102,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "StairSupportSlab",
+      "id": "StairSupportSlab_-5370_88156",
       "type": "box",
       "size_m": [
         8.704,
@@ -118,7 +118,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "StairFoundation",
+      "id": "StairFoundation_-5370_88156",
       "type": "box",
       "size_m": [
         8.704,
@@ -134,7 +134,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "TrackShoulder",
+      "id": "TrackShoulder_-13726_39612",
       "type": "box",
       "size_m": [
         0.8079999999999998,
@@ -150,7 +150,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "WallFoot",
+      "id": "WallFoot_-14270_39612",
       "type": "box",
       "size_m": [
         0.28,
@@ -166,7 +166,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "VaultWallJoint",
+      "id": "VaultWallJoint_-14270_39612",
       "type": "box",
       "size_m": [
         0.28,
@@ -182,7 +182,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "TrackShoulder",
+      "id": "TrackShoulder_2986_39612",
       "type": "box",
       "size_m": [
         0.8079999999999998,
@@ -198,7 +198,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "WallFoot",
+      "id": "WallFoot_3530_39612",
       "type": "box",
       "size_m": [
         0.28,
@@ -214,7 +214,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "VaultWallJoint",
+      "id": "VaultWallJoint_3530_39612",
       "type": "box",
       "size_m": [
         0.28,
@@ -230,7 +230,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "LandingFoundation",
+      "id": "LandingFoundation_-5370_-9776",
       "type": "box",
       "size_m": [
         7.2,
@@ -246,7 +246,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "LandingFoundation",
+      "id": "LandingFoundation_-5370_-16826",
       "type": "box",
       "size_m": [
         7.2,
@@ -262,7 +262,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "LandingFoundation",
+      "id": "LandingFoundation_-5370_89000",
       "type": "box",
       "size_m": [
         7.2,
@@ -278,7 +278,7 @@
       "source": "_tz_integrity / _tz_solid"
     },
     {
-      "id": "LandingFoundation",
+      "id": "LandingFoundation_-5370_96050",
       "type": "box",
       "size_m": [
         7.2,
@@ -292,6 +292,38 @@
       ],
       "activation": "station_loaded",
       "source": "_tz_integrity / _tz_solid"
+    },
+    {
+      "id": "StationTrackFoundation_992_39612",
+      "type": "box",
+      "size_m": [
+        3.18,
+        0.22,
+        89.176
+      ],
+      "position_m": [
+        0.992,
+        -0.44,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_collision; existing visible bed retained without a duplicate mesh"
+    },
+    {
+      "id": "StationTrackFoundation_-11732_39612",
+      "type": "box",
+      "size_m": [
+        3.18,
+        0.22,
+        89.176
+      ],
+      "position_m": [
+        -11.732,
+        -0.44,
+        39.612
+      ],
+      "activation": "station_loaded",
+      "source": "_tz_collision; existing visible bed retained without a duplicate mesh"
     }
   ],
   "closed_stair_sections": [

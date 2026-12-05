@@ -822,6 +822,7 @@ func _tz_clock_brackets(side: float) -> void:
     var z: float=_tz_portal_z(direction)-direction*(TZ_HEADER_FRONT+.0075)
     for dx in [-.82,.82]:
         box(Vector3(.055,.085,.020),Vector3(x+float(dx),TZ_CLOCK_Y,z),metal)
+    box(Vector3(.045,.080,.020),Vector3(x-side*1.60,TZ_CLOCK_Y,z),metal)
 
 func _tz_head_markers(side: float) -> void:
     var direction: float=-side
@@ -845,7 +846,10 @@ func _tz_head_markers(side: float) -> void:
 
 func _tz_solid(label: String,size: Vector3,p: Vector3,mat: Material) -> void:
     box(size,p,mat)
-    var body:=StaticBody3D.new();body.name=label;body.position=p
+    _tz_collision(label,size,p)
+
+func _tz_collision(label: String,size: Vector3,p: Vector3) -> void:
+    var body:=StaticBody3D.new();body.name=label+"_%d_%d" % [roundi(p.x*1000.0),roundi(p.z*1000.0)];body.position=p
     var shape:=BoxShape3D.new();shape.size=size
     var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
     body.set_meta("portable_collision",{"type":"box","size_m":size,"position_m":p})
@@ -878,6 +882,8 @@ func _tz_integrity() -> void:
         if interval.y-interval.x>.001:
             _tz_solid("StairSupportSlab",Vector3(TZ_TAIL_HALF*2.0,.20,interval.y-interval.x),Vector3(CX,FY-.10,(interval.x+interval.y)*.5),grey)
             _tz_solid("StairFoundation",Vector3(TZ_TAIL_HALF*2.0,h,interval.y-interval.x),Vector3(CX,y,(interval.x+interval.y)*.5),dark)
+    for x in [.992,-11.732]:
+        _tz_collision("StationTrackFoundation",Vector3(3.18,.22,SOUTH-NORTH),Vector3(float(x),-.44,(NORTH+SOUTH)*.5))
     for side in [-1.0,1.0]:
         _tz_solid("TrackShoulder",Vector3(0.808,.22,SOUTH-NORTH),Vector3(CX+side*8.356,-.44,(NORTH+SOUTH)*.5),ballast)
         _tz_solid("WallFoot",Vector3(0.28,.55,SOUTH-NORTH),Vector3(CX+side*8.90,-.275,(NORTH+SOUTH)*.5),dark)
@@ -924,7 +930,7 @@ func _tz_stair_body(start: float,direction: float,width: float,count: int,run: f
         for index in [0,1,2,2,1,3]: st.add_vertex(vertices[index])
     st.generate_normals()
     var mesh:=st.commit()
-    var root:=StaticBody3D.new();root.name="ClosedStairFoundation"
+    var root:=StaticBody3D.new();root.name="ClosedStairFoundation_%d" % roundi(start*1000.0)
     root.position=Vector3(CX,0,start);root.rotation.y=PI if direction<0.0 else 0.0
     var visual:=MeshInstance3D.new();visual.mesh=mesh;visual.material_override=mat;root.add_child(visual)
     var collider:=CollisionShape3D.new();collider.shape=mesh.create_trimesh_shape();root.add_child(collider);add_child(root)
