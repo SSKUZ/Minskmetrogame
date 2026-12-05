@@ -89,16 +89,28 @@
       "engine_track": 1,
       "departure_axis": "-Z",
       "x_m": -0.8,
-      "z_m": -11.038,
-      "yaw_radians": 0.06
+      "z_m": -11.888,
+      "yaw_radians": 0.254995531847189,
+      "pitch_radians": 0.0775382044709661,
+      "surface_normal": [
+        0.25148320624722875,
+        -0.07746053230503196,
+        0.9647569968186989
+      ]
     },
     {
       "name": "UruchyeHeadDriverMirror",
       "engine_track": 2,
       "departure_axis": "+Z",
       "x_m": -9.94,
-      "z_m": 87.912,
-      "yaw_radians": 3.201592653589793
+      "z_m": 91.112,
+      "yaw_radians": -2.886597121742604,
+      "pitch_radians": 0.0775382044709661,
+      "surface_normal": [
+        -0.25148320624722875,
+        -0.07746053230503196,
+        -0.9647569968186989
+      ]
     }
   ],
   "owner_refinement": {
@@ -172,5 +184,19 @@
     ],
     "level_db": -25,
     "maximum_concurrent_sources": 1
+  },
+  "tz75_6_equipment": {
+    "parameters": "../operational_markers.json",
+    "nose_stop_z_by_engine_track_m": [
+      -10.788,
+      90.012
+    ],
+    "train_root_stop_z_by_engine_track_m": [
+      -0.732999694824219,
+      79.95699969482422
+    ],
+    "legacy_station_base_stop_z_m": 9.603,
+    "clocks": "Two driver clocks only, mounted to actual rectangular portal lintels with visible standoffs.",
+    "mirror_orientation": "Physical surface normal bisects directions to active cab and opposite boarding edge; original planar reflection implementation retained."
   }
 }

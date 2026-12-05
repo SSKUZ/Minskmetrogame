@@ -65,6 +65,7 @@ func _ready() -> void:
     for data in layout.stairs:_stairs(data)
     _railway();_north_lift_corridor();_driver_mirrors();_portal_closure(-1.0);_portal_closure(1.0);_equipment();_anchors();_screens()
     _column_birdsong()
+    _tz_integrity();_tz_clocks_and_stops()
     flush()
 
 func _photo(file: String,metres: Vector2,roughness: float) -> StandardMaterial3D:
@@ -130,7 +131,7 @@ func _roof() -> void:
     for i in range(32):
         var a=-half+float(i)*half*2.0/32.0;var b=-half+float(i+1)*half*2.0/32.0
         var ya=central-0.25*pow(a/half,2.0);var yb=central-0.25*pow(b/half,2.0)
-        quad(Vector3(CX+a,ya,ZA),Vector3(CX+b,yb,ZA),Vector3(CX+b,yb,ZB),Vector3(CX+a,ya,ZB),ceiling,Vector3.DOWN)
+        _tz_roof_strip(Vector3(CX+a,ya,ZA),Vector3(CX+b,yb,ZA),Vector3(CX+b,yb,ZB),Vector3(CX+a,ya,ZB),ceiling)
     for side in [-1.0,1.0]:
         box(Vector3(6.45,0.15,105),Vector3(CX+side*(half+3.225),soffit+0.075,MID),cream)
         for i in range(1501):box(Vector3(6.45,0.008,0.007),Vector3(CX+side*(half+3.225),soffit-0.007,ZA+float(i)*0.07),seam)
@@ -343,7 +344,7 @@ func _railway() -> void:
         for tx in [0.992,-11.732]:
             var centre=float(tx)
             # Low rectangular concrete throat; no circular intrados at either end.
-            quad(Vector3(centre-1.94,4.45,end),Vector3(centre+1.94,4.45,end),Vector3(centre+1.94,4.45,end+direction*10.0),Vector3(centre-1.94,4.45,end+direction*10.0),wall_stone,Vector3.DOWN)
+            _solid(Vector3(3.88,.20,10.0),Vector3(centre,TZ_PORTAL_TOP+.10,end+direction*5.0),wall_stone)
             for side in [-1.0,1.0]:
                 for h in [0.8,1.1,1.45,1.85]:rod(Vector3(centre+side*1.80,float(h),end),Vector3(centre+side*1.80,float(h),end+direction*10.0),0.022,black)
                 for j in range(13):box(Vector3(0.02,1.2,0.05),Vector3(centre+side*1.82,1.4,end+direction*(float(j)+0.5)*0.75),metal)
@@ -351,7 +352,6 @@ func _railway() -> void:
                 var z=end+direction*(float(j)+0.5)*0.7
                 rod(Vector3(centre-1.91,2.64,z),Vector3(centre-1.91,0.25,z),0.025,black)
                 rod(Vector3(centre+1.91,2.64,z),Vector3(centre+1.91,0.25,z),0.025,black)
-            box(Vector3(3.92,5.24,0.15),Vector3(centre,2.15,end+direction*9.9),black)
 
 
 func _equipment() -> void:
@@ -441,7 +441,10 @@ func _driver_mirrors() -> void:
 func _driver_mirror(data: Dictionary) -> void:
     var root=Node3D.new();root.name=str(data.name)
     root.position=Vector3(float(data.x_m),FY+1.89,float(data.z_m))
-    root.rotation.y=float(data.yaw_radians);root.set_meta("engine_track",int(data.engine_track));root.set_meta("departure_axis",str(data.departure_axis))
+    var side: float=1.0 if int(data.engine_track)==1 else -1.0
+    root.position.z=ZA+1.0 if side>0.0 else ZB-1.0
+    _tz_aim_mirror(root,side)
+    root.set_meta("engine_track",int(data.engine_track));root.set_meta("departure_axis",str(data.departure_axis))
     add_child(root)
     var surface=MeshInstance3D.new();surface.name="ReflectingSurface"
     surface.set_script(preload("res://modules/stations/malinovka/driver_mirrors.gd"))
@@ -516,7 +519,7 @@ func _portal_closure(direction: float) -> void:
         box(Vector3(3.88,top-4.45,0.20),Vector3(x,(top+4.45)*0.5,z+direction*0.05),concrete)
         for side in [-1.0,1.0]:
             var wall_x=x+side*1.94
-            quad(Vector3(wall_x,-0.42,end-direction*0.02),Vector3(wall_x,4.45,end-direction*0.02),Vector3(wall_x,4.45,end+direction*10.0),Vector3(wall_x,-0.42,end+direction*10.0),concrete,Vector3(-side,0,0))
+            _solid(Vector3(.06,TZ_PORTAL_TOP+.55,10.02),Vector3(wall_x+side*.03,(TZ_PORTAL_TOP-.55)*.5,end+direction*4.99),concrete)
         box(Vector3(3.90,0.18,10.05),Vector3(x,-0.50,end+direction*5.0),concrete)
     # Close only solid architectural bays; keep the stair and single lift corridor open.
     _solid(Vector3(0.27,top+0.42,0.20),Vector3(CX+8.435,(top-0.42)*0.5,z+direction*0.05),concrete)
@@ -574,3 +577,151 @@ func _column_birdsong() -> void:
         for x in layout.column_rows_relative_x_m:
             song.columns.append(Vector3(CX+float(x),FY+1.50,float(z)))
     add_child(song)
+
+
+# TZ75.6: station-local geometry/equipment; no runtime source construction adapter.
+const TZ_CONSIST_LENGTH := 80.72875107237697
+const TZ_NOSE_LOCAL_Z := -10.055000305175781
+const TZ_CLOCK_Y := 5.05
+const TZ_HEADER_FRONT := 0.015
+const TZ_PORTAL_HALF := 1.94
+const TZ_PORTAL_TOP := 4.45
+var _tz_boxes: Array[Dictionary]=[]
+
+func _tz_stop_z(side: float) -> float:
+    return ZA+2.10 if side>0.0 else ZB-2.10
+
+func _tz_aim_mirror(root: Node3D,side: float) -> void:
+    var direction: float=-side
+    var stop: float=_tz_stop_z(side)
+    var train_root: float=stop+direction*TZ_NOSE_LOCAL_Z
+    var eye:=Vector3((0.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
+    var target:=Vector3(CX+side*4.45,FY+1.10,ZB-.40 if side>0.0 else ZA+.40)
+    var normal: Vector3=((eye-root.position).normalized()+(target-root.position).normalized()).normalized()
+    root.basis=Basis.looking_at(-normal,Vector3.UP)
+    root.set_meta("active_cab_eye_m",eye)
+    root.set_meta("platform_far_target_m",target)
+
+func _tz_collision(label: String,size: Vector3,p: Vector3) -> void:
+    var body:=StaticBody3D.new();body.name=label;body.position=p
+    var shape:=BoxShape3D.new();shape.size=size
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"type":"box","size_m":size,"position_m":p})
+    _tz_boxes.append({"id":label,"size_m":[size.x,size.y,size.z],"position_m":[p.x,p.y,p.z]})
+
+func _tz_solid(label: String,size: Vector3,p: Vector3,mat: Material) -> void:
+    box(size,p,mat)
+    _tz_collision(label,size,p)
+
+func _tz_clocks_and_stops() -> void:
+    var infrastructure:=get_node("StationInfrastructure")
+    for side in [1.0,-1.0]:
+        var track: int=1 if side>0.0 else 2
+        var direction: float=-side
+        var x: float=.992 if side>0.0 else -11.732
+        var portal: float=ZA if side>0.0 else ZB
+        var clock:=infrastructure.get_node("Track1Portal1Clock" if side>0.0 else "Track2Portal2Clock") as Node3D
+        clock.position=Vector3(x,TZ_CLOCK_Y,portal-direction*(TZ_HEADER_FRONT+.09))
+        clock.rotation.y=0.0 if side>0.0 else PI
+        clock.set_meta("mount","portal_lintel");clock.set_meta("head_only",true)
+        for dx in [-.82,.82]:
+            box(Vector3(.055,.085,.020),Vector3(x+float(dx),TZ_CLOCK_Y,portal-direction*(TZ_HEADER_FRONT+.0075)),metal)
+        var stop: float=_tz_stop_z(side)
+        var chalk:=_material(Color("#e9ebe5"),0.0,.76)
+        var ink:=_material(Color("#202321"),0.0,.78)
+        # Keep rail crowns unobstructed; paint bed spans clear of both rail feet.
+        for span in [Vector2(-1.36,-.950),Vector2(-.670,.670),Vector2(.950,1.36)]:
+            for i in range(10):
+                var a: float=lerpf(span.x,span.y,float(i)/10.0)
+                var b: float=lerpf(span.x,span.y,float(i+1)/10.0)
+                box(Vector3(b-a,.025,.18),Vector3(x+(a+b)*.5,-.158,stop),chalk if i%2==0 else ink)
+        for i in range(16):
+            box(Vector3(.045,.12,.20),Vector3(CX+side*TZ_STOP_WALL_X,.45+(float(i)+.5)*.12,stop),chalk if i%2==0 else ink)
+        var marker:=Marker3D.new();marker.name="Track%dNoseStop" % track
+        marker.position=Vector3(x,0,stop);marker.rotation.y=PI if direction<0.0 else 0.0
+        marker.set_meta("travel_direction_z",direction);marker.set_meta("train_length_m",TZ_CONSIST_LENGTH)
+        marker.set_meta("train_root_stop_z",stop+direction*TZ_NOSE_LOCAL_Z)
+        marker.set_meta("tail_z",stop-direction*TZ_CONSIST_LENGTH)
+        get_node("Connections").add_child(marker)
+        var old:=get_node("PassengerAnchors").get_node_or_null("V106StopTrack"+str(track)) as Node3D
+        if old!=null:
+            old.position=Vector3(x,0,stop+direction*TZ_NOSE_LOCAL_Z)
+            old.rotation.y=marker.rotation.y
+            old.set_meta("nose_stop_z",stop);old.set_meta("train_root_stop_z",old.position.z)
+
+func _tz_foundation(finish: Material) -> void:
+    var height: float=FY-.20+.55
+    _tz_solid("PlatformFoundation",Vector3(10,height,ZB-ZA),Vector3(CX,(FY-.20-.55)*.5,MID),finish)
+    var source:=load(TZ_TRACK_SCRIPT).new() as Node3D
+    var ballast: Material=source.call("_grain",Color("#383b38"),false)
+    source.free()
+    for x in [.992,-11.732]:
+        _tz_collision("TrackBedFoundation",Vector3(3.18,.22,ZB-ZA),Vector3(float(x),-.44,MID))
+    for side in [-1.0,1.0]:
+        _tz_solid("TrackOuterShoulder",Vector3(.483,.22,ZB-ZA),Vector3(CX+side*8.1935,-.44,MID),ballast)
+        _tz_solid("TrackWallFoot",Vector3(.25,.55,ZB-ZA),Vector3(CX+side*8.56,-.275,MID),finish)
+
+func _tz_roof_strip(a: Vector3,b: Vector3,c: Vector3,d: Vector3,mat: Material,offset: Vector3=Vector3(0,.16,0),hint: Vector3=Vector3.DOWN) -> void:
+    # Same original interior profile, with a 160 mm back and closed perimeter.
+    var up: Vector3=offset
+    var faces: Array=[ [a,b,c,d], [a+up,d+up,c+up,b+up],
+        [a,b,b+up,a+up], [b,c,c+up,b+up],
+        [c,d,d+up,c+up], [d,a,a+up,d+up] ]
+    var shape:=ConcavePolygonShape3D.new()
+    var triangles:=PackedVector3Array()
+    for face_index in range(faces.size()):
+        var face: Array=faces[face_index]
+        quad(face[0],face[1],face[2],face[3],mat,hint if face_index==0 else -hint if face_index==1 else Vector3.ZERO)
+        for index in [0,2,1,0,3,2]: triangles.append(face[index])
+    shape.set_faces(triangles);shape.backface_collision=true
+    var body:=StaticBody3D.new();body.name="RoofProfileCollision"
+    var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
+    body.set_meta("portable_collision",{"type":"static_trimesh","faces_m":triangles})
+
+const TZ_TRACK_SCRIPT := "res://modules/stations/malinovka/track_detail.gd"
+const TZ_STOP_WALL_X := 8.23
+
+func _tz_integrity() -> void:
+    _tz_foundation(wall_dark)
+    for data in layout.stairs:
+        var centre: float=CX+float(data.get("centre_offset_x_m",0.0))
+        var start: float=float(data.start_z_m)
+        var direction: float=float(data.direction)
+        var width: float=float(layout.stair_width_m)
+        var run: float=float(layout.stair_run_m)
+        var rise: float=float(layout.stair_rise_m)
+        var landing: float=float(layout.stair_landing_m)
+        var finish: float=start+direction*(29.5*run+landing)
+        # Existing treads are already solid riser-to-base boxes with collisions.
+        # Fill ONLY below the two thin landings; neither the stair path nor lift
+        # corridor is closed, and no panel is placed across a running track.
+        var middle: float=start+direction*(14.5*run+landing*.5)
+        var underside: float=FY+15.0*rise-.20
+        _tz_solid("MidLandingFoundation",Vector3(width,underside-FY,landing),Vector3(centre,(underside+FY)*.5,middle),stair_stone)
+        underside=FY+30.0*rise-.20
+        _tz_solid("UpperLandingFoundation",Vector3(width,underside-FY,4.0),Vector3(centre,(underside+FY)*.5,finish+direction*2.0),stair_stone)
+        var far: float=finish+direction*4.0
+        var edge: float=ZA if direction<0.0 else ZB
+        _tz_solid("ExternalStairFoundation",Vector3(width+.64,FY+.55,absf(far-edge)),Vector3(centre,(FY-.55)*.5,(edge+far)*.5),stair_stone)
+        # Return the two open ends of the upper roof to the existing cheek tops.
+        var roof: float=FY+30.0*rise+2.56
+        # Existing side walls already extend above the original roof.
+        # Complete just its last 1.18 m and the final side-wall returns.
+        _tz_solid("StairRoofEnd",Vector3(width,.18,1.18),Vector3(centre,roof+.09,start+direction*13.59),cream)
+        for side in [-1.0,1.0]:
+            _tz_solid("StairWallEnd",Vector3(.32,roof-FY,.55),Vector3(centre+side*(width*.5+.16),(roof+FY)*.5,start+direction*13.825),wall_stone)
+        # This band is above pedestrian clearance, leaving the intended exit open.
+        _tz_solid("StairExitHead",Vector3(width,.30,.16),Vector3(centre,roof-.15,far),cream)
+
+    var half: float=float(layout.central_ceiling_half_width_m)
+    var rim: float=float(layout.central_ceiling_y_m)-.25
+    var slab_top: float=float(layout.soffit_y_m)+.15
+    for side in [-1.0,1.0]:
+        _tz_solid("TrackWallHead",Vector3(.25,.10,105),Vector3(CX+side*8.56,5.75,MID),pale_green)
+        # Back of the illuminated cove; diffuser and original milk walls stay clear.
+        _tz_solid("VaultCoveBacking",Vector3(.06,rim-slab_top,105),Vector3(CX+side*(half+.03),(rim+slab_top)*.5,MID),cream)
+
+    var corridor: Dictionary=layout.malinovka_head
+    var back: float=float(corridor.corridor_back_z_m)-.06
+    var front: float=minf(ZA,float(corridor.corridor_front_z_m)+.06)
+    _tz_solid("LiftCorridorFoundation",Vector3(1.30,FY-.20+.55,front-back),Vector3(CX+float(corridor.corridor_centre_offset_x_m)+.01,(FY-.20-.55)*.5,(front+back)*.5),stair_stone)
