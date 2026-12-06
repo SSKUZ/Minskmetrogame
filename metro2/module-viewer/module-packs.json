@@ -872,9 +872,9 @@
       "embedded_station_archives": 1
     },
     "institut_kultury": {
-      "file": "institut_kultury-f09366ccc763f92f8d6c.pck",
-      "sha256": "f09366ccc763f92f8d6cd6be8248fff7e3ddc5f57437049c35c9ff4fdaed3b2c",
-      "bytes": 5390496,
+      "file": "institut_kultury-178553554b72e7a4c90c.pck",
+      "sha256": "178553554b72e7a4c90c68575dec6c1d77a113ba3e5c9af36f3030d9a81fb151",
+      "bytes": 6109920,
       "warmup": [
         "res://modules/stations/institut_kultury/art/advert.jpg",
         "res://modules/stations/institut_kultury/art/bench_base.jpg",
@@ -897,7 +897,9 @@
         "res://modules/stations/institut_kultury/art/vestibule_marble.jpg",
         "res://modules/stations/institut_kultury/art/wall_granite.jpg",
         "res://modules/stations/institut_kultury/art/wall_route.svg",
-        "res://modules/stations/institut_kultury/art/wall_route_photo.jpg"
+        "res://modules/stations/institut_kultury/art/wall_route_photo.jpg",
+        "res://modules/stations/institut_kultury/art/wall_route_track1.svg",
+        "res://modules/stations/institut_kultury/art/wall_route_track2.svg"
       ],
       "world_files": []
     },
