@@ -772,11 +772,13 @@
       "embedded_station_archives": 1
     },
     "institut_kultury": {
-      "file": "institut_kultury-3468770ef748775ba178.pck",
-      "sha256": "3468770ef748775ba178474f059588e0f4a38bb9ea21bcc9ba0db1d17d960428",
-      "bytes": 5224704,
+      "file": "institut_kultury-f09366ccc763f92f8d6c.pck",
+      "sha256": "f09366ccc763f92f8d6cd6be8248fff7e3ddc5f57437049c35c9ff4fdaed3b2c",
+      "bytes": 5390496,
       "warmup": [
         "res://modules/stations/institut_kultury/art/advert.jpg",
+        "res://modules/stations/institut_kultury/art/bench_base.jpg",
+        "res://modules/stations/institut_kultury/art/bench_oak.jpg",
         "res://modules/stations/institut_kultury/art/exit_surazhskaya.svg",
         "res://modules/stations/institut_kultury/art/exit_tolstogo.svg",
         "res://modules/stations/institut_kultury/art/floor_light.jpg",

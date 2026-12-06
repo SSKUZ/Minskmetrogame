@@ -65,8 +65,8 @@
       "dependencies": []
     },
     "institut_kultury": {
-      "source_commit": "c10eb74c2112443770765328c59f000b0f67b41b",
-      "pack_sha256": "3468770ef748775ba178474f059588e0f4a38bb9ea21bcc9ba0db1d17d960428",
+      "source_commit": "d75cd6dd6a769a19d2454cb6452da1799ac137f0",
+      "pack_sha256": "f09366ccc763f92f8d6cd6be8248fff7e3ddc5f57437049c35c9ff4fdaed3b2c",
       "category": "station",
       "scene": "modules/stations/institut_kultury/institut_kultury.tscn",
       "dependencies": []
