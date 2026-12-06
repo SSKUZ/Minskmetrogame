@@ -904,9 +904,9 @@
       "world_files": []
     },
     "grushevka": {
-      "file": "grushevka-08798c8dc7442c77ad13.pck",
-      "sha256": "08798c8dc7442c77ad138f0f342034f27c83c6bf93706562d0a68d63c2a19627",
-      "bytes": 12376416,
+      "file": "grushevka-c96db3fac1479a90b89b.pck",
+      "sha256": "c96db3fac1479a90b89b67839838b2906477b4b3a7ea9c26a2af758732552bfe",
+      "bytes": 12388352,
       "warmup": [
         "res://modules/stations/grushevka/art/accessible.svg",
         "res://modules/stations/grushevka/art/advert.jpg",
