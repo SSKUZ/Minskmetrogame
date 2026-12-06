@@ -37,7 +37,8 @@ var _relief_meshes: Dictionary={}
 var _relief_materials: Dictionary={}
 
 # Shared per-character geometry: the same glyph is repeated on both track walls.
-var _station_letter_font: FontVariation
+const PHOTO_LETTERS := "res://modules/stations/yakuba_kolasa/art/photo_letter_meshes.json"
+var _photo_letters: Dictionary={}
 var _station_letter_meshes: Dictionary={}
 var _station_letter_advances: Dictionary={}
 var _bench_frame_material: StandardMaterial3D
@@ -74,7 +75,7 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     station_letters_mat=_photo("ceiling_paint.jpg",Vector2(0.09,0.09),0.43)
     if not await _line_checkpoint(): return
-    station_letters_mat.albedo_color=Color("#695638");station_letters_mat.metallic=0.56
+    station_letters_mat.albedo_color=Color("#9b7d43");station_letters_mat.metallic=.78;station_letters_mat.roughness=.43
     if not await _line_checkpoint(): return
     bench_oak=_photo("bench_oak.jpg",Vector2(0.48,0.60),0.40)
     if not await _line_checkpoint(): return
@@ -201,44 +202,44 @@ func _walls() -> void:
             box(Vector3(0.055,0.045,0.035),Vector3(x-side*0.20,5.98,ZA+float(i)*1.70),metal)
         for z in [4.0,23.0,42.0,61.0,80.0]:
             if not await _line_checkpoint(): return
-            await _name("ПЛОШЧА  ЯКУБА  КОЛАСА" if side>0 else "ПЛОЩАДЬ  ЯКУБА  КОЛАСА",Vector3(x-side*0.19,3.66,float(z)),-side*PI/2.0)
+            await _name("ПЛОШЧА  ЯКУБА  КОЛАСА" if side>0 else "ПЛОЩАДЬ  ЯКУБА  КОЛАСА",Vector3(x-side*0.19,3.54,float(z)),-side*PI/2.0)
             picture("route_track1.svg" if side>0 else "route_track2.svg",Vector2(4.80,0.86),Vector3(x-side*0.20,2.87,float(z)),-side*PI/2.0,true)
 
 func _name(value: String,p: Vector3,yaw: float) -> void:
     if not await _line_checkpoint(): return
-    if _station_letter_font==null:
-        _station_letter_font=FontVariation.new()
-        _station_letter_font.base_font=load(ART+"station_letters.ttf")
-        _station_letter_font.variation_embolden=1.10
-    var font := _station_letter_font
-    var frame := Node3D.new();frame.name="OutlinedMetalStationLetters";frame.position=p;frame.rotation.y=yaw;add_child(frame)
-    var size := 0.0043
-    var total: float=float(maxi(value.length()-1,0))*0.035
+    if _photo_letters.is_empty():_photo_letters=JSON.parse_string(FileAccess.get_file_as_string(PHOTO_LETTERS))
+    var glyphs: Dictionary=_photo_letters.glyphs
+    var spacing: float=float(_photo_letters.spacing_m)
+    var total: float=float(maxi(value.length()-1,0))*spacing
+    for letter in value:total+=float(glyphs[letter].advance_m)
+    var frame:=Node3D.new();frame.name="FacetedBronzeStationLetters"
+    frame.position=p;frame.rotation.y=yaw;add_child(frame)
+    var cursor: float=-total*.5
     for letter in value:
         if not await _line_checkpoint(): return
-        if not _station_letter_advances.has(letter):
-            _station_letter_advances[letter]=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
-        total+=_station_letter_advances[letter]
-    var cursor: float=-total*0.5
-    for letter in value:
-        if not await _line_checkpoint(): return
-        var advance: float=_station_letter_advances[letter]
-        for face in range(2):
-            if not await _line_checkpoint(): return
-            var mesh_key := letter+":"+str(face)
-            if not _station_letter_meshes.has(mesh_key):
-                var glyph := TextMesh.new()
-                glyph.font=font;glyph.text=letter;glyph.font_size=72;glyph.pixel_size=size
-                glyph.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-                glyph.depth=0.045 if face==0 else 0.007
-                glyph.material=station_letters_mat
-                _station_letter_meshes[mesh_key]=glyph
-            var node := MeshInstance3D.new()
-            node.mesh=_station_letter_meshes[mesh_key]
-            node.position=Vector3(cursor+advance*0.5,0,0.0 if face==0 else 0.026)
-            if face==1:node.scale=Vector3(0.98,0.98,1.0)
+        var advance: float=float(glyphs[letter].advance_m)
+        if not _station_letter_meshes.has(letter):
+            _station_letter_meshes[letter]=_photo_letter_mesh(glyphs[letter])
+        if _station_letter_meshes[letter]!=null:
+            var node:=MeshInstance3D.new();node.name="RecessedBronzeLetter"
+            node.mesh=_station_letter_meshes[letter];node.position=Vector3(cursor+advance*.5,0,0)
             frame.add_child(node)
-        cursor+=advance+0.035
+        cursor+=advance+spacing
+    frame.set_meta("portable_letter_geometry",{"data":PHOTO_LETTERS,"profile":"Photo-derived low wide geometric bronze forms; raised rim and recessed stroke centre","height_m":.24,"stroke_valley_depth_m":.034,"reference":"11449.jpg"})
+
+func _photo_letter_mesh(glyph: Dictionary) -> ArrayMesh:
+    var points: Array=glyph.vertices
+    if points.is_empty():return null
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var indices: Array=glyph.indices
+    for i in range(0,indices.size(),3):
+        var aa: Array=points[int(indices[i])];var bb: Array=points[int(indices[i+1])];var cc: Array=points[int(indices[i+2])]
+        var a:=Vector3(aa[0],aa[1],aa[2]);var b:=Vector3(bb[0],bb[1],bb[2]);var c:=Vector3(cc[0],cc[1],cc[2])
+        var normal: Vector3=(b-a).cross(c-a).normalized()
+        for v in [a,c,b]:
+            st.set_normal(normal);st.set_uv(Vector2(v.x,v.y));st.add_vertex(v)
+    var mesh: ArrayMesh=st.commit();mesh.surface_set_material(0,station_letters_mat)
+    return mesh
 
 func _columns_and_girders() -> void:
     if not await _line_checkpoint(): return
@@ -480,8 +481,10 @@ func _exit_hall(direction: float,start: float,width: float,top: float,length: fl
         var x: float=CX+side*(width*0.5+0.14)
         box(Vector3(0.28,roof_y+0.10-FY,length),Vector3(x,(roof_y+0.10+FY)*0.5,start+direction*(length*0.5-0.30)),wall_stone)
         box(Vector3(0.29,0.09,length),Vector3(x,FY+0.045,start+direction*(length*0.5-0.30)),black)
-        picture("no_smoking.svg",Vector2(0.22,0.22),Vector3(x,FY+1.9,start-direction*0.46),0.0 if direction<0 else PI)
-        picture("sos_info.svg",Vector2(0.25,0.39),Vector3(x,FY+0.94,start-direction*0.462),0.0 if direction<0 else PI)
+        _end_wall_sticker("no_smoking.svg",Vector2(.22,.22),Vector3(x,FY+1.9,start-direction*.303),direction,"NoSmokingWallSticker")
+        _end_wall_sticker("sos_info.svg",Vector2(.25,.39),Vector3(x,FY+.94,start-direction*.303),direction,"SOSWallSticker")
+        if direction<0.0 and side>0.0:
+            _end_wall_sticker("developer_sticker.jpg",Vector2(.22,.22),Vector3(x,FY+1.42,start-direction*.303),direction,"DeveloperWallSticker")
         _camera_box(Vector3(x-side*0.16,4.92,start-direction*0.5),0.0 if direction<0 else PI)
     box(Vector3(width+0.55,0.20,length),Vector3(CX,roof_y,start+direction*(length*0.5-0.30)),white)
     box(Vector3(width+0.55,roof_y+0.10-5.34,0.40),Vector3(CX,(roof_y+0.10+5.34)*0.5,start-direction*0.36),white)
@@ -847,3 +850,15 @@ func _close_track_foundations() -> void:
 
 func _portal_z(direction: float) -> float:
     return NORTH-PORTAL_SETBACK if direction<0.0 else SOUTH+PORTAL_SETBACK
+
+
+func _end_wall_sticker(file: String,size: Vector2,p: Vector3,direction: float,label: String) -> void:
+    # The wall centre is start+direction*(length*.5-.30); its end face is start-direction*.30.
+    var mat:=StandardMaterial3D.new();mat.albedo_texture=load(ART+file)
+    mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var mesh:=QuadMesh.new();mesh.size=size;mesh.material=mat
+    var node:=MeshInstance3D.new();node.name=label;node.mesh=mesh
+    node.position=p;node.rotation.y=0.0 if direction<0.0 else PI
+    node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(node)
+    node.set_meta("portable_wall_mount",{"wall_gap_m":.003,"asset":ART+file,"size_m":size,"surface":"exit side-wall end face"})

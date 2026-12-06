@@ -57,10 +57,41 @@
         ],
         "connector_binding": "res://modules/stations/yakuba_kolasa/tunnel_connections.json"
       }
+    },
+    {
+      "id": "photo_station_letters",
+      "kind": "generator",
+      "path": "res://modules/stations/yakuba_kolasa/yakuba_kolasa.gd",
+      "requires_initialization": true,
+      "status": "declared",
+      "parameters": {
+        "data": "res://modules/stations/yakuba_kolasa/art/photo_letter_meshes.json",
+        "constructor": "_photo_letter_mesh",
+        "native_geometry": "Shared closed ArrayMesh glyphs with individual planar facets; no runtime font deformation"
+      }
     }
   ],
   "materials": [],
-  "textures": [],
+  "textures": [
+    {
+      "id": "developer_sticker",
+      "source": "file",
+      "path": "res://modules/stations/yakuba_kolasa/art/developer_sticker.jpg",
+      "usage": "albedo",
+      "parameters": {
+        "size_px": [
+          384,
+          384
+        ]
+      }
+    },
+    {
+      "id": "developer_sticker_source",
+      "source": "file",
+      "path": "res://modules/stations/yakuba_kolasa/art/developer_sticker_source.jpg",
+      "usage": "other"
+    }
+  ],
   "points": [
     {
       "id": "Track1NoseStop",
@@ -267,6 +298,12 @@
         "path": "res://modules/stations/yakuba_kolasa/operational_markers.json",
         "format": "json",
         "notes": "Native metre coordinates; source-derived optional tunnel sockets / four-car stopping envelopes. No control logic changed."
+      },
+      {
+        "id": "photo_station_letters",
+        "purpose": "other",
+        "path": "res://modules/stations/yakuba_kolasa/art/photo_letter_meshes.json",
+        "format": "json"
       }
     ]
   },
@@ -280,5 +317,46 @@
       "code": "tz75_4_connections",
       "detail": "Portal offsets and 24 m connector transition are recorded in tunnel_connections.json. Native tunnel section stays 16 m. Stair/boarding/train frames unchanged; clocks and driver monitor cases are recessed into load-bearing portal headers. Existing functional mirror implementation retained; device review pending."
     }
-  ]
+  ],
+  "extensions": {
+    "owner_lettering_sticker_revision": {
+      "references": [
+        "11449.jpg",
+        "11447.jpg",
+        "11445.jpg",
+        "11428.png"
+      ],
+      "lettering": {
+        "source": "art/photo_letter_meshes.json",
+        "generator": "art/build_photo_letters.py",
+        "height_m": 0.24,
+        "nominal_width_m": 0.29,
+        "spacing_m": 0.048,
+        "centre_y_m": 3.54,
+        "colour_srgb": "#9b7d43",
+        "metallic": 0.78,
+        "roughness": 0.43,
+        "profile": "Geometric photo-derived glyphs, raised rims at .055 m, recessed stroke valleys at .021 m; closed sidewalls/back faces",
+        "measurement_limit": "Single oblique owner photo; proportions derived relative to existing 4.8m route board, exact dimensions and alloy colour are not surveyed"
+      },
+      "stickers": {
+        "wall_end_offset_from_start_m": 0.3,
+        "gap_m": 0.003,
+        "directions": "Both north/south, both side-wall ends",
+        "developer_count": 1,
+        "developer_location": "North exit, +X side wall, between no-smoking and SOS",
+        "developer_size_m": [
+          0.22,
+          0.22
+        ],
+        "developer_centre_m": [
+          -1.68,
+          2.6005,
+          -2.497
+        ],
+        "source": "art/developer_sticker_source.jpg",
+        "square_layout": "Original red artwork retained in correct proportions on black sticker card"
+      }
+    }
+  }
 }
