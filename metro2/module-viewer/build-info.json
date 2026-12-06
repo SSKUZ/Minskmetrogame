@@ -329,9 +329,9 @@
       ]
     },
     "borisovsky_trakt": {
-      "file": "borisovsky_trakt-e991d8f00ff6a5cde73b.pck",
-      "sha256": "e991d8f00ff6a5cde73b3fbd11f29258d8fefb7a3c79e733041b40636b7864a8",
-      "bytes": 10805248,
+      "file": "borisovsky_trakt-a954b252dcdb14b8b17a.pck",
+      "sha256": "a954b252dcdb14b8b17a7c51f79889b59628f3850f15a1cfd0d331044576dc90",
+      "bytes": 10817760,
       "warmup": [
         "res://modules/stations/borisovsky_trakt/art_v69/ad_0.svg",
         "res://modules/stations/borisovsky_trakt/art_v69/ad_1.svg",
