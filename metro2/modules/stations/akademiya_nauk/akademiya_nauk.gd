@@ -27,6 +27,10 @@ var floor_stone: StandardMaterial3D
 var floor_dark: StandardMaterial3D
 var lettering: StandardMaterial3D
 var bench_oak: StandardMaterial3D
+const LETTER_PROFILE_PATH := "res://modules/stations/akademiya_nauk/art/letter_profiles.json"
+var _letter_profiles: Dictionary={}
+var _letter_meshes: Dictionary={}
+var _groove_material: StandardMaterial3D
 
 func _ready() -> void:
     var line_work: RefCounted=_line_work()
@@ -206,30 +210,66 @@ func _walls() -> void:
 
 func _name(value: String,p: Vector3,yaw: float) -> void:
     if not await _line_checkpoint(): return
-    var fonts: Array[FontVariation]=[]
-    for weight in [1.10,.55,-1.60,-2.20]:
-        var font:=FontVariation.new();font.base_font=load(ART+"station_letters.ttf")
-        font.variation_embolden=float(weight);fonts.append(font)
+    if _letter_profiles.is_empty():
+        _letter_profiles=JSON.parse_string(FileAccess.get_file_as_string(LETTER_PROFILE_PATH))
+        _groove_material=_material(Color("#151614"),.05,.72)
     var frame:=Node3D.new();frame.name="OutlinedMetalStationLetters"
     frame.position=p;frame.rotation.y=yaw;add_child(frame)
-    var size:=.0048
-    var total: float=float(maxi(value.length()-1,0))*.035
-    for letter in value:total+=fonts[0].get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+    var glyphs: Dictionary=_letter_profiles.glyphs
+    var spacing: float=float(_letter_profiles.spacing_m)
+    var total: float=float(maxi(value.length()-1,0))*spacing
+    for letter in value:total+=float(glyphs[letter].advance_m)
     var cursor: float=-total*.5
-    var groove:=_material(Color("#151614"),0.05,.72)
     for letter in value:
         if not await _line_checkpoint(): return
-        var advance: float=fonts[0].get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
-        for face in range(4):
-            var mesh:=TextMesh.new();mesh.font=fonts[face];mesh.text=letter
-            mesh.font_size=72;mesh.pixel_size=size;mesh.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-            mesh.depth=[.045,.007,.003,.0015][face]
-            mesh.material=black if face==0 else groove if face==2 else lettering
+        var advance: float=float(glyphs[letter].advance_m)
+        if not _letter_meshes.has(letter):_letter_meshes[letter]=_prepared_letter_meshes(glyphs[letter])
+        var meshes: Array=_letter_meshes[letter]
+        for face in range(meshes.size()):
+            if meshes[face]==null:continue
             var node:=MeshInstance3D.new();node.name="LetterGroove" if face==2 else "LetterFace"
-            node.mesh=mesh;node.position=Vector3(cursor+advance*.5,0,[0.0,.027,.032,.035][face])
+            node.mesh=meshes[face];node.position=Vector3(cursor+advance*.5,0,0)
             frame.add_child(node)
-        cursor+=advance+.035
-    frame.set_meta("portable_letter_profile",{"font":"art/station_letters.ttf","embolden":[1.10,.55,-1.60,-2.20],"front_layers_m":[0.0,.027,.032,.035],"groove_width_m":.00288,"reference":"7764.jpg"})
+        cursor+=advance+spacing
+    frame.set_meta("portable_letter_profile",{"source":LETTER_PROFILE_PATH,"font":"art/station_letters.ttf","black_line_width_m":.003,"construction":"Closed native meshes; prepared clean outlines and triangle indices, no runtime glyph offset or triangulation"})
+
+func _prepared_letter_meshes(glyph: Dictionary) -> Array:
+    var meshes: Array=[]
+    var settings: Array=_letter_profiles.layers
+    for layer in range(settings.size()):
+        var profiles: Array=glyph.layers[layer]
+        if profiles.is_empty():
+            meshes.append(null);continue
+        var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+        var centre: float=float(settings[layer].centre_z_m)
+        var half_depth: float=float(settings[layer].depth_m)*.5
+        var front: float=centre+half_depth
+        var back: float=centre-half_depth
+        for raw in profiles:
+            var profile: Dictionary=raw
+            var points: Array=profile.points
+            var indices: Array=profile.triangles
+            for i in range(0,indices.size(),3):
+                var pa: Array=points[int(indices[i])]
+                var pb: Array=points[int(indices[i+1])]
+                var pc: Array=points[int(indices[i+2])]
+                _solid_triangle(st,Vector3(pa[0],pa[1],front),Vector3(pb[0],pb[1],front),Vector3(pc[0],pc[1],front),Vector3.BACK)
+                _solid_triangle(st,Vector3(pa[0],pa[1],back),Vector3(pb[0],pb[1],back),Vector3(pc[0],pc[1],back),Vector3.FORWARD)
+            var start: int=0
+            for ring_end in profile.ring_ends:
+                var finish: int=int(ring_end)
+                for i in range(start,finish):
+                    var a: Array=points[i]
+                    var b: Array=points[start if i==finish-1 else i+1]
+                    var hint:=Vector3(float(b[1])-float(a[1]),float(a[0])-float(b[0]),0).normalized()
+                    var aa:=Vector3(a[0],a[1],back);var bb:=Vector3(b[0],b[1],back)
+                    var cc:=Vector3(b[0],b[1],front);var dd:=Vector3(a[0],a[1],front)
+                    _solid_triangle(st,aa,bb,cc,hint);_solid_triangle(st,aa,cc,dd,hint)
+                start=finish
+        var mesh: ArrayMesh=st.commit()
+        mesh.surface_set_material(0,_groove_material if layer in [0,2] else lettering)
+        meshes.append(mesh)
+    return meshes
 
 func _columns_and_girders() -> void:
     if not await _line_checkpoint(): return

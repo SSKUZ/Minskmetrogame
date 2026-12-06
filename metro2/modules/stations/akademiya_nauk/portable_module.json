@@ -52,6 +52,19 @@
       "path": "res://modules/stations/akademiya_nauk/akademiya_nauk.gd",
       "requires_initialization": true,
       "status": "adaptation_required"
+    },
+    {
+      "id": "prepared_station_letter_profiles",
+      "kind": "generator",
+      "path": "res://modules/stations/akademiya_nauk/akademiya_nauk.gd",
+      "requires_initialization": true,
+      "status": "declared",
+      "parameters": {
+        "source_profiles": "res://modules/stations/akademiya_nauk/art/letter_profiles.json",
+        "source_font": "res://modules/stations/akademiya_nauk/art/station_letters.ttf",
+        "source_preparation": "res://modules/stations/akademiya_nauk/art/build_letter_profiles.py",
+        "runtime_constructor": "_prepared_letter_meshes"
+      }
     }
   ],
   "materials": [
@@ -529,7 +542,14 @@
     "routes": [],
     "equipment_states": [],
     "animations": [],
-    "references": []
+    "references": [
+      {
+        "id": "prepared_station_letter_profiles",
+        "purpose": "other",
+        "path": "res://modules/stations/akademiya_nauk/art/letter_profiles.json",
+        "format": "json"
+      }
+    ]
   },
   "adapter_hints": [],
   "limitations": [
@@ -549,12 +569,14 @@
       ],
       "wall": "Removed contrasting alternate marble overlays only; pale marble texture, original courses and joints retained",
       "lettering": {
-        "construction": "Four nested native TextMesh font outlines: outer dark body, metal face, recessed black interior line, metal core; no flat glyph scaling",
-        "embolden": [
-          1.1,
-          0.55,
-          -1.6,
-          -2.2
+        "construction": "Closed native ArrayMesh letter profiles and triangle indices prepared from original font. No FontVariation embolden or TextMesh triangulation. Shared glyph meshes reused across all names.",
+        "data": "res://modules/stations/akademiya_nauk/art/letter_profiles.json",
+        "generator": "res://modules/stations/akademiya_nauk/art/build_letter_profiles.py",
+        "offsets_m": [
+          0.0015,
+          0,
+          -0.005,
+          -0.008
         ],
         "front_layers_m": [
           0,
@@ -562,7 +584,7 @@
           0.032,
           0.035
         ],
-        "black_line_width_m": 0.00288,
+        "black_line_width_m": 0.003,
         "original_font_retained": true
       },
       "platform": {
