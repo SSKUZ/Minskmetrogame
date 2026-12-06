@@ -908,15 +908,46 @@ func _refine_platform_foundation() -> void:
 
 
 func _creator_graffiti() -> void:
-    # Original artwork 3. Alpha comes from its original paint colours, not a new picture.
-    # Crop excludes the option number and the adjacent design; the wall stays visible.
-    var paint:=ShaderMaterial.new()
-    paint.shader=preload("res://modules/stations/borisovsky_trakt/graffiti_paint.gdshader")
-    paint.set_shader_parameter("ink_map",preload("res://modules/stations/borisovsky_trakt/art_v69/zvkadre_graffiti_03.png"))
+    # Preserve the original pixels. Compute alpha ONCE from Image bytes, before
+    # renderer colour-space conversion; do not threshold lit/linear shader samples.
+    var original: Texture2D=preload("res://modules/stations/borisovsky_trakt/art_v69/zvkadre_graffiti_03.png")
+    var image: Image=original.get_image()
+    if image.is_compressed(): image.decompress()
+    image=image.get_region(Rect2i(18,112,696,360))
+    image.convert(Image.FORMAT_RGBA8)
+    for y in range(image.get_height()):
+        for x in range(image.get_width()):
+            var pixel: Color=image.get_pixel(x,y)
+            var high: float=maxf(pixel.r,maxf(pixel.g,pixel.b))
+            var low: float=minf(pixel.r,minf(pixel.g,pixel.b))
+            var luminance: float=pixel.r*.2126+pixel.g*.7152+pixel.b*.0722
+            # Fully retain dense black stencil/spray paint and the coloured drips.
+            var dark_ink: float=1.0-smoothstep(.35,.52,luminance)
+            var colour_ink: float=smoothstep(.10,.24,high-low)
+            var source_x: int=x+18
+            var source_y: int=y+112
+            var stencil: bool=(source_x>=90 and source_x<=200 and source_y>=205 and source_y<=340) or (source_x>=176 and source_x<=667 and source_y>=205 and source_y<=345)
+            var white_ink: float=smoothstep(.62,.74,luminance) if stencil else 0.0
+            var alpha: float=maxf(dark_ink,maxf(colour_ink,white_ink))
+            var edge: float=minf(minf(float(x),float(695-x))/5.0,minf(float(y),float(359-y))/5.0)
+            alpha*=clampf(edge,0.0,1.0)
+            if alpha<.10: alpha=0.0
+            elif alpha>.70: alpha=1.0
+            pixel.a=alpha
+            image.set_pixel(x,y,pixel)
+    image.generate_mipmaps()
+    var paint:=StandardMaterial3D.new()
+    paint.albedo_texture=ImageTexture.create_from_image(image)
+    paint.albedo_color=Color.WHITE
+    paint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+    paint.cull_mode=BaseMaterial3D.CULL_DISABLED
+    paint.roughness=.96;paint.metallic=0.0;paint.metallic_specular=.05
+    paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
     var mesh:=QuadMesh.new();mesh.size=Vector2(2.40,2.40*360.0/696.0)
     var wall_front: float=Z0-.155+.35*.5
     var node:=_mesh("CreatorGraffiti03",mesh,Vector3(CX+1.80,FY+1.55,wall_front+.004),paint)
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     node.set_meta("portable_role","painted_wall_art")
     node.set_meta("source_crop_px",Rect2i(18,112,696,360))
+    node.set_meta("alpha_source","RGBA image, dense paint preserved before rendering")
     node.set_meta("location","Inside the closed east exit, on rear wall between decorative screen and backing wall")

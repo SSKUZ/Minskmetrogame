@@ -66,13 +66,14 @@
     },
     {
       "id": "creator_graffiti_paint",
-      "source_class": "ShaderMaterial",
-      "source_path": "res://modules/stations/borisovsky_trakt/graffiti_paint.gdshader",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/borisovsky_trakt/borisovsky_trakt.gd",
       "parameters": {
         "roughness": 0.96,
         "specular": 0.05,
         "alpha_blend": true,
-        "source_artwork_unchanged": true
+        "source_artwork_unchanged": true,
+        "alpha_source": "RGBA8 ImageTexture"
       }
     }
   ],
@@ -93,8 +94,24 @@
           696,
           360
         ],
-        "alpha_implementation": "graffiti_paint.gdshader",
-        "background": "Original concrete suppressed by colour/luminance mask; black spray paint remains part of original graffiti."
+        "alpha_implementation": "borisovsky_trakt.gd::_creator_graffiti: RGBA ImageTexture, alpha computed from source image bytes before rendering",
+        "background": "Original concrete suppressed by colour/luminance mask; black spray paint remains part of original graffiti.",
+        "alpha_thresholds": {
+          "black": [
+            0.35,
+            0.52
+          ],
+          "colour": [
+            0.1,
+            0.24
+          ],
+          "white": [
+            0.62,
+            0.74
+          ],
+          "opaque_above": 0.7,
+          "discard_below": 0.1
+        }
       }
     }
   ],
@@ -475,7 +492,7 @@
     },
     {
       "code": "graffiti_alpha",
-      "detail": "Original artwork 3 remains unchanged. Crop and deterministic alpha material remove the numeral and concrete background. For Roblox/glTF, bake the retained colour mask into a transparent texture during future export; no export now."
+      "detail": "Original artwork 3 remains unchanged. Crop removes its number. Alpha is computed once from sRGB Image bytes, preserving dense black paint and white letters; StandardMaterial3D consumes ready RGBA. Native texture can be saved as PNG by future exporter. No export or scene verification now."
     }
   ]
 }

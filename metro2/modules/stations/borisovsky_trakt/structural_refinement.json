@@ -78,8 +78,11 @@
       ],
       "image_source_unchanged": true,
       "number_removed_by_crop": true,
-      "background_removed_by_material": true,
-      "opaque_backplate": false
+      "background_removed_by_material": false,
+      "opaque_backplate": false,
+      "background_removed_by_rgba_alpha": true,
+      "paint_core_opacity": 1,
+      "alpha_source": "Original Image pixels before rendering, no shader luminance mask"
     }
   }
 }
