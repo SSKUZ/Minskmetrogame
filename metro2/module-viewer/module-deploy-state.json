@@ -30,8 +30,8 @@
       "dependencies": []
     },
     "akademiya_nauk": {
-      "source_commit": "8218da5734678942addec0fcea5315356d3264c9",
-      "pack_sha256": "d8a35d4c2b64e1e4c854478c7ccc3e3529c9006b5696ee7f575224c547968a1d",
+      "source_commit": "1e2747be18ea8afe6efd8c618db96b0c6b6f1121",
+      "pack_sha256": "e4c9a6efa37d37c220a94d8895d448ef1cf583d6e1d2aadda25f6fb1dc3aa257",
       "category": "station",
       "scene": "modules/stations/akademiya_nauk/akademiya_nauk.tscn",
       "dependencies": []

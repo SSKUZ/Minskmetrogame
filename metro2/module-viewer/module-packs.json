@@ -636,9 +636,9 @@
       "embedded_station_archives": 1
     },
     "akademiya_nauk": {
-      "file": "akademiya_nauk-d8a35d4c2b64e1e4c854.pck",
-      "sha256": "d8a35d4c2b64e1e4c854478c7ccc3e3529c9006b5696ee7f575224c547968a1d",
-      "bytes": 9322656,
+      "file": "akademiya_nauk-e4c9a6efa37d37c220a9.pck",
+      "sha256": "e4c9a6efa37d37c220a94d8895d448ef1cf583d6e1d2aadda25f6fb1dc3aa257",
+      "bytes": 9787040,
       "warmup": [
         "res://modules/stations/akademiya_nauk/art/bench_oak.jpg",
         "res://modules/stations/akademiya_nauk/art/booth_creator_source.jpg",
