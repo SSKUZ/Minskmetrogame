@@ -59,9 +59,40 @@
       "id": "authored_finishes",
       "source_class": "StandardMaterial3D / ShaderMaterial",
       "source_path": "res://modules/stations/akademiya_nauk/akademiya_nauk.gd"
+    },
+    {
+      "id": "booth_creator_paint",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/akademiya_nauk/akademiya_nauk.gd",
+      "alpha_mode": "blend",
+      "texture_bindings": {
+        "albedo": "booth_creator_spray"
+      }
     }
   ],
-  "textures": [],
+  "textures": [
+    {
+      "id": "booth_creator_spray",
+      "source": "file",
+      "path": "res://modules/stations/akademiya_nauk/art/booth_creator_spray.png",
+      "usage": "albedo",
+      "parameters": {
+        "source": "owner supplied 11416.png (actual JPEG)",
+        "size_px": [
+          768,
+          384
+        ],
+        "alpha": "straight; original coloured spray retained",
+        "import": "Lossy WebP texture resource at 0.85 quality, mipmaps, no automatic switch to a different compression mode"
+      }
+    },
+    {
+      "id": "booth_creator_original",
+      "source": "file",
+      "path": "res://modules/stations/akademiya_nauk/art/booth_creator_source.jpg",
+      "usage": "other"
+    }
+  ],
   "points": [
     {
       "id": "Track1NoseStop",
@@ -432,6 +463,51 @@
         "direction_z": 1,
         "tail_display": false
       }
+    },
+    {
+      "id": "HiddenControllerGraffiti",
+      "role": "equipment",
+      "node_path": "NorthUpperLanding/ControllerBooth/HiddenControllerGraffiti",
+      "transform": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        -7.92,
+        6.2605,
+        -18.0555,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.75,
+          0.375,
+          0.001
+        ]
+      },
+      "properties": {
+        "local_position_m": [
+          0,
+          0.4,
+          -0.8445
+        ],
+        "support_face_size_m": [
+          1.42,
+          0.8
+        ],
+        "coverage_fraction": 0.2475792253521127,
+        "wall_gap_m": 0.003,
+        "location": "Inside north controller booth on FrontApron beneath monitor; inherited booth/root transforms authoritative"
+      }
     }
   ],
   "zones": [],
@@ -461,5 +537,52 @@
       "code": "tz75_3_owner_review",
       "detail": "Source-only geometry/stop-envelope derivation. No game, test scene, browser, local export or Roblox export was run. Cab reflection and seams require owner device review."
     }
-  ]
+  ],
+  "extensions": {
+    "owner_local_revision": {
+      "references": [
+        "11435.jpg",
+        "11433.jpg",
+        "11437.jpg",
+        "11416.png",
+        "7764.jpg"
+      ],
+      "wall": "Removed contrasting alternate marble overlays only; pale marble texture, original courses and joints retained",
+      "lettering": {
+        "construction": "Four nested native TextMesh font outlines: outer dark body, metal face, recessed black interior line, metal core; no flat glyph scaling",
+        "embolden": [
+          1.1,
+          0.55,
+          -1.6,
+          -2.2
+        ],
+        "front_layers_m": [
+          0,
+          0.027,
+          0.032,
+          0.035
+        ],
+        "black_line_width_m": 0.00288,
+        "original_font_retained": true
+      },
+      "platform": {
+        "portal_z_m": [
+          -4.55,
+          83.774
+        ],
+        "smooth_return_length_m": 1.2,
+        "curve_segments": 24,
+        "return_end_before_portal_m": 0.04,
+        "outside_half_width_m": 5,
+        "under_stairs_half_width_m": 3.9,
+        "slab_y_m": [
+          0.9805,
+          1.1805
+        ],
+        "floor_tiles": "Clipped to plan; coping and yellow strips follow curved return",
+        "collision": "Closed slab native ArrayMesh with matching concave static collision",
+        "unchanged": "Running rails, contact rail, train positioning, connection datum, tunnel module, stairs and escalators"
+      }
+    }
+  }
 }

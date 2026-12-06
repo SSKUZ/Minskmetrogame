@@ -1,0 +1,16 @@
+[remap]
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/booth_creator_spray.png-a7d1cf3c777b4251ad046b232b9f3fb5.ctex"
+
+[deps]
+source_file="res://modules/stations/akademiya_nauk/art/booth_creator_spray.png"
+dest_files=["res://.godot/imported/booth_creator_spray.png-a7d1cf3c777b4251ad046b232b9f3fb5.ctex"]
+
+[params]
+compress/mode=1
+compress/lossy_quality=0.85
+detect_3d/compress_to=0
+mipmaps/generate=true
+process/fix_alpha_border=true
+process/premult_alpha=false

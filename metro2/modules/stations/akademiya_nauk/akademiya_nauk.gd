@@ -72,6 +72,7 @@ func _ready() -> void:
     bench_oak.albedo_color=Color(0.99,0.92,0.77)
     if not await _line_checkpoint(): return
     await _floor()
+    _finish_platform_plan()
     if not await _line_checkpoint(): return
     await _walls()
     if not await _line_checkpoint(): return
@@ -137,29 +138,38 @@ func _floor() -> void:
             if not await _line_checkpoint(): return
             var z: float=ZA+0.30+float(row)*0.60
             var x: float=CX-4.20+float(col)*0.60
-            box(Vector3(0.598,0.008,0.598),Vector3(x,FY+0.005,z),variants[(row*7+col*3)%5])
+            _platform_finish_box(Vector3(0.598,0.008,0.598),Vector3(x,FY+0.005,z),variants[(row*7+col*3)%5])
     for i in range(24):
         if not await _line_checkpoint(): return
         var z: float=-10.2+float(i)*PITCH
-        box(Vector3(8.92,0.011,0.14),Vector3(CX,FY+0.013,z),floor_dark)
-        box(Vector3(8.92,0.012,0.025),Vector3(CX,FY+0.014,z+0.71),pale)
+        _platform_finish_box(Vector3(8.92,0.011,0.14),Vector3(CX,FY+0.013,z),floor_dark)
+        _platform_finish_box(Vector3(8.92,0.012,0.025),Vector3(CX,FY+0.014,z+0.71),pale)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         box(Vector3(0.16,0.012,105),Vector3(CX+side*3.03,FY+0.014,MID),floor_dark)
         box(Vector3(0.026,0.014,105),Vector3(CX+side*3.16,FY+0.015,MID),pale)
-        box(Vector3(0.46,0.014,105),Vector3(CX+side*4.77,FY+0.010,MID),_material(Color("#948d7c"),0.0,0.68))
-        box(Vector3(0.19,0.014,105),Vector3(CX+side*4.42,FY+0.018,MID),yellow)
-        for i in range(1312):
+        var straight_start: float=_portal_z(-1.0)+1.24
+        var straight_end: float=_portal_z(1.0)-1.24
+        var coping:=_material(Color("#948d7c"),0.0,0.68)
+        box(Vector3(.46,.014,straight_end-straight_start),Vector3(CX+side*4.77,FY+.010,MID),coping)
+        box(Vector3(.19,.014,straight_end-straight_start),Vector3(CX+side*4.42,FY+.018,MID),yellow)
+        for i in range(floori((straight_end-straight_start)/.08)):
             if not await _line_checkpoint(): return
-            var z: float=ZA+0.04+float(i)*0.08
-            for dx in [-0.058,0.0,0.058]:
-                if not await _line_checkpoint(): return
-                cylinder(0.011,0.004,Vector3(CX+side*4.42+float(dx),FY+0.027,z),yellow)
+            var z: float=straight_start+.04+float(i)*.08
+            for dx in [-.058,0.0,.058]:
+                cylinder(.011,.004,Vector3(CX+side*4.42+float(dx),FY+.027,z),yellow)
+        for direction in [-1.0,1.0]:
+            var portal: float=_portal_z(direction)
+            for i in range(24):
+                var z0: float=portal-direction*(.04+1.20*float(i)/24.0)
+                var z1: float=portal-direction*(.04+1.20*float(i+1)/24.0)
+                var w0: float=_platform_half_width(z0);var w1: float=_platform_half_width(z1)
+                _edge_ribbon(CX+side*w0,z0,CX+side*w1,z1,side,.46,FY+.017,coping)
+                _edge_ribbon(CX+side*(w0-.485),z0,CX+side*(w1-.485),z1,side,.19,FY+.025,yellow)
 
 func _walls() -> void:
     if not await _line_checkpoint(): return
     var joint := _material(Color("#8c8d81"),0.0,0.85)
-    var alternate := _photo("wall_marble_alt.jpg",Vector2(1.2,0.48),0.38)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         var x: float=CX+side*8.90
@@ -178,8 +188,6 @@ func _walls() -> void:
                 if not await _line_checkpoint(): return
                 var z: float=ZA+float(j)*1.20+(0.60 if row%2==1 else 0.0)
                 box(Vector3(0.006,0.48,0.003),Vector3(x-side*0.145,y+0.24,z),joint)
-                if (j+row*3)%7==0 and z+0.60<ZB:
-                    box(Vector3(0.003,0.473,1.193),Vector3(x-side*0.143,y+0.24,z+0.60),alternate)
         for i in range(59):
             if not await _line_checkpoint(): return
             var z: float=ZA+float(i)*1.80
@@ -198,26 +206,30 @@ func _walls() -> void:
 
 func _name(value: String,p: Vector3,yaw: float) -> void:
     if not await _line_checkpoint(): return
-    var font := FontVariation.new()
-    font.base_font=load(ART+"station_letters.ttf");font.variation_embolden=1.10
-    var frame := Node3D.new();frame.name="OutlinedMetalStationLetters";frame.position=p;frame.rotation.y=yaw;add_child(frame)
-    var size := 0.0048
-    var total: float=float(maxi(value.length()-1,0))*0.035
+    var fonts: Array[FontVariation]=[]
+    for weight in [1.10,.55,-1.60,-2.20]:
+        var font:=FontVariation.new();font.base_font=load(ART+"station_letters.ttf")
+        font.variation_embolden=float(weight);fonts.append(font)
+    var frame:=Node3D.new();frame.name="OutlinedMetalStationLetters"
+    frame.position=p;frame.rotation.y=yaw;add_child(frame)
+    var size:=.0048
+    var total: float=float(maxi(value.length()-1,0))*.035
+    for letter in value:total+=fonts[0].get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+    var cursor: float=-total*.5
+    var groove:=_material(Color("#151614"),0.05,.72)
     for letter in value:
         if not await _line_checkpoint(): return
-        total+=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
-    var cursor: float=-total*0.5
-    for letter in value:
-        if not await _line_checkpoint(): return
-        var advance: float=font.get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
-        for face in range(2):
-            if not await _line_checkpoint(): return
-            var mesh := TextMesh.new();mesh.font=font;mesh.text=letter;mesh.font_size=72;mesh.pixel_size=size;mesh.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-            mesh.depth=0.045 if face==0 else 0.007;mesh.material=black if face==0 else lettering
-            var node := MeshInstance3D.new();node.mesh=mesh;node.position=Vector3(cursor+advance*0.5,0,0.0 if face==0 else 0.026)
-            if face==1:node.scale=Vector3(0.98,0.98,1.0)
+        var advance: float=fonts[0].get_string_size(letter,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x*size
+        for face in range(4):
+            var mesh:=TextMesh.new();mesh.font=fonts[face];mesh.text=letter
+            mesh.font_size=72;mesh.pixel_size=size;mesh.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+            mesh.depth=[.045,.007,.003,.0015][face]
+            mesh.material=black if face==0 else groove if face==2 else lettering
+            var node:=MeshInstance3D.new();node.name="LetterGroove" if face==2 else "LetterFace"
+            node.mesh=mesh;node.position=Vector3(cursor+advance*.5,0,[0.0,.027,.032,.035][face])
             frame.add_child(node)
-        cursor+=advance+0.035
+        cursor+=advance+.035
+    frame.set_meta("portable_letter_profile",{"font":"art/station_letters.ttf","embolden":[1.10,.55,-1.60,-2.20],"front_layers_m":[0.0,.027,.032,.035],"groove_width_m":.00288,"reference":"7764.jpg"})
 
 func _columns_and_girders() -> void:
     if not await _line_checkpoint(): return
@@ -717,6 +729,7 @@ func _upper_landing(direction: float,start: float,width: float,top: float,length
     _landing_box(booth,"Desk",Vector3(1.23,0.055,0.55),Vector3(0,0.82,-0.31),trim)
     _landing_box(booth,"Monitor",Vector3(0.37,0.27,0.045),Vector3(0,1.02,-0.36),dark)
     _landing_box(booth,"MonitorStand",Vector3(0.05,0.13,0.10),Vector3(0,0.91,-0.36),steel)
+    if direction<0.0:_booth_creator_paint(booth)
     var light := OmniLight3D.new();light.name="LandingLight"
     light.position=Vector3(0,2.42,UPPER_GATE_DISTANCE-1.30);light.light_color=Color(1.0,0.98,0.94)
     light.light_energy=0.60;light.omni_range=7.0;light.shadow_enabled=false;root.add_child(light)
@@ -782,3 +795,84 @@ func _close_track_foundations() -> void:
     # A recessed opaque backing closes the floating slab's underside while
     # retaining a 240 mm recess behind the original platform edge.
     box(Vector3(9.52,FY-.20+.55,SOUTH-NORTH),Vector3(CX,(FY-.20-.55)*.5,MID),granite)
+
+
+func _platform_half_width(z: float) -> float:
+    var distance: float=minf(z-_portal_z(-1.0),_portal_z(1.0)-z)
+    var t: float=clampf((distance-.04)/1.20,0.0,1.0)
+    return lerpf(3.90,5.0,smoothstep(0.0,1.0,t))
+
+func _finish_platform_plan() -> void:
+    # Full central slab remains beneath both stairs; only the four track-side wings return.
+    var plan:=PackedVector2Array()
+    var north: float=_portal_z(-1.0)
+    var south: float=_portal_z(1.0)
+    var zs: Array[float]=[ZA,north+.04]
+    for i in range(1,25):zs.append(north+.04+1.20*float(i)/24.0)
+    zs.append(south-1.24)
+    for i in range(1,25):zs.append(south-1.24+1.20*float(i)/24.0)
+    zs.append(ZB)
+    for z in zs:plan.append(Vector2(CX+_platform_half_width(z),z))
+    for i in range(zs.size()-1,-1,-1):
+        var z: float=zs[i];plan.append(Vector2(CX-_platform_half_width(z),z))
+    var slab:=get_node("IslandPlatform") as MeshInstance3D
+    var mesh:=_closed_plan_mesh(plan,FY-.20,FY)
+    mesh.surface_set_material(0,slab.material_override)
+    slab.mesh=mesh;slab.position=Vector3.ZERO
+    var body:=StaticBody3D.new();body.name="FinishedPlatformCollision"
+    var shape:=CollisionShape3D.new();shape.shape=mesh.create_trimesh_shape()
+    body.add_child(shape);add_child(body)
+    slab.set_meta("portable_platform_plan",plan)
+
+func _closed_plan_mesh(plan: PackedVector2Array,bottom: float,top: float) -> ArrayMesh:
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var indices:=Geometry2D.triangulate_polygon(plan)
+    for j in range(0,indices.size(),3):
+        var a: Vector2=plan[indices[j]];var b: Vector2=plan[indices[j+1]];var c: Vector2=plan[indices[j+2]]
+        _solid_triangle(st,Vector3(a.x,top,a.y),Vector3(b.x,top,b.y),Vector3(c.x,top,c.y),Vector3.UP)
+        _solid_triangle(st,Vector3(a.x,bottom,a.y),Vector3(b.x,bottom,b.y),Vector3(c.x,bottom,c.y),Vector3.DOWN)
+    var clockwise: bool=Geometry2D.is_polygon_clockwise(plan)
+    for j in range(plan.size()):
+        var a: Vector2=plan[j];var b: Vector2=plan[(j+1)%plan.size()]
+        var along:=Vector3(b.x-a.x,0,b.y-a.y)
+        var normal:=Vector3.UP.cross(along).normalized()
+        if clockwise:normal=-normal
+        var aa:=Vector3(a.x,bottom,a.y);var bb:=Vector3(b.x,bottom,b.y)
+        var cc:=Vector3(b.x,top,b.y);var dd:=Vector3(a.x,top,a.y)
+        _solid_triangle(st,aa,bb,cc,normal);_solid_triangle(st,aa,cc,dd,normal)
+    return st.commit()
+
+func _solid_triangle(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,hint: Vector3) -> void:
+    var normal: Vector3=(b-a).cross(c-a).normalized()
+    var reverse: bool=normal.dot(hint)<0.0
+    if reverse:normal=-normal
+    for v in [a,b if reverse else c,c if reverse else b]:
+        st.set_normal(normal);st.set_uv(Vector2(v.x,v.z));st.add_vertex(v)
+
+func _edge_ribbon(x0: float,z0: float,x1: float,z1: float,side: float,width: float,y: float,mat: Material) -> void:
+    var a:=Vector3(x0,y,z0);var b:=Vector3(x1,y,z1)
+    var c:=b-Vector3(side*width,0,0);var d:=a-Vector3(side*width,0,0)
+    quad(a,b,c,d,mat,Vector3.UP)
+    quad(a-Vector3(0,.014,0),d-Vector3(0,.014,0),c-Vector3(0,.014,0),b-Vector3(0,.014,0),mat,Vector3.DOWN)
+    quad(a,a-Vector3(0,.014,0),b-Vector3(0,.014,0),b,mat,Vector3(side,0,0))
+    quad(d,c,c-Vector3(0,.014,0),d-Vector3(0,.014,0),mat,Vector3(-side,0,0))
+
+
+func _platform_finish_box(size: Vector3,p: Vector3,mat: Material) -> void:
+    var half: float=minf(_platform_half_width(p.z-size.z*.5),_platform_half_width(p.z+size.z*.5))
+    var left: float=maxf(p.x-size.x*.5,CX-half)
+    var right: float=minf(p.x+size.x*.5,CX+half)
+    if right>left:box(Vector3(right-left,size.y,size.z),Vector3((left+right)*.5,p.y,p.z),mat)
+
+func _booth_creator_paint(booth: Node3D) -> void:
+    # Same supplied artwork, with the black backdrop removed offline; one small texture.
+    var paint:=StandardMaterial3D.new()
+    paint.albedo_texture=preload("res://modules/stations/akademiya_nauk/art/booth_creator_spray.png")
+    paint.albedo_color=Color.WHITE;paint.roughness=.97;paint.metallic_specular=.05
+    paint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+    paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var q:=QuadMesh.new();q.size=Vector2(.75,.375);q.material=paint
+    var art:=MeshInstance3D.new();art.name="HiddenControllerGraffiti";art.mesh=q
+    art.position=Vector3(0,.40,-.8445)
+    art.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;booth.add_child(art)
+    art.set_meta("portable_artwork",{"texture":"art/booth_creator_spray.png","size_m":q.size,"support":"FrontApron inner +Z face under monitor","wall_gap_m":.003})
