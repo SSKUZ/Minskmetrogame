@@ -20,7 +20,7 @@
     "crown_rise": 0,
     "floor_y": -0.33,
     "retain_depth": 0.3,
-    "existing_throat_depth": 12.888,
+    "existing_throat_depth": 14.888,
     "existing_outer_half_width": 2.1,
     "existing_roof_top": 4.9
   },
@@ -36,8 +36,8 @@
     "foundation_bottom_y": -0.55,
     "conductor_offset": 1.48,
     "conductor_underside_y": 0.1325,
-    "existing_min_z": -20.888,
-    "existing_max_z": 100.112
+    "existing_min_z": -22.888,
+    "existing_max_z": 102.112
   },
   "sockets": [
     {
@@ -49,7 +49,7 @@
       ],
       "outward_z": -1,
       "conductor_world_side": 1,
-      "existing_throat_depth": 12.888000000000002
+      "existing_throat_depth": 14.888
     },
     {
       "id": "Track1South",
@@ -60,7 +60,7 @@
       ],
       "outward_z": 1,
       "conductor_world_side": 1,
-      "existing_throat_depth": 12.887999999999991
+      "existing_throat_depth": 14.888
     },
     {
       "id": "Track2North",
@@ -71,7 +71,7 @@
       ],
       "outward_z": -1,
       "conductor_world_side": -1,
-      "existing_throat_depth": 12.888000000000002
+      "existing_throat_depth": 14.888
     },
     {
       "id": "Track2South",
@@ -82,7 +82,7 @@
       ],
       "outward_z": 1,
       "conductor_world_side": -1,
-      "existing_throat_depth": 12.887999999999991
+      "existing_throat_depth": 14.888
     }
   ],
   "trackwork_builder": "res://modules/stations/institut_kultury/connector_trackwork.gd",
@@ -122,7 +122,8 @@
     "Upper fare halls and their rear wall extend to 26.245 m; expansion starts at 27 m. Preserve the existing recessed vault, granite apron and signage intervals.",
     "All four authored rail mouths remain open; no end caps. Optional geometry loads only on request.",
     "Final private lining/track meshes, after reversible station cuts, are the collision source for future character integration. Never place a collider across the open track.",
-    "Authored throat roof and walls start at retained depth .30m in .5m pieces; removal volume includes 5cm clearance around the original 2.05m/4.82m shell. No coincident front lintel or overlapping optional lining."
+    "Authored throat roof and walls start at retained depth .30m in .5m pieces; removal volume includes 5cm clearance around the original 2.05m/4.82m shell. Retained front lintel is independent from the replacement lining.",
+    "Depth corrected from 12.888m to 14.888m using actual .tscn exported track_min_z=-22.888 and track_max_z=102.112. The formerly uncut final 2m of original roof/walls and trackwork is now included in all four reversible cuts. Profile transitions and section lengths unchanged."
   ],
-  "publication_revision": 2
+  "publication_revision": 3
 }

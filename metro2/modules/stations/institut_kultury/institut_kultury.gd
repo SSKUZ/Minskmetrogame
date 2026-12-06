@@ -36,6 +36,7 @@ var stair_stone: StandardMaterial3D
 var vestibule_stone: StandardMaterial3D
 var yellow: StandardMaterial3D
 var plaster: ShaderMaterial
+var end_plaster: ShaderMaterial
 var oak: StandardMaterial3D
 var bench_base: StandardMaterial3D
 var glass_palette: Array[StandardMaterial3D]=[]
@@ -57,7 +58,11 @@ func _ready() -> void:
     granite=wall_stone;yellow=_material(Color("#d6b240"),0.0,0.65)
     metal.albedo_color=Color("#a4a6a0");metal.roughness=0.37
     plaster=ShaderMaterial.new();plaster.shader=preload("res://modules/stations/institut_kultury/plaster.gdshader")
-    plaster.set_shader_parameter("paint_color",Color("#e4e3dd"))
+    plaster.set_shader_parameter("paint_color",Color("#c9cac4"))
+    plaster.set_shader_parameter("age_amount",.055)
+    end_plaster=plaster.duplicate() as ShaderMaterial
+    end_plaster.set_shader_parameter("paint_color",Color("#c0c2ba"))
+    end_plaster.set_shader_parameter("age_amount",.10)
     for tint in ["#9d7c30","#bda34a","#d0b85b","#8d7135","#b99339","#a19058","#735738","#c2af72"]:
         var mat := _material(Color(tint),0.18,0.28)
         mat.emission_enabled=true;mat.emission=Color(tint);mat.emission_energy_multiplier=0.18
@@ -129,7 +134,7 @@ func _track_walls() -> void:
             if phase==0:
                 _station_name(Vector3(_apron_face_x(side,2.62),2.62,z),-side*PI/2.0,"ИНСТИТУТ КУЛЬТУРЫ" if side<0 else "ІНСТЫТУТ КУЛЬТУРЫ")
             elif phase==2:
-                _wall_route_board(Vector3(_apron_face_x(side,2.66)-side*.015,2.66,z),-side*PI/2.0)
+                _wall_route_board(Vector3(_apron_face_x(side,2.66)-side*.015,2.66,z),-side*PI/2.0,1 if side>0.0 else 2)
         for cable in range(32):
             var za: float=lerpf(NORTH,SOUTH,float(cable)/32.0)
             var zb: float=lerpf(NORTH,SOUTH,float(cable+1)/32.0)
@@ -162,12 +167,12 @@ func _apron_face_x(side: float,y: float) -> float:
     var t: float=clampf((SPRING-y)/(SPRING-APRON_BOTTOM),0.0,1.0)
     return CX+side*(RX-lerpf(SHELL_FRONT_INSET,APRON_LOWER_INSET,t)-0.026)
 
-func _wall_route_board(p: Vector3,yaw: float) -> void:
+func _wall_route_board(p: Vector3,yaw: float,track: int) -> void:
     var mat := StandardMaterial3D.new()
-    mat.albedo_texture=load(ART+"wall_route.svg");mat.roughness=.70
+    mat.albedo_texture=load(ART+("wall_route_track1.svg" if track==1 else "wall_route_track2.svg"));mat.roughness=.70
     mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;mat.alpha_scissor_threshold=.4
     mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-    var mesh := QuadMesh.new();mesh.size=Vector2(5.85,0.84);mesh.material=mat
+    var mesh := QuadMesh.new();mesh.size=Vector2(5.20,.91);mesh.material=mat
     var node := MeshInstance3D.new();node.name="PhotographedRouteBoard"
     node.mesh=mesh;node.position=p
     node.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-APRON_TILT)
@@ -347,7 +352,7 @@ func _end(direction: float,start: float) -> void:
         var x: float=float(i)*.98
         if absf(x)<RX:xs.append(x)
     xs.sort()
-    var seam:=_material(Color("#5d5c56"),0,.87)
+    var seam:=_material(Color("#343631"),0,.87)
     for i in range(xs.size()-1):
         var a: float=xs[i];var b: float=xs[i+1]
         if b-a<.0001:continue
@@ -355,19 +360,19 @@ func _end(direction: float,start: float) -> void:
         var bottom: float=5.30 if absf(x)<3.70 else 4.62 if absf(x)>4.512 and absf(x)<8.212 else -.55
         var ya: float=maxf(bottom,_vault_y(a));var yb: float=maxf(bottom,_vault_y(b))
         var z0: float=start;var z1: float=start+direction*.30
-        # Complete recessed substrate is visible only in 12 mm seams between front panels.
+        # Complete recessed substrate is visible only in 20 mm seams between front panels.
         for zz in [start+direction*.035,z1]:
             quad(Vector3(CX+a,bottom,zz),Vector3(CX+b,bottom,zz),Vector3(CX+b,yb,zz),Vector3(CX+a,ya,zz),seam,Vector3(0,0,-direction if zz!=z1 else direction))
-        var left: float=a+.006;var right: float=b-.006
+        var left: float=a+.010;var right: float=b-.010
         var plan:=PackedVector2Array([Vector2(CX+left,bottom),Vector2(CX+right,bottom),Vector2(CX+right,maxf(bottom,_vault_y(right))),Vector2(CX+left,maxf(bottom,_vault_y(left)))])
-        extrusion(plan,minf(z0,z0+direction*.030),maxf(z0,z0+direction*.030),plaster)
-        quad(Vector3(CX+a,bottom,z0),Vector3(CX+a,bottom,z1),Vector3(CX+b,bottom,z1),Vector3(CX+b,bottom,z0),white,Vector3.DOWN)
-        quad(Vector3(CX+a,ya,z0),Vector3(CX+b,yb,z0),Vector3(CX+b,yb,z1),Vector3(CX+a,ya,z1),white,Vector3.UP)
+        extrusion(plan,minf(z0,z0+direction*.030),maxf(z0,z0+direction*.030),end_plaster)
+        quad(Vector3(CX+a,bottom,start+direction*.035),Vector3(CX+a,bottom,z1),Vector3(CX+b,bottom,z1),Vector3(CX+b,bottom,start+direction*.035),end_plaster,Vector3.DOWN)
+        quad(Vector3(CX+a,ya,start+direction*.035),Vector3(CX+b,yb,start+direction*.035),Vector3(CX+b,yb,z1),Vector3(CX+a,ya,z1),end_plaster,Vector3.UP)
     # Close exposed jamb thickness without filling any stair or tunnel opening.
     for side in [-1.0,1.0]:
         for edge in [Vector2(3.70,5.30),Vector2(4.512,4.62),Vector2(8.212,4.62)]:
             var x: float=CX+side*edge.x
-            quad(Vector3(x,0,start),Vector3(x,0,start+direction*.30),Vector3(x,edge.y,start+direction*.30),Vector3(x,edge.y,start),white,Vector3(side,0,0))
+            quad(Vector3(x,0,start),Vector3(x,0,start+direction*.30),Vector3(x,edge.y,start+direction*.30),Vector3(x,edge.y,start),end_plaster,Vector3(side,0,0))
     # 172154: two broad stair flights, intermediate landing, yellow first/last nosings and wall handrails.
     for flight in range(2):
         for i in range(18):

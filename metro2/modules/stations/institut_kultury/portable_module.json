@@ -74,7 +74,7 @@
         "luminaire_sections_per_arch": 44,
         "luminaire_lens_sections": 12,
         "end_panel_nominal_width_m": 0.98,
-        "end_panel_joint_m": 0.012,
+        "end_panel_joint_m": 0.02,
         "native_mesh_sector_z_m": 7.2,
         "native_mesh_sector_x_m": 6.0,
         "shared_primitive_meshes": true,
@@ -85,7 +85,22 @@
         "station_name_height_m": 0.34,
         "station_name_depth_m": 0.05,
         "nose_to_portal_m": 1.7,
-        "mirror_to_portal_m": 0.6
+        "mirror_to_portal_m": 0.6,
+        "end_joint_colour": "#343631",
+        "vault_paint_colour": "#c9cac4",
+        "end_paint_colour": "#c0c2ba",
+        "vault_age_amount": 0.055,
+        "end_age_amount": 0.1,
+        "route_board_size_m": [
+          5.2,
+          0.91
+        ],
+        "route_svg_size_px": [
+          2400,
+          420
+        ],
+        "route_colour_rule": "Towards left on each wall: blue upcoming, yellow current 114, grey passed. Track1 printed order 124..110; Track2 order 110..124.",
+        "original_throat_depth_m": 14.888
       }
     },
     {
@@ -178,6 +193,19 @@
       "source_path": "res://modules/stations/institut_kultury/institut_kultury.gd",
       "roughness": 0.63,
       "notes": "Same retained wood source darkened with [.44,.33,.23]; native base seams. Material inferred from photographs."
+    },
+    {
+      "id": "aged_end_panels",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/institut_kultury/plaster.gdshader",
+      "shader": {
+        "path": "res://modules/stations/institut_kultury/plaster.gdshader",
+        "parameters": {
+          "paint_color": "#c0c2ba",
+          "age_amount": 0.1
+        },
+        "adaptation": "required"
+      }
     }
   ],
   "textures": [
@@ -290,19 +318,6 @@
       "usage": "albedo"
     },
     {
-      "id": "wall_route",
-      "source": "file",
-      "path": "res://modules/stations/institut_kultury/art/wall_route.svg",
-      "usage": "albedo"
-    },
-    {
-      "id": "wall_route_photo",
-      "source": "file",
-      "path": "res://modules/stations/institut_kultury/art/wall_route.svg",
-      "usage": "albedo",
-      "notes": "Outlined route board with transparent surround; existing plaster wall is visible, no photographic wall patch."
-    },
-    {
       "id": "bench_oak",
       "source": "file",
       "path": "res://modules/stations/institut_kultury/art/bench_oak.jpg",
@@ -312,6 +327,18 @@
       "id": "bench_base",
       "source": "file",
       "path": "res://modules/stations/institut_kultury/art/bench_base.jpg",
+      "usage": "albedo"
+    },
+    {
+      "id": "directional_route_1",
+      "source": "file",
+      "path": "res://modules/stations/institut_kultury/art/wall_route_track1.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "directional_route_2",
+      "source": "file",
+      "path": "res://modules/stations/institut_kultury/art/wall_route_track2.svg",
       "usage": "albedo"
     }
   ],
@@ -724,6 +751,13 @@
         "path": "res://modules/stations/institut_kultury/structural_geometry.json",
         "format": "json",
         "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "outlined_owner_routes",
+        "purpose": "other",
+        "path": "res://modules/stations/institut_kultury/art/build_owner_routes.py",
+        "format": "python",
+        "notes": "Photo 9842/9845 based bilingual parallelogram layouts and outlined glyphs; original wall behind transparent silhouette. Source font station_route_sans.ttf retained with DejaVu license."
       }
     ]
   },

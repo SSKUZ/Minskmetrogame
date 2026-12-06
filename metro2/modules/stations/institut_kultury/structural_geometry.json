@@ -324,8 +324,20 @@
     "arch_opening_width": 1.8,
     "side_recess_depth": 0.46,
     "central_coffer_depth": 0.32,
-    "panel_gap": 0.012,
+    "panel_gap": 0.02,
     "original_running_apertures_and_stair_colliders_preserved": true,
     "batching": "MultiMesh repeats with shared primitive prototypes; multi-surface ArrayMesh per 7.2m by 6m lighting sector"
+  },
+  "optional_throat_cut_revision": {
+    "source": "institut_kultury.tscn exported track limits and _railway",
+    "track_min_z_m": -22.888,
+    "track_max_z_m": 102.112,
+    "portal_z_m": [
+      -8,
+      87.224
+    ],
+    "actual_throat_depth_m": 14.888,
+    "former_uncut_tail_length_m": 2,
+    "corrected_sockets": 4
   }
 }
