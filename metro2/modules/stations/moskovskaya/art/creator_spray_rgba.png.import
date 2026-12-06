@@ -1,0 +1,14 @@
+[remap]
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/creator_spray_rgba.png-ab8bda05f2998c24a23caa0a60d8036b.ctex"
+
+[deps]
+source_file="res://modules/stations/moskovskaya/art/creator_spray_rgba.png"
+dest_files=["res://.godot/imported/creator_spray_rgba.png-ab8bda05f2998c24a23caa0a60d8036b.ctex"]
+
+[params]
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true
+process/premult_alpha=false

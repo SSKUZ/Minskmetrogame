@@ -116,13 +116,14 @@ uniform sampler2D grey_tex : source_color,filter_linear_mipmap_anisotropic,repea
 varying vec3 p;void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
 float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
 void fragment(){float x=abs(p.x+5.37);float z=abs(mod(p.z+1.5+2.175,4.35)-2.175);
-float stripe=1.0-step(0.44,abs(x-2.25));float transverse=1.0-step(0.38,z);float grey=max(stripe,transverse);
-float line=max(1.0-step(0.018,abs(abs(x-2.25)-0.44)),1.0-step(0.020,abs(z-0.38)));
+float aa=max(length(fwidth(p.xz)),0.001);
+float stripe=1.0-smoothstep(0.44-aa,0.44+aa,abs(x-2.25));float transverse=1.0-smoothstep(0.38-aa,0.38+aa,z);float grey=max(stripe,transverse);
+float line=max(1.0-smoothstep(max(0.0,0.018-aa),0.018+aa,abs(abs(x-2.25)-0.44)),1.0-smoothstep(max(0.0,0.020-aa),0.020+aa,abs(z-0.38)));
 vec3 a=texture(red_tex,p.xz*1.7).rgb;vec3 b=texture(grey_tex,p.xz*1.4).rgb;
 float v=h(floor(p.xz/vec2(0.60,0.60)));vec3 c=mix(a,b,grey)*(0.94+v*0.12);
 c=mix(c,vec3(0.78,0.77,0.66),line);
-vec2 t=fract(p.xz/0.6);float joint=1.0-smoothstep(0.0005,0.0025,min(min(t.x,1.0-t.x),min(t.y,1.0-t.y)));
-ALBEDO=c-vec3(joint*0.035);ROUGHNESS=0.37+v*0.10;SPECULAR=0.6;}
+vec2 t=fract(p.xz/0.6);float joint_aa=max(aa/0.6,0.001);float joint=(1.0-smoothstep(0.0,0.0025+joint_aa,min(min(t.x,1.0-t.x),min(t.y,1.0-t.y))))*min(1.0,0.0025/joint_aa);
+ALBEDO=c-vec3(joint*0.035);ROUGHNESS=0.50+v*0.10;SPECULAR=0.35;}
 """
     var mat := ShaderMaterial.new();mat.shader=shader;mat.set_shader_parameter("red_tex",load(ART+"floor_red.jpg"));mat.set_shader_parameter("grey_tex",load(ART+"floor_grey_plain.jpg"))
     (get_node("IslandPlatform") as MeshInstance3D).material_override=mat
@@ -322,7 +323,7 @@ func _ceiling() -> void:
             lamp.position=Vector3(CX+side*4.8,4.44,z)
             lamp.light_color=Color(1.0,.985,.94);lamp.light_energy=.72
             lamp.omni_range=6.6;lamp.omni_attenuation=1.5
-            lamp.shadow_enabled=i%3==0;lamp.shadow_bias=.035
+            lamp.shadow_enabled=false
             add_child(lamp)
 
 func _luminaire(p: Vector3,length: float,side: float) -> void:
@@ -588,32 +589,28 @@ func _portal_equipment() -> void:
     for node in infra.get_children():
         if not await _line_checkpoint(): return
         if node is Node3D and "Portal" in str(node.name):
-            node.position.y=4.16
-            node.position.z=NORTH+0.46 if "Portal1" in str(node.name) else SOUTH-0.46
+            var inward: float=1.0 if "Portal1" in str(node.name) else -1.0
+            var portal_z: float=ZA if inward>0.0 else ZB
+            node.position.y=4.72
+            node.position.z=portal_z+inward*.24
             node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for direction in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         var end: float=ZA if direction<0.0 else ZB
-        for side in [-1.0,1.0]:
-            if not await _line_checkpoint(): return
-            var tx: float=CX+side*6.362
-            box(Vector3(3.90,0.48,0.25),Vector3(tx,4.15,end),wall_stone)
-            for dx in [-1.12,1.12]:
-                if not await _line_checkpoint(): return
-                rod(Vector3(tx+float(dx),4.40,end),Vector3(tx+float(dx),4.75,end),0.022,metal)
-        # Track 1 heads towards -Z, track 2 towards +Z. Equipment faces the cab.
+        # Header front is end-direction*.15; cases sit 15 mm in front of it.
+        # The existing architectural header supplies the continuous wall backing.
         var side: float=1.0 if direction<0.0 else -1.0
         var tx: float=CX+side*6.362
-        for dx in [-0.85,0.85]:
-            rod(Vector3(tx+float(dx),4.39,(NORTH+0.46 if direction<0 else SOUTH-0.46)),Vector3(tx+float(dx),5.045,(NORTH+0.46 if direction<0 else SOUTH-0.46)),0.018,metal)
+        for dx in [-.85,.85]:
+            box(Vector3(.10,.30,.015),Vector3(tx+float(dx),4.72,end-direction*.1575),metal)
         var yaw: float=0.0 if direction<0.0 else PI
         var stop: float=HEAD_STOP_NORTH if direction<0.0 else HEAD_STOP_SOUTH
         await _head_stop_markers(side,stop,direction)
         await _driver_mirror(Vector3(CX+side*4.58,FY+1.50,stop+direction*1.10),yaw-side*direction*deg_to_rad(15.0),side)
-        var p := Vector3(tx-side*1.63,4.15,stop+direction*1.55)
+        var p := Vector3(tx-side*1.65,4.71,end-direction*.2125)
         box(Vector3(0.82,0.52,0.095),p,black)
         var monitor := MeshInstance3D.new()
-        monitor.name="LiveRearPlatformMonitor"
+        monitor.name="Track1HeadMonitor" if direction<0.0 else "Track2HeadMonitor"
         monitor.set_script(preload("res://modules/stations/moskovskaya/platform_monitor.gd"))
         var q := QuadMesh.new();q.size=Vector2(0.75,0.422)
         monitor.mesh=q;monitor.position=p+Vector3(0,0,-direction*0.055);monitor.rotation.y=yaw
@@ -621,7 +618,7 @@ func _portal_equipment() -> void:
         monitor.set("camera_position",Vector3(CX+side*4.13,3.65,tail+direction*1.2))
         monitor.set("camera_target",Vector3(CX+side*5.60,1.35,tail+direction*23.0))
         add_child(monitor)
-        rod(p+Vector3(0,0.25,0.04),p+Vector3(0,0.55,0.04),0.017,metal)
+        box(Vector3(.28,.32,.015),Vector3(p.x,p.y,end-direction*.1575),metal)
         # Physical camera housing is at the opposite (rear) platform end.
         _camera_box(Vector3(CX+side*4.13,3.65,tail+direction*1.2),yaw+PI)
 
@@ -764,8 +761,8 @@ func _ceiling_finish(z: float,x: float) -> StandardMaterial3D:
     var key: String=str(floori((z-ZA)/6.0))+"_"+str(field)
     if not _ceiling_finishes.has(key):
         var mat:=white.duplicate() as StandardMaterial3D
-        mat.roughness=.64;mat.metallic=0.0;mat.metallic_specular=.38
-        mat.normal_scale=.24
+        mat.roughness=.82;mat.metallic=0.0;mat.metallic_specular=.20
+        mat.normal_scale=.12
         _ceiling_finishes[key]=mat
     return _ceiling_finishes[key]
 
@@ -805,8 +802,29 @@ func _under_stair_rooms() -> void:
         var art:=Marker3D.new();art.name=label+"FutureEasterEggWall"
         art.position=Vector3(CX,.18,rear-direction*.096)
         art.rotation.y=0.0 if direction<0.0 else PI
-        art.set_meta("portable_role","future_artwork");add_child(art)
+        art.set_meta("portable_role","artwork");add_child(art)
+        _niche_graffiti(art,label)
+        var wash:=OmniLight3D.new();wash.name=label+"NichePaintLight"
+        wash.position=Vector3(CX,.55,rear-direction*1.1)
+        wash.light_color=Color(1.0,.97,.92);wash.light_energy=.70
+        wash.omni_range=3.0;wash.omni_attenuation=1.4;wash.shadow_enabled=false
+        add_child(wash)
         for side in [-1.0,1.0]:
             var entry:=Marker3D.new();entry.name=label+("RoomTrack2Entry" if side<0.0 else "RoomTrack1Entry")
             entry.position=Vector3(CX+side*4.9,-.55,centre)
             entry.set_meta("portable_role","entry");add_child(entry)
+
+
+func _niche_graffiti(anchor: Marker3D,label: String) -> void:
+    # Owner artwork, alpha-separated offline from the supplied image; no background quad.
+    var paint:=StandardMaterial3D.new()
+    paint.albedo_texture=preload("res://modules/stations/moskovskaya/art/creator_spray_rgba.png")
+    paint.albedo_color=Color.WHITE
+    paint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+    paint.roughness=.96;paint.metallic=0.0;paint.metallic_specular=.05
+    paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var mesh:=QuadMesh.new();mesh.size=Vector2(2.40,1.20);mesh.material=paint
+    var art:=MeshInstance3D.new();art.name=label+"CreatorSprayGraffiti";art.mesh=mesh
+    art.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    anchor.add_child(art)
+    art.set_meta("portable_artwork",{"texture":"art/creator_spray_rgba.png","size_m":Vector2(2.4,1.2),"original":"art/creator_spray_source.png","wall_gap_m":.006})

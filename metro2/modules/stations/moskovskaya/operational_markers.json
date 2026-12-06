@@ -61,5 +61,20 @@
   ],
   "available_boarding_length_m": 84.534,
   "boarding_bounds_basis": "Conservative interval clear of first step/yellow nosing (0.12 + 0.05/2 m) at both stair starts; source _stairs.",
-  "direction_basis": "Existing station _portal_equipment: Track1 (+X) travels toward -Z; Track2 (-X) toward +Z."
+  "direction_basis": "Existing station _portal_equipment: Track1 (+X) travels toward -Z; Track2 (-X) toward +Z.",
+  "portal_equipment": {
+    "header_y_limits_m": [
+      4.388,
+      5.047
+    ],
+    "wall_front_offset_inward_m": 0.15,
+    "clock_y_m": 4.72,
+    "clock_centre_inward_m": 0.24,
+    "clock_back_wall_gap_m": 0.015,
+    "monitor_y_m": 4.71,
+    "monitor_centre_inward_m": 0.2125,
+    "monitor_x_offset_toward_platform_m": 1.65,
+    "mounting": "Steel rear pads bridge the 15 mm gap to the existing portal header; no ceiling suspension",
+    "directions": "Track1 north, Track2 south; head-only clocks and monitors"
+  }
 }

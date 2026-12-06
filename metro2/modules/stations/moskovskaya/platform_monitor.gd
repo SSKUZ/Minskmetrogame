@@ -22,7 +22,7 @@ func _ready() -> void:
     _view=SubViewport.new()
     _view.name="RearPlatformCameraFeed"
     _view.size=Vector2i(512,288)
-    _view.world_3d=get_viewport().world_3d
+    _view.world_3d=get_world_3d()
     _view.handle_input_locally=false
     _view.render_target_update_mode=SubViewport.UPDATE_DISABLED
     add_child(_view)
@@ -53,3 +53,4 @@ func _process(delta: float) -> void:
     if (eye-global_position).dot(global_basis.z)<0.05:return
     if viewer.is_position_behind(global_position):return
     _view.render_target_update_mode=SubViewport.UPDATE_ONCE
+

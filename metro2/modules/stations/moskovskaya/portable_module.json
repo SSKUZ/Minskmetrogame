@@ -59,9 +59,33 @@
       "id": "authored_finishes",
       "source_class": "StandardMaterial3D / ShaderMaterial",
       "source_path": "res://modules/stations/moskovskaya/moskovskaya.gd"
+    },
+    {
+      "id": "creator_spray_paint",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/moskovskaya/moskovskaya.gd"
     }
   ],
-  "textures": [],
+  "textures": [
+    {
+      "id": "creator_spray_rgba",
+      "path": "res://modules/stations/moskovskaya/art/creator_spray_rgba.png",
+      "usage": "albedo",
+      "source": "file",
+      "parameters": {
+        "description": "albedo with straight alpha; original owner art with black backdrop removed"
+      }
+    },
+    {
+      "id": "creator_spray_original",
+      "path": "res://modules/stations/moskovskaya/art/creator_spray_source.png",
+      "usage": "other",
+      "source": "file",
+      "parameters": {
+        "description": "unaltered owner original for restoration"
+      }
+    }
+  ],
   "points": [
     {
       "id": "Track1NoseStop",
@@ -341,8 +365,8 @@
         1,
         0,
         0.992,
-        4.16,
-        -2.34,
+        4.72,
+        -12.648,
         1
       ],
       "shape": {
@@ -355,7 +379,8 @@
       },
       "properties": {
         "direction_z": -1,
-        "tail_display": false
+        "tail_display": false,
+        "wall_back_gap_m": 0.015
       }
     },
     {
@@ -416,8 +441,8 @@
         -1,
         0,
         -11.732,
-        4.16,
-        81.56400000000001,
+        4.72,
+        91.872,
         1
       ],
       "shape": {
@@ -430,7 +455,8 @@
       },
       "properties": {
         "direction_z": 1,
-        "tail_display": false
+        "tail_display": false,
+        "wall_back_gap_m": 0.015
       }
     },
     {
@@ -477,7 +503,15 @@
         0.18,
         -12.612,
         1
-      ]
+      ],
+      "properties": {
+        "artwork_child": "NorthCreatorSprayGraffiti",
+        "texture": "res://modules/stations/moskovskaya/art/creator_spray_rgba.png",
+        "size_m": [
+          2.4,
+          1.2
+        ]
+      }
     },
     {
       "id": "NorthRoomTrack2Entry",
@@ -569,7 +603,15 @@
         0.18,
         91.83599999999998,
         1
-      ]
+      ],
+      "properties": {
+        "artwork_child": "SouthCreatorSprayGraffiti",
+        "texture": "res://modules/stations/moskovskaya/art/creator_spray_rgba.png",
+        "size_m": [
+          2.4,
+          1.2
+        ]
+      }
     },
     {
       "id": "SouthRoomTrack2Entry",
@@ -616,6 +658,76 @@
         87.068,
         1
       ]
+    },
+    {
+      "id": "Track1HeadMonitor",
+      "role": "equipment",
+      "node_path": "Track1HeadMonitor",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.6579999999999999,
+        4.71,
+        -12.6205,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.75,
+          0.422,
+          0.001
+        ]
+      },
+      "properties": {
+        "mount": "portal header, steel rear pad",
+        "camera": "existing rear platform camera retained"
+      }
+    },
+    {
+      "id": "Track2HeadMonitor",
+      "role": "equipment",
+      "node_path": "Track2HeadMonitor",
+      "transform": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        -10.081999999999999,
+        4.71,
+        91.8445,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.75,
+          0.422,
+          0.001
+        ]
+      },
+      "properties": {
+        "mount": "portal header, steel rear pad",
+        "camera": "existing rear platform camera retained"
+      }
     }
   ],
   "zones": [],
@@ -654,7 +766,7 @@
     },
     {
       "code": "under_stair_clearance",
-      "detail": "Both rail-side faces stay open. The original slab covers low 1.5305 m niches with new lower floors and transverse rear walls. Free-flight access; full-height Roblox access not verified. Artwork deferred."
+      "detail": "Both rail-side faces stay open. The original slab covers low 1.5305 m niches with new lower floors and transverse rear walls. Free-flight access; full-height Roblox access not verified. Owner artwork on both rear walls."
     }
   ]
 }

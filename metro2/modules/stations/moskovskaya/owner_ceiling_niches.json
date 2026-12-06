@@ -46,7 +46,16 @@
       "y_m": 4.44,
       "energy": 0.72,
       "range_m": 6.6,
-      "shadow_every_third_pair": true
+      "shadow_every_third_pair": false
+    },
+    "stability": {
+      "spatial_batch_length_m": 6,
+      "spatial_batch_width_m": 3,
+      "dynamic_upwash_shadows": false,
+      "ceiling_roughness": 0.82,
+      "ceiling_normal_scale": 0.12,
+      "procedural_track_grain": "Derivative band-limited; subpixel grain converges to mean",
+      "floor_lines": "Derivative-antialiased"
     }
   },
   "beam_clearance": {
@@ -90,7 +99,27 @@
       "ceiling_y_m": 0.9805,
       "clear_height_m": 1.5305,
       "existing_platform_roof_retained": true,
-      "new_artwork": false
+      "new_artwork": true,
+      "artwork": {
+        "texture": "art/creator_spray_rgba.png",
+        "original": "art/creator_spray_source.png",
+        "size_m": [
+          2.4,
+          1.2
+        ],
+        "centre_m": [
+          -5.37,
+          0.18,
+          -12.612
+        ],
+        "wall_gap_m": 0.006,
+        "background": "transparent; colour paint extracted from owner original, no generated lettering",
+        "text": [
+          "РАЗРАБОТЧИК ИГРЫ:",
+          "@zvkadre",
+          "ПОДПИШИСЬ!"
+        ]
+      }
     },
     {
       "id": "South",
@@ -119,12 +148,32 @@
       "ceiling_y_m": 0.9805,
       "clear_height_m": 1.5305,
       "existing_platform_roof_retained": true,
-      "new_artwork": false
+      "new_artwork": true,
+      "artwork": {
+        "texture": "art/creator_spray_rgba.png",
+        "original": "art/creator_spray_source.png",
+        "size_m": [
+          2.4,
+          1.2
+        ],
+        "centre_m": [
+          -5.37,
+          0.18,
+          91.83599999999998
+        ],
+        "wall_gap_m": 0.006,
+        "background": "transparent; colour paint extracted from owner original, no generated lettering",
+        "text": [
+          "РАЗРАБОТЧИК ИГРЫ:",
+          "@zvkadre",
+          "ПОДПИШИСЬ!"
+        ]
+      }
     }
   ],
   "collision": "Native BoxShape3D for both floors and both rear transverse walls; no new rail-side wall or portal blocker",
   "limitations": [
     "Low service niches with 1.5305 m clear height: free-flight access retained; standing Roblox character clearance is not claimed.",
-    "No game, scene, visual check or local export performed. No Easter egg artwork added."
+    "No game, scene, visual check or local export performed."
   ]
 }

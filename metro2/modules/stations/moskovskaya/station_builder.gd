@@ -79,7 +79,7 @@ func sphere(size: Vector3,p: Vector3,mat: Material) -> void:
     batch("sphere",mat,Transform3D(Basis.from_scale(size),p))
 
 func batch(kind: String,mat: Material,pose: Transform3D) -> void:
-    var key := kind+str(mat.get_instance_id())
+    var key := kind+str(mat.get_instance_id())+"_"+_receiver_sector(pose.origin)
     if not batches.has(key):batches[key]={"kind":kind,"mat":mat,"poses":[]}
     batches[key].poses.append(pose)
 
@@ -265,7 +265,7 @@ func extrusion(points: PackedVector2Array,z0: float,z1: float,mat: Material) -> 
             triangle(Vector3(a.x,a.y,z),Vector3(b.x,b.y,z),Vector3(c.x,c.y,z),mat,Vector3(0,0,face))
 
 func triangle(a: Vector3,b: Vector3,c: Vector3,mat: Material,hint: Vector3=Vector3.ZERO) -> void:
-    var key := str(mat.get_instance_id())
+    var key := str(mat.get_instance_id())+"_"+_receiver_sector((a+b+c)/3.0)
     if not surfaces.has(key):
         var surface := SurfaceTool.new()
         surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -418,3 +418,9 @@ func _line_checkpoint() -> bool:
     var work: RefCounted=_line_work()
     if work==null: return true
     return await work.checkpoint()
+
+
+func _receiver_sector(p: Vector3) -> String:
+    # Compatibility renderer assigns lights to a whole draw receiver, not each instance.
+    # Short spatial batches prevent station-wide column/fixture AABBs competing for lights.
+    return str(floori((p.z-ZA)/6.0))+"_"+str(floori((p.x-CX)/3.0))

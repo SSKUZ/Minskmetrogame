@@ -36,8 +36,11 @@ varying vec3 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
 float h(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
 void fragment(){
-float coarse=h(floor(p*(sleeper?95.0:24.0)));float fine=h(floor(p*390.0));
-float grooves=pow(abs(sin(p.x*51.0+sin(p.z*19.0)*1.9)),16.0);
+float footprint=max(length(dFdx(p)),length(dFdy(p)));
+float freq=sleeper?95.0:24.0;
+float coarse=mix(0.5,h(floor(p*freq)),1.0-smoothstep(0.35,1.0,footprint*freq));
+float fine=mix(0.5,h(floor(p*390.0)),1.0-smoothstep(0.35,1.0,footprint*390.0));
+float grooves=mix(0.1964,pow(abs(sin(p.x*51.0+sin(p.z*19.0)*1.9)),16.0),1.0-smoothstep(0.35,1.0,footprint*51.0));
 ALBEDO=tint.rgb*(0.82+coarse*0.31)+(fine-0.5)*0.035-vec3(sleeper?grooves*0.025:0.0);
 ROUGHNESS=sleeper?0.88:0.96;SPECULAR=0.22;
 }
@@ -101,4 +104,5 @@ func _running_tracks() -> void:
                     _box(Vector3(0.043,0.047,0.16),p,fixing,b)
                     for dz in [-0.071,0.071]:_cylinder(0.018,0.019,p+b*Vector3(0,0.032,float(dz)),metal)
             for side in [-1.0,1.0]:_box(Vector3(0.08,0.012,0.25),centre+b*Vector3(side*1.28,0.106,0),fixing,b)
+
 
