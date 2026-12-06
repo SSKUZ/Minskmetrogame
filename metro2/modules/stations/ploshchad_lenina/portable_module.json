@@ -32,8 +32,40 @@
       "parameters": {
         "upper_corridor_floor_y": 5.3805,
         "corridor_side_opening_width": 2.05,
-        "tunnel_sign_bays_per_wall": 5,
-        "head_clock_platform_offset_m": 0.55
+        "tunnel_sign_bays_per_wall": 2,
+        "head_clock_platform_offset_m": 0.55,
+        "name_panels_per_wall": 3,
+        "route_maps_per_wall": 2,
+        "name_panel_z_m": [
+          14.612,
+          39.612,
+          64.612
+        ],
+        "route_map_z_m": [
+          27.112,
+          52.112
+        ],
+        "end_information_bay_z_m": [
+          8.612,
+          70.612
+        ],
+        "recessed_exit_sign_depth_m": 1.35,
+        "recessed_exit_sign_y_m": 4.39,
+        "front_ad_screen_y_m": 5.48,
+        "platform_under_stair_half_width_m": 3.86,
+        "platform_return_length_m": 0.75,
+        "platform_return_portal_gap_m": 0.04,
+        "lighting_sector_z_m": 6,
+        "lighting_sector_x_m": 3,
+        "upper_corridor_depth_m": 14,
+        "mirror_case_size_m": [
+          0.64,
+          1.6,
+          0.05
+        ],
+        "mirror_case_local_z_m": -0.02,
+        "mirror_case_roughness": 0.84,
+        "developer_easter_egg": false
       }
     },
     {
@@ -100,13 +132,15 @@
     {
       "id": "corridor_falloff",
       "source_class": "ShaderMaterial",
-      "source_path": "res://modules/stations/ploshchad_lenina/ploshchad_lenina.gd",
+      "source_path": "res://modules/stations/ploshchad_lenina/corridor_fade.gdshader",
       "shader": {
-        "adaptation": "required",
+        "path": "res://modules/stations/ploshchad_lenina/corridor_fade.gdshader",
         "parameters": {
-          "fade_start_m": 4.4,
-          "fade_end_m": 11.5
-        }
+          "depth_m": 14,
+          "fade_start_m": 0.5,
+          "fade_power": 1.8
+        },
+        "adaptation": "required"
       }
     },
     {
@@ -128,6 +162,22 @@
         },
         "adaptation": "required"
       }
+    },
+    {
+      "id": "polished_floor",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/ploshchad_lenina/ploshchad_lenina.gd",
+      "roughness": 0.29,
+      "metallic": 0,
+      "notes": "Original stone albedo and normal retained; dielectric highlights from local lighting, no painted glare."
+    },
+    {
+      "id": "matte_mirror_case",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/ploshchad_lenina/ploshchad_lenina.gd",
+      "roughness": 0.84,
+      "metallic": 0,
+      "notes": "Opaque closed native BoxMesh behind reflecting QuadMesh; #808586."
     }
   ],
   "textures": [
@@ -159,6 +209,24 @@
       "id": "police_safety",
       "source": "file",
       "path": "res://modules/stations/ploshchad_lenina/art/police_safety.jpg",
+      "usage": "albedo"
+    },
+    {
+      "id": "exit_south_owner",
+      "source": "file",
+      "path": "res://modules/stations/ploshchad_lenina/art/exit_south_owner.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "platform_north_owner",
+      "source": "file",
+      "path": "res://modules/stations/ploshchad_lenina/art/platform_north_owner.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "platform_south_owner",
+      "source": "file",
+      "path": "res://modules/stations/ploshchad_lenina/art/platform_south_owner.svg",
       "usage": "albedo"
     }
   ],
@@ -393,6 +461,13 @@
         "path": "res://modules/stations/ploshchad_lenina/structural_geometry.json",
         "format": "json",
         "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "owner_sign_reconstruction",
+        "purpose": "other",
+        "path": "res://modules/stations/ploshchad_lenina/art/build_owner_signs.py",
+        "format": "python",
+        "notes": "Self-contained outlined SVGs reconstructed from owner photos 11503,11514,11507,11511. No external fonts needed at runtime; generator uses retained station_letters.ttf. Letter layout is photo-derived, not surveyed."
       }
     ]
   },

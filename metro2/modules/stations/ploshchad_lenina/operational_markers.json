@@ -21,13 +21,13 @@
   ],
   "platform_slab_length_m": 105,
   "boarding_z": [
-    -4.726,
-    83.95
+    -4.186,
+    83.41
   ],
-  "available_boarding_length_m": 88.676,
+  "available_boarding_length_m": 87.596,
   "visible_full_width_slab_z": [
-    -4.976,
-    84.2
+    -4.186,
+    83.41
   ],
   "legacy_station_base_stop_z": 9.603,
   "stops": [
@@ -37,8 +37,8 @@
       "nose_z": -0.4520003051757815,
       "tail_z": 80.27675076720118,
       "train_root_stop_z": 9.603,
-      "head_margin_m": 4.2739996948242185,
-      "tail_margin_m": 3.673249232798824,
+      "head_margin_m": 3.7339996948242185,
+      "tail_margin_m": 3.1332492327988177,
       "portal_z": -4.976,
       "clock_position_m": [
         0.992,
@@ -77,7 +77,18 @@
         1.56
       ],
       "stripe_height_m": 0.12,
-      "wall_stop_x": 3.357499999999999
+      "wall_stop_x": 3.357499999999999,
+      "mirror_back": {
+        "type": "opaque_BoxMesh",
+        "size_m": [
+          0.64,
+          1.6,
+          0.05
+        ],
+        "local_z_m": -0.02,
+        "roughness": 0.84,
+        "colour": "#808586"
+      }
     },
     {
       "track": 2,
@@ -85,8 +96,8 @@
       "nose_z": 79.67600030517579,
       "tail_z": -1.052750767201175,
       "train_root_stop_z": 69.62100000000001,
-      "head_margin_m": 4.273999694824212,
-      "tail_margin_m": 3.673249232798825,
+      "head_margin_m": 3.733999694824206,
+      "tail_margin_m": 3.133249232798825,
       "portal_z": 84.2,
       "clock_position_m": [
         -11.732,
@@ -125,7 +136,18 @@
         1.56
       ],
       "stripe_height_m": 0.12,
-      "wall_stop_x": -14.0975
+      "wall_stop_x": -14.0975,
+      "mirror_back": {
+        "type": "opaque_BoxMesh",
+        "size_m": [
+          0.64,
+          1.6,
+          0.05
+        ],
+        "local_z_m": -0.02,
+        "roughness": 0.84,
+        "colour": "#808586"
+      }
     }
   ],
   "mirror_alignment_source": "Existing CAB_EYE (-0.35,2.65,-8.6), rotated with active train direction. Mirror normal bisects directions to active eye and far boarding-side train tail; existing physical mirror/frustum implementation retained.",
@@ -134,5 +156,13 @@
   "limitations": [
     "Module anchors/data only: global train operation/line stop control is unchanged. Later integration consumes the per-track train_root_stop_z.",
     "Mirror sight lines and collision operation require owner device review; no scene, visual check or export performed."
-  ]
+  ],
+  "platform_returns": {
+    "source": "_platform_half_width / _outline_zs",
+    "half_width_outside_portals_m": 3.86,
+    "transition_length_m": 0.75,
+    "portal_clearance_m": 0.04,
+    "preserved_stop_and_track_axes": true,
+    "lower_interchange_opening_preserved": true
+  }
 }

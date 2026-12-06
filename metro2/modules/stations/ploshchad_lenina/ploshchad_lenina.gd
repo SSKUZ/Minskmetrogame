@@ -6,7 +6,7 @@ const TZ_NOSE_LOCAL_Z := -10.055000305175781
 const TZ_CLOCK_Y := 5.12
 const TZ_HEADER_FRONT := 0.125
 const TZ_MIRROR_LEAD := 1.10
-const TZ_TAIL_HALF := 4.352
+const TZ_TAIL_HALF := 3.86
 ## Owner archive V67. Independent Station Base block, with a true hole for the lower interchange.
 const ART := "res://modules/stations/ploshchad_lenina/art/"
 const NORTH := -4.976
@@ -51,11 +51,11 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     stair_stone=_photo("stair_granite.jpg",Vector2(1.2,0.18),0.63)
     if not await _line_checkpoint(): return
-    grey=_photo("floor_grey.jpg",Vector2(0.60,0.60),0.43)
+    grey=_photo("floor_grey.jpg",Vector2(0.60,0.60),0.29)
     if not await _line_checkpoint(): return
-    grey.normal_enabled=true;grey.normal_texture=load(ART+"floor_grey_normal.png");grey.normal_scale=0.13
+    grey.normal_enabled=true;grey.normal_texture=load(ART+"floor_grey_normal.png");grey.normal_scale=0.07;grey.metallic_specular=0.48
     if not await _line_checkpoint(): return
-    dark=_photo("floor_dark.jpg",Vector2(0.65,0.65),0.45)
+    dark=_photo("floor_dark.jpg",Vector2(0.65,0.65),0.33)
     if not await _line_checkpoint(): return
     granite=dark;yellow=_material(Color("#d6b341"),0,0.68)
     if not await _line_checkpoint(): return
@@ -94,9 +94,13 @@ func _floor_rectangle(x0: float,x1: float,z0: float,z1: float,mat: Material,y: f
     for x in [CX-WELL_HALF,CX+WELL_HALF,CX-TZ_TAIL_HALF,CX+TZ_TAIL_HALF]:
         if not await _line_checkpoint(): return
         if x>x0 and x<x1:xs.append(x)
-    for z in [WELL_BACK,WELL_TOP,NORTH,SOUTH]:
+    for z in [WELL_BACK,WELL_TOP,NORTH,NORTH+.79,SOUTH-.79,SOUTH]:
         if not await _line_checkpoint(): return
         if z>z0 and z<z1:zs.append(z)
+    # A long paving box would still share only eight lights across the entire hall.
+    for i in range(1,18):
+        var cut: float=ZA+float(i)*6.0
+        if cut>z0 and cut<z1:zs.append(cut)
     xs.sort();zs.sort()
     for i in range(xs.size()-1):
         if not await _line_checkpoint(): return
@@ -105,19 +109,22 @@ func _floor_rectangle(x0: float,x1: float,z0: float,z1: float,mat: Material,y: f
             var x: float=(xs[i]+xs[i+1])*0.5;var z: float=(zs[j]+zs[j+1])*0.5
             if (z<NORTH or z>SOUTH) and absf(x-CX)>TZ_TAIL_HALF: continue
             if absf(x-CX)<WELL_HALF and z>WELL_BACK and z<WELL_TOP:continue
-            box(Vector3(xs[i+1]-xs[i],0.012,zs[j+1]-zs[j]),Vector3(x,y,z),mat)
+            var half: float=minf(_platform_half_width(zs[j]),_platform_half_width(zs[j+1]))
+            var left: float=maxf(xs[i],CX-half)
+            var right: float=minf(xs[i+1],CX+half)
+            if right>left:box(Vector3(right-left,0.012,zs[j+1]-zs[j]),Vector3((left+right)*.5,y,z),mat)
 
 func _platform() -> void:
     if not await _line_checkpoint(): return
     # Station Base is deliberately split; no original full platform or hidden collider covers the opening.
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        _solid_box(Vector3(3.0,0.20,SOUTH-NORTH),Vector3(CX+side*3.5,FY-0.10,(NORTH+SOUTH)*.5),grey)
+        _plan_body("IslandBypassSlab",_bypass_outline(side,NORTH,SOUTH,0.0),FY-.20,FY,grey)
     for interval in [Vector2(NORTH,WELL_BACK),Vector2(WELL_TOP,SOUTH)]:
         if not await _line_checkpoint(): return
         _solid_box(Vector3(4.0,0.20,interval.y-interval.x),Vector3(CX,FY-0.10,(interval.x+interval.y)*0.5),grey)
     await _floor_rectangle(CX-5,CX+5,ZA,ZB,grey)
-    var veined := _photo("floor_veined.jpg",Vector2(0.60,0.60),0.42)
+    var veined := _photo("floor_veined.jpg",Vector2(0.60,0.60),0.32)
     for row in range(175):
         if not await _line_checkpoint(): return
         for col in range(15):
@@ -139,10 +146,16 @@ func _platform() -> void:
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         await _floor_rectangle(CX+side*4.75-0.25,CX+side*4.75+0.25,ZA,ZB,grey,FY+0.032)
-        box(Vector3(0.17,0.014,SOUTH-NORTH),Vector3(CX+side*4.40,FY+0.037,(NORTH+SOUTH)*.5),yellow)
+        box(Vector3(0.17,0.014,SOUTH-NORTH-1.58),Vector3(CX+side*4.40,FY+0.037,(NORTH+SOUTH)*.5),yellow)
+        for end in [NORTH,SOUTH]:
+            for j in range(24):
+                var z0: float=float(end)+(.04+.75*float(j)/24.0)*(1.0 if end==NORTH else -1.0)
+                var z1: float=float(end)+(.04+.75*float(j+1)/24.0)*(1.0 if end==NORTH else -1.0)
+                _edge_ribbon(CX+side*_platform_half_width(z0),z0,CX+side*_platform_half_width(z1),z1,side,.50,FY+.032,grey)
+                _edge_ribbon(CX+side*(_platform_half_width(z0)-.515),z0,CX+side*(_platform_half_width(z1)-.515),z1,side,.17,FY+.037,yellow)
         for i in range(875):
             if not await _line_checkpoint(): return
-            if ZA+float(i)*.12-.010<NORTH or ZA+float(i)*.12+.010>SOUTH: continue
+            if ZA+float(i)*.12-.010<NORTH+.79 or ZA+float(i)*.12+.010>SOUTH-.79: continue
             for dx in [-0.05,0.0,0.05]:
                 if not await _line_checkpoint(): return
                 cylinder(0.010,0.004,Vector3(CX+side*4.40+float(dx),FY+0.047,ZA+float(i)*0.12),yellow)
@@ -166,18 +179,19 @@ func _walls() -> void:
         for y in [3.61,3.68]:
             if not await _line_checkpoint(): return
             rod(Vector3(x-side*0.18,float(y),ZA),Vector3(x-side*0.18,float(y),ZB),0.009,black)
-        for j in range(5):
+        # Exactly three names, two interleaved route maps, centred on the station.
+        for offset in [-25.0,0.0,25.0]:
             if not await _line_checkpoint(): return
-            var z: float=2.8+float(j)*18.3
+            var z: float=MID+float(offset)
             box(Vector3(0.023,2.10,4.2),Vector3(x-side*0.165,2.38,z),pale)
             if side<0.0:picture("name_ru.jpg",Vector2(4.2,2.10),Vector3(x-side*0.18,2.38,z),-side*PI/2.0)
             else:_name_be(Vector3(x-side*0.19,2.38,z),-side*PI/2.0)
-            picture("route_track1.svg" if side>0 else "route_track2.svg",Vector2(4.70,0.745),Vector3(x-side*0.18,2.72,z+7.5),-side*PI/2.0,true)
-        for i in range(1,6):
+        for offset in [-12.5,12.5]:
             if not await _line_checkpoint(): return
-            # Omit the two end bays on each wall: four tunnel-side projections removed.
-            var z: float=ZA+8.3+float(i)*14.0
-            await _raised_sign_bay(side,z,"platform_track1.svg" if side>0 else "platform_track2.svg")
+            picture("route_track1.svg" if side>0 else "route_track2.svg",Vector2(4.70,0.745),Vector3(x-side*0.18,2.72,MID+float(offset)),-side*PI/2.0,true)
+        # One exit information bay near each end, on each track wall.
+        for offset in [-31.0,31.0]:
+            await _raised_sign_bay(side,MID+float(offset),"platform_north_owner.svg" if offset<0.0 else "platform_south_owner.svg")
 
 func _raised_sign_bay(side: float,z: float,file: String) -> void:
     if not await _line_checkpoint(): return
@@ -228,7 +242,14 @@ func _vault() -> void:
         if bay%2==0:
             for side in [-1.0,1.0]:
                 if not await _line_checkpoint(): return
-                var light := OmniLight3D.new();light.position=Vector3(CX+side*7.92,4.60,(z0+z1)*0.5);light.light_color=Color(0.94,0.98,1.0);light.light_energy=1.10;light.omni_range=7.3;light.omni_attenuation=1.10;light.shadow_enabled=false;add_child(light)
+                var p:=Vector3(CX+side*7.92,4.48,(z0+z1)*.5)
+                var wash:=SpotLight3D.new();wash.name="VaultCoveWash"
+                wash.position=p;wash.basis=Basis.looking_at(Vector3(-side*3.0,2.65,0),Vector3.UP)
+                wash.light_color=Color(.95,.98,1.0);wash.light_energy=1.65
+                wash.spot_range=8.5;wash.spot_angle=48.0;wash.spot_attenuation=1.15
+                wash.shadow_enabled=false;add_child(wash)
+                var light:=OmniLight3D.new();light.position=p;light.light_color=Color(.96,.98,1.0)
+                light.light_energy=.34;light.omni_range=5.8;light.omni_attenuation=1.5;light.shadow_enabled=false;add_child(light)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         # One closed stepped section replaces the disconnected triangular strips of the first version.
@@ -591,9 +612,12 @@ func _exit(direction: float,start: float,portrait: bool) -> void:
         box(Vector3(width+0.4,0.18,0.22),Vector3(CX,8.45,z),white)
         box(Vector3(5.6,0.035,0.055),Vector3(CX,8.34,z),glow)
     await _vault_end(direction,start)
-    board("exit_south.svg" if portrait else "exit_north.svg",Vector3(CX,4.66,start-direction*0.4),Vector2(5.8,0.918))
+    # The wayfinding board hangs inside the stair mouth; TVs remain on the front fascia.
+    var sign_p:=Vector3(CX,4.39,start+direction*1.35)
+    _recessed_exit_board("exit_south_owner.svg" if portrait else "platform_south_owner.svg",sign_p,direction,Vector2(5.8,.918))
     var landing_top: float=FY+4.20
     await _side_exit_corridors(direction,start,landing_top)
+    _landing_finish(direction,start,landing_top)
     if portrait:
         var z: float=start+direction*13.9
         box(Vector3(3.1,1.8,0.12),Vector3(CX,FY+5.15,z),wall_stone)
@@ -620,29 +644,11 @@ func _fittings() -> void:
             if not await _line_checkpoint(): return
             box(Vector3(0.25,0.021,0.017),Vector3(CX+0.12,FY+0.057,float(z)+1.03+float(i)*0.04),metal)
 
-func _corridor_material(base: StandardMaterial3D) -> ShaderMaterial:
-    # Local distance falloff conceals the far return without a visible flat end wall.
-    var shader := Shader.new()
-    shader.code="""shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D stone : source_color,filter_linear_mipmap_anisotropic,repeat_enable;
-uniform float centre_x;
-varying vec3 p;varying vec3 n;
-void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;n=abs(MODEL_NORMAL_MATRIX*NORMAL);}
-void fragment(){
-vec3 w=pow(n,vec3(6.0));w/=max(dot(w,vec3(1.0)),0.001);
-vec3 c=texture(stone,p.zy/vec2(1.1,0.58)).rgb*w.x+texture(stone,p.xz/0.6).rgb*w.y+texture(stone,p.xy/vec2(1.1,0.58)).rgb*w.z;
-float fade=1.0-smoothstep(4.4,11.5,abs(p.x-centre_x));
-ALBEDO=c*fade;ROUGHNESS=0.82;SPECULAR=0.22;EMISSION=c*fade*0.012;
-}
-"""
-    var mat := ShaderMaterial.new();mat.shader=shader;mat.set_shader_parameter("stone",base.albedo_texture);mat.set_shader_parameter("centre_x",CX);return mat
-
 func _side_exit_corridors(direction: float,start: float,floor_y: float) -> void:
     if not await _line_checkpoint(): return
-    var wall := _corridor_material(pale)
-    var floor_mat := _corridor_material(grey)
-    var roof := _corridor_material(white)
+    var wall: Material=pale
+    var floor_mat: Material=grey
+    var roof: Material=white
     var height: float=8.54-floor_y
     # A central pier, including the retained Lenin portrait at the south end, separates two real openings.
     _solid_box(Vector3(3.10,height,0.30),Vector3(CX,floor_y+height*0.5,start+direction*14.12),pale)
@@ -657,7 +663,7 @@ func _side_exit_corridors(direction: float,start: float,floor_y: float) -> void:
         box(Vector3(8.08,0.22,1.80),Vector3(CX+side*7.96,8.65,start+direction*13.40),roof)
         _solid_box(Vector3(8.4,height,0.24),Vector3(x,floor_y+height*0.5,start+direction*12.38),wall)
         # At full darkness the corridor continues beyond the represented, unmeasured vestibule.
-        box(Vector3(0.20,height,4.8),Vector3(CX+side*12.1,floor_y+height*0.5,start+direction*14.9),black)
+        _receding_corridor(Vector3(CX+side*12.0,floor_y,start+direction*14.9),Vector3(side,0,0),4.80,height,14.0)
         rod(Vector3(CX+side*3.9,floor_y+0.95,start+direction*12.52),Vector3(CX+side*9.5,floor_y+0.95,start+direction*12.52),0.025,metal)
         for j in range(2):
             if not await _line_checkpoint(): return
@@ -723,6 +729,11 @@ func _portal_equipment() -> void:
             box(Vector3(0.72,0.46,0.08),p,black)
             picture("platform_cctv.jpg",Vector2(0.66,0.371),p+Vector3(0,0,-direction*0.048),yaw)
             var root := Node3D.new();root.name="Track%dHeadMirror" % (1 if side>0.0 else 2);root.position=Vector3(CX+side*4.58,FY+1.42,_tz_stop_z(side)+direction*TZ_MIRROR_LEAD);add_child(root);_tz_aim_mirror(root,side)
+            var case_material:=_material(Color("#808586"),0.0,.84)
+            case_material.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
+            case_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+            var case_mesh:=BoxMesh.new();case_mesh.size=Vector3(.64,1.60,.05);case_mesh.material=case_material
+            var back:=MeshInstance3D.new();back.name="OpaqueMatteMirrorBack";back.mesh=case_mesh;back.position.z=-.020;root.add_child(back)
             var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/ploshchad_lenina/driver_mirrors.gd"));mirror.name="ReflectingSurface";mirror.position.z=0.016
             var q := QuadMesh.new();q.size=Vector2(0.60,1.56);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);root.add_child(mirror)
             var pts: Array[Vector3]=[]
@@ -875,9 +886,9 @@ func _tz_integrity() -> void:
     var h: float=FY-.20+.55
     var y: float=(FY-.20-.55)*.5
     for interval in [Vector2(NORTH,WELL_BACK),Vector2(WELL_TOP,SOUTH)]:
-        _tz_solid("PlatformFoundation",Vector3(10,h,interval.y-interval.x),Vector3(CX,y,(interval.x+interval.y)*.5),dark)
+        _plan_body("PlatformFoundation",_platform_outline(interval.x,interval.y,.24),-.55,FY-.20,dark)
     for side in [-1.0,1.0]:
-        _tz_solid("InterchangeBypassFoundation",Vector3(2.84,h,WELL_TOP-WELL_BACK),Vector3(CX+side*3.58,y,(WELL_TOP+WELL_BACK)*.5),dark)
+        _plan_body("InterchangeBypassFoundation",_bypass_outline(side,WELL_BACK,WELL_TOP,.24),-.55,FY-.20,dark)
     for interval in [Vector2(ZA,NORTH),Vector2(SOUTH,ZB)]:
         if interval.y-interval.x>.001:
             _tz_solid("StairSupportSlab",Vector3(TZ_TAIL_HALF*2.0,.20,interval.y-interval.x),Vector3(CX,FY-.10,(interval.x+interval.y)*.5),grey)
@@ -905,6 +916,10 @@ func _tz_integrity() -> void:
     # The original wall cap ends at 3.90 m; the vault spring is 3.94 m.
     for side in [-1.0,1.0]:
         _tz_solid("VaultWallJoint",Vector3(.28,.04,105),Vector3(CX+side*8.9,3.92,MID),pale)
+    for end in [NORTH,SOUTH]:
+        var direction: float=-1.0 if end==NORTH else 1.0
+        for side in [-1.0,1.0]:
+            _tz_solid("PortalJambFoot",Vector3(.86,.21,.42),Vector3(CX+side*4.03,-.445,float(end)+direction*.10),pale)
 
 func _tz_under_landing(z: float,width: float,length: float,underside: float,mat: Material) -> void:
     _tz_solid("LandingFoundation",Vector3(width,underside+.55,length),Vector3(CX,(underside-.55)*.5,z),mat)
@@ -935,3 +950,130 @@ func _tz_stair_body(start: float,direction: float,width: float,count: int,run: f
     var visual:=MeshInstance3D.new();visual.mesh=mesh;visual.material_override=mat;root.add_child(visual)
     var collider:=CollisionShape3D.new();collider.shape=mesh.create_trimesh_shape();root.add_child(collider);add_child(root)
     root.set_meta("portable_collision",{"type":"closed_static_trimesh","profile_z_y_m":points,"width_m":width})
+
+
+func _closed_plan_mesh(plan: PackedVector2Array,bottom: float,top: float) -> ArrayMesh:
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var indices:=Geometry2D.triangulate_polygon(plan)
+    for j in range(0,indices.size(),3):
+        var a: Vector2=plan[indices[j]];var b: Vector2=plan[indices[j+1]];var c: Vector2=plan[indices[j+2]]
+        _solid_triangle(st,Vector3(a.x,top,a.y),Vector3(b.x,top,b.y),Vector3(c.x,top,c.y),Vector3.UP)
+        _solid_triangle(st,Vector3(a.x,bottom,a.y),Vector3(b.x,bottom,b.y),Vector3(c.x,bottom,c.y),Vector3.DOWN)
+    var clockwise: bool=Geometry2D.is_polygon_clockwise(plan)
+    for j in range(plan.size()):
+        var a: Vector2=plan[j];var b: Vector2=plan[(j+1)%plan.size()]
+        var along:=Vector3(b.x-a.x,0,b.y-a.y)
+        var normal:=Vector3.UP.cross(along).normalized()
+        if clockwise:normal=-normal
+        var aa:=Vector3(a.x,bottom,a.y);var bb:=Vector3(b.x,bottom,b.y)
+        var cc:=Vector3(b.x,top,b.y);var dd:=Vector3(a.x,top,a.y)
+        _solid_triangle(st,aa,bb,cc,normal);_solid_triangle(st,aa,cc,dd,normal)
+    return st.commit()
+
+func _solid_triangle(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,hint: Vector3) -> void:
+    var normal: Vector3=(b-a).cross(c-a).normalized()
+    var reverse: bool=normal.dot(hint)<0.0
+    if reverse:normal=-normal
+    for v in [a,b if reverse else c,c if reverse else b]:
+        st.set_normal(normal);st.set_uv(Vector2(v.x,v.z));st.add_vertex(v)
+
+func _edge_ribbon(x0: float,z0: float,x1: float,z1: float,side: float,width: float,y: float,mat: Material) -> void:
+    var a:=Vector3(x0,y,z0);var b:=Vector3(x1,y,z1)
+    var c:=b-Vector3(side*width,0,0);var d:=a-Vector3(side*width,0,0)
+    quad(a,b,c,d,mat,Vector3.UP)
+    quad(a-Vector3(0,.014,0),d-Vector3(0,.014,0),c-Vector3(0,.014,0),b-Vector3(0,.014,0),mat,Vector3.DOWN)
+    quad(a,a-Vector3(0,.014,0),b-Vector3(0,.014,0),b,mat,Vector3(side,0,0))
+    quad(d,c,c-Vector3(0,.014,0),d-Vector3(0,.014,0),mat,Vector3(-side,0,0))
+
+
+
+func _platform_half_width(z: float) -> float:
+    var distance: float=minf(z-NORTH,SOUTH-z)
+    return lerpf(TZ_TAIL_HALF,5.0,smoothstep(0.0,1.0,clampf((distance-.04)/.75,0.0,1.0)))
+
+func _outline_zs(low: float,high: float) -> Array[float]:
+    var zs: Array[float]=[low,high]
+    for end in [NORTH,SOUTH]:
+        for i in range(25):
+            var z: float=float(end)+(1.0 if end==NORTH else -1.0)*(.04+.75*float(i)/24.0)
+            if z>low and z<high:zs.append(z)
+    zs.sort()
+    return zs
+
+func _platform_outline(low: float,high: float,recess: float) -> PackedVector2Array:
+    var zs:=_outline_zs(low,high)
+    var plan:=PackedVector2Array()
+    for z in zs:plan.append(Vector2(CX+_platform_half_width(z)-recess,z))
+    for i in range(zs.size()-1,-1,-1):plan.append(Vector2(CX-_platform_half_width(zs[i])+recess,zs[i]))
+    return plan
+
+func _bypass_outline(side: float,low: float,high: float,recess: float) -> PackedVector2Array:
+    var zs:=_outline_zs(low,high)
+    var plan:=PackedVector2Array()
+    for z in zs:plan.append(Vector2(CX+side*(_platform_half_width(z)-recess),z))
+    plan.append(Vector2(CX+side*WELL_HALF,high));plan.append(Vector2(CX+side*WELL_HALF,low))
+    return plan
+
+func _plan_body(label: String,plan: PackedVector2Array,bottom: float,top: float,mat: Material) -> void:
+    var mesh:=_closed_plan_mesh(plan,bottom,top);mesh.surface_set_material(0,mat)
+    var body:=StaticBody3D.new();body.name=label
+    var visual:=MeshInstance3D.new();visual.mesh=mesh;body.add_child(visual)
+    var hit:=CollisionShape3D.new();hit.shape=mesh.create_trimesh_shape();body.add_child(hit);add_child(body)
+    body.set_meta("portable_profile",{"outline_x_z_m":plan,"bottom_y_m":bottom,"top_y_m":top,"type":"closed_static_trimesh"})
+
+func _recessed_exit_board(file: String,p: Vector3,direction: float,size: Vector2) -> void:
+    box(Vector3(size.x+.09,size.y+.08,.09),p,metal)
+    picture(file,size,p-Vector3(0,0,direction*.052),0.0 if direction<0.0 else PI)
+    for dx in [-2.30,2.30]:
+        rod(p+Vector3(float(dx),size.y*.5,0),Vector3(p.x+float(dx),4.98,p.z),.018,metal)
+    box(Vector3(size.x+.1,.025,.07),p+Vector3(0,size.y*.5+.09,-direction*.12),glow)
+
+func _landing_finish(direction: float,start: float,floor_y: float) -> void:
+    var face: float=start+direction*13.956
+    var joint:=_material(Color("#8a8778"),0.0,.8)
+    # Finish the central pier below the retained portrait with distinct courses.
+    for row in range(5):
+        for col in range(4):
+            box(Vector3(.769,.548,.016),Vector3(CX-1.155+float(col)*.77,floor_y+.275+float(row)*.55,face),pale)
+    box(Vector3(3.1,.10,.06),Vector3(CX,floor_y+.05,face-direction*.015),dark)
+    for side in [-1.0,1.0]:
+        var a:=Vector3(CX+side*1.55,floor_y,face-direction*.01)
+        var b:=Vector3(CX+side*1.80,floor_y,face+direction*.30)
+        quad(a,b,b+Vector3.UP*(8.54-floor_y),a+Vector3.UP*(8.54-floor_y),pale,Vector3(side,0,-direction))
+        box(Vector3(.14,8.54-floor_y,.16),Vector3(CX+side*3.55,(floor_y+8.54)*.5,start+direction*12.42),pale)
+    box(Vector3(7.10,.14,.22),Vector3(CX,8.47,start+direction*13.9),pale)
+    for row in range(1,5):
+        box(Vector3(3.08,.003,.018),Vector3(CX,floor_y+float(row)*.55,face-direction*.01),joint)
+
+func _fade_material(file: String,origin: Vector3,axis: Vector3,depth: float,tint: Color=Color.WHITE) -> ShaderMaterial:
+    var mat:=ShaderMaterial.new();mat.shader=preload("res://modules/stations/ploshchad_lenina/corridor_fade.gdshader")
+    mat.set_shader_parameter("surface_texture",load(ART+file))
+    mat.set_shader_parameter("entrance_world",to_global(construction_transform*origin))
+    mat.set_shader_parameter("axis_world",(global_basis*construction_transform.basis*axis).normalized())
+    mat.set_shader_parameter("depth_m",depth);mat.set_shader_parameter("tint",Vector3(tint.r,tint.g,tint.b))
+    return mat
+
+func _receding_corridor(origin: Vector3,axis: Vector3,width: float,height: float,depth: float) -> void:
+    # Same textured depth-fade approach as the existing Pobedy fare concourse.
+    # Real floor, wall returns, ceiling bays and ribs precede the remote dark end.
+    var basis:=Basis.looking_at(-axis,Vector3.UP)
+    var wall:=_fade_material("white_marble.jpg",origin,axis,depth,Color(.92,.90,.84))
+    var floor_mat:=_fade_material("floor_grey.jpg",origin,axis,depth)
+    var paint:=_fade_material("ceiling_paint.jpg",origin,axis,depth,Color(.9,.89,.84))
+    var lit:=_fade_material("ceiling_paint.jpg",origin,axis,depth,Color(1.0,.95,.77))
+    for i in range(7):
+        var z: float=(float(i)+.5)*depth/7.0
+        var length: float=depth/7.0+.01
+        box(Vector3(width+.3,.18,length),origin+basis*Vector3(0,-.09,z),floor_mat,basis)
+        box(Vector3(width+.3,.14,length),origin+basis*Vector3(0,height+.07,z),paint,basis)
+        for side in [-1.0,1.0]:
+            box(Vector3(.18,height,length),origin+basis*Vector3(side*(width*.5+.09),height*.5,z),wall,basis)
+            box(Vector3(.10,.10,length),origin+basis*Vector3(side*(width*.5-.05),.10,z),paint,basis)
+        box(Vector3(width,.10,.15),origin+basis*Vector3(0,height-.05,z+length*.4),wall,basis)
+        box(Vector3(width*.46,.018,.12),origin+basis*Vector3(0,height-.115,z),lit,basis)
+    box(Vector3(width,height,.12),origin+basis*Vector3(0,height*.5,depth),black,basis)
+    var blocker:=StaticBody3D.new();blocker.name="ModuleBoundaryInvisibleCollision"
+    blocker.transform=construction_transform*Transform3D(basis,origin+axis*.10+Vector3.UP*height*.5)
+    var shape:=BoxShape3D.new();shape.size=Vector3(width,height,.16)
+    var hit:=CollisionShape3D.new();hit.shape=shape;blocker.add_child(hit);add_child(blocker)
+    blocker.set_meta("portable_corridor",{"origin_m":construction_transform*origin,"direction":construction_transform.basis*axis,"width_m":width,"height_m":height,"depth_m":depth,"visual":"Textured native closed corridor bays fading to black","boundary":"Invisible collision at entrance; no new passenger movement"})
