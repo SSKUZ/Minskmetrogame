@@ -41,8 +41,8 @@
       "tail_margin_m": 16.883248927623043,
       "portal_z": -8,
       "clock_position_m": [
-        -0.3700000000000001,
-        4.35,
+        0.992,
+        4.15,
         -7.71
       ],
       "clock_case_m": [
@@ -77,7 +77,8 @@
         1.52
       ],
       "stripe_height_m": 0.12,
-      "wall_stop_x": 3.38
+      "wall_stop_x": 3.38,
+      "clock_mount": "Track-centred portal hood hangers; owner 11660.jpg"
     },
     {
       "track": 2,
@@ -89,8 +90,8 @@
       "tail_margin_m": 17.033248927623035,
       "portal_z": 92.112,
       "clock_position_m": [
-        -10.370000000000001,
-        4.35,
+        -11.732,
+        4.15,
         91.82199999999999
       ],
       "clock_case_m": [
@@ -125,7 +126,8 @@
         1.52
       ],
       "stripe_height_m": 0.12,
-      "wall_stop_x": -14.120000000000001
+      "wall_stop_x": -14.120000000000001,
+      "clock_mount": "Track-centred portal hood hangers; owner 11660.jpg"
     }
   ],
   "mirror_alignment_source": "Existing CAB_EYE (-0.35,2.65,-8.6), rotated with active train direction. Mirror normal bisects directions to active eye and far boarding-side train tail; existing physical mirror/frustum implementation retained.",

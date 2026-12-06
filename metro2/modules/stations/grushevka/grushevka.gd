@@ -3,7 +3,7 @@ extends "res://modules/stations/grushevka/station_builder.gd"
 # TZ75.5: portable head-stop envelope; original Station Base frames remain intact.
 const TZ_CONSIST_LENGTH := 80.72875107237697
 const TZ_NOSE_LOCAL_Z := -10.055000305175781
-const TZ_CLOCK_Y := 4.35
+const TZ_CLOCK_Y := 4.15
 const TZ_HEADER_FRONT := 0.2
 const TZ_MIRROR_LEAD := 1.10
 const TZ_TAIL_HALF := 4.312
@@ -23,6 +23,9 @@ var stairs_stone: StandardMaterial3D
 var service_stone: StandardMaterial3D
 var end_brown: StandardMaterial3D
 var track_vault: StandardMaterial3D
+var upper_vault: StandardMaterial3D
+var vault_rib: StandardMaterial3D
+var service_door_beige: StandardMaterial3D
 var column_yellow: StandardMaterial3D
 var ceiling_green: StandardMaterial3D
 var lattice_gold: StandardMaterial3D
@@ -51,6 +54,9 @@ func _ready() -> void:
     end_brown=_photo("marble.jpg",Vector2(1.05,.60),.40)
     end_brown.albedo_color=Color("#a08270")
     track_vault=_material(Color("#232323"),.08,.57)
+    upper_vault=_material(Color("#141716"),.32,.19)
+    vault_rib=_material(Color("#343736"),.45,.21)
+    service_door_beige=_material(Color("#e9dfc8"),.04,.38)
     column_yellow=_material(Color("#e8bc4e"),.08,.22)
     column_yellow.metallic_specular=.58
     ceiling_green=_material(Color("#747770"),.58,.33)
@@ -137,6 +143,7 @@ func _walls() -> void:
         # Three separate photo-based surfaces: wall panels, dark track hood,
         # then the narrow pale return rising from the platform-edge light.
         var segments: int=int(layout.lighting.profile_segments)
+        var pale_end: float=float(layout.lighting.upper_pale_end_angle_rad)
         for j in range(segments):
             var t0: float=float(j)*PI*.5/float(segments)
             var t1: float=float(j+1)*PI*.5/float(segments)
@@ -145,20 +152,31 @@ func _walls() -> void:
             var pale0: Vector2=_wall_return(side,t0)
             var pale1: Vector2=_wall_return(side,t1)
             _roof_strip(dark0,dark1,track_vault,side)
-            _roof_strip(pale0,pale1,white,side)
+            if t0<pale_end:
+                _roof_strip(pale0,_wall_return(side,minf(t1,pale_end)),white,side)
+            if t1>pale_end:
+                _roof_strip(_wall_return(side,maxf(t0,pale_end)),pale1,upper_vault,side)
+        # Glossy longitudinal ribs occupy the upper half of the former milk band.
+        for j in range(13):
+            var t: float=lerpf(pale_end,PI*.5,float(j)/12.0)
+            var p: Vector2=_wall_return(side,t)
+            for span in range(18):
+                var za: float=lerpf(NORTH,SOUTH,float(span)/18.0)
+                var zb: float=lerpf(NORTH,SOUTH,float(span+1)/18.0)
+                rod(Vector3(p.x,p.y-.012,za),Vector3(p.x,p.y-.012,zb),.009,vault_rib)
         # Inner return meets the higher structural soffit without an open rim.
         for span in range(18):
             var za: float=lerpf(NORTH,SOUTH,float(span)/18.0)
             var zb: float=lerpf(NORTH,SOUTH,float(span+1)/18.0)
             var xx: float=CX+side*float(layout.lighting.upper_return_inner_x_m)
-            quad(Vector3(xx,CEILING_Y,za),Vector3(xx,CEILING_Y+.10,za),Vector3(xx,CEILING_Y+.10,zb),Vector3(xx,CEILING_Y,zb),white,Vector3(-side,0,0))
+            quad(Vector3(xx,CEILING_Y,za),Vector3(xx,CEILING_Y+.10,za),Vector3(xx,CEILING_Y+.10,zb),Vector3(xx,CEILING_Y,zb),upper_vault,Vector3(-side,0,0))
         # Narrow native seams follow the upper rolled panels only.
         var seam_pitch: float=float(layout.lighting.upper_panel_pitch_m)
         for k in range(ceili(length/seam_pitch)+1):
             var zz: float=minf(SOUTH,NORTH+float(k)*seam_pitch)
             for j in range(16):
-                var p0: Vector2=_wall_return(side,float(j)*PI/32.0)
-                var p1: Vector2=_wall_return(side,float(j+1)*PI/32.0)
+                var p0: Vector2=_wall_return(side,float(j)*pale_end/16.0)
+                var p1: Vector2=_wall_return(side,float(j+1)*pale_end/16.0)
                 rod(Vector3(p0.x,p0.y-.008,zz),Vector3(p1.x,p1.y-.008,zz),.004,metal)
         var lip_x: float=CX+side*float(layout.lighting.wall_lip_x_m)
         var lip_y: float=float(layout.lighting.wall_lip_y_m)
@@ -668,10 +686,21 @@ func _service_end() -> void:
     var yellow_h: float=float(info.lower_panel_height_m)
     # Extended rectangular body joins the rounded nose and the closed end wall.
     _solid(Vector3(radius*2.0,height,back-z),Vector3(CX,FY+height*0.5,(z+back)*0.5),end_brown)
+    var yellow_end: float=back-float(info.brown_end_return_m)
+    var door_z: float=float(info.side_door_z_m)
     for side in [-1.0,1.0]:
+        # Lower yellow cladding continues around both sides, with a recessed door.
+        # Brown stone remains above the panels and on the terminal return only.
+        var x: float=CX+side*(radius+.07)
+        for span in [Vector2(z,door_z-.60),Vector2(door_z+.60,yellow_end)]:
+            _solid(Vector3(.14,yellow_h,span.y-span.x),Vector3(x,FY+yellow_h*.5,(span.x+span.y)*.5),column_yellow)
+        _solid(Vector3(.14,yellow_h-2.26,1.20),Vector3(x,FY+(yellow_h+2.26)*.5,door_z),column_yellow)
+        for dz in [-.60,.60]:
+            box(Vector3(.15,2.26,.035),Vector3(x,FY+1.13,door_z+float(dz)),column_yellow)
         for j in range(8):
             var zz: float=lerpf(z,back,float(j)/7.0)
-            rod(Vector3(CX+side*(radius+0.014),FY+0.04,zz),Vector3(CX+side*(radius+0.014),CEILING_Y-.06,zz),0.004,metal)
+            if zz<yellow_end and absf(zz-door_z)>.64:
+                rod(Vector3(CX+side*(radius+.146),FY+.04,zz),Vector3(CX+side*(radius+.146),FY+yellow_h,zz),.004,metal)
         _service_door(Vector3(CX+side*(radius+0.025),FY,float(info.side_door_z_m)),side*PI*0.5)
     # The nose has native collision as well as continuous yellow and louvred skins.
     var body := StaticBody3D.new();body.name="RoundedServiceNoseCollision";body.position=Vector3(CX,FY+height*0.5,z)
@@ -694,7 +723,6 @@ func _service_end() -> void:
     for j in range(64):
         var a: float=PI+float(j)*PI/64.0;var b: float=PI+float(j+1)*PI/64.0
         triangle(Vector3(CX,FY+height,z),Vector3(CX+radius*cos(a),FY+height,z+radius*sin(a)),Vector3(CX+radius*cos(b),FY+height,z+radius*sin(b)),end_brown,Vector3.UP)
-    _service_door(Vector3(CX,FY,float(info.front_z_m)-0.012),PI)
     for side in [-1.0,1.0]:
         var gate := Vector3(CX+side*4.70,FY+0.5,SOUTH-0.2)
         for dx in [-0.40,0.40]:rod(gate+Vector3(float(dx),-0.5,0),gate+Vector3(float(dx),0.5,0),0.028,metal)
@@ -702,8 +730,8 @@ func _service_end() -> void:
 
 func _service_door(foot: Vector3,yaw: float) -> void:
     var basis := Basis(Vector3.UP,yaw)
-    box(Vector3(1.13,2.26,0.09),foot+Vector3(0,1.13,0),metal,basis)
-    box(Vector3(1.02,2.14,0.026),foot+Vector3(0,1.10,0)+basis*Vector3(0,0,0.058),end_brown,basis)
+    box(Vector3(1.13,2.26,0.09),foot+Vector3(0,1.13,0),service_door_beige,basis)
+    box(Vector3(1.02,2.14,0.026),foot+Vector3(0,1.10,0)+basis*Vector3(0,0,0.058),service_door_beige,basis)
     rod(foot+basis*Vector3(0.35,0.93,0.084),foot+basis*Vector3(0.35,1.09,0.084),0.012,metal)
     picture("service_door.svg",Vector2(0.28,0.28),foot+Vector3(0,1.72,0)+basis*Vector3(0,0,0.075),yaw)
 
@@ -766,9 +794,9 @@ func _driver_equipment() -> void:
         if node is Node3D and "Portal" in str(node.name):
             var north: bool=node.position.z<MID
             var direction: float=-1.0 if north else 1.0
-            node.position.x=CX+(1.0 if str(node.name).begins_with("Track1") else -1.0)*float(layout.lighting.wall_lip_x_m)
+            node.position.x=CX+(1.0 if str(node.name).begins_with("Track1") else -1.0)*float(layout.lighting.clock_axis_x_m)
             node.position.y=TZ_CLOCK_Y;node.position.z=_tz_portal_z(direction)-direction*(TZ_HEADER_FRONT+.09)
-            node.set_meta("mount","PlatformEdgeHoodHangers")
+            node.set_meta("mount","OverTrackPortalHoodHangers")
             node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for side in [-1.0,1.0]:
         _tz_head_markers(side)
@@ -840,10 +868,10 @@ func _tz_aim_mirror(root: Node3D,side: float) -> void:
 func _tz_clock_brackets(side: float) -> void:
     var direction: float=-side
     var edge: float=float(layout.lighting.wall_lip_x_m)
-    var x: float=CX+side*edge
+    var x: float=CX+side*float(layout.lighting.clock_axis_x_m)
     var z: float=_tz_portal_z(direction)-direction*(TZ_HEADER_FRONT+.0075)
     for dx in [-.82,.82]:
-        var offset: float=edge+side*float(dx)
+        var offset: float=absf(x+float(dx)-CX)
         var height: float
         var t: float
         if offset<edge:

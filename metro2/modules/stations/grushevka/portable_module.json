@@ -76,7 +76,13 @@
         "service_core_width_m": 5.8,
         "service_core_front_z_m": 82.85,
         "documented_real_platform_length_m": 108,
-        "platform_length_change_deferred": true
+        "platform_length_change_deferred": true,
+        "upper_pale_end_angle_rad": 1.0471975511965976,
+        "upper_pale_projected_width_m": 0.715,
+        "upper_black_projected_width_m": 0.715,
+        "service_nose_door": false,
+        "service_side_doors": 2,
+        "service_brown_end_return_m": 1.0
       }
     },
     {
@@ -181,6 +187,30 @@
         "adaptation": "required"
       },
       "notes": "Lighter charcoal-grey source-grain granite with pale inclusions, roughness .39; no green cast."
+    },
+    {
+      "id": "service_door_beige",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/grushevka/grushevka.gd",
+      "albedo_hex": "#e9dfc8",
+      "metallic": 0.04,
+      "roughness": 0.38
+    },
+    {
+      "id": "upper_black_vault",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/grushevka/grushevka.gd",
+      "albedo_hex": "#141716",
+      "metallic": 0.32,
+      "roughness": 0.19
+    },
+    {
+      "id": "upper_black_vault_ribs",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/grushevka/grushevka.gd",
+      "albedo_hex": "#343736",
+      "metallic": 0.45,
+      "roughness": 0.21
     }
   ],
   "textures": [
@@ -1030,7 +1060,7 @@
     },
     {
       "code": "owner_track_hood_11660",
-      "detail": "Native closed 45mm curved track hoods end at platform x=±5m with independent longitudinal sectional light; pale rolled return rises to x=±3.57m. Transverse lights end at ±3.49m. Service width 5.8m and brown portal/core finishes are photo-scaled. Source review only; no scene run or Roblox export."
+      "detail": "Native 45mm track hoods and longitudinal platform-edge lights retained. Owner corrections 11675..11660: blank yellow service nose, two recessed beige flank doors with yellow lower cladding and brown upper/terminal stone; half-width milk return with glossy black longitudinal native ribs above; head clocks centred over tracks. Source parameters retained in station_layout.json and operational_markers.json; no scene run or Roblox export."
     },
     {
       "code": "documented_platform_length_difference",

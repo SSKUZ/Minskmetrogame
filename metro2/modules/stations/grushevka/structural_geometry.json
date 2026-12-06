@@ -266,10 +266,20 @@
     "service_core_front_z_m": 82.85,
     "service_side_clearance_to_platform_edge_m": 2.1,
     "source_photos": [
-      "11660.jpg",
-      "11652.jpg",
-      "11651.jpg",
-      "11648.jpg"
-    ]
+      "11675.jpg",
+      "11673.jpg",
+      "11671.jpg",
+      "11670.jpg",
+      "11664.jpg",
+      "11667.jpg",
+      "11660.jpg"
+    ],
+    "upper_pale_projected_width_m": 0.715,
+    "upper_black_projected_width_m": 0.715,
+    "upper_black_longitudinal_ribs": 13,
+    "service_nose_door": false,
+    "service_side_doors": 2,
+    "service_lower_side_cladding": "yellow",
+    "service_brown_end_return_m": 1.0
   }
 }
