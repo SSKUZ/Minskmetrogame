@@ -487,6 +487,15 @@
         "parameter_source": "res://modules/stations/park_chelyuskintsev/materials/mineral_finishes.json",
         "projection": "Dominant normalized world normal; metre-based planar coordinates."
       }
+    },
+    {
+      "id": "bench_creator_paint",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/park_chelyuskintsev/park_chelyuskintsev.gd",
+      "alpha_mode": "blend",
+      "texture_bindings": {
+        "albedo": "bench_creator_spray"
+      }
     }
   ],
   "textures": [
@@ -663,6 +672,22 @@
       "source": "file",
       "path": "res://modules/stations/park_chelyuskintsev/art/wall_dark_granite.jpg",
       "usage": "albedo"
+    },
+    {
+      "id": "bench_creator_spray",
+      "source": "file",
+      "path": "res://modules/stations/park_chelyuskintsev/art/bench_creator_spray.png",
+      "usage": "albedo",
+      "parameters": {
+        "alpha": "straight; white spray paint extracted from owner original",
+        "source_file": "bench_creator_source.jpg"
+      }
+    },
+    {
+      "id": "bench_creator_original",
+      "source": "file",
+      "path": "res://modules/stations/park_chelyuskintsev/art/bench_creator_source.jpg",
+      "usage": "other"
     }
   ],
   "points": [
@@ -1637,6 +1662,46 @@
         "direction_z": 1,
         "tail_display": false
       }
+    },
+    {
+      "id": "HiddenBenchCreatorPaint",
+      "role": "equipment",
+      "node_path": "IslandBench00/HiddenBenchCreatorPaint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        1.3755,
+        25.043,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          0.4,
+          0.17890625000000002,
+          0.001
+        ]
+      },
+      "properties": {
+        "support_face_m": [
+          0.76,
+          0.39
+        ],
+        "coverage_fraction": 0.24143893387314444,
+        "pedestal": "North pedestal, inner +Z flat face",
+        "wall_gap_m": 0.003
+      }
     }
   ],
   "zones": [
@@ -2072,6 +2137,32 @@
       "mirror_count": 2,
       "selection": "side * direction < 0; one leading-cab mirror per track",
       "removed": "Trailing-end mirrors and all separate grey guards across the mirror faces."
+    },
+    "owner_mirror_bench_platform_revision": {
+      "references": [
+        "11421.jpg",
+        "11423.jpg",
+        "11420.jpg",
+        "11430.png"
+      ],
+      "mirror_back": "Closed rounded opaque white casing, 50 mm thick; reflection camera near plane beyond the physical mirror excludes casing",
+      "bench_artwork": "One first-bench inner pedestal face, approximately one quarter area; source and alpha asset retained",
+      "platform_plan": {
+        "generator": "_finish_platform_plan",
+        "surface_top_y_m": 1.1805,
+        "surface_bottom_y_m": 0.9805,
+        "full_half_width_m": 5,
+        "under_stairs_half_width_m": 3.9,
+        "portal_z_m": [
+          -2.8,
+          82.024
+        ],
+        "return_finishes_before_portal_m": 0.04,
+        "smooth_return_length_m": 1.2,
+        "curve_segments": 24,
+        "collision": "Closed slab ArrayMesh with native trimesh collider",
+        "repeatable_rule": "Finish track-side coping and platform slab before tunnel mouth; preserve full boarding edge and central stair floor. Apply during later station-specific revisions, without changing rails, train or tunnel profile."
+      }
     }
   }
 }

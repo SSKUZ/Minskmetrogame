@@ -1,0 +1,14 @@
+[remap]
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/bench_creator_spray.png-a64e02a61ec57a44eb38efeff963460a.ctex"
+
+[deps]
+source_file="res://modules/stations/park_chelyuskintsev/art/bench_creator_spray.png"
+dest_files=["res://.godot/imported/bench_creator_spray.png-a64e02a61ec57a44eb38efeff963460a.ctex"]
+
+[params]
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true
+process/premult_alpha=false

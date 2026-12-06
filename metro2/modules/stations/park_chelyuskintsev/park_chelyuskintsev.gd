@@ -66,7 +66,7 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     await _hall_lighting()
     if not await _line_checkpoint(): return
-    construction_group="PlatformFinish";_floor();await _edges()
+    construction_group="PlatformFinish";_floor();_finish_platform_plan();await _edges()
     if not await _line_checkpoint(): return
     construction_group="TrackWalls";await _walls()
     if not await _line_checkpoint(): return
@@ -91,6 +91,7 @@ func _ready() -> void:
         if not await _line_checkpoint(): return
         construction_group="IslandBench%02d"%i
         await _island_bench([25.8,53.4][i])
+        if i==0:_bench_creator_paint(25.8)
     if not await _line_checkpoint(): return
     construction_group="PlatformFittings";await _fittings()
     if not await _line_checkpoint(): return
@@ -134,13 +135,24 @@ func _edges() -> void:
     var faded := _material(Color("#c7b49b"),0.0,0.76)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        box(Vector3(0.43,0.014,105),Vector3(CX+side*4.785,FY+0.009,MID),edge)
-        box(Vector3(0.18,0.014,105),Vector3(CX+side*4.47,FY+0.016,MID),yellow)
-        for i in range(1312):
+        var straight_start: float=NORTH+1.24
+        var straight_end: float=SOUTH-1.24
+        box(Vector3(0.43,0.014,straight_end-straight_start),Vector3(CX+side*4.785,FY+0.009,MID),edge)
+        box(Vector3(0.18,0.014,straight_end-straight_start),Vector3(CX+side*4.47,FY+0.016,MID),yellow)
+        for i in range(floori((straight_end-straight_start)/.08)):
             if not await _line_checkpoint(): return
             for dx in [-0.05,0.01,0.065]:
                 if not await _line_checkpoint(): return
-                cylinder(0.0115,0.005,Vector3(CX+side*4.47+float(dx),FY+0.025,ZA+0.04+float(i)*0.08),yellow)
+                cylinder(0.0115,0.005,Vector3(CX+side*4.47+float(dx),FY+0.025,straight_start+0.04+float(i)*0.08),yellow)
+        for direction in [-1.0,1.0]:
+            var portal: float=NORTH if direction<0.0 else SOUTH
+            for i in range(24):
+                var t0: float=float(i)/24.0;var t1: float=float(i+1)/24.0
+                var z0: float=portal-direction*(.04+1.20*t0)
+                var z1: float=portal-direction*(.04+1.20*t1)
+                var w0: float=_platform_half_width(z0);var w1: float=_platform_half_width(z1)
+                _edge_ribbon(CX+side*w0,z0,CX+side*w1,z1,side,.43,FY+.016,edge)
+                _edge_ribbon(CX+side*(w0-.53),z0,CX+side*(w1-.53),z1,side,.18,FY+.023,yellow)
         for z in [9.6,29.4,49.2,69.0]:
             if not await _line_checkpoint(): return
             for dz in [-0.39,0.39]:
@@ -472,6 +484,13 @@ func _driver_platform_mirror(side: float,end: float,direction: float) -> void:
         for j in range(9):
             if not await _line_checkpoint(): return
             var a: float=float(corner)*PI/2.0+float(j)*PI/16.0;pts.append(Vector3(c.x+0.10*cos(a),c.y+0.10*sin(a),0))
+    # A closed opaque casing, not just a frame around a single-sided quad.
+    var outline:=PackedVector2Array()
+    for pt in pts:outline.append(Vector2(pt.x,pt.y))
+    var back:=MeshInstance3D.new();back.name="OpaqueMirrorBack"
+    back.mesh=_closed_plan_mesh(outline,-.005,.045)
+    back.rotation.x=-PI*.5;back.material_override=white
+    root.add_child(back)
     for i in range(pts.size()):
         if not await _line_checkpoint(): return
         _local_rod(root,pts[i],pts[(i+1)%pts.size()],0.030,white)
@@ -1087,4 +1106,90 @@ func _close_track_foundations() -> void:
         box(Vector3(.28,.55,high-low),Vector3(CX+side*8.90,-.275,(low+high)*.5),dark_stone)
     # A recessed opaque backing closes the floating slab's underside while
     # retaining a 240 mm recess behind the original platform edge.
-    box(Vector3(9.52,FY-.20+.55,SOUTH-NORTH),Vector3(CX,(FY-.20-.55)*.5,MID),dark_stone)
+    var plan:=PackedVector2Array()
+    var zs: Array[float]=[NORTH,NORTH+.04]
+    for i in range(1,25):zs.append(NORTH+.04+1.20*float(i)/24.0)
+    zs.append(SOUTH-1.24)
+    for i in range(1,25):zs.append(SOUTH-1.24+1.20*float(i)/24.0)
+    zs.append(SOUTH)
+    for z in zs:plan.append(Vector2(CX+_platform_half_width(z)-.24,z))
+    for i in range(zs.size()-1,-1,-1):
+        var z: float=zs[i];plan.append(Vector2(CX-_platform_half_width(z)+.24,z))
+    var foundation:=MeshInstance3D.new();foundation.name="ClosedPlatformFoundation"
+    foundation.mesh=_closed_plan_mesh(plan,-.55,FY-.20);foundation.material_override=dark_stone
+    add_child(foundation)
+    var body:=StaticBody3D.new();body.name="PlatformFoundationCollision"
+    var shape:=CollisionShape3D.new();shape.shape=foundation.mesh.create_trimesh_shape()
+    body.add_child(shape);add_child(body)
+
+
+func _platform_half_width(z: float) -> float:
+    var distance: float=minf(z-NORTH,SOUTH-z)
+    var t: float=clampf((distance-.04)/1.20,0.0,1.0)
+    return lerpf(3.90,5.0,smoothstep(0.0,1.0,t))
+
+func _finish_platform_plan() -> void:
+    # Full central slab remains beneath both stairs; only the four track-side wings return.
+    var plan:=PackedVector2Array()
+    var zs: Array[float]=[ZA,NORTH+.04]
+    for i in range(1,25):zs.append(NORTH+.04+1.20*float(i)/24.0)
+    zs.append(SOUTH-1.24)
+    for i in range(1,25):zs.append(SOUTH-1.24+1.20*float(i)/24.0)
+    zs.append(ZB)
+    for z in zs:plan.append(Vector2(CX+_platform_half_width(z),z))
+    for i in range(zs.size()-1,-1,-1):
+        var z: float=zs[i];plan.append(Vector2(CX-_platform_half_width(z),z))
+    var slab:=get_node("IslandPlatform") as MeshInstance3D
+    var mesh:=_closed_plan_mesh(plan,FY-.20,FY)
+    mesh.surface_set_material(0,slab.material_override)
+    slab.mesh=mesh;slab.position=Vector3.ZERO
+    var body:=StaticBody3D.new();body.name="FinishedPlatformCollision"
+    var shape:=CollisionShape3D.new();shape.shape=mesh.create_trimesh_shape()
+    body.add_child(shape);add_child(body)
+    slab.set_meta("portable_platform_plan",plan)
+
+func _closed_plan_mesh(plan: PackedVector2Array,bottom: float,top: float) -> ArrayMesh:
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var indices:=Geometry2D.triangulate_polygon(plan)
+    for j in range(0,indices.size(),3):
+        var a: Vector2=plan[indices[j]];var b: Vector2=plan[indices[j+1]];var c: Vector2=plan[indices[j+2]]
+        _solid_triangle(st,Vector3(a.x,top,a.y),Vector3(b.x,top,b.y),Vector3(c.x,top,c.y),Vector3.UP)
+        _solid_triangle(st,Vector3(a.x,bottom,a.y),Vector3(b.x,bottom,b.y),Vector3(c.x,bottom,c.y),Vector3.DOWN)
+    var clockwise: bool=Geometry2D.is_polygon_clockwise(plan)
+    for j in range(plan.size()):
+        var a: Vector2=plan[j];var b: Vector2=plan[(j+1)%plan.size()]
+        var along:=Vector3(b.x-a.x,0,b.y-a.y)
+        var normal:=Vector3.UP.cross(along).normalized()
+        if clockwise:normal=-normal
+        var aa:=Vector3(a.x,bottom,a.y);var bb:=Vector3(b.x,bottom,b.y)
+        var cc:=Vector3(b.x,top,b.y);var dd:=Vector3(a.x,top,a.y)
+        _solid_triangle(st,aa,bb,cc,normal);_solid_triangle(st,aa,cc,dd,normal)
+    return st.commit()
+
+func _solid_triangle(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,hint: Vector3) -> void:
+    var normal: Vector3=(b-a).cross(c-a).normalized()
+    var reverse: bool=normal.dot(hint)<0.0
+    if reverse:normal=-normal
+    for v in [a,b if reverse else c,c if reverse else b]:
+        st.set_normal(normal);st.set_uv(Vector2(v.x,v.z));st.add_vertex(v)
+
+func _edge_ribbon(x0: float,z0: float,x1: float,z1: float,side: float,width: float,y: float,mat: Material) -> void:
+    var a:=Vector3(x0,y,z0);var b:=Vector3(x1,y,z1)
+    var c:=b-Vector3(side*width,0,0);var d:=a-Vector3(side*width,0,0)
+    quad(a,b,c,d,mat,Vector3.UP)
+    quad(a-Vector3(0,.014,0),d-Vector3(0,.014,0),c-Vector3(0,.014,0),b-Vector3(0,.014,0),mat,Vector3.DOWN)
+    quad(a,a-Vector3(0,.014,0),b-Vector3(0,.014,0),b,mat,Vector3(side,0,0))
+    quad(d,c,c-Vector3(0,.014,0),d-Vector3(0,.014,0),mat,Vector3(-side,0,0))
+
+func _bench_creator_paint(z: float) -> void:
+    var paint:=StandardMaterial3D.new()
+    paint.albedo_texture=preload("res://modules/stations/park_chelyuskintsev/art/bench_creator_spray.png")
+    paint.albedo_color=Color.WHITE;paint.roughness=.97;paint.metallic_specular=.05
+    paint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+    paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var q:=QuadMesh.new();q.size=Vector2(.40,.40*687.0/1536.0);q.material=paint
+    var art:=MeshInstance3D.new();art.name="HiddenBenchCreatorPaint";art.mesh=q
+    art.position=Vector3(CX,FY+.195,z-.94+.18+.003)
+    art.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    _construction_root(construction_group).add_child(art)
+    art.set_meta("portable_artwork",{"texture":"art/bench_creator_spray.png","surface":"inner +Z face of north pedestal on first island bench","size_m":q.size,"wall_gap_m":.003})
