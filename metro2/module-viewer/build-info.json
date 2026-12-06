@@ -727,14 +727,15 @@
       "embedded_station_archives": 1
     },
     "ploshchad_lenina": {
-      "file": "ploshchad_lenina-6ea46297376da959f3e2.pck",
-      "sha256": "6ea46297376da959f3e2d88c4c171688c7b13efdb237a74cb3474a61e583ca5e",
-      "bytes": 12907616,
+      "file": "ploshchad_lenina-f815b404fd65241fe850.pck",
+      "sha256": "f815b404fd65241fe85081778b919f29b80bf43253f74ae660b4d26dbb5f48d8",
+      "bytes": 16246688,
       "warmup": [
         "res://modules/stations/ploshchad_lenina/art/ceiling_paint.jpg",
         "res://modules/stations/ploshchad_lenina/art/ceiling_paint_normal.png",
         "res://modules/stations/ploshchad_lenina/art/exit_north.svg",
         "res://modules/stations/ploshchad_lenina/art/exit_south.svg",
+        "res://modules/stations/ploshchad_lenina/art/exit_south_owner.svg",
         "res://modules/stations/ploshchad_lenina/art/floor_dark.jpg",
         "res://modules/stations/ploshchad_lenina/art/floor_grey.jpg",
         "res://modules/stations/ploshchad_lenina/art/floor_grey_normal.png",
@@ -748,6 +749,8 @@
         "res://modules/stations/ploshchad_lenina/art/order_face.jpg",
         "res://modules/stations/ploshchad_lenina/art/order_face.png",
         "res://modules/stations/ploshchad_lenina/art/platform_cctv.jpg",
+        "res://modules/stations/ploshchad_lenina/art/platform_north_owner.svg",
+        "res://modules/stations/ploshchad_lenina/art/platform_south_owner.svg",
         "res://modules/stations/ploshchad_lenina/art/platform_track1.svg",
         "res://modules/stations/ploshchad_lenina/art/platform_track2.svg",
         "res://modules/stations/ploshchad_lenina/art/police_patrol.jpg",
