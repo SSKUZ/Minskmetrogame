@@ -6,7 +6,6 @@
     -12.888,
     92.112
   ],
-  "unchanged_train_root_stop_z": 9.603,
   "consist_length_m": 80.72875107237697,
   "consist_local_z": [
     -10.055000305175781,
@@ -29,20 +28,62 @@
     {
       "track": 1,
       "direction_z": -1,
-      "nose_z": -0.4520003051757815,
-      "tail_z": 80.27675076720118,
-      "mirror_z": -1.5520003051757816,
-      "head_margin_m": 12.435999694824218,
-      "tail_margin_m": 11.835249232798816
+      "nose_z": -7.800000000000001,
+      "tail_z": 72.92875107237697,
+      "mirror_z": -8.9,
+      "head_margin_m": 5.087999999999999,
+      "tail_margin_m": 19.183248927623026,
+      "train_root_stop_z": 2.2550003051757805,
+      "mirror_position_m": [
+        -0.9400000000000004,
+        2.5405,
+        -8.9
+      ],
+      "active_cab_eye_m": [
+        0.642,
+        2.65,
+        -6.344999694824219
+      ],
+      "far_platform_target_m": [
+        -0.9199999999999999,
+        2.2805,
+        91.712
+      ],
+      "mirror_normal": [
+        0.2736274346270088,
+        0.017588719800315816,
+        0.9616749263421751
+      ]
     },
     {
       "track": 2,
       "direction_z": 1,
-      "nose_z": 79.67600030517579,
-      "tail_z": -1.052750767201175,
-      "mirror_z": 80.77600030517578,
-      "head_margin_m": 12.435999694824204,
-      "tail_margin_m": 11.835249232798825
+      "nose_z": 82.75,
+      "tail_z": 2.0212489276230343,
+      "mirror_z": 83.85,
+      "head_margin_m": 9.361999999999995,
+      "tail_margin_m": 14.909248927623034,
+      "train_root_stop_z": 72.69499969482422,
+      "mirror_position_m": [
+        -9.8,
+        2.5405,
+        83.85
+      ],
+      "active_cab_eye_m": [
+        -11.382,
+        2.65,
+        81.29499969482421
+      ],
+      "far_platform_target_m": [
+        -9.82,
+        2.2805,
+        -12.488
+      ],
+      "mirror_normal": [
+        -0.27363200451970543,
+        0.017529112132609576,
+        -0.9616747144073042
+      ]
     }
   ],
   "limitations": [
@@ -71,5 +112,26 @@
       "wall_plane_z_m": 91.972
     }
   ],
-  "structural_parameters": "structural_refinement.json"
+  "structural_parameters": "structural_refinement.json",
+  "legacy_station_base_stop_z": 9.603,
+  "owner_marked_placement": {
+    "source_images": [
+      "11397.jpg",
+      "11402.jpg"
+    ],
+    "north_mirror_z_from_screen_front_m": 1.6,
+    "south_mirror_z_before_stair_wall_front_m": 0.95,
+    "mirror_lead_from_nose_m": 1.1,
+    "guards_added": false
+  },
+  "mirror_implementation": {
+    "near_clip": "eye-to-plane distance + 0.012 m",
+    "effective_station_world": true,
+    "viewport_pixels": [
+      224,
+      633
+    ],
+    "updates_per_second": 6,
+    "maximum_active": 1
+  }
 }

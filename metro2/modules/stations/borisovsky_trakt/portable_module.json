@@ -63,9 +63,41 @@
       "id": "original_track_materials",
       "source_class": "StandardMaterial3D / ShaderMaterial",
       "source_path": "res://modules/stations/borisovsky_trakt/trackwork.gd"
+    },
+    {
+      "id": "creator_graffiti_paint",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/borisovsky_trakt/graffiti_paint.gdshader",
+      "parameters": {
+        "roughness": 0.96,
+        "specular": 0.05,
+        "alpha_blend": true,
+        "source_artwork_unchanged": true
+      }
     }
   ],
-  "textures": [],
+  "textures": [
+    {
+      "id": "creator_graffiti_03_original",
+      "source": "file",
+      "usage": "albedo",
+      "path": "res://modules/stations/borisovsky_trakt/art_v69/zvkadre_graffiti_03.png",
+      "parameters": {
+        "source_size_px": [
+          768,
+          512
+        ],
+        "crop_px": [
+          18,
+          112,
+          696,
+          360
+        ],
+        "alpha_implementation": "graffiti_paint.gdshader",
+        "background": "Original concrete suppressed by colour/luminance mask; black spray paint remains part of original graffiti."
+      }
+    }
+  ],
   "points": [
     {
       "id": "Track1NoseStop",
@@ -74,19 +106,19 @@
       "transform": [
         -1,
         0,
-        -1.2246467991473532e-16,
+        0,
         0,
         0,
         1,
         0,
         0,
-        1.2246467991473532e-16,
+        0,
         0,
         -1,
         0,
         0.992,
         0,
-        -0.4520003051757815,
+        -7.800000000000001,
         1
       ],
       "shape": {
@@ -100,11 +132,32 @@
       "properties": {
         "track": 1,
         "direction_z": -1,
-        "nose_z": -0.4520003051757815,
-        "tail_z": 80.27675076720118,
-        "mirror_z": -1.5520003051757816,
-        "head_margin_m": 12.435999694824218,
-        "tail_margin_m": 11.835249232798816
+        "nose_z": -7.800000000000001,
+        "tail_z": 72.92875107237697,
+        "mirror_z": -8.9,
+        "head_margin_m": 5.087999999999999,
+        "tail_margin_m": 19.183248927623026,
+        "train_root_stop_z": 2.2550003051757805,
+        "mirror_position_m": [
+          -0.9400000000000004,
+          2.5405,
+          -8.9
+        ],
+        "active_cab_eye_m": [
+          0.642,
+          2.65,
+          -6.344999694824219
+        ],
+        "far_platform_target_m": [
+          -0.9199999999999999,
+          2.2805,
+          91.712
+        ],
+        "mirror_normal": [
+          0.2736274346270088,
+          0.017588719800315816,
+          0.9616749263421751
+        ]
       }
     },
     {
@@ -112,21 +165,21 @@
       "role": "equipment",
       "node_path": "Track1HeadMirror",
       "transform": [
-        0.9659258262890683,
+        0.9618237142161652,
         0,
-        -0.25881904510252074,
+        -0.27366976956072525,
         0,
+        -0.004813500894620595,
+        0.9998453065028539,
+        -0.016917247806647166,
         0,
-        1,
-        0,
-        0,
-        0.25881904510252074,
-        0,
-        0.9659258262890683,
+        0.2736274346270088,
+        0.017588719800315816,
+        0.9616749263421751,
         0,
         -0.9400000000000004,
         2.5405,
-        -1.5520003051757816,
+        -8.9,
         1
       ],
       "shape": {
@@ -143,7 +196,17 @@
           1.78
         ],
         "ahead_of_nose_stop_m": 1.1,
-        "reflection": "viewer-eye planar reflection with off-axis camera frustum"
+        "reflection": "viewer-eye planar reflection with off-axis camera frustum",
+        "active_cab_eye_m": [
+          0.642,
+          2.65,
+          -6.344999694824219
+        ],
+        "far_platform_target_m": [
+          -0.9199999999999999,
+          2.2805,
+          91.712
+        ]
       }
     },
     {
@@ -165,7 +228,7 @@
         0,
         -11.732,
         0,
-        79.67600030517579,
+        82.75,
         1
       ],
       "shape": {
@@ -179,11 +242,32 @@
       "properties": {
         "track": 2,
         "direction_z": 1,
-        "nose_z": 79.67600030517579,
-        "tail_z": -1.052750767201175,
-        "mirror_z": 80.77600030517578,
-        "head_margin_m": 12.435999694824204,
-        "tail_margin_m": 11.835249232798825
+        "nose_z": 82.75,
+        "tail_z": 2.0212489276230343,
+        "mirror_z": 83.85,
+        "head_margin_m": 9.361999999999995,
+        "tail_margin_m": 14.909248927623034,
+        "train_root_stop_z": 72.69499969482422,
+        "mirror_position_m": [
+          -9.8,
+          2.5405,
+          83.85
+        ],
+        "active_cab_eye_m": [
+          -11.382,
+          2.65,
+          81.29499969482421
+        ],
+        "far_platform_target_m": [
+          -9.82,
+          2.2805,
+          -12.488
+        ],
+        "mirror_normal": [
+          -0.27363200451970543,
+          0.017529112132609576,
+          -0.9616747144073042
+        ]
       }
     },
     {
@@ -191,21 +275,21 @@
       "role": "equipment",
       "node_path": "Track2HeadMirror",
       "transform": [
-        -0.9659258262890683,
+        -0.9618224952498087,
         0,
-        0.2588190451025208,
+        0.2736740536321114,
         0,
+        0.004797263173903088,
+        0.9998463533102685,
+        0.016859894370900238,
         0,
-        1,
-        0,
-        0,
-        -0.2588190451025208,
-        0,
-        -0.9659258262890683,
+        -0.27363200451970543,
+        0.017529112132609576,
+        -0.9616747144073042,
         0,
         -9.8,
         2.5405,
-        80.77600030517578,
+        83.85,
         1
       ],
       "shape": {
@@ -222,7 +306,17 @@
           1.78
         ],
         "ahead_of_nose_stop_m": 1.1,
-        "reflection": "viewer-eye planar reflection with off-axis camera frustum"
+        "reflection": "viewer-eye planar reflection with off-axis camera frustum",
+        "active_cab_eye_m": [
+          -11.382,
+          2.65,
+          81.29499969482421
+        ],
+        "far_platform_target_m": [
+          -9.82,
+          2.2805,
+          -12.488
+        ]
       }
     },
     {
@@ -282,6 +376,45 @@
         "wall_mount": "Existing StairHallSideClosure front face",
         "red_button_front_z_m": 84.71
       }
+    },
+    {
+      "id": "CreatorGraffiti03",
+      "role": "equipment",
+      "node_path": "CreatorGraffiti03",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -3.57,
+        2.7305,
+        -12.864,
+        1
+      ],
+      "shape": {
+        "kind": "box",
+        "size": [
+          2.4,
+          1.2413793103448276,
+          0.001
+        ]
+      },
+      "properties": {
+        "location": "Rear wall of closed east exit, inside the gap behind the decorative curved screen, right of centre",
+        "original_artwork": 3,
+        "number_visible": false,
+        "concrete_background_visible": false,
+        "opaque_backplate": false,
+        "shadow_casting": false
+      }
     }
   ],
   "zones": [],
@@ -338,7 +471,11 @@
     },
     {
       "code": "owner_refinement",
-      "detail": "Original pier marble exposed below retained steel head; call panels mounted on existing stair-wall end faces; graffiti removed. Mirrors, stop markers and reflection implementation restored to pre-refinement version; new end guards removed. Source-only work, no visual/gameplay verification."
+      "detail": "Owner-marked approach mirror positions and per-track stop markers; physical-plane clipping and effective world for planar reflection. Existing wall-mounted SOS controls and pier marble retained. No added barriers. Source-only refinement."
+    },
+    {
+      "code": "graffiti_alpha",
+      "detail": "Original artwork 3 remains unchanged. Crop and deterministic alpha material remove the numeral and concrete background. For Roblox/glTF, bake the retained colour mask into a transparent texture during future export; no export now."
     }
   ]
 }

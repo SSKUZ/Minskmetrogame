@@ -62,8 +62,24 @@
       ],
       "backing": "Existing 160 mm stair-hall side-wall end faces; 140 mm wide steel fixing plate."
     },
-    "graffiti_visible": false,
+    "graffiti_visible": true,
     "mirror_parameters": "operational_markers.json",
-    "mirror_and_stop_changes": "Reverted to 9e8cbd5 source positions, orientation, marker data and mirror implementation; added end barriers removed."
+    "mirror_and_stop_changes": "Owner red-marked placement: north mirror z=-8.90, south mirror z=83.85; nose markers 1.10 m behind mirrors. Native planar reflection uses physical-plane near clipping and effective station World3D.",
+    "graffiti": {
+      "original_artwork": 3,
+      "rear_wall_position_m": [
+        -3.57,
+        2.7305,
+        -12.864
+      ],
+      "size_m": [
+        2.4,
+        1.2413793103448276
+      ],
+      "image_source_unchanged": true,
+      "number_removed_by_crop": true,
+      "background_removed_by_material": true,
+      "opaque_backplate": false
+    }
   }
 }
