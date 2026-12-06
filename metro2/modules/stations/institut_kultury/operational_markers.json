@@ -34,11 +34,11 @@
     {
       "track": 1,
       "direction_z": -1,
-      "nose_z": -0.4520003051757815,
-      "tail_z": 80.27675076720118,
-      "train_root_stop_z": 9.603,
-      "head_margin_m": 7.2979996948242185,
-      "tail_margin_m": 6.697249232798825,
+      "nose_z": -6.3,
+      "tail_z": 74.42875107237697,
+      "train_root_stop_z": 3.7550003051757814,
+      "head_margin_m": 1.45,
+      "tail_margin_m": 12.545248927623035,
       "portal_z": -8,
       "clock_position_m": [
         0.992,
@@ -55,38 +55,49 @@
       "mirror_position_m": [
         -0.71,
         2.5405,
-        -1.5520003051757816
+        -7.4
       ],
       "mirror_normal": [
         0.23958582123065775,
-        0.017873707715470578,
-        0.9707106493892673
+        0.01787370771547058,
+        0.9707106493892674
       ],
       "active_cab_eye_m": [
         0.642,
         2.65,
-        1.0030000000000001
+        -4.844999694824218
       ],
       "far_platform_target_m": [
         -0.9199999999999999,
         2.2805,
-        80.27675076720118
+        74.42875107237697
       ],
       "mirror_size_m": [
         0.57,
         1.52
       ],
       "stripe_height_m": 0.1,
-      "wall_stop_x": 3.3600000000000003
+      "wall_stop_x": 3.3600000000000003,
+      "mirror_case": {
+        "size_m": [
+          0.61,
+          1.56,
+          0.05
+        ],
+        "local_z_m": -0.015,
+        "colour": "#808586",
+        "roughness": 0.84,
+        "opaque": true
+      }
     },
     {
       "track": 2,
       "direction_z": 1,
-      "nose_z": 79.67600030517579,
-      "tail_z": -1.052750767201175,
-      "train_root_stop_z": 69.62100000000001,
-      "head_margin_m": 7.297999694824213,
-      "tail_margin_m": 6.697249232798825,
+      "nose_z": 85.524,
+      "tail_z": 4.795248927623035,
+      "train_root_stop_z": 75.46899969482422,
+      "head_margin_m": 1.45,
+      "tail_margin_m": 12.545248927623035,
       "portal_z": 87.224,
       "clock_position_m": [
         -11.732,
@@ -103,29 +114,40 @@
       "mirror_position_m": [
         -10.030000000000001,
         2.5405,
-        80.77600030517578
+        86.624
       ],
       "mirror_normal": [
-        -0.23958582123065758,
-        0.017873707715470585,
-        -0.9707106493892673
+        -0.2395858212306576,
+        0.017873707715470588,
+        -0.9707106493892674
       ],
       "active_cab_eye_m": [
         -11.382,
         2.65,
-        78.221
+        84.06899969482421
       ],
       "far_platform_target_m": [
         -9.82,
         2.2805,
-        -1.052750767201175
+        4.795248927623035
       ],
       "mirror_size_m": [
         0.57,
         1.52
       ],
       "stripe_height_m": 0.1,
-      "wall_stop_x": -14.100000000000001
+      "wall_stop_x": -14.100000000000001,
+      "mirror_case": {
+        "size_m": [
+          0.61,
+          1.56,
+          0.05
+        ],
+        "local_z_m": -0.015,
+        "colour": "#808586",
+        "roughness": 0.84,
+        "opaque": true
+      }
     }
   ],
   "mirror_alignment_source": "Existing CAB_EYE (-0.35,2.65,-8.6), rotated with active train direction. Mirror normal bisects directions to active eye and far boarding-side train tail; existing physical mirror/frustum implementation retained.",
@@ -134,5 +156,6 @@
   "limitations": [
     "Module anchors/data only: global train operation/line stop control is unchanged. Later integration consumes the per-track train_root_stop_z.",
     "Mirror sight lines and collision operation require owner device review; no scene, visual check or export performed."
-  ]
+  ],
+  "head_stop_rule": "Nose stop 1.70m inside respective portal; paired mirror 0.60m inside portal. Existing track axes, gauge and consist geometry retained; train root anchor follows nose stop."
 }

@@ -317,5 +317,15 @@
     "binding": "tunnel_connections.json",
     "export_performed": false
   },
-  "validation": "Source geometry only; full collision operation is deferred to character integration."
+  "validation": "Source geometry only; full collision operation is deferred to character integration.",
+  "photo_roof_revision": {
+    "source": "_vault_bay / _recess_reveal / _vitral_arch / _end",
+    "units": "metres",
+    "arch_opening_width": 1.8,
+    "side_recess_depth": 0.46,
+    "central_coffer_depth": 0.32,
+    "panel_gap": 0.012,
+    "original_running_apertures_and_stair_colliders_preserved": true,
+    "batching": "MultiMesh repeats with shared primitive prototypes; multi-surface ArrayMesh per 7.2m by 6m lighting sector"
+  }
 }

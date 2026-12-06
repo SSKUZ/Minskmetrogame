@@ -39,7 +39,9 @@ varying vec3 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
 float h(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
 void fragment(){
-float coarse=h(floor(p*(sleeper?95.0:24.0)));float fine=h(floor(p*390.0));
+float footprint=max(length(dFdx(p)),length(dFdy(p)));
+float frequency=sleeper?95.0:24.0;
+float coarse=mix(h(floor(p*frequency)),.5,smoothstep(.35,1.2,footprint*frequency));float fine=mix(h(floor(p*390.0)),.5,smoothstep(.35,1.2,footprint*390.0));
 float grooves=pow(abs(sin(p.x*51.0+sin(p.z*19.0)*1.9)),16.0);
 ALBEDO=tint.rgb*(0.82+coarse*0.31)+(fine-0.5)*0.035-vec3(sleeper?grooves*0.025:0.0);
 ROUGHNESS=sleeper?0.88:0.96;SPECULAR=0.22;

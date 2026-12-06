@@ -39,8 +39,8 @@
         "stained_arches": 13,
         "arch_pitch_m": 7.2,
         "first_arch_z_m": -3.6,
-        "vitral_recess_m": 0.34,
-        "central_coffer_recess_m": 0.14,
+        "vitral_recess_m": 0.46,
+        "central_coffer_recess_m": 0.32,
         "information_post_count": 3,
         "information_post_faces": 4,
         "information_post_z_m": [
@@ -52,7 +52,7 @@
           1.01,
           1.01
         ],
-        "vitral_back_surface_inset_m": -0.04,
+        "vitral_back_surface_inset_m": -0.16,
         "plaster_shell_front_inset_m": 0.3,
         "plaster_shell_back_inset_m": 0.16,
         "plaster_shell_thickness_m": 0.14,
@@ -63,7 +63,29 @@
           "empty",
           "route_board",
           "empty"
-        ]
+        ],
+        "vitral_opening_width_m": 1.8,
+        "luminaire_bank_depth_z_m": 1.7,
+        "luminaire_case_size_m": [
+          0.132,
+          0.17,
+          1.59
+        ],
+        "luminaire_sections_per_arch": 44,
+        "luminaire_lens_sections": 12,
+        "end_panel_nominal_width_m": 0.98,
+        "end_panel_joint_m": 0.012,
+        "native_mesh_sector_z_m": 7.2,
+        "native_mesh_sector_x_m": 6.0,
+        "shared_primitive_meshes": true,
+        "merged_static_surfaces_per_sector": true,
+        "subpixel_glass_ribs_removed": true,
+        "thin_cable_dynamic_shadows": false,
+        "station_name_width_m": 5.05,
+        "station_name_height_m": 0.34,
+        "station_name_depth_m": 0.05,
+        "nose_to_portal_m": 1.7,
+        "mirror_to_portal_m": 0.6
       }
     },
     {
@@ -142,6 +164,20 @@
           1.0526315789473684
         ]
       }
+    },
+    {
+      "id": "bench_oak",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/institut_kultury/institut_kultury.gd",
+      "roughness": 0.46,
+      "notes": "Independent copy of existing Pobedy oak texture; closed bevelled seat boards."
+    },
+    {
+      "id": "bench_dark_timber_cladding",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/institut_kultury/institut_kultury.gd",
+      "roughness": 0.63,
+      "notes": "Same retained wood source darkened with [.44,.33,.23]; native base seams. Material inferred from photographs."
     }
   ],
   "textures": [
@@ -262,7 +298,20 @@
     {
       "id": "wall_route_photo",
       "source": "file",
-      "path": "res://modules/stations/institut_kultury/art/wall_route_photo.jpg",
+      "path": "res://modules/stations/institut_kultury/art/wall_route.svg",
+      "usage": "albedo",
+      "notes": "Outlined route board with transparent surround; existing plaster wall is visible, no photographic wall patch."
+    },
+    {
+      "id": "bench_oak",
+      "source": "file",
+      "path": "res://modules/stations/institut_kultury/art/bench_oak.jpg",
+      "usage": "albedo"
+    },
+    {
+      "id": "bench_base",
+      "source": "file",
+      "path": "res://modules/stations/institut_kultury/art/bench_base.jpg",
       "usage": "albedo"
     }
   ],
@@ -447,7 +496,7 @@
         0,
         0.992,
         0,
-        -0.4520003051757815,
+        -6.3,
         1
       ],
       "properties": {
@@ -461,21 +510,21 @@
       "role": "equipment",
       "node_path": "Track1HeadMirror",
       "transform": [
-        0.9708657427386579,
-        0,
-        -0.23962410057528483,
+        0.9708657427386578,
+        0.0,
+        -0.23962410057528477,
         0,
         -0.004282971135265166,
         0.9998402525266233,
-        -0.017352970516674022,
+        -0.017352970516674025,
         0,
         0.23958582123065775,
-        0.017873707715470578,
-        0.9707106493892673,
+        0.01787370771547058,
+        0.9707106493892674,
         0,
         -0.71,
         2.5405,
-        -1.5520003051757816,
+        -7.4,
         1
       ],
       "properties": {
@@ -531,7 +580,7 @@
         0,
         -11.732,
         0,
-        79.67600030517579,
+        85.524,
         1
       ],
       "properties": {
@@ -546,20 +595,20 @@
       "node_path": "Track2HeadMirror",
       "transform": [
         -0.9708657427386579,
-        0,
+        0.0,
         0.23962410057528466,
         0,
-        0.0042829711352651645,
-        0.9998402525266232,
-        0.01735297051667403,
+        0.004282971135265165,
+        0.9998402525266233,
+        0.017352970516674032,
         0,
-        -0.23958582123065758,
-        0.017873707715470585,
-        -0.9707106493892673,
+        -0.2395858212306576,
+        0.017873707715470588,
+        -0.9707106493892674,
         0,
         -10.030000000000001,
         2.5405,
-        80.77600030517578,
+        86.624,
         1
       ],
       "properties": {
@@ -682,7 +731,7 @@
   "limitations": [
     {
       "code": "photo_scaled_architecture",
-      "detail": "Vault proportions, 13 repeated arches, 0.34 m niche depth relative to the plaster skin, 0.14 m shell thickness, apron projection and coffer depth are photo-scaled estimates, including the owner-supplied 10429.jpg. The white curved skin has closed front/back/end/underside faces and overlays the brown wall. Signage repeats name/empty/route/empty. Three square information pylons are retained. Station Base dimensions and connection points are unchanged; no survey or scan is claimed."
+      "detail": "Vault proportions, 13 repeated arches, 0.46 m niche depth relative to the plaster skin, 0.14 m shell thickness, apron projection and coffer depth are photo-scaled estimates, including the owner-supplied 10429.jpg. The white curved skin has closed front/back/end/underside faces and overlays the brown wall. Signage repeats name/empty/route/empty. Three square information pylons are retained. Station Base dimensions and connection points are unchanged; no survey or scan is claimed."
     },
     {
       "code": "material_adaptation",
@@ -699,6 +748,10 @@
     {
       "code": "tz75_5_source_only",
       "detail": "Existing live mirror implementation and clock model retained. Alignment is derived from active CAB_EYE to the far boarding-side train tail; device visibility/occlusion and collision operation require owner review. Closed native collision meshes and parameters retained; no Roblox export."
+    },
+    {
+      "code": "owner_photo_revision_source_only",
+      "detail": "Widened recesses, layered lighting and end panels inferred from owner photographs 11533-11547, compared with owner viewer screenshots 11549-11565. Mesh grouping and removal of coplanar throat surfaces are source changes; no scene run, performance measurement or Roblox export performed. Godot lights and procedural plaster require adaptation."
     }
   ]
 }

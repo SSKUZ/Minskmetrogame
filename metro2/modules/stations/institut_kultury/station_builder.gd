@@ -79,7 +79,7 @@ func sphere(size: Vector3,p: Vector3,mat: Material) -> void:
 
 func batch(kind: String,mat: Material,pose: Transform3D) -> void:
     pose=construction_transform*pose
-    var key := kind+str(mat.get_instance_id())
+    var key := kind+str(mat.get_instance_id())+"_%d_%d" % [floori(pose.origin.z/7.2),floori(pose.origin.x/6.0)]
     if not batches.has(key):batches[key]={"kind":kind,"mat":mat,"poses":[]}
     batches[key].poses.append(pose)
 
@@ -103,10 +103,15 @@ func profile(points: Array[Vector2],z0: float,z1: float,mat: Material) -> void:
         quad(Vector3(a.x,a.y,z0),Vector3(b.x,b.y,z0),Vector3(b.x,b.y,z1),Vector3(a.x,a.y,z1),mat,Vector3(CX-(a.x+b.x)*0.5,-1,0))
 
 func flush() -> void:
+    var prototypes: Dictionary={}
     for key in batches:
         var data: Dictionary=batches[key]
         var mesh: Mesh
-        if data.has("mesh"):
+        var prototype_key: String=str(data.kind)+str(data.mat.get_instance_id())
+        if data.has("mesh"):prototype_key+=str(data.mesh.get_instance_id())
+        if prototypes.has(prototype_key):
+            mesh=prototypes[prototype_key]
+        elif data.has("mesh"):
             mesh=data.mesh.duplicate()
             mesh.surface_set_material(0,data.mat)
         elif data.kind=="cylinder":
@@ -122,6 +127,7 @@ func flush() -> void:
             b.size=Vector3.ONE
             mesh=b
         if mesh is PrimitiveMesh:(mesh as PrimitiveMesh).material=data.mat
+        prototypes[prototype_key]=mesh
         var mm := MultiMesh.new()
         mm.transform_format=MultiMesh.TRANSFORM_3D
         mm.mesh=mesh;mm.instance_count=data.poses.size()
@@ -129,18 +135,29 @@ func flush() -> void:
         var n := MultiMeshInstance3D.new()
         n.name="Repeated"+str(data.kind)
         n.multimesh=mm
+        if data.kind=="cylinder":n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(n)
+    # One native multi-surface ArrayMesh per lighting sector, with shared materials.
+    var merged: Dictionary={}
+    var prepared_materials: Dictionary={}
     for key in surfaces:
         var data: Dictionary=surfaces[key]
+        var sector: String=str(data.get("sector","legacy"))
+        if not merged.has(sector):merged[sector]=ArrayMesh.new()
+        var mesh: ArrayMesh=merged[sector]
         var st: SurfaceTool=data.surface
-        # Normals were assigned while constructing the interior faces.
-        var mesh := st.commit()
-        var mat: Material=data.mat.duplicate()
-        if mat is BaseMaterial3D:(mat as BaseMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED
-        mesh.surface_set_material(0,mat)
-        var n := MeshInstance3D.new()
-        n.name="VaultSections";n.mesh=mesh
-        add_child(n)
+        var first: int=mesh.get_surface_count()
+        st.commit(mesh)
+        if mesh.get_surface_count()==first:continue
+        var mat_key: int=data.mat.get_instance_id()
+        if not prepared_materials.has(mat_key):
+            var mat: Material=data.mat.duplicate()
+            if mat is BaseMaterial3D:(mat as BaseMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED
+            prepared_materials[mat_key]=mat
+        mesh.surface_set_material(first,prepared_materials[mat_key])
+    for sector in merged:
+        var n:=MeshInstance3D.new();n.name="MergedStationSector_"+str(sector)
+        n.mesh=merged[sector];add_child(n)
     batches.clear();surfaces.clear()
 
 func picture(file: String,size: Vector2,p: Vector3,yaw: float,cutout: bool=false) -> void:
@@ -253,11 +270,12 @@ func extrusion(points: PackedVector2Array,z0: float,z1: float,mat: Material) -> 
 
 func triangle(a: Vector3,b: Vector3,c: Vector3,mat: Material,hint: Vector3=Vector3.ZERO) -> void:
     a=construction_transform*a;b=construction_transform*b;c=construction_transform*c;hint=construction_transform.basis*hint
-    var key := str(mat.get_instance_id())
+    var centre: Vector3=(a+b+c)/3.0
+    var key := str(mat.get_instance_id())+"_%d_%d" % [floori(centre.z/7.2),floori(centre.x/6.0)]
     if not surfaces.has(key):
         var surface := SurfaceTool.new()
         surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-        surfaces[key]={"surface":surface,"mat":mat}
+        surfaces[key]={"surface":surface,"mat":mat,"sector":"%d_%d" % [floori(centre.z/7.2),floori(centre.x/6.0)]}
     var st: SurfaceTool=surfaces[key].surface
     var normal := (b-a).cross(c-a).normalized()
     var reverse: bool=hint!=Vector3.ZERO and normal.dot(hint)<0.0

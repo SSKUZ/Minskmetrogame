@@ -17,10 +17,12 @@ const RY := 4.25
 const ARCH_FIRST := -3.60
 const ARCH_PITCH := 7.20
 const ARCH_COUNT := 13
-const VITRAL_RECESS := -0.04
+const VITRAL_RECESS := -0.16
+const VITRAL_HALF_WIDTH := .90
+const STOP_PORTAL_CLEARANCE := 1.70
 const SHELL_FRONT_INSET := 0.30
 const SHELL_BACK_INSET := 0.16
-const COFFER_DEPTH := 0.14
+const COFFER_DEPTH := 0.32
 const APRON_BOTTOM := 2.10
 const APRON_LOWER_INSET := 0.40
 const APRON_TILT := 0.095
@@ -34,6 +36,8 @@ var stair_stone: StandardMaterial3D
 var vestibule_stone: StandardMaterial3D
 var yellow: StandardMaterial3D
 var plaster: ShaderMaterial
+var oak: StandardMaterial3D
+var bench_base: StandardMaterial3D
 var glass_palette: Array[StandardMaterial3D]=[]
 var picture_surfaces: Dictionary={}
 
@@ -48,13 +52,15 @@ func _ready() -> void:
     floor_light=_photo("floor_light.jpg",Vector2(0.60,0.60),0.49)
     stair_stone=_photo("stair_granite.jpg",Vector2(1.0,0.30),0.64)
     vestibule_stone=_photo("vestibule_marble.jpg",Vector2(1.1,0.60),0.48)
+    oak=_photo("bench_oak.jpg",Vector2(.65,.30),.46)
+    bench_base=_photo("bench_base.jpg",Vector2(.60,.42),.63);bench_base.albedo_color=Color(.44,.33,.23)
     granite=wall_stone;yellow=_material(Color("#d6b240"),0.0,0.65)
     metal.albedo_color=Color("#a4a6a0");metal.roughness=0.37
     plaster=ShaderMaterial.new();plaster.shader=preload("res://modules/stations/institut_kultury/plaster.gdshader")
     plaster.set_shader_parameter("paint_color",Color("#e4e3dd"))
     for tint in ["#9d7c30","#bda34a","#d0b85b","#8d7135","#b99339","#a19058","#735738","#c2af72"]:
         var mat := _material(Color(tint),0.18,0.28)
-        mat.emission_enabled=true;mat.emission=Color(tint);mat.emission_energy_multiplier=0.09
+        mat.emission_enabled=true;mat.emission=Color(tint);mat.emission_energy_multiplier=0.18
         glass_palette.append(mat)
     _platform_floor();_track_walls();_vault()
     for i in range(ARCH_COUNT):_vitral_arch(ARCH_FIRST+float(i)*ARCH_PITCH,i)
@@ -123,19 +129,22 @@ func _track_walls() -> void:
             if phase==0:
                 _station_name(Vector3(_apron_face_x(side,2.62),2.62,z),-side*PI/2.0,"ИНСТИТУТ КУЛЬТУРЫ" if side<0 else "ІНСТЫТУТ КУЛЬТУРЫ")
             elif phase==2:
-                _wall_route_board(Vector3(_apron_face_x(side,2.66),2.66,z),-side*PI/2.0)
-        rod(Vector3(x-side*0.36,3.20,NORTH),Vector3(x-side*0.36,3.20,SOUTH),0.014,metal)
+                _wall_route_board(Vector3(_apron_face_x(side,2.66)-side*.015,2.66,z),-side*PI/2.0)
+        for cable in range(32):
+            var za: float=lerpf(NORTH,SOUTH,float(cable)/32.0)
+            var zb: float=lerpf(NORTH,SOUTH,float(cable+1)/32.0)
+            rod(Vector3(x-side*.36,3.20,za),Vector3(x-side*.36,3.20,zb),.014,metal)
         for i in range(53):
             var z: float=NORTH+float(i)*1.8
             box(Vector3(0.035,0.07,0.035),Vector3(x-side*0.34,3.20,z),metal)
 
 func _station_name(p: Vector3,yaw: float,text: String) -> void:
     var mesh := TextMesh.new();mesh.font=load(ART+"station_serif.ttf");mesh.text=text
-    mesh.font_size=127;mesh.pixel_size=0.01;mesh.depth=0.032;mesh.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-    var bronze := _material(Color("#98988e"),0.48,0.42);mesh.material=bronze
+    mesh.font_size=127;mesh.pixel_size=0.01;mesh.depth=0.050;mesh.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+    var bronze := _material(Color("#827c6e"),.66,.47);mesh.material=bronze
     var bounds: AABB=mesh.get_aabb()
-    var node := MeshInstance3D.new();node.name="RaisedStationName";node.mesh=mesh;node.position=p;node.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-APRON_TILT)
-    node.scale=Vector3(4.95/maxf(bounds.size.x,0.001),0.285/maxf(bounds.size.y,0.001),1.0);add_child(node)
+    var node := MeshInstance3D.new();node.name="RaisedStationName";node.mesh=mesh;node.position=p+Basis(Vector3.UP,yaw)*Vector3(0,0,.038);node.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-APRON_TILT)
+    node.scale=Vector3(5.05/maxf(bounds.size.x,.001),.34/maxf(bounds.size.y,.001),1.0);add_child(node)
 
 func _roof(a: float,z: float,inset: float=0.0) -> Vector3:
     return Vector3(CX+(RX-inset)*cos(a),SPRING+(RY-inset)*sin(a),z)
@@ -155,7 +164,8 @@ func _apron_face_x(side: float,y: float) -> float:
 
 func _wall_route_board(p: Vector3,yaw: float) -> void:
     var mat := StandardMaterial3D.new()
-    mat.albedo_texture=load(ART+"wall_route_photo.jpg");mat.roughness=0.74
+    mat.albedo_texture=load(ART+"wall_route.svg");mat.roughness=.70
+    mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;mat.alpha_scissor_threshold=.4
     mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
     var mesh := QuadMesh.new();mesh.size=Vector2(5.85,0.84);mesh.material=mat
     var node := MeshInstance3D.new();node.name="PhotographedRouteBoard"
@@ -206,7 +216,13 @@ func _vault_bay(z0: float,z1: float) -> void:
     for a in [coffer_a,PI-coffer_a]:
         quad(_roof(a,z0,SHELL_FRONT_INSET),_roof(a,z1,SHELL_FRONT_INSET),_roof(a,z1,SHELL_FRONT_INSET-COFFER_DEPTH),_roof(a,z0,SHELL_FRONT_INSET-COFFER_DEPTH),plaster,Vector3.RIGHT if a>PI/2 else Vector3.LEFT)
         var p: Vector3=_roof(a,(z0+z1)*0.5,SHELL_FRONT_INSET-COFFER_DEPTH*0.5)
-        box(Vector3(0.023,0.018,z1-z0),p,glow)
+        box(Vector3(.028,.022,z1-z0-.04),p,glow)
+        var side: float=-1.0 if a>PI/2 else 1.0
+        var wash:=SpotLight3D.new();wash.name="ConcealedCofferWash"
+        wash.position=_roof(a,(z0+z1)*.5,SHELL_FRONT_INSET-COFFER_DEPTH*.70)
+        wash.basis=Basis.looking_at(Vector3(-side*.65,.22,0),Vector3.UP)
+        wash.spot_range=4.1;wash.spot_angle=64;wash.spot_attenuation=1.1
+        wash.light_energy=.78;wash.light_color=Color(.98,.99,.96);wash.shadow_enabled=false;add_child(wash)
     for z in [z0,z1]:
         _arc_strip(coffer_a,PI-coffer_a,z-0.025,z+0.025,SHELL_FRONT_INSET,white)
     _shell_apron(-1.0,z0,z1);_shell_apron(1.0,z0,z1)
@@ -215,13 +231,13 @@ func _vault() -> void:
     var cursor: float=NORTH
     for i in range(ARCH_COUNT):
         var z: float=ARCH_FIRST+float(i)*ARCH_PITCH
-        _vault_bay(cursor,z-0.47)
-        cursor=z+0.47
+        _vault_bay(cursor,z-VITRAL_HALF_WIDTH)
+        cursor=z+VITRAL_HALF_WIDTH
     _vault_bay(cursor,SOUTH)
 
 func _recess_reveal(z: float) -> void:
     # A real opening in the vault; light and glass sit beyond its plaster lip.
-    _arc_strip(0,PI,z-0.39,z+0.39,VITRAL_RECESS-0.02,black)
+    _arc_strip(0,PI,z-.84,z+.84,VITRAL_RECESS-0.02,black)
     for side in [-1.0,1.0]:
         var coffer_a: float=acos(2.6/RX)
         var angles: Array[float]=[0.0,coffer_a,PI-coffer_a,PI]
@@ -231,8 +247,8 @@ func _recess_reveal(z: float) -> void:
             var a: float=angles[j];var b: float=angles[j+1]
             if b-a<0.00001:continue
             var face: float=_shell_inset((a+b)*0.5)
-            quad(_roof(a,z+side*0.47,face),_roof(b,z+side*0.47,face),_roof(b,z+side*0.39,VITRAL_RECESS),_roof(a,z+side*0.39,VITRAL_RECESS),plaster,Vector3(0,0,-side))
-        _arc_strip(0,PI,z+side*0.39-0.009,z+side*0.39+0.009,VITRAL_RECESS+0.012,metal)
+            quad(_roof(a,z+side*VITRAL_HALF_WIDTH,face),_roof(b,z+side*VITRAL_HALF_WIDTH,face),_roof(b,z+side*.84,VITRAL_RECESS),_roof(a,z+side*.84,VITRAL_RECESS),plaster,Vector3(0,0,-side))
+        _arc_strip(0,PI,z+side*.84-0.009,z+side*.84+0.009,VITRAL_RECESS+0.012,metal)
 
 func _arc_strip(a0: float,a1: float,z0: float,z1: float,inset: float,mat: Material) -> void:
     var count: int=maxi(1,int(ceil((a1-a0)*55.0)))
@@ -249,43 +265,44 @@ func _vitral_arch(z: float,index: int) -> void:
             var a: float=offset+float(row)*1.18/34.0
             var b: float=offset+float(row+1)*1.18/34.0
             for col in range(8):
-                var z0: float=z-0.375+float(col)*0.75/8.0
-                var z1: float=z0+0.75/8.0
+                var z0: float=z-.82+float(col)*1.64/8.0
+                var z1: float=z0+1.64/8.0
                 var mat: Material=glass_palette[(row*7+col*3+index*5+side)%glass_palette.size()]
                 _arc_strip(a+0.002,b-0.002,z0+0.004,z1-0.004,VITRAL_RECESS+0.010,mat)
-                for rib in range(4):
-                    var zr: float=lerpf(z0,z1,(float(rib)+0.5)/4.0)
-                    _arc_strip(a+0.003,b-0.003,zr-0.0014,zr+0.0014,VITRAL_RECESS+0.013,glass_palette[(row*7+col*3+index*5+side+1)%glass_palette.size()])
-            _arc_strip(a,a+0.0025,z-0.38,z+0.38,VITRAL_RECESS+0.021,metal)
+            _arc_strip(a,a+0.0025,z-.83,z+.83,VITRAL_RECESS+0.021,metal)
         for col in range(9):
-            var zz: float=z-0.38+float(col)*0.76/8.0
+            var zz: float=z-.83+float(col)*1.66/8.0
             _arc_strip(offset,offset+1.18,zz-0.004,zz+0.004,VITRAL_RECESS+0.024,metal)
         var file: String=["glass_builder.jpg","glass_musician.jpg","glass_player.jpg","glass_reader.jpg"][(index+side)%4]
         _figure(file,z,side==0)
-    # The centre of each arch carries a curved bank of prismatic white fluorescent luminaires.
+    # Thick projecting fluorescent bank. White sections run along Z, across the arch bank.
+    _arc_strip(1.18,PI-1.18,z-.85,z+.85,.08,metal)
+    for edge in [-1.0,1.0]:
+        for k in range(48):
+            var a: float=lerpf(1.18,PI-1.18,float(k)/48.0)
+            var b: float=lerpf(1.18,PI-1.18,float(k+1)/48.0)
+            quad(_roof(a,z+edge*.85,.08),_roof(b,z+edge*.85,.08),_roof(b,z+edge*.85,.28),_roof(a,z+edge*.85,.28),metal,Vector3(0,0,edge))
     for j in range(44):
-        var a: float=lerpf(1.18,PI-1.18,(float(j)+0.5)/44.0)
-        var p: Vector3=_roof(a,z,VITRAL_RECESS+0.045)
-        var tangent := Vector3(-RX*sin(a),RY*cos(a),0).normalized()
-        var inward := Vector3(-tangent.y,tangent.x,0)
-        var basis := Basis(tangent,inward,Vector3.BACK)
-        box(Vector3(0.072,0.045,0.79),p,metal,basis)
-        box(Vector3(0.024,0.026,0.72),p+inward*0.035,glow,basis)
-        for segment in range(8):
-            box(Vector3(0.058,0.023,0.068),p+inward*0.028+Vector3(0,0,-0.315+float(segment)*0.09),_lens_material(),basis)
-        for end in [-1.0,1.0]:box(Vector3(0.085,0.07,0.045),p+Vector3(0,0,float(end)*0.38),black,basis)
-    var light := OmniLight3D.new();light.name="ArchLight"+str(index);light.position=Vector3(CX,6.65,z)
-    light.light_color=Color(1.0,0.98,0.94);light.light_energy=0.95;light.omni_range=9.0;light.omni_attenuation=0.95;add_child(light)
-    # Shadow sources are confined to three arch groups; remaining arches use the diffuse light above.
-    if index not in [1,6,11]:return
+        var a: float=lerpf(1.18,PI-1.18,(float(j)+.5)/44.0)
+        var p: Vector3=_roof(a,z,.18)
+        var tangent:=Vector3(-RX*sin(a),RY*cos(a),0).normalized()
+        var inward:=Vector3(-tangent.y,tangent.x,0)
+        var basis:=Basis(tangent,inward,Vector3.BACK)
+        box(Vector3(.132,.17,1.59),p,metal,basis)
+        box(Vector3(.052,.038,1.43),p+inward*.122,glow,basis)
+        for segment in range(12):
+            box(Vector3(.112,.034,.108),p+inward*.112+Vector3(0,0,-.66+float(segment)*.12),_lens_material(),basis)
+        for end in [-1.0,1.0]:box(Vector3(.14,.19,.055),p+Vector3(0,0,float(end)*.785),metal,basis)
+    # The side vitral reveals remain readable, with concealed light set back from the lip.
     for side in [-1.0,1.0]:
-        var wash := SpotLight3D.new();wash.name="VaultWash"+str(index)
-        wash.position=Vector3(CX+side*2.1,6.55,z);add_child(wash)
-        wash.look_at(Vector3(CX+side*7.9,2.15,z),Vector3.UP)
-        wash.light_color=Color(0.98,1.0,0.96);wash.light_energy=0.70
-        wash.spot_range=11.0;wash.spot_angle=65.0;wash.spot_attenuation=0.8
-        wash.shadow_enabled=true
-        wash.shadow_bias=0.035;wash.shadow_normal_bias=0.25
+        var aa: float=.015 if side>0.0 else PI-1.18
+        for edge in [-1.0,1.0]:_arc_strip(aa,aa+1.165,z+edge*.85-.012,z+edge*.85+.012,VITRAL_RECESS+.11,glow)
+        var light:=OmniLight3D.new();light.name="RecessedVitralWash"
+        light.position=_roof(.55 if side>0.0 else PI-.55,z,VITRAL_RECESS+.10)
+        light.light_color=Color(1.0,.96,.84);light.light_energy=.34;light.omni_range=3.6
+        light.omni_attenuation=1.4;light.shadow_enabled=false;add_child(light)
+    var light:=OmniLight3D.new();light.name="ArchLight"+str(index);light.position=Vector3(CX,6.65,z)
+    light.light_color=Color(1.0,.98,.94);light.light_energy=.95;light.omni_range=6.6;light.omni_attenuation=1.1;light.shadow_enabled=false;add_child(light)
 
 var lens: StandardMaterial3D
 func _lens_material() -> StandardMaterial3D:
@@ -298,13 +315,13 @@ func _figure(file: String,z: float,right: bool) -> void:
         var t0: float=float(j)/14.0;var t1: float=float(j+1)/14.0
         var a: float=lerpf(0.015,0.33,t0);var b: float=lerpf(0.015,0.33,t1)
         if not right:a=PI-a;b=PI-b
-        _art_quad(file,_roof(a,z-0.369,VITRAL_RECESS+0.030),_roof(a,z+0.369,VITRAL_RECESS+0.030),_roof(b,z+0.369,VITRAL_RECESS+0.030),_roof(b,z-0.369,VITRAL_RECESS+0.030),Rect2(0,1.0-t1,1,t1-t0),true)
+        _art_quad(file,_roof(a,z-.81,VITRAL_RECESS+0.030),_roof(a,z+.81,VITRAL_RECESS+0.030),_roof(b,z+.81,VITRAL_RECESS+0.030),_roof(b,z-.81,VITRAL_RECESS+0.030),Rect2(0,1.0-t1,1,t1-t0),true)
 
 func _art_quad(file: String,a: Vector3,b: Vector3,c: Vector3,d: Vector3,uv: Rect2,emitting: bool=false) -> void:
     if not picture_surfaces.has(file):
         var st := SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
         var mat := StandardMaterial3D.new();mat.albedo_texture=load(ART+file);mat.roughness=0.30;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-        if emitting:mat.emission_enabled=true;mat.emission_texture=mat.albedo_texture;mat.emission=Color.WHITE;mat.emission_energy_multiplier=0.12
+        if emitting:mat.emission_enabled=true;mat.emission_texture=mat.albedo_texture;mat.emission=Color.WHITE;mat.emission_energy_multiplier=0.22
         picture_surfaces[file]={"surface":st,"material":mat}
     var st: SurfaceTool=picture_surfaces[file].surface
     var normal := (b-a).cross(d-a).normalized()
@@ -324,18 +341,26 @@ func _vault_y(x: float) -> float:
     return SPRING+RY*sqrt(maxf(0.0,1.0-pow(x/RX,2.0)))
 
 func _end(direction: float,start: float) -> void:
-    # Exact arch-shaped tympanum, closed above the staircase and the two independent track mouths.
+    # Segmented white end cladding. Each front panel has its own dark, recessed joint.
     var xs: Array[float]=[-RX,-8.212,-4.512,-3.70,3.70,4.512,8.212,RX]
-    for i in range(1,96):xs.append(-RX+float(i)*RX*2.0/96.0)
+    for i in range(-9,10):
+        var x: float=float(i)*.98
+        if absf(x)<RX:xs.append(x)
     xs.sort()
+    var seam:=_material(Color("#5d5c56"),0,.87)
     for i in range(xs.size()-1):
         var a: float=xs[i];var b: float=xs[i+1]
-        if b-a<0.0001:continue
-        var x: float=(a+b)*0.5
-        var bottom: float=5.30 if absf(x)<3.70 else 4.62 if absf(x)>4.512 and absf(x)<8.212 else 0.0
+        if b-a<.0001:continue
+        var x: float=(a+b)*.5
+        var bottom: float=5.30 if absf(x)<3.70 else 4.62 if absf(x)>4.512 and absf(x)<8.212 else -.55
         var ya: float=maxf(bottom,_vault_y(a));var yb: float=maxf(bottom,_vault_y(b))
-        var z0: float=start;var z1: float=start+direction*0.30
-        for z in [z0,z1]:quad(Vector3(CX+a,bottom,float(z)),Vector3(CX+b,bottom,float(z)),Vector3(CX+b,yb,float(z)),Vector3(CX+a,ya,float(z)),white,Vector3(0,0,-direction))
+        var z0: float=start;var z1: float=start+direction*.30
+        # Complete recessed substrate is visible only in 12 mm seams between front panels.
+        for zz in [start+direction*.035,z1]:
+            quad(Vector3(CX+a,bottom,zz),Vector3(CX+b,bottom,zz),Vector3(CX+b,yb,zz),Vector3(CX+a,ya,zz),seam,Vector3(0,0,-direction if zz!=z1 else direction))
+        var left: float=a+.006;var right: float=b-.006
+        var plan:=PackedVector2Array([Vector2(CX+left,bottom),Vector2(CX+right,bottom),Vector2(CX+right,maxf(bottom,_vault_y(right))),Vector2(CX+left,maxf(bottom,_vault_y(left)))])
+        extrusion(plan,minf(z0,z0+direction*.030),maxf(z0,z0+direction*.030),plaster)
         quad(Vector3(CX+a,bottom,z0),Vector3(CX+a,bottom,z1),Vector3(CX+b,bottom,z1),Vector3(CX+b,bottom,z0),white,Vector3.DOWN)
         quad(Vector3(CX+a,ya,z0),Vector3(CX+b,yb,z0),Vector3(CX+b,yb,z1),Vector3(CX+a,ya,z1),white,Vector3.UP)
     # Close exposed jamb thickness without filling any stair or tunnel opening.
@@ -419,10 +444,16 @@ func _controller_booth(p: Vector3) -> void:
 
 func _information_furniture(z: float) -> void:
     # Three square information pylons, readable from all four platform approaches.
-    for side in [-1.0,1.0]:box(Vector3(0.48,0.39,1.72),Vector3(CX,FY+0.195,z+side*1.42),wall_stone)
+    for side in [-1.0,1.0]:box(Vector3(0.48,0.39,1.72),Vector3(CX,FY+0.195,z+side*1.42),bench_base)
     for i in range(15):
         if i in [6,7,8]:continue
-        box(Vector3(0.66,0.065,0.273),Vector3(CX,FY+0.43,z-2.04+float(i)*0.292),timber)
+        var seat_z: float=z-2.04+float(i)*.292
+        var outline:=PackedVector2Array([Vector2(CX-.316,FY+.3975),Vector2(CX+.316,FY+.3975),Vector2(CX+.33,FY+.4115),Vector2(CX+.33,FY+.4485),Vector2(CX+.316,FY+.4625),Vector2(CX-.316,FY+.4625),Vector2(CX-.33,FY+.4485),Vector2(CX-.33,FY+.4115)])
+        extrusion(outline,seat_z-.1365,seat_z+.1365,oak)
+    for side in [-1.0,1.0]:
+        for seam_z in [-.48,0.0,.48]:
+            for face in [-1.0,1.0]:
+                box(Vector3(.004,.365,.010),Vector3(CX+face*.242,FY+.195,z+side*1.42+float(seam_z)),black)
     var steel := _material(Color("#79756b"),0.64,0.40)
     box(Vector3(0.66,3.85,0.66),Vector3(CX,FY+1.925,z),steel)
     var panel := Vector3(CX,FY+2.08,z)
@@ -452,18 +483,22 @@ func _information_furniture(z: float) -> void:
 func _railway() -> void:
     var detail := preload("res://modules/stations/institut_kultury/track_detail.gd").new();detail.name="DetailedStationTracks"
     detail.start_z=track_min_z;detail.finish_z=track_max_z;add_child(detail)
-    for x in [0.992,-11.732]:
+    for x in [.992,-11.732]:
         for direction in [-1.0,1.0]:
-            var end: float=NORTH if direction<0 else SOUTH
-            var length: float=absf((track_min_z if direction<0 else track_max_z)-end)
-            var mid: float=end+direction*length*0.5
-            box(Vector3(3.8,0.20,length),Vector3(float(x),4.72,mid),vestibule_stone)
+            var end: float=NORTH if direction<0.0 else SOUTH
+            var length: float=absf((track_min_z if direction<0.0 else track_max_z)-end)
+            var pieces: int=ceili((length-.30)/.5)
+            for i in range(pieces):
+                var a: float=.30+float(i)*.5;var b: float=minf(length,a+.5)
+                var mid: float=end+direction*(a+b)*.5
+                box(Vector3(3.8,.20,b-a),Vector3(float(x),4.72,mid),vestibule_stone)
+                for side in [-1.0,1.0]:
+                    box(Vector3(.20,5.17,b-a),Vector3(float(x)+side*1.95,2.035,mid),vestibule_stone)
+                    for h in [.6,1.0,1.5,2.0,2.5]:
+                        rod(Vector3(float(x)+side*1.82,float(h),end+direction*a),Vector3(float(x)+side*1.82,float(h),end+direction*b),.018,black)
             for side in [-1.0,1.0]:
-                box(Vector3(0.20,5.17,length),Vector3(float(x)+side*1.95,2.035,mid),vestibule_stone)
-                for h in [0.6,1.0,1.5,2.0,2.5]:rod(Vector3(float(x)+side*1.82,float(h),end),Vector3(float(x)+side*1.82,float(h),end+direction*length),0.018,black)
-                for j in range(int(length/0.8)):
-                    box(Vector3(0.025,0.55,0.055),Vector3(float(x)+side*1.83,1.65,end+direction*(float(j)+0.5)*0.8),metal)
-            # Keep all four running mouths open; never add a black end cap.
+                for j in range(int(length/.8)):
+                    box(Vector3(.025,.55,.055),Vector3(float(x)+side*1.83,1.65,end+direction*(float(j)+.5)*.8),metal)
 
 func _driver_equipment() -> void:
     var infrastructure := get_node("StationInfrastructure")
@@ -485,6 +520,10 @@ func _driver_equipment() -> void:
         var end: float=NORTH if direction<0 else SOUTH
         var yaw: float=0 if direction<0 else PI
         var root := Node3D.new();root.name="Track%dHeadMirror" % (1 if side>0.0 else 2);root.position=Vector3(CX+side*4.66,FY+1.36,_tz_stop_z(side)+direction*TZ_MIRROR_LEAD);add_child(root);_tz_aim_mirror(root,side)
+        var back_mat:=_material(Color("#808586"),0,.84)
+        back_mat.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED;back_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+        var back_mesh:=BoxMesh.new();back_mesh.size=Vector3(.61,1.56,.05);back_mesh.material=back_mat
+        var back:=MeshInstance3D.new();back.name="OpaqueMatteMirrorBack";back.mesh=back_mesh;back.position.z=-.015;root.add_child(back)
         var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/institut_kultury/driver_mirrors.gd"));mirror.name="ReflectingSurface"
         var q := QuadMesh.new();q.size=Vector2(0.57,1.52);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);mirror.position.z=0.022;root.add_child(mirror)
         var frame := _material(Color("#d8d8c7"),0.18,0.42)
@@ -525,7 +564,7 @@ func _tz_portal_z(direction: float) -> float:
     return NORTH if direction<0.0 else SOUTH
 
 func _tz_stop_z(side: float) -> float:
-    var north_stop: float=STOP_Z+TZ_NOSE_LOCAL_Z
+    var north_stop: float=NORTH+STOP_PORTAL_CLEARANCE
     return north_stop if side>0.0 else 2.0*MID-north_stop
 
 func _tz_aim_mirror(root: Node3D,side: float) -> void:

@@ -21,8 +21,8 @@
     "floor_y": -0.33,
     "retain_depth": 0.3,
     "existing_throat_depth": 12.888,
-    "existing_outer_half_width": 2.05,
-    "existing_roof_top": 4.82
+    "existing_outer_half_width": 2.1,
+    "existing_roof_top": 4.9
   },
   "track": {
     "rail_head_y": 0,
@@ -121,7 +121,8 @@
   "limitations": [
     "Upper fare halls and their rear wall extend to 26.245 m; expansion starts at 27 m. Preserve the existing recessed vault, granite apron and signage intervals.",
     "All four authored rail mouths remain open; no end caps. Optional geometry loads only on request.",
-    "Final private lining/track meshes, after reversible station cuts, are the collision source for future character integration. Never place a collider across the open track."
+    "Final private lining/track meshes, after reversible station cuts, are the collision source for future character integration. Never place a collider across the open track.",
+    "Authored throat roof and walls start at retained depth .30m in .5m pieces; removal volume includes 5cm clearance around the original 2.05m/4.82m shell. No coincident front lintel or overlapping optional lining."
   ],
-  "publication_revision": 1
+  "publication_revision": 2
 }
