@@ -23,8 +23,8 @@
       "dependencies": []
     },
     "park_chelyuskintsev": {
-      "source_commit": "311f4667c0d885b39a34c0df9d2ea8f8e741e1ad",
-      "pack_sha256": "9f71b3170c5de8c2ec7f3dd6734e4384f8acce658e10815ba6f47d8395672f89",
+      "source_commit": "35d443b9b6f6b315e7034226348f5324a980c715",
+      "pack_sha256": "0c03cf15bc69d77682480175df0368b46c7dbed3d67967f94262e638acd5969e",
       "category": "station",
       "scene": "modules/stations/park_chelyuskintsev/park_chelyuskintsev.tscn",
       "dependencies": []

@@ -494,11 +494,13 @@
       "chunk_bytes": 8388608
     },
     "park_chelyuskintsev": {
-      "file": "park_chelyuskintsev-9f71b3170c5de8c2ec7f.pck",
-      "sha256": "9f71b3170c5de8c2ec7f3dd6734e4384f8acce658e10815ba6f47d8395672f89",
-      "bytes": 21817440,
+      "file": "park_chelyuskintsev-0c03cf15bc69d7768248.pck",
+      "sha256": "0c03cf15bc69d77682480175df0368b46c7dbed3d67967f94262e638acd5969e",
+      "bytes": 22503840,
       "warmup": [
         "res://modules/stations/park_chelyuskintsev/art/advert_atlas.svg",
+        "res://modules/stations/park_chelyuskintsev/art/bench_creator_source.jpg",
+        "res://modules/stations/park_chelyuskintsev/art/bench_creator_spray.png",
         "res://modules/stations/park_chelyuskintsev/art/bronze_name_be.png",
         "res://modules/stations/park_chelyuskintsev/art/bronze_name_ru.png",
         "res://modules/stations/park_chelyuskintsev/art/chandelier_glass.jpg",
