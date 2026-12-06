@@ -13,11 +13,13 @@ const MID := 39.612
 # -X head at +Z. This does not change train control or route signage.
 const V106_NOSE_LOCAL_Z := -10.055000305175781
 const V106_FULL_LENGTH := 80.72875107237697
-const HEAD_STOP_NORTH := STOP_Z+V106_NOSE_LOCAL_Z
-const HEAD_STOP_SOUTH := 2.0*MID-HEAD_STOP_NORTH
 const WEST_HALL_CENTRE_Z := 91.95
 const WEST_HALL_LENGTH := 14.30
 const WEST_STAIR_WALL_FRONT := WEST_HALL_CENTRE_Z-WEST_HALL_LENGTH*.5
+const EAST_SCREEN_FRONT_Z := -10.50
+const EAST_MIRROR_Z := EAST_SCREEN_FRONT_Z+1.60
+const HEAD_STOP_NORTH := EAST_MIRROR_Z+1.10
+const HEAD_STOP_SOUTH := WEST_STAIR_WALL_FRONT-.95-1.10
 # +X edge: +Z west/Vostok/centre (route 2). -X edge: -Z east/Uruchye (route 1).
 # One binding supplies both wall maps and every face of the hanging boards.
 const PLATFORM_ROUTES := {
@@ -107,6 +109,7 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     await _finish_details()
     if not await _line_checkpoint(): return
+    _creator_graffiti()
     _refine_platform_foundation()
     await _flush_batches()
     if line_work!=null: line_work.finish(self)
@@ -554,7 +557,12 @@ func _equipment() -> void:
         var root := Node3D.new()
         root.name="Track1HeadMirror" if side>0.0 else "Track2HeadMirror"
         root.position=Vector3(CX+side*4.43,FY+1.36,stop+direction*1.10)
-        root.rotation.y=(PI if direction>0.0 else 0.0)-side*direction*deg_to_rad(15.0)
+        var train_root: float=stop+direction*V106_NOSE_LOCAL_Z
+        var eye:=Vector3((.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
+        var target:=Vector3(CX+side*4.45,FY+1.10,Z1-.40 if side>0.0 else Z0+.40)
+        var normal: Vector3=((eye-root.position).normalized()+(target-root.position).normalized()).normalized()
+        root.basis=Basis.looking_at(-normal,Vector3.UP)
+        root.set_meta("active_cab_eye_m",eye);root.set_meta("platform_far_target_m",target)
         add_child(root)
         var backing := MeshInstance3D.new();var body := BoxMesh.new()
         body.size=Vector3(0.71,1.88,0.06);backing.mesh=body;backing.material_override=white;root.add_child(backing)
@@ -769,7 +777,7 @@ func _closed_east_screen() -> void:
     var height := 4.65
     var y := FY-0.02+height*0.5
     _screen_wall("ClosedVestibuleRearWall",Vector3(10.0,height,0.35),Vector3(CX,y,Z0-0.155),gypsum)
-    var room_front := -10.50
+    var room_front := EAST_SCREEN_FRONT_Z
     var room_back := Z0-0.30
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
@@ -866,6 +874,7 @@ func _head_stop_markers(side: float,z: float,direction: float) -> void:
     point.position=Vector3(x,0,z)
     point.rotation.y=0.0 if direction>0.0 else PI
     point.set_meta("travel_direction_z",direction)
+    point.set_meta("train_root_stop_z",z+direction*V106_NOSE_LOCAL_Z)
     point.set_meta("train_length_m",V106_FULL_LENGTH)
     point.set_meta("tail_z",z-direction*V106_FULL_LENGTH)
     point.set_meta("head_platform_margin_m",z-Z0 if direction<0.0 else Z1-z)
@@ -897,3 +906,17 @@ func _refine_platform_foundation() -> void:
         for dx in [-.82,.82]:
             _b("ClockWallStandoff",Vector3(.055,.085,.020),Vector3(clock.position.x+float(dx),4.45,z-direction*(.14+.0075)),steel)
 
+
+func _creator_graffiti() -> void:
+    # Original artwork 3. Alpha comes from its original paint colours, not a new picture.
+    # Crop excludes the option number and the adjacent design; the wall stays visible.
+    var paint:=ShaderMaterial.new()
+    paint.shader=preload("res://modules/stations/borisovsky_trakt/graffiti_paint.gdshader")
+    paint.set_shader_parameter("ink_map",preload("res://modules/stations/borisovsky_trakt/art_v69/zvkadre_graffiti_03.png"))
+    var mesh:=QuadMesh.new();mesh.size=Vector2(2.40,2.40*360.0/696.0)
+    var wall_front: float=Z0-.155+.35*.5
+    var node:=_mesh("CreatorGraffiti03",mesh,Vector3(CX+1.80,FY+1.55,wall_front+.004),paint)
+    node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    node.set_meta("portable_role","painted_wall_art")
+    node.set_meta("source_crop_px",Rect2i(18,112,696,360))
+    node.set_meta("location","Inside the closed east exit, on rear wall between decorative screen and backing wall")
