@@ -435,7 +435,11 @@
       41,
       53
     ],
-    "well_kept_open": true
+    "well_kept_open": true,
+    "bypass_inner_half_width_m": 2.16,
+    "well_wall_half_width_m": 2,
+    "well_wall_thickness_m": 0.16,
+    "side_foundation_join": "_bypass_outline: inner boundary at wall outer/back plane on both sides; no visible coplanar foundation or slab faces."
   },
   "visual_corridors": {
     "source": "_side_exit_corridors / _receding_corridor",

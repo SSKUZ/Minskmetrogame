@@ -14,6 +14,7 @@ const SOUTH := 84.20
 const WELL_BACK := 41.0
 const WELL_TOP := 53.0
 const WELL_HALF := 2.0
+const WELL_WALL_THICKNESS := .16
 const LOWER := FY-5.40
 const VAULT_RADIUS := 8.96
 const VAULT_SPRING := 3.94
@@ -334,8 +335,8 @@ func _lower_interchange() -> void:
     var length: float=WELL_TOP-WELL_BACK
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        var x: float=CX+side*(WELL_HALF+0.08)
-        _solid_box(Vector3(0.16,5.65,length),Vector3(x,FY-2.70,(WELL_TOP+WELL_BACK)*0.5),pale)
+        var x: float=CX+side*(WELL_HALF+WELL_WALL_THICKNESS*.5)
+        _solid_box(Vector3(WELL_WALL_THICKNESS,5.65,length),Vector3(x,FY-2.70,(WELL_TOP+WELL_BACK)*0.5),pale)
         box(Vector3(0.21,0.24,length),Vector3(x,FY+0.12,(WELL_TOP+WELL_BACK)*0.5),grey)
         for i in range(10):
             if not await _line_checkpoint(): return
@@ -1040,7 +1041,10 @@ func _bypass_outline(side: float,low: float,high: float,recess: float) -> Packed
     var zs:=_outline_zs(low,high)
     var plan:=PackedVector2Array()
     for z in zs:plan.append(Vector2(CX+side*(_platform_half_width(z)-recess),z))
-    plan.append(Vector2(CX+side*WELL_HALF,high));plan.append(Vector2(CX+side*WELL_HALF,low))
+    # Slab and foundation meet the BACK of the solid well wall.
+    # Their former inner faces at WELL_HALF were coplanar with the visible marble.
+    var inner: float=WELL_HALF+WELL_WALL_THICKNESS
+    plan.append(Vector2(CX+side*inner,high));plan.append(Vector2(CX+side*inner,low))
     return plan
 
 func _plan_body(label: String,plan: PackedVector2Array,bottom: float,top: float,mat: Material) -> void:

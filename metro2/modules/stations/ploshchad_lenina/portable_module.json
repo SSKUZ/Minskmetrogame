@@ -89,7 +89,11 @@
         "bench_slat_bevel_m": 0.004,
         "bench_slat_gap_m": 0.006,
         "stair_safety_bands": "first tread of each flight, two bands per exit",
-        "stair_safety_band_depth_m": 0.14
+        "stair_safety_band_depth_m": 0.14,
+        "well_side_wall_thickness_m": 0.16,
+        "bypass_inner_half_width_m": 2.16,
+        "bypass_marble_face_half_width_m": 2,
+        "bypass_wall_join": "Native slab and foundation inner faces meet outside/back of solid marble well wall; visible inner wall has no coplanar structural faces."
       }
     },
     {
