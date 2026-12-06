@@ -32,7 +32,7 @@
       "parameters": {
         "upper_corridor_floor_y": 5.3805,
         "corridor_side_opening_width": 2.05,
-        "tunnel_sign_bays_per_wall": 2,
+        "tunnel_sign_bays_per_wall": 4,
         "head_clock_platform_offset_m": 0.55,
         "name_panels_per_wall": 3,
         "route_maps_per_wall": 2,
@@ -47,11 +47,13 @@
         ],
         "end_information_bay_z_m": [
           8.612,
+          29.278667,
+          49.945333,
           70.612
         ],
         "recessed_exit_sign_depth_m": 1.35,
         "recessed_exit_sign_y_m": 4.39,
-        "front_ad_screen_y_m": 5.48,
+        "front_ad_screen_y_m": 5.6155,
         "platform_under_stair_half_width_m": 3.86,
         "platform_return_length_m": 0.75,
         "platform_return_portal_gap_m": 0.04,
@@ -65,7 +67,29 @@
         ],
         "mirror_case_local_z_m": -0.02,
         "mirror_case_roughness": 0.84,
-        "developer_easter_egg": false
+        "developer_easter_egg": false,
+        "front_ad_screen_scale": 1.55,
+        "front_ad_case_size_m": [
+          2.2475,
+          1.271,
+          0.09
+        ],
+        "front_ad_picture_size_m": [
+          2.0925,
+          1.1315
+        ],
+        "front_ad_case_lower_edge_y_m": 4.98,
+        "portal_wall_station_front_offset_m": 0.125,
+        "portal_stub_roof_start_offset_m": 0.27,
+        "portal_stub_roof_length_m": 7.63,
+        "portal_header_grey_band_y_m": [
+          4.8,
+          5.36
+        ],
+        "bench_slat_bevel_m": 0.004,
+        "bench_slat_gap_m": 0.006,
+        "stair_safety_bands": "first tread of each flight, two bands per exit",
+        "stair_safety_band_depth_m": 0.14
       }
     },
     {
@@ -178,6 +202,68 @@
       "roughness": 0.84,
       "metallic": 0,
       "notes": "Opaque closed native BoxMesh behind reflecting QuadMesh; #808586."
+    },
+    {
+      "id": "weathered_end_marble",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/ploshchad_lenina/end_finish.gdshader",
+      "shader": {
+        "path": "res://modules/stations/ploshchad_lenina/end_finish.gdshader",
+        "parameters": {
+          "stone": "white_marble.jpg",
+          "tint": [
+            0.94,
+            0.93,
+            0.88
+          ],
+          "dirt_strength": 0.12,
+          "panel_joints": true
+        },
+        "adaptation": "required"
+      }
+    },
+    {
+      "id": "weathered_end_plaster",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/ploshchad_lenina/end_finish.gdshader",
+      "shader": {
+        "path": "res://modules/stations/ploshchad_lenina/end_finish.gdshader",
+        "parameters": {
+          "stone": "ceiling_paint.jpg",
+          "tint": [
+            0.94,
+            0.93,
+            0.89
+          ],
+          "dirt_strength": 0.14,
+          "panel_joints": false
+        },
+        "adaptation": "required"
+      }
+    },
+    {
+      "id": "bench_oak",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/ploshchad_lenina/ploshchad_lenina.gd",
+      "roughness": 0.46,
+      "metallic": 0,
+      "notes": "Independent copy of the existing Pobedy bench oak image, original slat positions retained; closed bevelled native geometry."
+    },
+    {
+      "id": "portal_grey",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/ploshchad_lenina/ploshchad_lenina.gd",
+      "roughness": 0.86,
+      "metallic": 0,
+      "notes": "ceiling_paint.jpg multiplied by [.69,.70,.69]. Single integral end-wall band and recessed stub roof."
+    },
+    {
+      "id": "dark_marble_stairs",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/ploshchad_lenina/ploshchad_lenina.gd",
+      "roughness": 0.48,
+      "metallic": 0,
+      "notes": "Retained floor_veined.jpg at [.90,.35] metre scale; tint [.45,.46,.44]. Existing stair coordinates, heights and collision retained."
     }
   ],
   "textures": [
@@ -227,6 +313,12 @@
       "id": "platform_south_owner",
       "source": "file",
       "path": "res://modules/stations/ploshchad_lenina/art/platform_south_owner.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "bench_oak",
+      "source": "file",
+      "path": "res://modules/stations/ploshchad_lenina/art/bench_oak.jpg",
       "usage": "albedo"
     }
   ],

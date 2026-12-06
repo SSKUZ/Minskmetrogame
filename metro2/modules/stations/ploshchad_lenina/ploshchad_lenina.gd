@@ -21,6 +21,10 @@ const VAULT_RISE := 3.88
 var wall_stone: StandardMaterial3D
 var pale: StandardMaterial3D
 var stair_stone: StandardMaterial3D
+var bench_oak: StandardMaterial3D
+var portal_grey: StandardMaterial3D
+var end_marble: ShaderMaterial
+var end_plaster: ShaderMaterial
 var grey: StandardMaterial3D
 var dark: StandardMaterial3D
 var gold: StandardMaterial3D
@@ -49,7 +53,14 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     pale=_photo("white_marble.jpg",Vector2(1.10,0.58),0.44)
     if not await _line_checkpoint(): return
-    stair_stone=_photo("stair_granite.jpg",Vector2(1.2,0.18),0.63)
+    stair_stone=_photo("floor_veined.jpg",Vector2(.90,.35),.48)
+    stair_stone.albedo_color=Color(.45,.46,.44)
+    bench_oak=_photo("bench_oak.jpg",Vector2(.65,.30),.46)
+    bench_oak.metallic_specular=.36
+    portal_grey=_photo("ceiling_paint.jpg",Vector2(1.2,1.2),.86)
+    portal_grey.albedo_color=Color(.69,.70,.69)
+    end_marble=_end_material("white_marble.jpg",Color(.94,.93,.88),.12,true)
+    end_plaster=_end_material("ceiling_paint.jpg",Color(.94,.93,.89),.14,false)
     if not await _line_checkpoint(): return
     grey=_photo("floor_grey.jpg",Vector2(0.60,0.60),0.29)
     if not await _line_checkpoint(): return
@@ -184,13 +195,13 @@ func _walls() -> void:
             if not await _line_checkpoint(): return
             var z: float=MID+float(offset)
             box(Vector3(0.023,2.10,4.2),Vector3(x-side*0.165,2.38,z),pale)
-            if side<0.0:picture("name_ru.jpg",Vector2(4.2,2.10),Vector3(x-side*0.18,2.38,z),-side*PI/2.0)
+            if side<0.0:picture("name_ru.jpg",Vector2(4.2,2.10),Vector3(x-side*0.190,2.38,z),-side*PI/2.0)
             else:_name_be(Vector3(x-side*0.19,2.38,z),-side*PI/2.0)
         for offset in [-12.5,12.5]:
             if not await _line_checkpoint(): return
             picture("route_track1.svg" if side>0 else "route_track2.svg",Vector2(4.70,0.745),Vector3(x-side*0.18,2.72,MID+float(offset)),-side*PI/2.0,true)
-        # One exit information bay near each end, on each track wall.
-        for offset in [-31.0,31.0]:
+        # Four evenly spaced raised information bays on each track wall.
+        for offset in [-31.0,-10.333333,10.333333,31.0]:
             await _raised_sign_bay(side,MID+float(offset),"platform_north_owner.svg" if offset<0.0 else "platform_south_owner.svg")
 
 func _raised_sign_bay(side: float,z: float,file: String) -> void:
@@ -279,7 +290,7 @@ func _vault_end(direction: float,start: float) -> void:
         if not await _line_checkpoint(): return
         xs.append(VAULT_RADIUS*cos(float(i)*PI/72.0))
     xs.sort()
-    var front: float=start-direction*0.045
+    var front: float=start-direction*0.125
     var back: float=start+direction*0.27
     for i in range(xs.size()-1):
         if not await _line_checkpoint(): return
@@ -294,23 +305,29 @@ func _vault_end(direction: float,start: float) -> void:
         var low: float=minf(4.10,minf(y0,y1)) if bottom<4.10 else bottom
         for z in [front,back]:
             if not await _line_checkpoint(): return
-            quad(Vector3(CX+x0,low,z),Vector3(CX+x1,low,z),Vector3(CX+x1,y1,z),Vector3(CX+x0,y0,z),white,Vector3(0,0,-direction if z==front else direction))
+            var hint:=Vector3(0,0,-direction if z==front else direction)
+            if track:
+                # This grey band is part of the end-wall mesh, not a second covering box.
+                quad(Vector3(CX+x0,4.80,z),Vector3(CX+x1,4.80,z),Vector3(CX+x1,5.36,z),Vector3(CX+x0,5.36,z),portal_grey,hint)
+                quad(Vector3(CX+x0,5.36,z),Vector3(CX+x1,5.36,z),Vector3(CX+x1,y1,z),Vector3(CX+x0,y0,z),end_plaster,hint)
+            else:
+                quad(Vector3(CX+x0,low,z),Vector3(CX+x1,low,z),Vector3(CX+x1,y1,z),Vector3(CX+x0,y0,z),end_plaster,hint)
             if bottom<low:
-                quad(Vector3(CX+x0,bottom,z),Vector3(CX+x1,bottom,z),Vector3(CX+x1,low,z),Vector3(CX+x0,low,z),pale,Vector3(0,0,-direction if z==front else direction))
-        quad(Vector3(CX+x0,y0,front),Vector3(CX+x1,y1,front),Vector3(CX+x1,y1,back),Vector3(CX+x0,y0,back),white,Vector3.UP)
-        quad(Vector3(CX+x0,bottom,front),Vector3(CX+x0,bottom,back),Vector3(CX+x1,bottom,back),Vector3(CX+x1,bottom,front),white,Vector3.DOWN)
+                quad(Vector3(CX+x0,bottom,z),Vector3(CX+x1,bottom,z),Vector3(CX+x1,low,z),Vector3(CX+x0,low,z),end_marble,Vector3(0,0,-direction if z==front else direction))
+        quad(Vector3(CX+x0,y0,front),Vector3(CX+x1,y1,front),Vector3(CX+x1,y1,back),Vector3(CX+x0,y0,back),end_plaster,Vector3.UP)
+        quad(Vector3(CX+x0,bottom,front),Vector3(CX+x0,bottom,back),Vector3(CX+x1,bottom,back),Vector3(CX+x1,bottom,front),portal_grey if track else end_plaster,Vector3.DOWN)
         # Close the thickness of the roof on the exposed arch perimeter as well.
         var outer0 := Vector3(CX+x0+x0/VAULT_RADIUS*0.16,y0+(y0-VAULT_SPRING)/VAULT_RISE*0.16,front)
         var outer1 := Vector3(CX+x1+x1/VAULT_RADIUS*0.16,y1+(y1-VAULT_SPRING)/VAULT_RISE*0.16,front)
-        quad(Vector3(CX+x0,y0,front),Vector3(CX+x1,y1,front),outer1,outer0,white,Vector3(0,0,-direction))
+        quad(Vector3(CX+x0,y0,front),Vector3(CX+x1,y1,front),outer1,outer0,end_plaster,Vector3(0,0,-direction))
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         # Solid jambs meet the stair cheek walls and the two tunnel mouths without a diagonal opening.
-        box(Vector3(0.22,3.82,0.42),Vector3(CX+side*3.71,3.05,start+direction*0.10),pale)
+        # Jamb volume is already formed by the closed end-wall surfaces.
         for dx in [4.472,8.252]:
             if not await _line_checkpoint(): return
             var x: float=CX+side*float(dx)
-            quad(Vector3(x,-0.35,front),Vector3(x,-0.35,back),Vector3(x,4.80,back),Vector3(x,4.80,front),pale,Vector3(side,0,0))
+            quad(Vector3(x,-0.35,front),Vector3(x,-0.35,back),Vector3(x,4.80,back),Vector3(x,4.80,front),end_marble,Vector3(side,0,0))
 
 func _lower_interchange() -> void:
     if not await _line_checkpoint(): return
@@ -542,9 +559,16 @@ func _order_pylon() -> void:
         if not await _line_checkpoint(): return
         var p := Vector3(CX+side*0.62,FY,z)
         box(Vector3(0.52,0.36,3.7),p+Vector3(0,0.18,0),dark)
+        for dx in [-.18,.18]:
+            box(Vector3(.035,.078,3.50),p+Vector3(float(dx),.3985,0),black)
         for i in range(9):
             if not await _line_checkpoint(): return
-            box(Vector3(0.049,0.065,3.65),p+Vector3(-0.22+float(i)*0.055,0.47,0),timber)
+            var x: float=p.x-.22+float(i)*.055
+            # Closed bevelled slats, with the original Pobedy oak texture and visible 6 mm joints.
+            var profile:=PackedVector2Array([Vector2(x-.0205,p.y+.4375),Vector2(x+.0205,p.y+.4375),Vector2(x+.0245,p.y+.4415),Vector2(x+.0245,p.y+.4985),Vector2(x+.0205,p.y+.5025),Vector2(x-.0205,p.y+.5025),Vector2(x-.0245,p.y+.4985),Vector2(x-.0245,p.y+.4415)])
+            await extrusion(profile,z-1.825,z+1.825,bench_oak)
+            for dz in [-1.65,1.65]:
+                cylinder(.0035,.002,Vector3(x,p.y+.5035,z+float(dz)),metal)
     for zz in [z-0.20,z+0.20]:
         if not await _line_checkpoint(): return
         rod(Vector3(CX-1.95,7.47,zz),Vector3(CX+1.95,7.47,zz),0.020,metal)
@@ -588,8 +612,11 @@ func _exit(direction: float,start: float,portrait: bool) -> void:
             var y: float=FY+float(flight)*2.10+float(i+1)*0.15
             var s: float=float(flight)*5.40+(float(i)+0.5)*0.30
             _solid_box(Vector3(width,0.16,0.30),Vector3(CX,y-0.08,start+direction*s),stair_stone)
-            box(Vector3(width-0.03,0.012,0.06),Vector3(CX,y+0.008,start+direction*(s-0.12)),yellow if i in [0,13] else dark)
-        if flight==0:_solid_box(Vector3(width,0.20,1.20),Vector3(CX,FY+2.0,start+direction*4.8),grey)
+            if i==0:
+                box(Vector3(width-0.03,.012,.14),Vector3(CX,y+.008,start+direction*(s-.075)),yellow)
+            else:
+                box(Vector3(width-.03,.008,.025),Vector3(CX,y+.006,start+direction*(s-.125)),dark)
+        if flight==0:_solid_box(Vector3(width,0.20,1.20),Vector3(CX,FY+2.0,start+direction*4.8),stair_stone)
         for side in [-1.0,1.0]:
             if not await _line_checkpoint(): return
             for h in [0.72,1.02]:
@@ -598,10 +625,10 @@ func _exit(direction: float,start: float,portrait: bool) -> void:
                 var b := Vector3(a.x,FY+float(flight+1)*2.10+float(h),start+direction*(float(flight)*5.4+4.2))
                 rod(a,b,0.026,metal)
                 if flight==0:rod(b,b+Vector3(0,0,direction*1.2),0.026,metal)
-    _solid_box(Vector3(width,0.20,4.5),Vector3(CX,FY+4.10,start+direction*11.85),grey)
+    _solid_box(Vector3(width,0.20,4.5),Vector3(CX,FY+4.10,start+direction*11.85),stair_stone)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        box(Vector3(0.28,8.70-FY,12.8),Vector3(CX+side*3.74,(FY+8.70)*0.5,start+direction*6.1),pale)
+        box(Vector3(0.28,8.70-FY,12.8),Vector3(CX+side*3.74,(FY+8.70)*0.5,start+direction*6.1),end_marble)
         for i in range(8):
             if not await _line_checkpoint(): return
             box(Vector3(0.02,0.003,12.8),Vector3(CX+side*3.585,FY+float(i)*0.6,start+direction*6.1),dark)
@@ -624,9 +651,11 @@ func _exit(direction: float,start: float,portrait: bool) -> void:
         await _photo_relief("lenin_relief",Vector3(CX,FY+5.25,z-direction*0.10),Vector2(2.60,1.43),PI,0.25)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        var p := Vector3(CX+side*2.24,5.48,start-direction*0.30)
-        box(Vector3(1.45,0.82,0.09),p,black)
-        _advert_screen(Vector2(1.35,0.73),p+Vector3(0,0,-direction*0.051),0.0 if direction<0.0 else PI)
+        # 55 percent larger; the bottom edge is 2 cm above the fascia reveal.
+        var p := Vector3(CX+side*2.24,5.6155,start-direction*.30)
+        box(Vector3(2.2475,1.271,.09),p,black)
+        box(Vector3(1.95,.075,.13),Vector3(p.x,5.035,start-direction*.19),metal)
+        _advert_screen(Vector2(2.0925,1.1315),p+Vector3(0,0,-direction*.051),0.0 if direction<0.0 else PI)
 
 func _fittings() -> void:
     if not await _line_checkpoint(): return
@@ -684,7 +713,7 @@ func _track_details() -> void:
         for direction in [-1.0,1.0]:
             if not await _line_checkpoint(): return
             var end: float=NORTH if direction<0.0 else SOUTH
-            box(Vector3(3.78,0.20,8.0),Vector3(float(x),4.90,end+direction*3.9),wall_stone)
+            box(Vector3(3.78,0.20,7.63),Vector3(float(x),4.90,end+direction*4.085),portal_grey)
             for side in [-1.0,1.0]:
                 if not await _line_checkpoint(): return
                 box(Vector3(0.14,5.35,8.0),Vector3(float(x)+side*1.94,2.125,end+direction*3.9),wall_stone)
@@ -720,7 +749,7 @@ func _portal_equipment() -> void:
             if not await _line_checkpoint(): return
             var tx: float=CX+side*6.362
             var yaw: float=0.0 if direction<0.0 else PI
-            box(Vector3(3.90,0.48,0.25),Vector3(tx,5.12,end),wall_stone)
+            # Grey header is integrated into _vault_end; no overlapping fascia box.
             _camera_box(Vector3(CX+side*3.95,4.56,end-direction*0.35),yaw)
             if direction!=-side:continue
             _tz_head_markers(side)
@@ -1077,3 +1106,10 @@ func _receding_corridor(origin: Vector3,axis: Vector3,width: float,height: float
     var shape:=BoxShape3D.new();shape.size=Vector3(width,height,.16)
     var hit:=CollisionShape3D.new();hit.shape=shape;blocker.add_child(hit);add_child(blocker)
     blocker.set_meta("portable_corridor",{"origin_m":construction_transform*origin,"direction":construction_transform.basis*axis,"width_m":width,"height_m":height,"depth_m":depth,"visual":"Textured native closed corridor bays fading to black","boundary":"Invisible collision at entrance; no new passenger movement"})
+
+func _end_material(file: String,tint: Color,dirt: float,joints: bool) -> ShaderMaterial:
+    var mat:=ShaderMaterial.new();mat.shader=preload("res://modules/stations/ploshchad_lenina/end_finish.gdshader")
+    mat.set_shader_parameter("stone",load(ART+file))
+    mat.set_shader_parameter("tint",Vector3(tint.r,tint.g,tint.b))
+    mat.set_shader_parameter("dirt_strength",dirt);mat.set_shader_parameter("panel_joints",joints)
+    return mat
