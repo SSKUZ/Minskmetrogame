@@ -59,7 +59,39 @@
     "brown_end_return_m": 1.0,
     "front_door": false,
     "side_doors": 2,
-    "side_door_colour": "#e9dfc8"
+    "side_door_colour": "#e9dfc8",
+    "secret_room": {
+      "entry_side": "+X",
+      "entry_door_z_m": 88.9,
+      "passage_width_m": 1.2,
+      "passage_height_m": 2.26,
+      "visible_door": "Existing static beige panel, deliberately no door collider on +X side; walk through in either direction.",
+      "opposite_door": "Opaque beige panel backed by solid flank wall; not passable.",
+      "collision": "Thin box flank walls plus 64 native box segments around rounded nose, retained platform floor and portal rear masonry. No solid interior volume, teleport, input change or trigger.",
+      "mural": "secret_graffiti_11411.png",
+      "mural_wall": "Rear, facing -Z",
+      "mural_size_m": [
+        5.32,
+        3.546667
+      ],
+      "mural_position_m": [
+        -5.37,
+        3.2605,
+        91.877
+      ],
+      "caption": "Подпишись по-братски\nна этот канал!\n@zvkadre",
+      "outside_anchor_m": [
+        -1.82,
+        1.1805,
+        88.9
+      ],
+      "inside_anchor_m": [
+        -3.22,
+        1.1805,
+        88.9
+      ],
+      "art_source": "Owner-supplied 11411.png, preserved unchanged"
+    }
   },
   "pear": {
     "profile": [
@@ -126,7 +158,7 @@
     "clock_y_m": 4.15,
     "portal_clear_height_m": 4.6,
     "header_thickness_m": 0.4,
-    "source": "Owner photographs 10520/10521/10512: straight fixtures in the gaps, enlarged rounded wall return with projecting panel light; 10498/10496/10494: integral portal masonry and flush clock. Owner correction 10531.jpg: long edges of the two fixture banks cross the station, not run along the tracks. Owner correction 10541/10539: glowing panels in the column section belong only in the notches where adjacent yellow crown outlines meet. Owner originals 11660/11652/11651/11648: dark curved hood above each track, sectional lamp run over platform edge x=±5m, pale rolled ribs rise inboard to central ceiling; transverse banks clipped at x=±3.49m. Owner corrections 11664/11667/11660: halve the projected milk-return width, use glossy black longitudinal ribs above it, move clocks from platform edge to over-track portal position.",
+    "source": "Owner photographs 10520/10521/10512: straight fixtures in the gaps, enlarged rounded wall return with projecting panel light; 10498/10496/10494: integral portal masonry and flush clock. Owner correction 10531.jpg: long edges of the two fixture banks cross the station, not run along the tracks. Owner correction 10541/10539: glowing panels in the column section belong only in the notches where adjacent yellow crown outlines meet. Owner originals 11660/11652/11651/11648: dark curved hood above each track, sectional lamp run over platform edge x=±5m, pale rolled ribs rise inboard to central ceiling; transverse banks clipped at x=±3.49m. Owner corrections 11664/11667/11660: halve the projected milk-return width, use glossy black longitudinal ribs above it, move clocks from platform edge to over-track portal position. Owner final 11683/11685/11679: grey transverse-striped ceiling continued over former black longitudinal strip; centre grille hole at omitted pillar z=82m is filled.",
     "canopy_fixture_axis": "+X",
     "canopy_joint_edge_gap_m": 0.018,
     "canopy_row_placement": "One transverse pair per actual intersection of adjacent close-row crowns; no pitch subdivision or fixtures after the final crown. The earlier entrance/lift bays remain unchanged.",
@@ -158,9 +190,10 @@
     "clock_mount": "Head clocks centred above each track at x=0.992/-11.732m, y=4.15m, immediately before the portal; two hangers meet the dark track hood. Owner photo 11660.jpg. Existing head-only selection retained.",
     "upper_pale_end_angle_rad": 1.0471975511965976,
     "upper_pale_projected_width_m": 0.715,
-    "upper_black_projected_width_m": 0.715,
-    "upper_black_rib_count": 13,
-    "clock_axis_x_m": 6.362
+    "clock_axis_x_m": 6.362,
+    "upper_grey_projected_width_m": 0.715,
+    "upper_return_finish": "Same ceiling_green material as adjacent ceiling; transverse seams share its 502 stations from NORTH to SOUTH, including the vertical join. Former longitudinal black ribs removed.",
+    "omitted_pillar_crown_holes_filled": true
   },
   "bench": {
     "texture": "bench_beech.png",
@@ -201,5 +234,15 @@
     "yellow_column_colour": "#e8bc4e",
     "lattice_gold_colour": "#d6aa38",
     "black_granite": "Lighter neutral charcoal-grey (.075+.32*luminance) with pale source-grain inclusions; roughness .39."
+  },
+  "wall_plinth": {
+    "height_m": 1.0,
+    "rows": 2,
+    "row_pitch_m": 0.5,
+    "material_shader": "owner_plinth.gdshader",
+    "source_photo": "plinth_owner_11689.jpg",
+    "finish": "Owner stone photograph: mottled dirty charcoal-grey with pale inclusions. Original image sampled through an oblique UV strip; no generated replacement.",
+    "milk_panel_bottom_y_m": 1.0,
+    "name_and_route_positions_unchanged": true
   }
 }

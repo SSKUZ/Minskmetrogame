@@ -275,11 +275,35 @@
       "11660.jpg"
     ],
     "upper_pale_projected_width_m": 0.715,
-    "upper_black_projected_width_m": 0.715,
-    "upper_black_longitudinal_ribs": 13,
     "service_nose_door": false,
     "service_side_doors": 2,
     "service_lower_side_cladding": "yellow",
-    "service_brown_end_return_m": 1.0
+    "service_brown_end_return_m": 1.0,
+    "upper_grey_projected_width_m": 0.715,
+    "upper_grey_transverse_seams": 502,
+    "omitted_crown_centre_hole_filled_z_m": [
+      82
+    ]
+  },
+  "secret_service_room": {
+    "source": "grushevka.gd::_service_end / _service_secret_room",
+    "parameters": "art/station_layout.json::service_end.secret_room",
+    "shell_thickness_m": 0.18,
+    "rounded_shell_segments": 64,
+    "solid_interior_removed": true,
+    "passage_side": "+X",
+    "passage_width_m": 1.2,
+    "passage_height_m": 2.26,
+    "all_other_perimeter_walls_collide": true,
+    "floor": "Existing full-width platform and foundation",
+    "ceiling": "Existing roof and new rectangular room cap"
+  },
+  "track_wall_plinth": {
+    "height_m": 1.0,
+    "rows": 2,
+    "row_pitch_m": 0.5,
+    "source": "art/plinth_owner_11689.jpg",
+    "shader": "owner_plinth.gdshader",
+    "milk_panels_bottom_y_m": 1.0
   }
 }

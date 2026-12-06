@@ -23,8 +23,7 @@ var stairs_stone: StandardMaterial3D
 var service_stone: StandardMaterial3D
 var end_brown: StandardMaterial3D
 var track_vault: StandardMaterial3D
-var upper_vault: StandardMaterial3D
-var vault_rib: StandardMaterial3D
+var wall_plinth: ShaderMaterial
 var service_door_beige: StandardMaterial3D
 var column_yellow: StandardMaterial3D
 var ceiling_green: StandardMaterial3D
@@ -54,8 +53,9 @@ func _ready() -> void:
     end_brown=_photo("marble.jpg",Vector2(1.05,.60),.40)
     end_brown.albedo_color=Color("#a08270")
     track_vault=_material(Color("#232323"),.08,.57)
-    upper_vault=_material(Color("#141716"),.32,.19)
-    vault_rib=_material(Color("#343736"),.45,.21)
+    wall_plinth=ShaderMaterial.new()
+    wall_plinth.shader=preload("res://modules/stations/grushevka/owner_plinth.gdshader")
+    wall_plinth.set_shader_parameter("stone",load(ART+"plinth_owner_11689.jpg"))
     service_door_beige=_material(Color("#e9dfc8"),.04,.38)
     column_yellow=_material(Color("#e8bc4e"),.08,.22)
     column_yellow.metallic_specular=.58
@@ -116,22 +116,23 @@ func _floor() -> void:
 
 func _walls() -> void:
     var length: float=SOUTH-NORTH
+    var plinth_top: float=float(layout.wall_plinth.height_m)
     for side in [-1.0,1.0]:
         var x: float=CX+side*8.90
         _solid(Vector3(.25,2.0,length),Vector3(x,1.0,(NORTH+SOUTH)*.5),_material(Color("#33342f"),0,.8))
         var stone_count: int=ceili(length)
-        for row in range(4):
+        for row in range(2):
             for i in range(stone_count):
                 var z: float=NORTH+(float(i)+.5)*length/float(stone_count)
-                box(Vector3(.014,.496,length/float(stone_count)-.004),Vector3(x-side*.133,.25+float(row)*.50,z),green_stone)
+                box(Vector3(.014,.496,length/float(stone_count)-.004),Vector3(x-side*.133,.25+float(row)*.50,z),wall_plinth)
         var wall_top: float=float(layout.lighting.milk_panel_top_y_m)
         var panel_pitch: float=1.65
         for i in range(floori((NORTH-.8)/panel_pitch),ceili((SOUTH-.8)/panel_pitch)):
             var a: float=maxf(NORTH,.8+float(i)*panel_pitch)
             var b: float=minf(SOUTH,.8+float(i+1)*panel_pitch)
             if b<=a:continue
-            box(Vector3(.24,wall_top-2.0,b-a-.006),Vector3(x,(2.0+wall_top)*.5,(a+b)*.5),white)
-            box(Vector3(.018,wall_top-2.0,.014),Vector3(x-side*.13,(2.0+wall_top)*.5,a),metal)
+            box(Vector3(.24,wall_top-plinth_top,b-a-.006),Vector3(x,(plinth_top+wall_top)*.5,(a+b)*.5),white)
+            box(Vector3(.018,wall_top-plinth_top,.014),Vector3(x-side*.13,(plinth_top+wall_top)*.5,a),metal)
         for i in range(6):
             var z: float=0.8+float(i)*16.5
             _nameplate(Vector3(x-side*0.16,2.56,z),-side*PI/2.0)
@@ -155,21 +156,25 @@ func _walls() -> void:
             if t0<pale_end:
                 _roof_strip(pale0,_wall_return(side,minf(t1,pale_end)),white,side)
             if t1>pale_end:
-                _roof_strip(_wall_return(side,maxf(t0,pale_end)),pale1,upper_vault,side)
-        # Glossy longitudinal ribs occupy the upper half of the former milk band.
-        for j in range(13):
-            var t: float=lerpf(pale_end,PI*.5,float(j)/12.0)
-            var p: Vector2=_wall_return(side,t)
-            for span in range(18):
-                var za: float=lerpf(NORTH,SOUTH,float(span)/18.0)
-                var zb: float=lerpf(NORTH,SOUTH,float(span+1)/18.0)
-                rod(Vector3(p.x,p.y-.012,za),Vector3(p.x,p.y-.012,zb),.009,vault_rib)
+                _roof_strip(_wall_return(side,maxf(t0,pale_end)),pale1,ceiling_green,side)
+        # Continue the neighbouring grey ceiling's transverse joints across the return.
+        for k in range(502):
+            var zz: float=lerpf(NORTH,SOUTH,float(k)/501.0)
+            for j in range(12):
+                var p0: Vector2=_wall_return(side,lerpf(pale_end,PI*.5,float(j)/12.0))
+                var p1: Vector2=_wall_return(side,lerpf(pale_end,PI*.5,float(j+1)/12.0))
+                var normal := Vector3(-side*absf(p1.y-p0.y),-absf(p1.x-p0.x),0).normalized()
+                quad(Vector3(p0.x,p0.y-.006,zz-.0035),Vector3(p1.x,p1.y-.006,zz-.0035),Vector3(p1.x,p1.y-.006,zz+.0035),Vector3(p0.x,p0.y-.006,zz+.0035),black,normal)
         # Inner return meets the higher structural soffit without an open rim.
         for span in range(18):
             var za: float=lerpf(NORTH,SOUTH,float(span)/18.0)
             var zb: float=lerpf(NORTH,SOUTH,float(span+1)/18.0)
             var xx: float=CX+side*float(layout.lighting.upper_return_inner_x_m)
-            quad(Vector3(xx,CEILING_Y,za),Vector3(xx,CEILING_Y+.10,za),Vector3(xx,CEILING_Y+.10,zb),Vector3(xx,CEILING_Y,zb),upper_vault,Vector3(-side,0,0))
+            quad(Vector3(xx,CEILING_Y,za),Vector3(xx,CEILING_Y+.10,za),Vector3(xx,CEILING_Y+.10,zb),Vector3(xx,CEILING_Y,zb),ceiling_green,Vector3(-side,0,0))
+        for k in range(502):
+            var zz: float=lerpf(NORTH,SOUTH,float(k)/501.0)
+            var xx: float=CX+side*float(layout.lighting.upper_return_inner_x_m)
+            quad(Vector3(xx-side*.004,CEILING_Y,zz-.0035),Vector3(xx-side*.004,CEILING_Y+.10,zz-.0035),Vector3(xx-side*.004,CEILING_Y+.10,zz+.0035),Vector3(xx-side*.004,CEILING_Y,zz+.0035),black,Vector3(-side,0,0))
         # Narrow native seams follow the upper rolled panels only.
         var seam_pitch: float=float(layout.lighting.upper_panel_pitch_m)
         for k in range(ceili(length/seam_pitch)+1):
@@ -302,7 +307,7 @@ func _crown(z: float,half_span: float) -> void:
     for i in range(-14,15):
         var offset: float=float(i)*.24
         var reach: float=sqrt(maxf(0.0,radius*radius-offset*offset))
-        var gap: float=sqrt(maxf(0.0,0.99*0.99-offset*offset)) if absf(offset)<0.99 else 0.0
+        var gap: float=sqrt(maxf(0.0,0.99*0.99-offset*offset)) if absf(offset)<0.99 and not layout.omitted_pillar_z_m.has(z) else 0.0
         for axis in range(2):
             if axis==1 and absf(offset)>half_span:continue
             var clipped: float=minf(reach,half_span) if axis==0 else reach
@@ -684,10 +689,20 @@ func _service_end() -> void:
     var back: float=float(info.closed_end_z_m)
     var height: float=CEILING_Y+0.03-FY
     var yellow_h: float=float(info.lower_panel_height_m)
-    # Extended rectangular body joins the rounded nose and the closed end wall.
-    _solid(Vector3(radius*2.0,height,back-z),Vector3(CX,FY+height*0.5,(z+back)*0.5),end_brown)
-    var yellow_end: float=back-float(info.brown_end_return_m)
+    # Hollow enclosure: only the +X flank's existing door is a walk-through secret.
+    # Opaque door meshes remain visible; no trigger or teleport is necessary.
     var door_z: float=float(info.side_door_z_m)
+    for side in [-1.0,1.0]:
+        var x: float=CX+side*(radius-.09)
+        if side>0.0:
+            for span in [Vector2(z,door_z-.60),Vector2(door_z+.60,back)]:
+                _solid(Vector3(.18,height,span.y-span.x),Vector3(x,FY+height*.5,(span.x+span.y)*.5),end_brown)
+            _solid(Vector3(.18,height-2.26,1.20),Vector3(x,FY+(height+2.26)*.5,door_z),end_brown)
+        else:
+            _solid(Vector3(.18,height,back-z),Vector3(x,FY+height*.5,(z+back)*.5),end_brown)
+    _solid(Vector3(radius*2.0,.12,back-z),Vector3(CX,FY+height-.06,(z+back)*.5),end_brown)
+    _solid(Vector3(radius*2.0,height,.18),Vector3(CX,FY+height*.5,back-.09),end_brown)
+    var yellow_end: float=back-float(info.brown_end_return_m)
     for side in [-1.0,1.0]:
         # Lower yellow cladding continues around both sides, with a recessed door.
         # Brown stone remains above the panels and on the terminal return only.
@@ -702,10 +717,9 @@ func _service_end() -> void:
             if zz<yellow_end and absf(zz-door_z)>.64:
                 rod(Vector3(CX+side*(radius+.146),FY+.04,zz),Vector3(CX+side*(radius+.146),FY+yellow_h,zz),.004,metal)
         _service_door(Vector3(CX+side*(radius+0.025),FY,float(info.side_door_z_m)),side*PI*0.5)
-    # The nose has native collision as well as continuous yellow and louvred skins.
-    var body := StaticBody3D.new();body.name="RoundedServiceNoseCollision";body.position=Vector3(CX,FY+height*0.5,z)
-    var shape := CylinderShape3D.new();shape.radius=radius;shape.height=height
-    var collision := CollisionShape3D.new();collision.shape=shape;body.add_child(collision);add_child(body)
+    # A thin semicircular wall replaces the filled cylinder; the whole room is usable.
+    var body := StaticBody3D.new();body.name="RoundedServiceNoseShell";add_child(body)
+    var room_stone := _material(Color("#8b8b80"),0,.76)
     for j in range(64):
         var a: float=PI+float(j)*PI/64.0;var b: float=PI+float(j+1)*PI/64.0
         var p0 := Vector3(CX+radius*cos(a),FY,z+radius*sin(a))
@@ -713,6 +727,13 @@ func _service_end() -> void:
         var normal := Vector3(cos((a+b)*0.5),0,sin((a+b)*0.5))
         quad(p0,p1,p1+Vector3(0,yellow_h,0),p0+Vector3(0,yellow_h,0),column_yellow,normal)
         quad(p0+Vector3(0,yellow_h,0),p1+Vector3(0,yellow_h,0),p1+Vector3(0,height,0),p0+Vector3(0,height,0),black,normal)
+        var inner0 := Vector3(CX+(radius-.18)*cos(a),FY,z+(radius-.18)*sin(a))
+        var inner1 := Vector3(CX+(radius-.18)*cos(b),FY,z+(radius-.18)*sin(b))
+        quad(inner1,inner0,inner0+Vector3(0,height,0),inner1+Vector3(0,height,0),room_stone,-normal)
+        var wall_shape := BoxShape3D.new();wall_shape.size=Vector3(2.0*(radius-.08)*sin((b-a)*.5)+.012,height,.18)
+        var wall_collision := CollisionShape3D.new();wall_collision.shape=wall_shape
+        wall_collision.position=Vector3(CX+(radius-.09)*cos((a+b)*.5),FY+height*.5,z+(radius-.09)*sin((a+b)*.5))
+        wall_collision.rotation.y=PI*.5-(a+b)*.5;body.add_child(wall_collision)
         if j%6==0:rod(p0+normal*0.006+Vector3(0,0.03,0),p0+normal*0.006+Vector3(0,yellow_h,0),0.005,ceiling_green)
     var rows: int=int(ceilf((height-yellow_h)/0.062))
     for h in range(rows):
@@ -723,6 +744,7 @@ func _service_end() -> void:
     for j in range(64):
         var a: float=PI+float(j)*PI/64.0;var b: float=PI+float(j+1)*PI/64.0
         triangle(Vector3(CX,FY+height,z),Vector3(CX+radius*cos(a),FY+height,z+radius*sin(a)),Vector3(CX+radius*cos(b),FY+height,z+radius*sin(b)),end_brown,Vector3.UP)
+    _service_secret_room(radius,z,back,height)
     for side in [-1.0,1.0]:
         var gate := Vector3(CX+side*4.70,FY+0.5,SOUTH-0.2)
         for dx in [-0.40,0.40]:rod(gate+Vector3(float(dx),-0.5,0),gate+Vector3(float(dx),0.5,0),0.028,metal)
@@ -734,6 +756,28 @@ func _service_door(foot: Vector3,yaw: float) -> void:
     box(Vector3(1.02,2.14,0.026),foot+Vector3(0,1.10,0)+basis*Vector3(0,0,0.058),service_door_beige,basis)
     rod(foot+basis*Vector3(0.35,0.93,0.084),foot+basis*Vector3(0.35,1.09,0.084),0.012,metal)
     picture("service_door.svg",Vector2(0.28,0.28),foot+Vector3(0,1.72,0)+basis*Vector3(0,0,0.075),yaw)
+
+func _service_secret_room(radius: float,z: float,back: float,height: float) -> void:
+    var room: Dictionary=layout.service_end.secret_room
+    var art_z: float=SOUTH-.235 # In front of the retained central portal masonry.
+    picture("secret_graffiti_11411.png",Vector2(5.32,3.546667),Vector3(CX,FY+2.08,art_z),PI)
+    var caption := Label3D.new();caption.name="SecretChannelInvitation"
+    caption.text="Подпишись по-братски\nна этот канал!\n@zvkadre"
+    caption.font=load(ART+"station_route_sans.ttf");caption.font_size=64;caption.pixel_size=.004
+    caption.modulate=Color("#f0e2b9");caption.outline_modulate=Color("#252729");caption.outline_size=10
+    caption.position=Vector3(CX-radius+.205,FY+1.85,z+2.25);caption.rotation.y=PI*.5
+    add_child(caption)
+    for anchor_name in ["SecretDoorOutside","SecretDoorInside"]:
+        var anchor := Marker3D.new();anchor.name=anchor_name
+        anchor.position=Vector3(CX+radius+(.65 if anchor_name=="SecretDoorOutside" else -.75),FY,float(layout.service_end.side_door_z_m))
+        anchor.set_meta("passage_width_m",float(room.passage_width_m))
+        anchor.set_meta("passage_height_m",float(room.passage_height_m));add_child(anchor)
+    box(Vector3(.24,.065,2.0),Vector3(CX,CEILING_Y-.15,(z+back)*.5),metal)
+    box(Vector3(.18,.024,1.90),Vector3(CX,CEILING_Y-.195,(z+back)*.5),glow)
+    var light := OmniLight3D.new();light.name="SecretRoomLight"
+    light.position=Vector3(CX,FY+height-.55,(z+back)*.5)
+    light.light_color=Color(1.0,.96,.86);light.light_energy=1.30
+    light.omni_range=7.0;light.shadow_enabled=true;add_child(light)
 
 func _portal_masonry() -> void:
     var opening: float=float(layout.lighting.portal_clear_height_m)
