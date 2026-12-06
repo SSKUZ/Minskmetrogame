@@ -779,9 +779,9 @@
       "embedded_station_archives": 1
     },
     "oktyabrskaya": {
-      "file": "oktyabrskaya-23d285c6b84e86d2b996.pck",
-      "sha256": "23d285c6b84e86d2b9961a5addb3c05ae9d43fdabee6b545359e8a1412496aea",
-      "bytes": 18523840,
+      "file": "oktyabrskaya-d02ada076585ba4875cb.pck",
+      "sha256": "d02ada076585ba4875cb33959ef82c109929d9492f95768addbab74e30f474d5",
+      "bytes": 26205440,
       "warmup": [
         "res://modules/stations/oktyabrskaya/art/amber_glass.jpg",
         "res://modules/stations/oktyabrskaya/art/bench_oak.jpg",
@@ -789,8 +789,11 @@
         "res://modules/stations/oktyabrskaya/art/checker_plate.svg",
         "res://modules/stations/oktyabrskaya/art/column_marble.jpg",
         "res://modules/stations/oktyabrskaya/art/column_marble_alt.jpg",
+        "res://modules/stations/oktyabrskaya/art/column_marble_normal.png",
+        "res://modules/stations/oktyabrskaya/art/developer_sticker.jpg",
         "res://modules/stations/oktyabrskaya/art/escalator_warning.svg",
         "res://modules/stations/oktyabrskaya/art/exit_escalators.svg",
+        "res://modules/stations/oktyabrskaya/art/exit_escalators_owner.svg",
         "res://modules/stations/oktyabrskaya/art/floor_grey.jpg",
         "res://modules/stations/oktyabrskaya/art/floor_grey_normal.png",
         "res://modules/stations/oktyabrskaya/art/floor_red.jpg",
@@ -815,7 +818,8 @@
         "res://modules/stations/oktyabrskaya/art/stair_granite.jpg",
         "res://modules/stations/oktyabrskaya/art/transfer.svg",
         "res://modules/stations/oktyabrskaya/art/wall_marble.jpg",
-        "res://modules/stations/oktyabrskaya/art/wall_marble_alt.jpg"
+        "res://modules/stations/oktyabrskaya/art/wall_marble_alt.jpg",
+        "res://modules/stations/oktyabrskaya/art/wall_marble_normal.png"
       ],
       "world_files": [],
       "static_resource_compression": "zstd-v1",

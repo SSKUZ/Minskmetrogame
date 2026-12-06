@@ -51,8 +51,8 @@
       "dependencies": []
     },
     "oktyabrskaya": {
-      "source_commit": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
-      "pack_sha256": "23d285c6b84e86d2b9961a5addb3c05ae9d43fdabee6b545359e8a1412496aea",
+      "source_commit": "389d2ff687abf04bb78e2032f046802296439998",
+      "pack_sha256": "d02ada076585ba4875cb33959ef82c109929d9492f95768addbab74e30f474d5",
       "category": "station",
       "scene": "modules/stations/oktyabrskaya/oktyabrskaya.tscn",
       "dependencies": []
