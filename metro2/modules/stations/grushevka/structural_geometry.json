@@ -258,6 +258,18 @@
     },
     "upper_gallery_return_closures": true,
     "original_track_axes_and_platform_boarding_edges_unchanged": true,
-    "all_added_geometry": "Native closed meshes or MultiMesh; static sector merges; roof/core duplicate caps removed."
+    "all_added_geometry": "Native closed meshes or MultiMesh; static sector merges; roof/core duplicate caps removed.",
+    "track_light_edge_x_m": 5,
+    "transverse_light_outer_x_m": 3.49,
+    "track_hood_thickness_m": 0.045,
+    "service_core_width_m": 5.8,
+    "service_core_front_z_m": 82.85,
+    "service_side_clearance_to_platform_edge_m": 2.1,
+    "source_photos": [
+      "11660.jpg",
+      "11652.jpg",
+      "11651.jpg",
+      "11648.jpg"
+    ]
   }
 }

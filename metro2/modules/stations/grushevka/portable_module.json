@@ -69,7 +69,14 @@
           6.0,
           7.2
         ],
-        "closed_roof_core_join": true
+        "closed_roof_core_join": true,
+        "track_light_edge_x_m": 5.0,
+        "upper_return_inner_x_m": 3.57,
+        "transverse_light_outer_x_m": 3.49,
+        "service_core_width_m": 5.8,
+        "service_core_front_z_m": 82.85,
+        "documented_real_platform_length_m": 108,
+        "platform_length_change_deferred": true
       }
     },
     {
@@ -149,17 +156,18 @@
       }
     },
     {
-      "id": "portal_plain_concrete",
+      "id": "portal_brown_marble",
       "source_class": "StandardMaterial3D",
       "source_path": "res://modules/stations/grushevka/grushevka.gd",
       "albedo": [
-        0.5882352941176471,
-        0.6,
-        0.5882352941176471,
+        0.62745,
+        0.5098,
+        0.43922,
         1
       ],
       "metallic": 0,
-      "roughness": 0.95
+      "roughness": 0.4,
+      "texture": "marble.jpg"
     },
     {
       "id": "black_granite_revision",
@@ -172,7 +180,7 @@
         },
         "adaptation": "required"
       },
-      "notes": "Original photo grain converted to neutral charcoal with pale chips in shader; no green cast."
+      "notes": "Lighter charcoal-grey source-grain granite with pale inclusions, roughness .39; no green cast."
     }
   ],
   "textures": [
@@ -460,7 +468,7 @@
         0,
         -5.37,
         1.1805,
-        83.02,
+        82.42,
         1
       ],
       "node_path": "PassengerAnchors/ServiceApproach"
@@ -550,7 +558,7 @@
         0,
         1,
         0,
-        -8.370000000000001,
+        -8.92,
         1.1805,
         91.612,
         1
@@ -619,7 +627,7 @@
         0,
         1,
         0,
-        -2.37,
+        -1.82,
         1.1805,
         91.612,
         1
@@ -642,7 +650,7 @@
         0,
         1,
         0,
-        -8.32,
+        -8.92,
         1.1805,
         88.9,
         1
@@ -665,7 +673,7 @@
         0,
         1,
         0,
-        -2.42,
+        -1.82,
         1.1805,
         88.9,
         1
@@ -745,8 +753,8 @@
         0,
         1,
         0,
-        0.992,
-        5,
+        -0.3700000000000001,
+        4.35,
         -7.71,
         1
       ],
@@ -829,8 +837,8 @@
         0,
         -1,
         0,
-        -11.732,
-        5,
+        -10.370000000000001,
+        4.35,
         91.82199999999999,
         1
       ],
@@ -846,7 +854,7 @@
     "parameters": [
       {
         "id": "service_front_z",
-        "value": 83.45,
+        "value": 82.85,
         "unit": "m",
         "source": {
           "path": "res://modules/stations/grushevka/art/station_layout.json",
@@ -976,6 +984,13 @@
         "path": "res://modules/stations/grushevka/art/build_owner_routes.py",
         "format": "python",
         "notes": "Self-contained outlined SVGs with retained independent DejaVu source font. Existing track directions preserved; current station 113."
+      },
+      {
+        "id": "documented_and_photo_dimensions",
+        "purpose": "other",
+        "path": "res://modules/stations/grushevka/art/architectural_sources.json",
+        "format": "json",
+        "notes": "Article pages 13–15 (printed) separated from owner-photo estimates; unavailable SCB archive is not treated as examined. Existing 105m Station Base envelope retained for this focused roof revision; real platform 108m recorded separately."
       }
     ]
   },
@@ -1012,6 +1027,14 @@
     {
       "code": "owner_photo_revision_11616",
       "detail": "Photo-scaled panel pitch, milk/charcoal materials, larger grille cells and continuous dark floor band are based on owner originals 11586..11616 and viewer screenshots 11578..11590. No scene run, timing measurement or Roblox export. Grille holes follow native lift/long core footprints; procedural granite and Godot lighting require adaptation."
+    },
+    {
+      "code": "owner_track_hood_11660",
+      "detail": "Native closed 45mm curved track hoods end at platform x=±5m with independent longitudinal sectional light; pale rolled return rises to x=±3.57m. Transverse lights end at ±3.49m. Service width 5.8m and brown portal/core finishes are photo-scaled. Source review only; no scene run or Roblox export."
+    },
+    {
+      "code": "documented_platform_length_difference",
+      "detail": "2013 Metro and Tunnels article confirms real platform 108x10m. Current compatible Station Base nominal envelope is 105x10m; longitudinal coordinates, stop points and connector sockets are retained in this focused correction. This module is not claimed to have exact full-scale longitudinal dimensions."
     }
   ]
 }

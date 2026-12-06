@@ -1,0 +1,166 @@
+{
+  "format_version": 1,
+  "module_id": "grushevka",
+  "units": "metres",
+  "purpose": "Source-backed architectural parameters for the current roof and service-end correction; no new full station assembly.",
+  "sources": [
+    {
+      "id": "mt2013",
+      "url": "https://rus-tar.ru/wp-content/uploads/2013/08/MT-4-2013.pdf",
+      "title": "Три новые станции Минского метрополитена",
+      "author": "А. А. Жаров, ОАО Минскметропроект",
+      "pages_printed": [
+        13,
+        14,
+        15
+      ],
+      "status": "text_read",
+      "findings": [
+        "108m platform length, 10m width; one row of round columns; two structural spans",
+        "54m service/ventilation block, 48m service block with emergency exit; these are not dimensions of the visible rounded platform enclosure",
+        "No section dimensions for the decorative track hood, ribbed return or lighting lip are specified in the reviewed text"
+      ]
+    },
+    {
+      "id": "ais2004",
+      "url": "https://ais.by/story/222",
+      "status": "read",
+      "role": "2004 architectural concept; construction materials and golden-green palette; not as-built ceiling dimensions"
+    },
+    {
+      "id": "citydog2012",
+      "url": "https://d4i3vha7dszhm.cloudfront.net/post/novye/",
+      "status": "read",
+      "role": "Architect/sculptor interview, 2012-07-12; zoning and concept; no measured ceiling profile"
+    },
+    {
+      "id": "websmi2012",
+      "url": "https://www.websmi.by/2012/11/otkrylis-novye-stancii-metsro-v-minske-grushevka-mixalova-petrovshhina-fotoreportazh/",
+      "status": "article_read_images_blocked",
+      "role": "Opening report 2012-11-07; archive context, not a basis for exact dimensions"
+    },
+    {
+      "id": "commons",
+      "url": "https://commons.wikimedia.org/wiki/Category:Hrušaŭka_(Minsk_Metro_station)",
+      "status": "category_and_file_pages_read",
+      "role": "Supplementary platform/exit references; original author/date retained on file pages; no image copied into game"
+    },
+    {
+      "id": "scbist",
+      "url": "https://scbist.com/scb/infojd/article?name=13%2Fminskmetro_st12gruch.html",
+      "status": "unavailable",
+      "role": "Not relied on; both provided encoded address and normalized address failed to open"
+    },
+    {
+      "id": "owner11648_11660",
+      "files": [
+        "11656.jpg",
+        "11658.jpg",
+        "11660.jpg",
+        "11652.jpg",
+        "11651.jpg",
+        "11648.jpg"
+      ],
+      "status": "reviewed",
+      "role": "Primary as-built visual references for current finishes, over-track profile, platform-edge lights and service end"
+    }
+  ],
+  "dimension_register": [
+    {
+      "parameter": "real_platform_length",
+      "value": 108,
+      "status": "documented",
+      "source": "mt2013"
+    },
+    {
+      "parameter": "real_platform_width",
+      "value": 10,
+      "status": "documented",
+      "source": "mt2013"
+    },
+    {
+      "parameter": "round_column_rows",
+      "value": 1,
+      "unit": "count",
+      "status": "documented",
+      "source": "mt2013"
+    },
+    {
+      "parameter": "structural_spans",
+      "value": 2,
+      "unit": "count",
+      "status": "documented",
+      "source": "mt2013"
+    },
+    {
+      "parameter": "column_radius",
+      "value": 0.62,
+      "status": "photo_estimate_retained"
+    },
+    {
+      "parameter": "column_pitch_main_row",
+      "value": 5.7,
+      "status": "photo_estimate_retained"
+    },
+    {
+      "parameter": "finished_central_ceiling_y",
+      "value": 5.45,
+      "status": "photo_estimate_retained",
+      "datum": "module root, platform y=1.1805; clear height above platform 4.2695m"
+    },
+    {
+      "parameter": "light_lip_from_hall_axis",
+      "value": 5,
+      "status": "derived_from_platform_edge",
+      "source": "real platform width /2 and owner photographs"
+    },
+    {
+      "parameter": "light_lip_y",
+      "value": 4.72,
+      "status": "photo_estimate"
+    },
+    {
+      "parameter": "pale_return_inner_from_hall_axis",
+      "value": 3.57,
+      "status": "photo_estimate_retained_crown_envelope"
+    },
+    {
+      "parameter": "milk_wall_panel_top_y",
+      "value": 3.8,
+      "status": "photo_estimate"
+    },
+    {
+      "parameter": "service_enclosure_width",
+      "value": 5.8,
+      "status": "photo_estimate",
+      "note": "Visible rounded enclosure only; not the 54m/48m building blocks in the article"
+    },
+    {
+      "parameter": "transverse_fixture_outer_from_hall_axis",
+      "value": 3.49,
+      "status": "derived_clearance",
+      "note": "80mm lateral gap before inner edge of pale return; retain existing bay rhythm"
+    },
+    {
+      "parameter": "current_station_base_nominal_platform_length",
+      "value": 105,
+      "status": "existing_module_contract",
+      "note": "Not silently stretched to108m. Native track axes, longitudinal endpoints, stop and connector frames retained in current focused correction."
+    },
+    {
+      "parameter": "head_clock_center_y",
+      "value": 4.35,
+      "status": "derived_mounting_clearance",
+      "note": "0.46m housing top4.58m remains below new edge lenses4.616m. Existing head-only clock selection retained; x=±5m."
+    }
+  ],
+  "roof_topology": [
+    "neutral charcoal-grey lower wall stone",
+    "milk wall panels up to y3.8",
+    "dark curved hood over each track from wall x8.78 to platform edge x5.0",
+    "sectional longitudinal light at the hood lip x5.0/y4.72",
+    "pale curved ribbed return rising inboard to x3.57/y5.45",
+    "central golden crowns and metal soffit; shortened transverse light banks terminate at x3.49"
+  ],
+  "portable_geometry": "Native closed strips merged by material/sector and repeated MultiMesh fittings; no engine export or runtime cross-module dependency added."
+}

@@ -47,13 +47,15 @@
   },
   "service_end": {
     "centre_z_m": 85.75,
-    "width_m": 4.6,
-    "front_z_m": 83.45,
+    "width_m": 5.8,
+    "front_z_m": 82.85,
     "closed_end_z_m": 92.282,
     "lower_panel_height_m": 2.35,
     "side_door_z_m": 88.9,
     "public_stair": false,
-    "source": "Owner photographs 10506/10508/10504/10502/10500: deeper rounded technical enclosure, two side corridors and closed service doors; photo-scaled dimensions, not a survey."
+    "source": "Owner originals 11656/11658/11648: enlarged rounded service room; brown side/rear walls and portal end frames. Photo-scaled width, not survey dimensions.",
+    "side_finish": "brown marble; dark louvres confined to curved front above yellow panels",
+    "end_wall_finish": "same brown marble"
   },
   "pear": {
     "profile": [
@@ -111,17 +113,16 @@
   "lighting": {
     "canopy_fixture_x_m": 3.8,
     "canopy_fixture_length_m": 3,
-    "wall_lip_x_m": 7.05,
+    "wall_lip_x_m": 5.0,
     "wall_lip_y_m": 4.72,
     "wall_panel_pitch_m": 1.2,
     "wall_panel_width_m": 0.19,
     "wall_panel_length_m": 1.15,
     "profile_segments": 40,
-    "clock_y_m": 5,
+    "clock_y_m": 4.35,
     "portal_clear_height_m": 4.6,
     "header_thickness_m": 0.4,
-    "source": "Owner photographs 10520/10521/10512: straight fixtures in the gaps, enlarged rounded wall return with projecting panel light; 10498/10496/10494: integral portal masonry and flush clock. Owner correction 10531.jpg: long edges of the two fixture banks cross the station, not run along the tracks. Owner correction 10541/10539: glowing panels in the column section belong only in the notches where adjacent yellow crown outlines meet.",
-    "wall_band_height_m": 0.42,
+    "source": "Owner photographs 10520/10521/10512: straight fixtures in the gaps, enlarged rounded wall return with projecting panel light; 10498/10496/10494: integral portal masonry and flush clock. Owner correction 10531.jpg: long edges of the two fixture banks cross the station, not run along the tracks. Owner correction 10541/10539: glowing panels in the column section belong only in the notches where adjacent yellow crown outlines meet. Owner originals 11660/11652/11651/11648: dark curved hood above each track, sectional lamp run over platform edge x=±5m, pale rolled ribs rise inboard to central ceiling; transverse banks clipped at x=±3.49m.",
     "canopy_fixture_axis": "+X",
     "canopy_joint_edge_gap_m": 0.018,
     "canopy_row_placement": "One transverse pair per actual intersection of adjacent close-row crowns; no pitch subdivision or fixtures after the final crown. The earlier entrance/lift bays remain unchanged.",
@@ -144,7 +145,13 @@
       15,
       20
     ],
-    "roof_core_overlap_removed": true
+    "roof_core_overlap_removed": true,
+    "milk_panel_top_y_m": 3.8,
+    "upper_return_inner_x_m": 3.57,
+    "upper_panel_pitch_m": 0.24,
+    "transverse_light_outer_x_m": 3.49,
+    "track_hood_thickness_m": 0.045,
+    "clock_mount": "Head clock housings follow the platform-edge hood at x=±5m, y=4.35m with hangers; casing top4.58m below lamp lenses4.616m. Existing head-only selection and operational train/mirror points unchanged."
   },
   "bench": {
     "texture": "bench_beech.png",
@@ -163,8 +170,8 @@
   ],
   "driver_equipment": {
     "mirror_portal_inset_m": 0.85,
-    "portal_concrete_color": "#969996",
-    "source": "Owner screenshots 10532/10531/10527: omit the pillar hiding the service door, transverse canopy fixtures on both sides, mirrors adjacent to portal clocks and unpatterned grey concrete at all four portal approaches."
+    "portal_concrete_color": "#a08270",
+    "source": "Owner screenshots 10532/10531/10527: omit the pillar hiding the service door, transverse canopy fixtures on both sides, mirrors adjacent to portal clocks and unpatterned grey concrete at all four portal approaches. Owner originals 11660/11652/11648 replace the earlier grey portal finish with brown marble."
   },
   "floor_revision": {
     "stone_tile_m": [
@@ -184,6 +191,6 @@
     "milk_panel_colour": "#eee1bd",
     "yellow_column_colour": "#e8bc4e",
     "lattice_gold_colour": "#d6aa38",
-    "black_granite": "Neutral luminance-based granite shader, original plinth grain retained without green tint."
+    "black_granite": "Lighter neutral charcoal-grey (.075+.32*luminance) with pale source-grain inclusions; roughness .39."
   }
 }
