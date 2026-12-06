@@ -3122,6 +3122,7 @@
       "res://modules/stations/grushevka/structural_geometry.json",
       "res://modules/stations/grushevka/track_detail.gd",
       "res://modules/stations/grushevka/tunnel_connections.json",
+      "res://modules/stations/grushevka/unified_grey_ceiling.gdshader",
       "res://scripts/infrastructure/station_infrastructure.gd",
       "res://scripts/playable_track_path.gd"
     ],
