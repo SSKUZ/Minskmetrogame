@@ -1082,7 +1082,7 @@
     "geometry": "Native box/quad/semicircular mesh wall shell; 64 box collider segments, no filled cylinder.",
     "entry": "Static visible +X door without collider; all other perimeter walls remain solid.",
     "caption": "Label3D and bundled station_route_sans.ttf require text mesh/UI adaptation in Luau.",
-    "mural_source": "art/secret_graffiti_11411.png",
+    "mural_source": "art/secret_graffiti_11411.jpg",
     "uv_mapping": "Native QuadMesh, full image UV, 5.32 by 3.546667m, facing -Z; source artwork unchanged."
   }
 }

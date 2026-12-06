@@ -760,7 +760,7 @@ func _service_door(foot: Vector3,yaw: float) -> void:
 func _service_secret_room(radius: float,z: float,back: float,height: float) -> void:
     var room: Dictionary=layout.service_end.secret_room
     var art_z: float=SOUTH-.235 # In front of the retained central portal masonry.
-    picture("secret_graffiti_11411.png",Vector2(5.32,3.546667),Vector3(CX,FY+2.08,art_z),PI)
+    picture("secret_graffiti_11411.jpg",Vector2(5.32,3.546667),Vector3(CX,FY+2.08,art_z),PI)
     var caption := Label3D.new();caption.name="SecretChannelInvitation"
     caption.text="Подпишись по-братски\nна этот канал!\n@zvkadre"
     caption.font=load(ART+"station_route_sans.ttf");caption.font_size=64;caption.pixel_size=.004

@@ -68,7 +68,7 @@
       "visible_door": "Existing static beige panel, deliberately no door collider on +X side; walk through in either direction.",
       "opposite_door": "Opaque beige panel backed by solid flank wall; not passable.",
       "collision": "Thin box flank walls plus 64 native box segments around rounded nose, retained platform floor and portal rear masonry. No solid interior volume, teleport, input change or trigger.",
-      "mural": "secret_graffiti_11411.png",
+      "mural": "secret_graffiti_11411.jpg",
       "mural_wall": "Rear, facing -Z",
       "mural_size_m": [
         5.32,
