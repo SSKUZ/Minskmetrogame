@@ -571,13 +571,15 @@
       "embedded_station_archives": 1
     },
     "yakuba_kolasa": {
-      "file": "yakuba_kolasa-1b8c426b4cd1696a9712.pck",
-      "sha256": "1b8c426b4cd1696a9712b0dbf5a6d11827aefeff8587b2e3170a87f4426d768c",
-      "bytes": 23310144,
+      "file": "yakuba_kolasa-c0addbfea26d2406265d.pck",
+      "sha256": "c0addbfea26d2406265d3f832dacc7498cae72c2736cba2ac246bc2c66ddf0e1",
+      "bytes": 23794688,
       "warmup": [
         "res://modules/stations/yakuba_kolasa/art/base_marble.jpg",
         "res://modules/stations/yakuba_kolasa/art/bench_oak.jpg",
         "res://modules/stations/yakuba_kolasa/art/ceiling_paint.jpg",
+        "res://modules/stations/yakuba_kolasa/art/developer_sticker.jpg",
+        "res://modules/stations/yakuba_kolasa/art/developer_sticker_source.jpg",
         "res://modules/stations/yakuba_kolasa/art/escalator_warning.svg",
         "res://modules/stations/yakuba_kolasa/art/escalator_wood.jpg",
         "res://modules/stations/yakuba_kolasa/art/exit_escalators.jpg",
