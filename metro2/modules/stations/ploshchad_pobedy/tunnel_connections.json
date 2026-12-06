@@ -3,7 +3,7 @@
   "module_id": "ploshchad_pobedy",
   "source_commit": "112cd77129d992a2e0fb94741436eb943737984f",
   "units": "metres",
-  "source_geometry": "modules/stations/ploshchad_pobedy/ploshchad_pobedy.gd::_track_details",
+  "source_geometry": "modules/stations/ploshchad_pobedy/ploshchad_pobedy.gd::_portal_z; portal face aligned to actual exit side-wall end",
   "tunnel_source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
   "standard": "MetroTunnelConnector/1",
   "mode": "optional_viewer_attachment",
@@ -45,7 +45,7 @@
       "position": [
         0.992,
         0,
-        -2.997
+        -5.03
       ],
       "outward_z": -1,
       "conductor_world_side": 1,
@@ -56,7 +56,7 @@
       "position": [
         0.992,
         0,
-        82.221
+        84.13
       ],
       "outward_z": 1,
       "conductor_world_side": 1,
@@ -67,7 +67,7 @@
       "position": [
         -11.732,
         0,
-        -2.997
+        -5.03
       ],
       "outward_z": -1,
       "conductor_world_side": -1,
@@ -78,7 +78,7 @@
       "position": [
         -11.732,
         0,
-        82.221
+        84.13
       ],
       "outward_z": 1,
       "conductor_world_side": -1,
@@ -122,7 +122,7 @@
     ]
   },
   "limitations": [
-    "25 m fare concourse after 14.7 m exit hall (overlap 1.15 m): north far wall -43.65, south 122.75. Expansion begins at 41 m beyond portal. Only the below-floor concourse foundation is recessed to 8.50 m; upper paving, walls, booths, gates and passages unchanged.",
+    "Existing fare concourse and stair/escalator architecture retained. Connector expansion remains beyond far concourse walls with relocated portal datums -5.03 / 84.13 m.",
     "Source-only refinement; no device/visual verification or Roblox export performed."
   ],
   "publication_revision": 2,

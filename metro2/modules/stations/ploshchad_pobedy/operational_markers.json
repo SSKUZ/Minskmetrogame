@@ -34,7 +34,7 @@
       "mirror_z": -1.5520003051757816,
       "head_margin_m": 3.6229996948242187,
       "tail_margin_m": 3.0432492327988143,
-      "clock_z": -2.4520003051757815,
+      "clock_z": -4.71,
       "mirror_y_m": 2.6005000000000003,
       "mirror_yaw_deg": 15,
       "floor_marker_spans_x_relative_m": [
@@ -51,7 +51,11 @@
           1.36
         ]
       ],
-      "wall_marker_x_m": 3.3199999999999994
+      "wall_marker_x_m": 3.3199999999999994,
+      "portal_z": -5.03,
+      "monitor_z": -4.745,
+      "clock_y_m": 4.68,
+      "mirror_back": "Opaque grey closed .64 x 1.60 x .05 m case; mirror pose and nose stop unchanged"
     },
     {
       "track": 2,
@@ -61,7 +65,7 @@
       "mirror_z": 80.77600030517578,
       "head_margin_m": 3.6439996948242026,
       "tail_margin_m": 3.022249232798825,
-      "clock_z": 81.67600030517579,
+      "clock_z": 83.81,
       "mirror_y_m": 2.6005000000000003,
       "mirror_yaw_deg": 195,
       "floor_marker_spans_x_relative_m": [
@@ -78,7 +82,11 @@
           1.36
         ]
       ],
-      "wall_marker_x_m": -14.059999999999999
+      "wall_marker_x_m": -14.059999999999999,
+      "portal_z": 84.13,
+      "monitor_z": 83.845,
+      "clock_y_m": 4.68,
+      "mirror_back": "Opaque grey closed .64 x 1.60 x .05 m case; mirror pose and nose stop unchanged"
     }
   ],
   "limitations": [
@@ -98,5 +106,20 @@
   "available_boarding_length_m": 87.395,
   "boarding_bounds_basis": "Conservative bounds exclude stair landing/rail or escalator signage approach; retain all authored floors and thresholds.",
   "direction_basis": "Existing station _portal_equipment: Track1 (+X) travels toward -Z; Track2 (-X) toward +Z.",
-  "v106_source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3"
+  "v106_source_commit": "d955d6bddd79bb5b62de3eec481292defbc3dca3",
+  "portal_alignment": {
+    "north_centre_z_m": -5.03,
+    "south_centre_z_m": 84.13,
+    "exit_wall_front_z_m": [
+      -4.8,
+      83.9
+    ],
+    "header_half_depth_m": 0.23,
+    "portal_plane_basis": "Actual exit-hall end walls; no longer derived from cab-eye or mirror positions",
+    "full_width_boarding_edge_z_m": [
+      -4.24,
+      83.34
+    ],
+    "original_boarding_interval_retained": true
+  }
 }

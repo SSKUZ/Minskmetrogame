@@ -172,6 +172,25 @@
       "source": "file",
       "path": "res://modules/stations/ploshchad_pobedy/art/ceiling_paint.jpg",
       "usage": "albedo"
+    },
+    {
+      "id": "developer_sticker",
+      "source": "file",
+      "path": "res://modules/stations/ploshchad_pobedy/art/developer_sticker.jpg",
+      "usage": "albedo",
+      "parameters": {
+        "size_px": [
+          384,
+          384
+        ],
+        "same_asset_as": "Yakuba Kolasa developer sticker"
+      }
+    },
+    {
+      "id": "developer_sticker_source",
+      "source": "file",
+      "path": "res://modules/stations/ploshchad_pobedy/art/developer_sticker_source.jpg",
+      "usage": "other"
     }
   ],
   "points": [
@@ -422,5 +441,80 @@
       "code": "tz75_4_connections",
       "detail": "25 m fare concourse after 14.7 m exit hall (overlap 1.15 m): north far wall -43.65, south 122.75. Expansion begins at 41 m beyond portal. Only the below-floor concourse foundation is recessed to 8.50 m; upper paving, walls, booths, gates and passages unchanged. Live planar reflection uses the existing station driver_mirrors.gd; platform view and installation sight lines require owner device review."
     }
-  ]
+  ],
+  "extensions": {
+    "owner_portal_sticker_mirror_revision": {
+      "references": [
+        "11463.jpg",
+        "11461.jpg",
+        "11457.jpg",
+        "11451.jpg",
+        "11453.jpg"
+      ],
+      "portal_centres_z_m": [
+        -5.03,
+        84.13
+      ],
+      "old_portal_centres_z_m": [
+        -2.997,
+        82.221
+      ],
+      "exit_wall_end_faces_z_m": [
+        -4.8,
+        83.9
+      ],
+      "header_depth_m": 0.46,
+      "aperture": {
+        "half_width_m": 1.87,
+        "height_y_m": 4.44,
+        "passage_open": true
+      },
+      "platform_return": {
+        "count": 4,
+        "length_m": 0.75,
+        "end_before_portal_m": 0.04,
+        "smooth_curve_segments": 24,
+        "full_half_width_m": 5,
+        "under_exit_half_width_m": 3.86,
+        "closed_lower_foundation": true,
+        "native_matching_colliders": true,
+        "full_boarding_edge_z_m": [
+          -4.24,
+          83.34
+        ],
+        "retained_boarding_interval_m": [
+          -4.075,
+          83.32
+        ]
+      },
+      "wall_equipment": {
+        "clocks": "15 mm rear mounting gap to portal header; steel rear pads",
+        "clock_z_m": [
+          -4.71,
+          83.81
+        ],
+        "monitors_z_m": [
+          -4.745,
+          83.845
+        ],
+        "head_mirrors": "Existing pose retained; opaque grey closed 50 mm casing, real shared World3D, reflection near plane past casing"
+      },
+      "stickers": {
+        "both_end_wall_pairs": true,
+        "wall_gap_m": 0.003,
+        "developer_count": 1,
+        "developer_size_m": [
+          0.22,
+          0.22
+        ],
+        "developer_centre_m": [
+          -1.65,
+          2.6005,
+          -4.797
+        ],
+        "developer_asset": "art/developer_sticker.jpg"
+      },
+      "unchanged": "Running rails, contact rail, V106 stop coordinates, controls, lamps, side-wall finish, stairs, escalators and concourse architecture"
+    }
+  }
 }
