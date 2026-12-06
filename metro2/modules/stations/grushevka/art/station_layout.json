@@ -32,8 +32,13 @@
     "centre_z_m": 5,
     "width_m": 2.8,
     "length_m": 3.2,
-    "door_face": "+X",
-    "public_doors": 1
+    "door_face": "+Z",
+    "public_doors": 1,
+    "door_approach_m": [
+      -5.37,
+      1.1805,
+      7.45
+    ]
   },
   "long_core": {
     "centre_z_m": 14.4,
@@ -119,7 +124,27 @@
     "wall_band_height_m": 0.42,
     "canopy_fixture_axis": "+X",
     "canopy_joint_edge_gap_m": 0.018,
-    "canopy_row_placement": "One transverse pair per actual intersection of adjacent close-row crowns; no pitch subdivision or fixtures after the final crown. The earlier entrance/lift bays remain unchanged."
+    "canopy_row_placement": "One transverse pair per actual intersection of adjacent close-row crowns; no pitch subdivision or fixtures after the final crown. The earlier entrance/lift bays remain unchanged.",
+    "wall_finish_panel_pitch_m": 1.65,
+    "wall_finish_panel_phase_z_m": 0.8,
+    "lattice_cell_pitch_m": 0.24,
+    "lattice_depth_m": 0.09,
+    "entrance_lattice_z_m": [
+      1.17,
+      22.15
+    ],
+    "structural_roof_half_width_m": 9.03,
+    "structural_roof_bottom_y_m": 5.55,
+    "structural_roof_top_y_m": 5.73,
+    "structural_roof_end_setback_m": 0.2,
+    "fixture_mounting": "Two native metal vertical brackets, housing top to structural roof underside.",
+    "entrance_wash_z_m": [
+      3,
+      9,
+      15,
+      20
+    ],
+    "roof_core_overlap_removed": true
   },
   "bench": {
     "texture": "bench_beech.png",
@@ -128,7 +153,10 @@
     "module_width_m": 0.496,
     "module_length_m": 0.9,
     "wood_thickness_m": 0.055,
-    "texture_source": "AI-generated plain straight-grain honey beech; independent UV per curved board, original photo texture with mirrored diamond is retained as unused source."
+    "texture_source": "AI-generated plain straight-grain honey beech; independent UV per curved board, original photo texture with mirrored diamond is retained as unused source.",
+    "wood_roughness": 0.25,
+    "native_metal_separator_width_m": 0.018,
+    "separators": "Five transverse curved ribbons framing four native wooden sections, shared beech board mesh."
   },
   "omitted_pillar_z_m": [
     82
@@ -137,5 +165,25 @@
     "mirror_portal_inset_m": 0.85,
     "portal_concrete_color": "#969996",
     "source": "Owner screenshots 10532/10531/10527: omit the pillar hiding the service door, transverse canopy fixtures on both sides, mirrors adjacent to portal clocks and unpatterned grey concrete at all four portal approaches."
+  },
+  "floor_revision": {
+    "stone_tile_m": [
+      0.595,
+      0.595
+    ],
+    "tile_pitch_m": 0.6,
+    "joint_width_m": 0.005,
+    "core_stone_band_z_m": [
+      2.6,
+      19.2
+    ],
+    "core_stone_band_half_width_m": 2.1,
+    "corner_radius_m": 0.55
+  },
+  "materials_revision": {
+    "milk_panel_colour": "#eee1bd",
+    "yellow_column_colour": "#e8bc4e",
+    "lattice_gold_colour": "#d6aa38",
+    "black_granite": "Neutral luminance-based granite shader, original plinth grain retained without green tint."
   }
 }

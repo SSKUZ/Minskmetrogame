@@ -1,13 +1,13 @@
 {
   "format_version": 1,
-  "source": "Owner photos 9611, 9589, 9498, 9495, 9565; latest explicit direction correction uses photos 1 and 2/4.",
+  "source": "Owner originals 11608/11606: diagonal outlined bilingual signs. Grey passed, yellow 113 current, blue upcoming; previous approved side/destination assignments retained.",
   "current_code": 113,
   "current_station": "Грушаўка / Грушевка",
   "placement": {
     "height_m": 2.65,
     "size_m": [
       4.1,
-      0.74
+      0.7175
     ],
     "upper_boards": false
   },

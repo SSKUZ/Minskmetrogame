@@ -35,14 +35,41 @@
         "platform_top_y_m": 1.1805,
         "column_radius_m": 0.62,
         "crown_radius_m": 3.57,
-        "lattice_pitch_m": 0.12,
+        "lattice_pitch_m": 0.24,
         "ceiling_y_m": 5.45,
         "public_stair_exits": 1,
         "stair_rise_m": 0.15,
         "stair_tread_m": 0.3,
         "stairs_per_flight": 16,
         "layout_resource": "res://modules/stations/grushevka/art/station_layout.json",
-        "layout_revision": "owner-plan-10431-photo-topology"
+        "layout_revision": "owner-plan-10431-photo-topology",
+        "lattice_depth_m": 0.09,
+        "wall_panel_pitch_m": 1.65,
+        "name_plate_spans_panels": 2,
+        "continuous_core_floor_band_x_m": [
+          -7.47,
+          -3.27
+        ],
+        "continuous_core_floor_band_z_m": [
+          2.6,
+          19.2
+        ],
+        "ceiling_roof_width_m": 18.06,
+        "ceiling_roof_bottom_y_m": 5.55,
+        "ceiling_roof_top_y_m": 5.73,
+        "lift_door_face": "+Z",
+        "lift_door_approach_m": [
+          -5.37,
+          1.1805,
+          7.45
+        ],
+        "shared_column_and_ring_meshes": true,
+        "shared_bench_mesh": true,
+        "merged_static_mesh_sector_m": [
+          6.0,
+          7.2
+        ],
+        "closed_roof_core_join": true
       }
     },
     {
@@ -133,6 +160,19 @@
       ],
       "metallic": 0,
       "roughness": 0.95
+    },
+    {
+      "id": "black_granite_revision",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/grushevka/black_granite.gdshader",
+      "shader": {
+        "path": "res://modules/stations/grushevka/black_granite.gdshader",
+        "parameters": {
+          "stone": "plinth_green.jpg"
+        },
+        "adaptation": "required"
+      },
+      "notes": "Original photo grain converted to neutral charcoal with pale chips in shader; no green cast."
     }
   ],
   "textures": [
@@ -441,9 +481,9 @@
         0,
         1,
         0,
-        -3.02,
+        -5.37,
         1.1805,
-        5,
+        7.45,
         1
       ],
       "node_path": "PassengerAnchors/LiftDoorApproach"
@@ -929,6 +969,13 @@
         "path": "res://modules/stations/grushevka/structural_geometry.json",
         "format": "json",
         "notes": "Native metre geometry, V106 head anchors and collision source parameters; no export."
+      },
+      {
+        "id": "route_source_generator",
+        "purpose": "other",
+        "path": "res://modules/stations/grushevka/art/build_owner_routes.py",
+        "format": "python",
+        "notes": "Self-contained outlined SVGs with retained independent DejaVu source font. Existing track directions preserved; current station 113."
       }
     ]
   },
@@ -961,6 +1008,10 @@
     {
       "code": "tz75_5_source_only",
       "detail": "Existing live mirror implementation and clock model retained. Alignment is derived from active CAB_EYE to the far boarding-side train tail; device visibility/occlusion and collision operation require owner review. Closed native collision meshes and parameters retained; no Roblox export."
+    },
+    {
+      "code": "owner_photo_revision_11616",
+      "detail": "Photo-scaled panel pitch, milk/charcoal materials, larger grille cells and continuous dark floor band are based on owner originals 11586..11616 and viewer screenshots 11578..11590. No scene run, timing measurement or Roblox export. Grille holes follow native lift/long core footprints; procedural granite and Godot lighting require adaptation."
     }
   ]
 }

@@ -225,5 +225,39 @@
     "binding": "tunnel_connections.json",
     "export_performed": false
   },
-  "validation": "Source geometry only; full collision operation is deferred to character integration."
+  "validation": "Source geometry only; full collision operation is deferred to character integration.",
+  "photo_geometry_revision": {
+    "lift_door_face": "+Z",
+    "lift_door_approach_m": [
+      -5.37,
+      1.1805,
+      7.45
+    ],
+    "roof_z_m": [
+      -7.8,
+      91.912
+    ],
+    "roof_width_m": 18.06,
+    "roof_y_m": [
+      5.55,
+      5.73
+    ],
+    "portal_foot_closures": {
+      "width_m": 0.622,
+      "height_m": 1.7305,
+      "depth_m": 0.4,
+      "x_from_centre_m": [
+        -4.151,
+        4.151
+      ],
+      "y_m": 0.31525,
+      "z_m": [
+        -8,
+        92.112
+      ]
+    },
+    "upper_gallery_return_closures": true,
+    "original_track_axes_and_platform_boarding_edges_unchanged": true,
+    "all_added_geometry": "Native closed meshes or MultiMesh; static sector merges; roof/core duplicate caps removed."
+  }
 }

@@ -15,7 +15,9 @@ const CEILING_Y := 5.45
 const CROWN_RADIUS := 3.57
 var light_stone: StandardMaterial3D
 var dark_stone: StandardMaterial3D
-var green_stone: StandardMaterial3D
+var green_stone: ShaderMaterial
+var rounded_meshes: Dictionary={}
+var ring_mesh: TorusMesh
 var marble_stone: StandardMaterial3D
 var stairs_stone: StandardMaterial3D
 var service_stone: StandardMaterial3D
@@ -36,19 +38,20 @@ func _ready() -> void:
     layout=JSON.parse_string(FileAccess.get_file_as_string(ART+"station_layout.json"))
     for child in get_children():
         if child is OmniLight3D:child.queue_free()
-    light_stone=_photo("floor_light.jpg",Vector2(0.60,0.60),0.37)
+    light_stone=_photo("floor_light.jpg",Vector2(0.60,0.60),.29)
     dark_stone=_photo("floor_dark.jpg",Vector2(0.60,0.60),0.36)
-    green_stone=_photo("plinth_green.jpg",Vector2(0.95,0.50),0.33)
+    green_stone=ShaderMaterial.new();green_stone.shader=preload("res://modules/stations/grushevka/black_granite.gdshader")
+    green_stone.set_shader_parameter("stone",load(ART+"plinth_green.jpg"))
     marble_stone=_photo("marble.jpg",Vector2(0.95,0.60),0.37)
     stairs_stone=_photo("stair_granite.jpg",Vector2(1.10,0.30),0.62)
     # Plain grey concrete at every portal: deliberately no patterned photo texture.
     service_stone=_material(Color("#969996"),0.0,0.95)
-    column_yellow=_material(Color("#d4b768"),0.16,0.28)
-    column_yellow.metallic_specular=0.62
-    ceiling_green=_material(Color("#344138"),0.42,0.34)
-    lattice_gold=_material(Color("#bca551"),0.40,0.46)
+    column_yellow=_material(Color("#e8bc4e"),.08,.22)
+    column_yellow.metallic_specular=.58
+    ceiling_green=_material(Color("#747770"),.58,.33)
+    lattice_gold=_material(Color("#d6aa38"),.42,.37)
     tactile=_material(Color("#d6b13c"),0.0,0.69)
-    white=_material(Color("#e0ddc9"),0.13,0.47)
+    white=_material(Color("#eee1bd"),.05,.43)
     granite=dark_stone
     _floor();_walls();_ceiling()
     for i in range(layout.column_z_m.size()):
@@ -75,22 +78,23 @@ func _solid(size: Vector3,p: Vector3,mat: Material) -> void:
     var collision := CollisionShape3D.new();collision.shape=shape;root.add_child(collision);add_child(root)
 
 func _floor() -> void:
-    _solid(Vector3(10,0.20,SOUTH-NORTH),Vector3(CX,FY-0.10,(NORTH+SOUTH)*.5),light_stone)
+    _solid(Vector3(10,0.20,SOUTH-NORTH),Vector3(CX,FY-0.10,(NORTH+SOUTH)*.5),_material(Color("#88877c"),0,.8))
     for row in range(175):
         for col in range(16):
-            _tz_paving(Vector3(0.597,0.010,0.597),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),light_stone)
+            _tz_paving(Vector3(.595,.010,.595),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),light_stone)
     for i in range(layout.column_z_m.size()):
         var z: float=float(layout.column_z_m[i])
         _tz_paving(Vector3(2.18,0.012,2.18),Vector3(CX,FY+0.017,z),dark_stone)
         # Asymmetric black triangular inlays clustered between the pillars, as in 171110/171306.
         for side in [-1.0,1.0]:
-            for j in range(5):
+            for j in range(2):
                 var x: float=CX+side*(0.75+float(j%3)*0.65)
                 var zz: float=z+1.55+float(j)*0.75
                 var p := Vector3(x,FY+0.021,zz)
                 var turn: float=float((i+j)%4)*PI/2.0
                 var basis := Basis(Vector3.UP,turn)
                 triangle(p+basis*Vector3(-0.48,0,-0.34),p+basis*Vector3(0.48,0,-0.34),p+basis*Vector3(0.15,0,0.35),dark_stone,Vector3.UP)
+    _core_floor_band()
     for side in [-1.0,1.0]:
         _tz_paving(Vector3(0.35,0.022,105),Vector3(CX+side*4.825,FY+0.017,MID),light_stone)
         _tz_paving(Vector3(0.16,0.012,105),Vector3(CX+side*4.54,FY+0.032,MID),tactile)
@@ -103,17 +107,20 @@ func _walls() -> void:
     var length: float=SOUTH-NORTH
     for side in [-1.0,1.0]:
         var x: float=CX+side*8.90
-        _solid(Vector3(0.25,2.00,length),Vector3(x,1.00,(NORTH+SOUTH)*0.5),green_stone)
+        _solid(Vector3(.25,2.0,length),Vector3(x,1.0,(NORTH+SOUTH)*.5),_material(Color("#33342f"),0,.8))
+        var stone_count: int=ceili(length)
         for row in range(4):
-            for i in range(106):
-                var z: float=NORTH+(float(i)+0.5)*length/106.0
-                box(Vector3(0.007,0.004,length/106.0),Vector3(x-side*0.129,0.10+float(row)*0.50,z),black)
-                box(Vector3(0.007,0.49,0.004),Vector3(x-side*0.129,0.35+float(row)*0.5,z),black)
+            for i in range(stone_count):
+                var z: float=NORTH+(float(i)+.5)*length/float(stone_count)
+                box(Vector3(.014,.496,length/float(stone_count)-.004),Vector3(x-side*.133,.25+float(row)*.50,z),green_stone)
         var wall_top: float=float(layout.lighting.wall_lip_y_m)-float(layout.lighting.wall_band_height_m)
-        box(Vector3(0.24,wall_top-2.0,length),Vector3(x,(2.0+wall_top)*0.5,(NORTH+SOUTH)*0.5),white)
-        for i in range(121):
-            var z: float=NORTH+float(i)*length/120.0
-            box(Vector3(0.018,wall_top-2.0,0.014),Vector3(x-side*0.13,(2.0+wall_top)*0.5,z),metal)
+        var panel_pitch: float=1.65
+        for i in range(floori((NORTH-.8)/panel_pitch),ceili((SOUTH-.8)/panel_pitch)):
+            var a: float=maxf(NORTH,.8+float(i)*panel_pitch)
+            var b: float=minf(SOUTH,.8+float(i+1)*panel_pitch)
+            if b<=a:continue
+            box(Vector3(.24,wall_top-2.0,b-a-.006),Vector3(x,(2.0+wall_top)*.5,(a+b)*.5),white)
+            box(Vector3(.018,wall_top-2.0,.014),Vector3(x-side*.13,(2.0+wall_top)*.5,a),metal)
         box(Vector3(0.27,float(layout.lighting.wall_band_height_m),length),Vector3(x,wall_top+float(layout.lighting.wall_band_height_m)*0.5,(NORTH+SOUTH)*0.5),black)
         for i in range(6):
             var z: float=0.8+float(i)*16.5
@@ -122,16 +129,19 @@ func _walls() -> void:
                 # Track 1 runs toward -Z (Malinovka); the opposite track toward +Z.
                 # Reversed station ORDER keeps all text readable on the other wall.
                 var route: String="wall_route_malinovka.svg" if side>0.0 else "wall_route_uruchye.svg"
-                picture(route,Vector2(4.10,0.74),Vector3(x-side*0.16,2.65,z+8.0),-side*PI/2.0,true)
+                picture(route,Vector2(4.10,.7175),Vector3(x-side*0.16,2.65,z+8.0),-side*PI/2.0,true)
         # Convex rolled fascia now ends at a raised lip 1.85 m in front of the wall.
         # The panel channel joins the low edge of the profile, not the wall face.
         var segments: int=int(layout.lighting.profile_segments)
         for j in range(segments):
             var p0: Vector2=_wall_return(side,float(j)*PI*0.5/float(segments))
             var p1: Vector2=_wall_return(side,float(j+1)*PI*0.5/float(segments))
-            quad(Vector3(p0.x,p0.y,NORTH),Vector3(p1.x,p1.y,NORTH),Vector3(p1.x,p1.y,SOUTH),Vector3(p0.x,p0.y,SOUTH),white,Vector3(-side,-1,0))
-        for k in range(625):
-            var z: float=NORTH+float(k)*length/624.0
+            for span in range(18):
+                var za: float=lerpf(NORTH,SOUTH,float(span)/18.0)
+                var zb: float=lerpf(NORTH,SOUTH,float(span+1)/18.0)
+                quad(Vector3(p0.x,p0.y,za),Vector3(p1.x,p1.y,za),Vector3(p1.x,p1.y,zb),Vector3(p0.x,p0.y,zb),white,Vector3(-side,-1,0))
+        for k in range(418):
+            var z: float=NORTH+float(k)*length/417.0
             for j in range(16):
                 var p0: Vector2=_wall_return(side,float(j)*PI/32.0)
                 var p1: Vector2=_wall_return(side,float(j+1)*PI/32.0)
@@ -171,14 +181,26 @@ func _nameplate(p: Vector3,yaw: float) -> void:
     box(Vector3(3.24,0.79,0.045),p-Basis(Vector3.UP,yaw)*Vector3(0,0,0.024),black,Basis(Vector3.UP,yaw))
 
 func _ceiling() -> void:
-    box(Vector3(14.8,0.18,SOUTH-NORTH),Vector3(CX,CEILING_Y+0.10,(NORTH+SOUTH)*0.5),ceiling_green)
-    for i in range(1002):
-        var z: float=NORTH+float(i)*(SOUTH-NORTH)/1001.0
-        box(Vector3(14.8,0.005,0.007),Vector3(CX,CEILING_Y+0.006,z),black)
+    for i in range(18):
+        var a: float=lerpf(NORTH+.20,SOUTH-.20,float(i)/18.0)
+        var b: float=lerpf(NORTH+.20,SOUTH-.20,float(i+1)/18.0)
+        box(Vector3(18.06,.18,b-a),Vector3(CX,CEILING_Y+.19,(a+b)*.5),ceiling_green)
+    for i in range(502):
+        var z: float=lerpf(NORTH,SOUTH,float(i)/501.0)
+        box(Vector3(18.06,.005,.007),Vector3(CX,CEILING_Y+.095,z),black)
+    _entrance_lattice()
+
+func _shared_geometry(label: String,mesh: Mesh,p: Vector3,mat: Material) -> void:
+    var key:=label+str(mesh.get_instance_id())+"_%d" % floori(p.z/5.7)
+    if not batches.has(key):batches[key]={"kind":label,"mesh":mesh,"mat":mat,"poses":[]}
+    batches[key].poses.append(Transform3D(Basis.IDENTITY,p))
 
 func _round(radius: float,height: float,p: Vector3,mat: Material) -> void:
-    var mesh := CylinderMesh.new();mesh.top_radius=radius;mesh.bottom_radius=radius;mesh.height=height;mesh.radial_segments=64;mesh.material=mat
-    var node := MeshInstance3D.new();node.mesh=mesh;node.position=p;add_child(node)
+    var key: String=str(radius)+":"+str(height)+":"+str(mat.get_instance_id())
+    if not rounded_meshes.has(key):
+        var mesh:=CylinderMesh.new();mesh.top_radius=radius;mesh.bottom_radius=radius;mesh.height=height;mesh.radial_segments=64;mesh.material=mat
+        rounded_meshes[key]=mesh
+    _shared_geometry("RoundedColumn",rounded_meshes[key],p,mat)
 
 func _column(z: float) -> void:
     # Remove the service-door obstruction, including its base, rings and collision.
@@ -193,8 +215,9 @@ func _column(z: float) -> void:
     _round(0.96,0.06,Vector3(CX,CEILING_Y-0.12,z),black)
     annulus(Vector3(CX,0,z),0.93,0.98,CEILING_Y-0.16,CEILING_Y-0.15,lattice_gold,96)
     for h in [0.13,0.32]:
-        var torus := TorusMesh.new();torus.inner_radius=0.78;torus.outer_radius=0.84;torus.rings=64;torus.ring_segments=12;torus.material=metal
-        var node := MeshInstance3D.new();node.mesh=torus;node.position=Vector3(CX,FY+float(h),z);add_child(node)
+        if ring_mesh==null:
+            ring_mesh=TorusMesh.new();ring_mesh.inner_radius=.78;ring_mesh.outer_radius=.84;ring_mesh.rings=64;ring_mesh.ring_segments=12;ring_mesh.material=metal
+        _shared_geometry("ColumnBaseRing",ring_mesh,Vector3(CX,FY+float(h),z),metal)
     for i in range(6):
         var a: float=float(i)*TAU/6.0
         rod(Vector3(CX+0.81*cos(a),FY+0.03,z+0.81*sin(a)),Vector3(CX+0.81*cos(a),FY+0.34,z+0.81*sin(a)),0.023,metal)
@@ -212,8 +235,8 @@ func _crown(z: float,half_span: float) -> void:
         triangle(Vector3(CX,CEILING_Y-0.025,z),pa,pb,black,Vector3.DOWN)
         if absf(radius*sin((a+b)*0.5))<=half_span:
             rod(pa-Vector3(0,0.105,0),pb-Vector3(0,0.105,0),0.018,lattice_gold)
-    for i in range(-29,30):
-        var offset: float=float(i)*0.12
+    for i in range(-14,15):
+        var offset: float=float(i)*.24
         var reach: float=sqrt(maxf(0.0,radius*radius-offset*offset))
         var gap: float=sqrt(maxf(0.0,0.99*0.99-offset*offset)) if absf(offset)<0.99 else 0.0
         for axis in range(2):
@@ -238,7 +261,7 @@ func _canopy_lights(z: float) -> void:
         _crown_joint_lights(previous,z)
     # Keep the original count and positions of real lights; fixture geometry is separate.
     for side in [-1.0,1.0]:
-        var light := OmniLight3D.new();light.position=Vector3(CX+side*2.80,4.85,z);light.light_energy=1.10;light.omni_range=7.2;light.light_color=Color(0.98,1.0,0.94);add_child(light)
+        var light := OmniLight3D.new();light.position=Vector3(CX+side*2.80,4.85,z);light.light_energy=1.55;light.omni_range=7.2;light.light_color=Color(1.0,.98,.91);add_child(light)
 
 func _crown_joint_lights(from_z: float,to_z: float) -> void:
     var half_pitch: float=(to_z-from_z)*0.5
@@ -253,6 +276,7 @@ func _crown_joint_lights(from_z: float,to_z: float) -> void:
     for side in [-1.0,1.0]:
         var x: float=CX+side*(notch_x+edge_gap+length*0.5)
         var p := Vector3(x,CEILING_Y-0.20,z)
+        _fixture_mounts(p,length)
         box(Vector3(length,0.075,0.18),p,metal)
         box(Vector3(length-0.07,0.026,0.12),p-Vector3(0,0.046,0),glow)
 
@@ -266,6 +290,7 @@ func _straight_light_bay(from_z: float,to_z: float) -> void:
             var p := Vector3(CX+side*float(layout.lighting.canopy_fixture_x_m),CEILING_Y-0.20,z)
             # Owner markup: the long edge crosses the platform (+X), between crowns.
             # A matching bank runs on the opposite side at every longitudinal bay.
+            _fixture_mounts(p,length)
             box(Vector3(length,0.075,0.18),p,metal)
             box(Vector3(length-0.07,0.026,0.12),p-Vector3(0,0.046,0),glow)
 
@@ -275,16 +300,19 @@ func _bench(z: float) -> void:
     for p in profile:shifted.append(Vector2(CX+p.x,FY+p.y))
     extrusion(shifted,z-1.05,z+1.05,metal)
     if bench_mesh==null:bench_mesh=_bench_boards()
-    var boards := MeshInstance3D.new();boards.name="PlainBeechBenchBoards"
-    boards.mesh=bench_mesh;boards.position=Vector3(CX,FY,z);add_child(boards)
-    for i in range(int(layout.bench.modules)):
-        var zz: float=z-0.78+float(i)*float(layout.bench.module_pitch_m)
-        rod(Vector3(CX-0.43,FY+0.435,zz-0.258),Vector3(CX+0.43,FY+0.435,zz-0.258),0.008,metal)
+    _shared_geometry("CurvedBeechBench",bench_mesh,Vector3(CX,FY,z),bench_mesh.surface_get_material(0))
+    for i in range(int(layout.bench.modules)+1):
+        var zz: float=z-1.04+float(i)*float(layout.bench.module_pitch_m)
+        for j in range(24):
+            var a: float=-PI*.5+float(j)*PI/24.0;var b: float=-PI*.5+float(j+1)*PI/24.0
+            var aa:=Vector3(CX+.45*sin(a),FY+.434+.07*cos(a),zz)
+            var bb:=Vector3(CX+.45*sin(b),FY+.434+.07*cos(b),zz)
+            quad(aa-Vector3(0,0,.009),bb-Vector3(0,0,.009),bb+Vector3(0,0,.009),aa+Vector3(0,0,.009),metal,Vector3.UP)
 
 func _bench_boards() -> ArrayMesh:
     var seat := StandardMaterial3D.new()
     seat.albedo_texture=load(ART+str(layout.bench.texture))
-    seat.roughness=0.34;seat.metallic_specular=0.42
+    seat.roughness=.25;seat.metallic_specular=.58
     seat.vertex_color_use_as_albedo=true
     seat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
     var st := SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -372,7 +400,7 @@ func _structure_marker(name: String,p: Vector3) -> void:
 
 func _circulation_markers() -> void:
     get_node("PassengerAnchors/ServiceApproach").position=Vector3(CX,FY,float(layout.service_end.front_z_m)-0.43)
-    _structure_marker("LiftDoorApproach",Vector3(CX+2.35,FY,float(layout.lift.centre_z_m)))
+    _structure_marker("LiftDoorApproach",Vector3(CX,FY,float(layout.lift.centre_z_m)+float(layout.lift.length_m)*.5+.85))
     for side in [-1.0,1.0]:
         _structure_marker("LiftBypass"+("Left" if side<0 else "Right"),Vector3(CX+side*2.80,FY,float(layout.lift.centre_z_m)))
         _structure_marker("LongCoreBypass"+("Left" if side<0 else "Right"),Vector3(CX+side*2.85,FY,float(layout.long_core.centre_z_m)))
@@ -384,40 +412,36 @@ func _lift_core() -> void:
     var z: float=float(info.centre_z_m);var w: float=float(info.width_m);var length: float=float(info.length_m)
     var h: float=CEILING_Y-FY
     var half: float=w*0.5;var dz: float=length*0.5;var door: float=1.24
-    box(Vector3(w+0.45,0.014,length+0.45),Vector3(CX,FY+0.019,z),dark_stone)
-    # Three blank walls. The only entrance is in the right platform-side face, as in 171121.
-    _solid(Vector3(0.16,h,length),Vector3(CX-half+0.08,FY+h*0.5,z),column_yellow)
+    # Door is on the +Z end towards the long core; both long side faces are closed.
     for side in [-1.0,1.0]:
-        _solid(Vector3(w, h,0.16),Vector3(CX,FY+h*0.5,z+side*(dz-0.08)),column_yellow)
-        var strip: float=(length-door)*0.5
-        _solid(Vector3(0.16,h,strip),Vector3(CX+half-0.08,FY+h*0.5,z+side*(door*0.5+strip*0.5)),column_yellow)
-    _solid(Vector3(0.16,h-2.35,door),Vector3(CX+half-0.08,FY+2.35+(h-2.35)*0.5,z),column_yellow)
-    box(Vector3(w,0.12,length),Vector3(CX,CEILING_Y-0.06,z),ceiling_green)
+        _solid(Vector3(.16,h,length),Vector3(CX+side*(half-.08),FY+h*.5,z),column_yellow)
+    _solid(Vector3(w,h,.16),Vector3(CX,FY+h*.5,z-dz+.08),column_yellow)
+    var cheek: float=(w-door)*.5
     for side in [-1.0,1.0]:
-        box(Vector3(0.024,0.40,length),Vector3(CX+side*(half+0.012),FY+0.20,z),green_stone)
-        box(Vector3(w,0.40,0.024),Vector3(CX,FY+0.20,z+side*(dz+0.012)),green_stone)
-        for zz in [-dz,0.0,dz]:rod(Vector3(CX+side*(half+0.017),FY+0.41,z+zz),Vector3(CX+side*(half+0.017),CEILING_Y-0.1,z+zz),0.004,black)
-    # Dark split sliding leaves sit within a metal jamb, clear of the surrounding skin.
-    box(Vector3(0.12,2.30,1.36),Vector3(CX+half-0.02,FY+1.15,z),metal)
+        _solid(Vector3(cheek,h,.16),Vector3(CX+side*(door*.5+cheek*.5),FY+h*.5,z+dz-.08),column_yellow)
+        box(Vector3(.024,.40,length),Vector3(CX+side*(half+.012),FY+.20,z),green_stone)
+        box(Vector3(w,.40,.024),Vector3(CX,FY+.20,z+side*(dz+.012)),green_stone)
+        for zz in [-dz,0.0,dz]:rod(Vector3(CX+side*(half+.017),FY+.41,z+zz),Vector3(CX+side*(half+.017),CEILING_Y-.1,z+zz),.004,black)
+    _solid(Vector3(door,h-2.35,.16),Vector3(CX,FY+2.35+(h-2.35)*.5,z+dz-.08),column_yellow)
+    box(Vector3(w-.32,.12,length-.32),Vector3(CX,CEILING_Y-.06,z),column_yellow)
+    box(Vector3(1.36,2.30,.12),Vector3(CX,FY+1.15,z+dz-.02),metal)
     for side in [-1.0,1.0]:
-        _solid(Vector3(0.035,2.16,0.588),Vector3(CX+half+0.052,FY+1.08,z+side*0.300),black)
-    box(Vector3(0.13,0.045,1.28),Vector3(CX+half+0.035,FY+0.024,z),metal)
-    box(Vector3(0.035,0.26,0.105),Vector3(CX+half+0.08,FY+1.11,z+0.83),metal)
-    sphere(Vector3(0.025,0.032,0.032),Vector3(CX+half+0.103,FY+1.17,z+0.83),glow)
-    picture("lift.svg",Vector2(0.90,0.25),Vector3(CX+half+0.09,FY+2.56,z),PI/2.0)
-    picture("accessible.svg",Vector2(0.18,0.20),Vector3(CX+half+0.09,FY+2.28,z+0.73),PI/2.0)
+        _solid(Vector3(.588,2.16,.035),Vector3(CX+side*.300,FY+1.08,z+dz+.052),black)
+    box(Vector3(1.28,.045,.13),Vector3(CX,FY+.024,z+dz+.035),metal)
+    box(Vector3(.105,.26,.035),Vector3(CX+.83,FY+1.11,z+dz+.08),metal)
+    sphere(Vector3(.032,.032,.025),Vector3(CX+.83,FY+1.17,z+dz+.103),glow)
+    picture("lift.svg",Vector2(.90,.25),Vector3(CX,FY+2.56,z+dz+.09),0)
+    picture("accessible.svg",Vector2(.18,.20),Vector3(CX+.73,FY+2.28,z+dz+.09),0)
 
 func _elongated_core() -> void:
     var info: Dictionary=layout.long_core
     var z: float=float(info.centre_z_m);var width: float=float(info.width_m);var length: float=float(info.length_m)
     var radius: float=width*0.5;var straight: float=length-width;var h: float=CEILING_Y-FY
-    box(Vector3(width+0.44,0.014,length+0.34),Vector3(CX,FY+0.019,z),dark_stone)
     _solid(Vector3(width,h,straight),Vector3(CX,FY+h*0.5,z),column_yellow)
     for side in [-1.0,1.0]:
         var centre := Vector3(CX,FY,z+side*straight*0.5)
         _round(radius,h,centre+Vector3(0,h*0.5,0),column_yellow)
         _round(radius+0.012,0.40,centre+Vector3(0,0.20,0),green_stone)
-        _round(radius+0.03,0.07,centre+Vector3(0,h-0.035,0),ceiling_green)
         var body := StaticBody3D.new();body.position=centre+Vector3(0,h*0.5,0)
         var shape := CylinderShape3D.new();shape.radius=radius;shape.height=h
         var collision := CollisionShape3D.new();collision.shape=shape;body.add_child(collision);add_child(body)
@@ -426,7 +450,6 @@ func _elongated_core() -> void:
         for j in range(5):
             var zz: float=z-straight*0.5+float(j)*straight/4.0
             rod(Vector3(CX+side*(radius+0.018),FY+0.40,zz),Vector3(CX+side*(radius+0.018),CEILING_Y-0.1,zz),0.004,black)
-    box(Vector3(width,0.07,straight),Vector3(CX,CEILING_Y-0.035,z),ceiling_green)
 
 func _stair_exit() -> void:
     # Only the photographed public exit is built; the opposite platform end is the service core.
@@ -448,7 +471,7 @@ func _stair_exit() -> void:
                 if flight==0:rod(b+Vector3(-side*0.17,float(h),0),b+Vector3(-side*0.17,float(h),-1.2),0.028,metal)
             if flight==0:
                 box(Vector3(0.24,1.03,1.2),b+Vector3(0,0.515,-0.60),marble_stone)
-    for side in [-1.0,1.0]:_solid(Vector3(0.28,7.92,6.85),Vector3(CX+side*3.86,FY+3.96,NORTH-3.425),marble_stone)
+    for side in [-1.0,1.0]:_solid(Vector3(.28,7.92,7.0),Vector3(CX+side*3.86,FY+3.96,NORTH-3.5),marble_stone)
     for j in range(7):
         var a: float=float(j);var b: float=float(j+1)
         quad(Vector3(CX-3.99,5.45+a*0.52,NORTH-a),Vector3(CX+3.99,5.45+a*0.52,NORTH-a),Vector3(CX+3.99,5.45+b*0.52,NORTH-b),Vector3(CX-3.99,5.45+b*0.52,NORTH-b),white,Vector3.DOWN)
@@ -465,6 +488,8 @@ func _stair_exit() -> void:
         for h in [0.61,1.05]:rod(Vector3(CX+side*3.69,top+float(h),NORTH-10.4),Vector3(CX+side*3.69,top+float(h),NORTH-17.5),0.028,metal)
         # The low stair-side wall is opened at the gallery: no extra column blocks the stair width.
         _solid(Vector3(0.42,3.12,0.46),Vector3(CX+side*3.91,top+1.56,NORTH-13.0),marble_stone)
+    for side in [-1.0,1.0]:
+        box(Vector3(.18,.30,12.0),Vector3(CX+side*6.82,9.0,NORTH-13.0),ceiling_green)
     _upper_pear_hall(top)
     board("exit.svg",Vector3(CX,4.23,NORTH+0.12),Vector2(5.8,0.72))
     foot_grille(NORTH+0.30,7.1)
@@ -496,6 +521,8 @@ func _upper_pear_hall(floor_y: float) -> void:
         relief_wash.light_color=Color(1.0,0.92,0.88);relief_wash.light_energy=0.72
         relief_wash.spot_range=7.0;relief_wash.spot_angle=64.0;relief_wash.shadow_enabled=true
         relief_wash.shadow_bias=0.035;relief_wash.shadow_normal_bias=0.20
+    for side in [-1.0,1.0]:
+        _solid(Vector3(.85,3.12,.28),Vector3(CX+side*6.325,floor_y+1.56,z-.14),marble_stone)
     _controller_booth(Vector3(CX-9.9,floor_y,z+2.0))
     var light := OmniLight3D.new();light.position=Vector3(CX,8.5,z+2.5);light.light_energy=1.35;light.omni_range=8;light.light_color=Color(1.0,0.93,0.87);add_child(light)
     for side in [-1.0,1.0]:
@@ -631,7 +658,7 @@ func _service_door(foot: Vector3,yaw: float) -> void:
 
 func _portal_masonry() -> void:
     var opening: float=float(layout.lighting.portal_clear_height_m)
-    var top: float=CEILING_Y+0.16
+    var top: float=CEILING_Y+.28
     var thickness: float=float(layout.lighting.header_thickness_m)
     var outer: float=9.03
     var track_offset: float=0.992-CX
@@ -663,18 +690,19 @@ func _controller_booth(p: Vector3) -> void:
 func _railway() -> void:
     var detail := preload("res://modules/stations/grushevka/track_detail.gd").new();detail.name="DetailedStationTracks"
     detail.start_z=track_min_z;detail.finish_z=track_max_z;add_child(detail)
-    for x in [0.992,-11.732]:
+    for x in [.992,-11.732]:
         for direction in [-1.0,1.0]:
-            var end: float=NORTH if direction<0 else SOUTH
-            var length: float=absf((track_min_z if direction<0 else track_max_z)-end)
-            var mid: float=end+direction*length*0.5
-            box(Vector3(3.8,0.20,length),Vector3(float(x),4.7,mid),service_stone)
+            var end: float=NORTH if direction<0.0 else SOUTH
+            var length: float=absf((track_min_z if direction<0.0 else track_max_z)-end)
+            for i in range(ceili((length-.20)/.5)):
+                var a: float=.20+float(i)*.5;var b: float=minf(length,a+.5)
+                var mid: float=end+direction*(a+b)*.5
+                box(Vector3(3.8,.20,b-a),Vector3(float(x),4.7,mid),service_stone)
+                for side in [-1.0,1.0]:
+                    box(Vector3(.20,5.15,b-a),Vector3(float(x)+side*1.95,2.025,mid),service_stone)
+                    for h in [.6,1.0,1.5,2.0,2.5]:rod(Vector3(float(x)+side*1.82,float(h),end+direction*a),Vector3(float(x)+side*1.82,float(h),end+direction*b),.018,black)
             for side in [-1.0,1.0]:
-                box(Vector3(0.20,5.15,length),Vector3(float(x)+side*1.95,2.025,mid),service_stone)
-                for h in [0.6,1.0,1.5,2.0,2.5]:rod(Vector3(float(x)+side*1.82,float(h),end),Vector3(float(x)+side*1.82,float(h),end+direction*length),0.018,black)
-                for j in range(int(length/0.8)):
-                    box(Vector3(0.025,0.55,0.055),Vector3(float(x)+side*1.83,1.65,end+direction*(float(j)+0.5)*0.8),metal)
-            # Keep all four running mouths open; never add a black end cap.
+                for j in range(int(length/.8)):box(Vector3(.025,.55,.055),Vector3(float(x)+side*1.83,1.65,end+direction*(float(j)+.5)*.8),metal)
 
 
 func _driver_equipment() -> void:
@@ -697,6 +725,9 @@ func _driver_equipment() -> void:
         var end: float=NORTH if direction<0 else SOUTH
         var yaw: float=0 if direction<0 else PI
         var root := Node3D.new();root.name="Track%dHeadMirror" % (1 if side>0.0 else 2);root.position=Vector3(CX+side*4.66,FY+1.36,_tz_stop_z(side)+direction*TZ_MIRROR_LEAD);add_child(root);_tz_aim_mirror(root,side)
+        var back_mat:=_material(Color("#808586"),0,.84);back_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+        var back_mesh:=BoxMesh.new();back_mesh.size=Vector3(.61,1.56,.05);back_mesh.material=back_mat
+        var back:=MeshInstance3D.new();back.name="OpaqueMirrorBack";back.mesh=back_mesh;back.position.z=-.015;root.add_child(back)
         var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/grushevka/driver_mirrors.gd"));mirror.name="ReflectingSurface"
         var q := QuadMesh.new();q.size=Vector2(0.57,1.52);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);mirror.position.z=0.022;root.add_child(mirror)
         var frame := _material(Color("#d8d8c7"),0.18,0.42)
@@ -834,6 +865,9 @@ func _tz_integrity() -> void:
         _tz_stair_body(NORTH-float(flight)*6.0,-1.0,7.2,16,.30,.15,float(flight)*2.4,.18,marble_stone)
     _tz_under_landing(NORTH-5.4,7.2,1.2,FY+2.2,marble_stone)
     _tz_under_landing(NORTH-12.1,7.2,2.6,FY+4.6,marble_stone)
+    for end in [NORTH,SOUTH]:
+        for side in [-1.0,1.0]:
+            _tz_solid("PortalFootClosure",Vector3(.622,FY+.55,.40),Vector3(CX+side*4.151,(FY-.55)*.5,float(end)),green_stone)
 
 func _tz_under_landing(z: float,width: float,length: float,underside: float,mat: Material) -> void:
     _tz_solid("LandingFoundation",Vector3(width,underside+.55,length),Vector3(CX,(underside-.55)*.5,z),mat)
@@ -864,3 +898,67 @@ func _tz_stair_body(start: float,direction: float,width: float,count: int,run: f
     var visual:=MeshInstance3D.new();visual.mesh=mesh;visual.material_override=mat;root.add_child(visual)
     var collider:=CollisionShape3D.new();collider.shape=mesh.create_trimesh_shape();root.add_child(collider);add_child(root)
     root.set_meta("portable_collision",{"type":"closed_static_trimesh","profile_z_y_m":points,"width_m":width})
+
+func _fixture_mounts(p: Vector3,length: float) -> void:
+    var bottom: float=p.y+.0375
+    var top: float=CEILING_Y+.10
+    for side in [-1.0,1.0]:
+        box(Vector3(.026,top-bottom,.040),Vector3(p.x+side*length*.34,(top+bottom)*.5,p.z),metal)
+
+func _core_floor_band() -> void:
+    # One continuous dark stone island joins the lift and the long rounded core.
+    var low: float=float(layout.lift.centre_z_m)-float(layout.lift.length_m)*.5-.80
+    var high: float=float(layout.long_core.centre_z_m)+float(layout.long_core.length_m)*.5+.80
+    var half: float=2.10;var radius: float=.55
+    var plan:=PackedVector2Array()
+    for corner in range(4):
+        var centre:=Vector2(CX+(half-radius)*(1.0 if corner in [0,3] else -1.0),high-radius if corner in [0,1] else low+radius)
+        for j in range(9):
+            var a: float=float(corner)*PI*.5+float(j)*PI/16.0
+            plan.append(centre+Vector2(cos(a),sin(a))*radius)
+    var indices:=Geometry2D.triangulate_polygon(plan)
+    for i in range(0,indices.size(),3):
+        var a: Vector2=plan[indices[i]];var b: Vector2=plan[indices[i+1]];var c: Vector2=plan[indices[i+2]]
+        triangle(Vector3(a.x,FY+.026,a.y),Vector3(b.x,FY+.026,b.y),Vector3(c.x,FY+.026,c.y),dark_stone,Vector3.UP)
+
+func _grille_hole_half_width(z: float) -> float:
+    var hole: float=0.0
+    if absf(z-float(layout.lift.centre_z_m))<float(layout.lift.length_m)*.5+.10:
+        hole=float(layout.lift.width_m)*.5+.10
+    var radius: float=float(layout.long_core.width_m)*.5+.10
+    var straight: float=(float(layout.long_core.length_m)-float(layout.long_core.width_m))*.5
+    var distance: float=maxf(0.0,absf(z-float(layout.long_core.centre_z_m))-straight)
+    if distance<radius:hole=maxf(hole,sqrt(maxf(0.0,radius*radius-distance*distance)))
+    return hole
+
+func _entrance_lattice() -> void:
+    var low: float=float(layout.column_z_m[0])+CROWN_RADIUS
+    var high: float=float(layout.column_z_m[1])-float(layout.main_column_pitch_m)*.5
+    var length: float=high-low
+    box(Vector3(CROWN_RADIUS*2.0,.025,length),Vector3(CX,CEILING_Y+.055,(low+high)*.5),black)
+    for i in range(-14,15):
+        var x: float=float(i)*.24
+        var cuts: Array[Vector2]=[]
+        if absf(x)<float(layout.lift.width_m)*.5+.10:
+            cuts.append(Vector2(float(layout.lift.centre_z_m)-float(layout.lift.length_m)*.5-.10,float(layout.lift.centre_z_m)+float(layout.lift.length_m)*.5+.10))
+        var radius: float=float(layout.long_core.width_m)*.5+.10
+        if absf(x)<radius:
+            var reach: float=(float(layout.long_core.length_m)-float(layout.long_core.width_m))*.5+sqrt(radius*radius-x*x)
+            cuts.append(Vector2(float(layout.long_core.centre_z_m)-reach,float(layout.long_core.centre_z_m)+reach))
+        var cursor: float=low
+        for cut in cuts:
+            if cut.x>cursor:box(Vector3(.012,.090,cut.x-cursor),Vector3(CX+x,CEILING_Y-.10,(cursor+cut.x)*.5),lattice_gold)
+            cursor=maxf(cursor,cut.y)
+        if cursor<high:box(Vector3(.012,.090,high-cursor),Vector3(CX+x,CEILING_Y-.10,(cursor+high)*.5),lattice_gold)
+    for i in range(ceili(length/.24)+1):
+        var z: float=minf(high,low+float(i)*.24)
+        # Use the widest hole over the rib thickness; no rib intersects a yellow skin.
+        var hole: float=maxf(_grille_hole_half_width(z-.006),_grille_hole_half_width(z+.006))
+        if hole<.001:
+            box(Vector3(CROWN_RADIUS*2.0,.090,.012),Vector3(CX,CEILING_Y-.10,z),lattice_gold)
+        else:
+            for side in [-1.0,1.0]:box(Vector3(CROWN_RADIUS-hole,.090,.012),Vector3(CX+side*(CROWN_RADIUS+hole)*.5,CEILING_Y-.10,z),lattice_gold)
+    for z in [3.0,9.0,15.0,20.0]:
+        for side in [-1.0,1.0]:
+            var light:=OmniLight3D.new();light.position=Vector3(CX+side*2.80,4.85,float(z))
+            light.light_energy=1.30;light.omni_range=5.8;light.omni_attenuation=1.25;light.light_color=Color(1.0,.98,.92);light.shadow_enabled=false;add_child(light)
