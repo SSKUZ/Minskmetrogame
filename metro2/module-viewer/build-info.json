@@ -397,9 +397,9 @@
       "embedded_station_archives": 1
     },
     "moskovskaya": {
-      "file": "moskovskaya-26d6e16b64a6d34630b0.pck",
-      "sha256": "26d6e16b64a6d34630b0b29f67dd11fb24506f9143c94d7260250c792ecf755d",
-      "bytes": 39091744,
+      "file": "moskovskaya-9a0880132768d131c385.pck",
+      "sha256": "9a0880132768d131c3858440549fb9a545356c8aec74296d7ef28fb4e340e419",
+      "bytes": 42986144,
       "warmup": [
         "res://modules/stations/moskovskaya/art/advert_atlas.svg",
         "res://modules/stations/moskovskaya/art/bench_oak.jpg",
@@ -409,6 +409,8 @@
         "res://modules/stations/moskovskaya/art/column_marble.jpg",
         "res://modules/stations/moskovskaya/art/column_marble_v60_1.jpg",
         "res://modules/stations/moskovskaya/art/column_pale.jpg",
+        "res://modules/stations/moskovskaya/art/creator_spray_rgba.png",
+        "res://modules/stations/moskovskaya/art/creator_spray_source.jpg",
         "res://modules/stations/moskovskaya/art/dark_plinth_v60_2.jpg",
         "res://modules/stations/moskovskaya/art/direction_north.svg",
         "res://modules/stations/moskovskaya/art/direction_south.svg",
@@ -459,29 +461,34 @@
       "embedded_station_archives": 1,
       "chunks": [
         {
-          "file": "moskovskaya-part-150e138e517c9b0f847e.bin",
+          "file": "moskovskaya-part-c4dcebd2919e57edfb04.bin",
           "bytes": 8388608,
-          "sha256": "150e138e517c9b0f847ec13a2ed15066337ac496a3c2708fc733f119e7d64bbf"
+          "sha256": "c4dcebd2919e57edfb0487f8f586caa1e0ce442514155ad3d33051e2c89a0f82"
         },
         {
-          "file": "moskovskaya-part-ff7b98ab393b57c9d1f6.bin",
+          "file": "moskovskaya-part-79bc8d03eb3b0e0cd486.bin",
           "bytes": 8388608,
-          "sha256": "ff7b98ab393b57c9d1f617f73260d91422c20f99e4e7a8af43e603ba62d01587"
+          "sha256": "79bc8d03eb3b0e0cd486db0406a77cd90090fcf91e9821adf9a04cef0c91ee53"
         },
         {
-          "file": "moskovskaya-part-f5bc3adb541161453bf9.bin",
+          "file": "moskovskaya-part-fee3e737f81cc06b544c.bin",
           "bytes": 8388608,
-          "sha256": "f5bc3adb541161453bf95cd6b8ea67ed4b0f70912270c52da06a8f9c56b9de84"
+          "sha256": "fee3e737f81cc06b544cc32832b95c6f2a7d86b98d5e746a57836d7613493c5b"
         },
         {
-          "file": "moskovskaya-part-f89017b80293b8757a4d.bin",
+          "file": "moskovskaya-part-4cc7a36d6351436a7c29.bin",
           "bytes": 8388608,
-          "sha256": "f89017b80293b8757a4dd0e6a050bdd598584291c5eb1112d44370c6ab4d6b7e"
+          "sha256": "4cc7a36d6351436a7c295697151c09cc648f533c64d171dd49cb4e65299aba40"
         },
         {
-          "file": "moskovskaya-part-7d9a1c4740e4620bae8b.bin",
-          "bytes": 5537312,
-          "sha256": "7d9a1c4740e4620bae8be6c3d5d77544a7022293592ff90fb1d6d5509f0bacee"
+          "file": "moskovskaya-part-2ce309c934546737739e.bin",
+          "bytes": 8388608,
+          "sha256": "2ce309c934546737739e1759880076c4cf879b33425bbcaf3bdca474fdf30233"
+        },
+        {
+          "file": "moskovskaya-part-9c33c32ca7fbc534b0fa.bin",
+          "bytes": 1043104,
+          "sha256": "9c33c32ca7fbc534b0fa922f34fc874dbc67e05bb802837dc03306ad7279b753"
         }
       ],
       "chunk_bytes": 8388608
