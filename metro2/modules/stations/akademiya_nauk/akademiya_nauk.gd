@@ -604,6 +604,15 @@ func _portal_equipment() -> void:
                     for j in range(9):
                         if not await _line_checkpoint(): return
                         var a: float=float(corner)*PI/2.0+float(j)*PI/16.0;pts.append(Vector3(c.x+0.11*cos(a),c.y+0.11*sin(a),0))
+                var outline:=PackedVector2Array()
+                for pt in pts:outline.append(Vector2(pt.x,pt.y))
+                var back_material:=_material(Color("#808586"),0.0,.84)
+                back_material.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
+                back_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+                var back:=MeshInstance3D.new();back.name="OpaqueGreyMirrorBack"
+                back.mesh=_closed_plan_mesh(outline,-.005,.045)
+                back.rotation.x=-PI*.5;back.material_override=back_material
+                root.add_child(back)
                 for i in range(pts.size()):
                     if not await _line_checkpoint(): return
                     _local_rod(root,pts[i],pts[(i+1)%pts.size()],0.032,white)
@@ -834,7 +843,40 @@ func _close_track_foundations() -> void:
         box(Vector3(.28,.55,high-low),Vector3(CX+side*8.90,-.275,(low+high)*.5),granite)
     # A recessed opaque backing closes the floating slab's underside while
     # retaining a 240 mm recess behind the original platform edge.
-    box(Vector3(9.52,FY-.20+.55,SOUTH-NORTH),Vector3(CX,(FY-.20-.55)*.5,MID),granite)
+    var north: float=_portal_z(-1.0)
+    var south: float=_portal_z(1.0)
+    var zs: Array[float]=[north,north+.04]
+    for i in range(1,25):zs.append(north+.04+1.20*float(i)/24.0)
+    zs.append(south-1.24)
+    for i in range(1,25):zs.append(south-1.24+1.20*float(i)/24.0)
+    zs.append(south)
+    var plan:=PackedVector2Array()
+    for z in zs:plan.append(Vector2(CX+_platform_half_width(z)-.24,z))
+    for i in range(zs.size()-1,-1,-1):
+        var z: float=zs[i];plan.append(Vector2(CX-_platform_half_width(z)+.24,z))
+    var core:=MeshInstance3D.new();core.name="ContinuousPortalPlatformFoundation"
+    core.mesh=_closed_plan_mesh(plan,-.55,FY-.20);core.material_override=granite
+    add_child(core)
+    var body:=StaticBody3D.new();body.name="ContinuousPortalFoundationCollision"
+    var collider:=CollisionShape3D.new();collider.shape=core.mesh.create_trimesh_shape()
+    body.add_child(collider);add_child(body)
+    # The existing marble jambs begin at platform height. Continue their exact
+    # footprint down to track-bed underside; the 12 mm train-aperture clearance remains.
+    for direction in [-1.0,1.0]:
+        var start: float=NORTH if direction<0.0 else SOUTH
+        var end: float=_portal_z(direction)
+        for side in [-1.0,1.0]:
+            var size:=Vector3(.94,FY+.55,PORTAL_GAP+.60)
+            var p:=Vector3(CX+side*4.01,(FY-.55)*.5,(start+end)*.5)
+            var label: String="North" if direction<0.0 else "South"
+            label+="Track1JambFoundation" if side>0.0 else "Track2JambFoundation"
+            var support:=MeshInstance3D.new();support.name=label
+            var mesh:=BoxMesh.new();mesh.size=size;mesh.material=wall_stone
+            support.mesh=mesh;support.position=p;add_child(support)
+            var footing:=StaticBody3D.new();footing.name=label+"Collision";footing.position=p
+            var shape:=BoxShape3D.new();shape.size=size
+            var hit:=CollisionShape3D.new();hit.shape=shape;footing.add_child(hit);add_child(footing)
+            support.set_meta("portable_collision",{"size_m":size,"position_m":p})
 
 
 func _platform_half_width(z: float) -> float:

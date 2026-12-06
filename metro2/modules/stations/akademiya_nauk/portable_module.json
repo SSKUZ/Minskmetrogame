@@ -605,6 +605,51 @@
         "collision": "Closed slab native ArrayMesh with matching concave static collision",
         "unchanged": "Running rails, contact rail, train positioning, connection datum, tunnel module, stairs and escalators"
       }
+    },
+    "owner_mirror_foundation_correction": {
+      "references": [
+        "11443.jpg",
+        "11441.jpg"
+      ],
+      "mirror_back": {
+        "count": 2,
+        "material": "opaque grey #808586",
+        "thickness_m": 0.05,
+        "geometry": "Closed rounded native ArrayMesh following the existing frame; independent of single-sided reflected quad",
+        "reflection": "Near clipping beyond physical mirror excludes casing; actual station World3D"
+      },
+      "foundation": {
+        "source": "_close_track_foundations",
+        "portal_limits_z_m": [
+          -4.55,
+          83.774
+        ],
+        "lower_y_m": -0.55,
+        "upper_y_m": 0.9805,
+        "platform_recess_m": 0.24,
+        "core": "Closed native slab following curved platform plan, extended to both portals",
+        "jamb_supports": {
+          "count": 4,
+          "size_m": [
+            0.94,
+            1.7305,
+            2.35
+          ],
+          "centre_x_m": [
+            -1.36,
+            -9.38
+          ],
+          "centre_y_m": 0.31525,
+          "centre_z_m": [
+            -3.675,
+            82.899
+          ],
+          "material": "Existing wall marble",
+          "aperture_clearance_m": 0.012
+        },
+        "collision": "Matching native concave core and four BoxShape3D jamb supports",
+        "unchanged": "Rounded platform edge, rails, rolling stock, portal opening, stairs, graffiti and station lettering"
+      }
     }
   }
 }
