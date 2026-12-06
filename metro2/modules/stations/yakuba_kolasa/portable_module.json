@@ -357,6 +357,27 @@
         "source": "art/developer_sticker_source.jpg",
         "square_layout": "Original red artwork retained in correct proportions on black sticker card"
       }
+    },
+    "opaque_mirror_cases": {
+      "count": 2,
+      "nodes": [
+        "Track1HeadMirror/OpaqueGreyMirrorBack",
+        "Track2HeadMirror/OpaqueGreyMirrorBack"
+      ],
+      "size_m": [
+        0.64,
+        1.6,
+        0.05
+      ],
+      "local_centre_m": [
+        0,
+        0,
+        -0.02
+      ],
+      "material": "Opaque grey #808586, roughness .84, no alpha transparency",
+      "reflection": "Front reflection retained; camera near plane excludes casing and uses actual station World3D",
+      "rule": "Mirror rear must be a closed opaque physical case, never only a single-sided surface and frame",
+      "scope": "Yakuba Kolasa mirrors; station lettering and wall stickers retained"
     }
   }
 }

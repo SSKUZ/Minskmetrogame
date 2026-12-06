@@ -614,6 +614,16 @@ func _portal_equipment() -> void:
                     for j in range(9):
                         if not await _line_checkpoint(): return
                         var a: float=float(corner)*PI/2.0+float(j)*PI/16.0;pts.append(Vector3(c.x+0.11*cos(a),c.y+0.11*sin(a),0))
+                # A physically closed opaque case is independent of the one-sided reflection.
+                var case_material:=_material(Color("#808586"),0.0,.84)
+                case_material.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
+                case_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+                var case_mesh:=BoxMesh.new();case_mesh.size=Vector3(.64,1.60,.05)
+                case_mesh.material=case_material
+                var back:=MeshInstance3D.new();back.name="OpaqueGreyMirrorBack"
+                back.mesh=case_mesh;back.position=Vector3(0,0,-.020)
+                root.add_child(back)
+                back.set_meta("portable_mirror_case",{"size_m":Vector3(.64,1.60,.05),"front_z_m":.005,"rear_z_m":-.045,"opacity":1.0})
                 for i in range(pts.size()):
                     if not await _line_checkpoint(): return
                     _local_rod(root,pts[i],pts[(i+1)%pts.size()],0.032,white)
