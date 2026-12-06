@@ -536,11 +536,13 @@
       "embedded_station_archives": 1
     },
     "akademiya_nauk": {
-      "file": "akademiya_nauk-9a6f92efe135b50d37c1.pck",
-      "sha256": "9a6f92efe135b50d37c1d8ebec3cbfc9406096c062fa308321d284e58a74cef7",
-      "bytes": 10864032,
+      "file": "akademiya_nauk-d8a35d4c2b64e1e4c854.pck",
+      "sha256": "d8a35d4c2b64e1e4c854478c7ccc3e3529c9006b5696ee7f575224c547968a1d",
+      "bytes": 9322656,
       "warmup": [
         "res://modules/stations/akademiya_nauk/art/bench_oak.jpg",
+        "res://modules/stations/akademiya_nauk/art/booth_creator_source.jpg",
+        "res://modules/stations/akademiya_nauk/art/booth_creator_spray.png",
         "res://modules/stations/akademiya_nauk/art/ceiling_normal.png",
         "res://modules/stations/akademiya_nauk/art/ceiling_paint.jpg",
         "res://modules/stations/akademiya_nauk/art/column_marble.jpg",
