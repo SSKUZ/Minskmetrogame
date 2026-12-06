@@ -279,8 +279,6 @@
     "service_side_doors": 2,
     "service_lower_side_cladding": "yellow",
     "service_brown_end_return_m": 1.0,
-    "upper_grey_projected_width_m": 0.715,
-    "upper_grey_transverse_seams": 502,
     "omitted_crown_centre_hole_filled_z_m": [
       82
     ]
@@ -304,6 +302,15 @@
     "row_pitch_m": 0.5,
     "source": "art/plinth_owner_11689.jpg",
     "shader": "owner_plinth.gdshader",
-    "milk_panels_bottom_y_m": 1.0
+    "milk_panels_bottom_y_m": 1.0,
+    "milk_backing_outward_offset_m": 0.04,
+    "milk_backing_thickness_m": 0.2
+  },
+  "unified_grey_ceiling": {
+    "source": "grushevka.gd::_unified_grey_point / _unified_grey_ceiling",
+    "parameters": "art/station_layout.json::lighting.unified_grey_ceiling",
+    "geometry": "Closed native ArrayMesh cross-section repeated as 18 MultiMesh instances; no split grey face, rim step or geometric stripe overlays.",
+    "shader": "unified_grey_ceiling.gdshader",
+    "collision": "Existing structural roof retained; decorative underside is non-colliding."
   }
 }

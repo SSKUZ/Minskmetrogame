@@ -191,9 +191,25 @@
     "upper_pale_end_angle_rad": 1.0471975511965976,
     "upper_pale_projected_width_m": 0.715,
     "clock_axis_x_m": 6.362,
-    "upper_grey_projected_width_m": 0.715,
-    "upper_return_finish": "Same ceiling_green material as adjacent ceiling; transverse seams share its 502 stations from NORTH to SOUTH, including the vertical join. Former longitudinal black ribs removed.",
-    "omitted_pillar_crown_holes_filled": true
+    "upper_return_finish": "One closed continuous grey soffit from the central crown area to both narrow cream returns; one shared ArrayMesh prototype, 18 MultiMesh instances, one glossy grey shader with faint transverse stripes in world Z. Old stepped grey strips and geometric stripe overlays removed.",
+    "omitted_pillar_crown_holes_filled": true,
+    "wall_panel_gap_multiplier": 4,
+    "unified_grey_ceiling": {
+      "source": "grushevka.gd::_unified_grey_point / _unified_grey_ceiling",
+      "shader": "unified_grey_ceiling.gdshader",
+      "instances": 18,
+      "cross_section_segments": 96,
+      "shell_thickness_m": 0.035,
+      "centre_underside_y_m": 5.535,
+      "flat_half_width_m": 3.0,
+      "outer_half_width_m": 4.285,
+      "cream_join": "Position and tangent match _wall_return at PI/3",
+      "stripe_pitch_m": 0.24,
+      "stripe_contrast": 0.075,
+      "roughness": 0.28,
+      "metallic": 0.48
+    },
+    "edge_light_spacing": "Same count/pitch and panel centres; actual former gap (pitch - min(1.15,pitch-0.028)) multiplied by four, shortening only luminous lenses. Housing black; lens boxes use existing MultiMesh batching."
   },
   "bench": {
     "texture": "bench_beech.png",
@@ -243,6 +259,7 @@
     "source_photo": "plinth_owner_11689.jpg",
     "finish": "Owner stone photograph: mottled dirty charcoal-grey with pale inclusions. Original image sampled through an oblique UV strip; no generated replacement.",
     "milk_panel_bottom_y_m": 1.0,
-    "name_and_route_positions_unchanged": true
+    "name_and_route_positions_unchanged": true,
+    "milk_backing": "Backing moved outward by 40mm and reduced to 200mm thickness; full-height cream face at y=1.0..3.8 remains in front of backing; no dark intermediate band."
   }
 }

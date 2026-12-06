@@ -84,10 +84,12 @@
         "service_brown_end_return_m": 1.0,
         "wall_plinth_height_m": 1.0,
         "wall_plinth_rows": 2,
-        "upper_grey_projected_width_m": 0.715,
-        "upper_grey_transverse_seams": 502,
         "omitted_crown_holes_filled": true,
-        "secret_room_parameters": "art/station_layout.json::service_end.secret_room"
+        "secret_room_parameters": "art/station_layout.json::service_end.secret_room",
+        "unified_grey_ceiling_parameters": "art/station_layout.json::lighting.unified_grey_ceiling",
+        "grey_ceiling_instances": 18,
+        "wall_light_actual_gap_multiplier": 4,
+        "milk_backing_outward_offset_m": 0.04
       }
     },
     {
@@ -211,12 +213,13 @@
       }
     },
     {
-      "id": "continuous_grey_upper_return",
-      "source_class": "StandardMaterial3D",
-      "source_path": "res://modules/stations/grushevka/grushevka.gd",
-      "albedo_hex": "#747770",
-      "metallic": 0.58,
-      "roughness": 0.33
+      "id": "unified_grey_ceiling",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/grushevka/unified_grey_ceiling.gdshader",
+      "shader": {
+        "path": "res://modules/stations/grushevka/unified_grey_ceiling.gdshader",
+        "adaptation": "One grey glossy finish; world-Z faint stripes with .24m pitch require future shader adaptation/baking; native closed ArrayMesh and MultiMesh transforms retained."
+      }
     }
   ],
   "textures": [
@@ -1066,7 +1069,7 @@
     },
     {
       "code": "owner_track_hood_11660",
-      "detail": "Half-width milk return retained; former black upper strip now continues adjacent grey transverse seams and material. Head clocks remain over the tracks. Owner 11679..11691 adds filled grille hole, 1m two-row photo-textured wall plinth and hollow secret service room through the +X door. No scene run or Roblox export."
+      "detail": "Owner 11695..11699: both grey ceiling finishes replaced by one closed continuous profile, one glossy faint-stripe shader and 18 MultiMesh instances. Edge-light dark gaps multiplied by four. Milk backing moved behind full cream panel face so no intermediate black band remains above the 1m photo-stone plinth. Narrow cream return, head clocks, signs and secret room retained. Source-only correction; no scene run or Roblox export."
     },
     {
       "code": "documented_platform_length_difference",

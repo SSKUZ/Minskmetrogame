@@ -119,13 +119,14 @@ func _walls() -> void:
     var plinth_top: float=float(layout.wall_plinth.height_m)
     for side in [-1.0,1.0]:
         var x: float=CX+side*8.90
-        _solid(Vector3(.25,2.0,length),Vector3(x,1.0,(NORTH+SOUTH)*.5),_material(Color("#33342f"),0,.8))
+        # Keep the backing behind the complete milk face; it must not occlude y=1..2m.
+        var wall_top: float=float(layout.lighting.milk_panel_top_y_m)
+        _solid(Vector3(.20,wall_top,length),Vector3(x+side*.04,wall_top*.5,(NORTH+SOUTH)*.5),white)
         var stone_count: int=ceili(length)
         for row in range(2):
             for i in range(stone_count):
                 var z: float=NORTH+(float(i)+.5)*length/float(stone_count)
                 box(Vector3(.014,.496,length/float(stone_count)-.004),Vector3(x-side*.133,.25+float(row)*.50,z),wall_plinth)
-        var wall_top: float=float(layout.lighting.milk_panel_top_y_m)
         var panel_pitch: float=1.65
         for i in range(floori((NORTH-.8)/panel_pitch),ceili((SOUTH-.8)/panel_pitch)):
             var a: float=maxf(NORTH,.8+float(i)*panel_pitch)
@@ -155,26 +156,6 @@ func _walls() -> void:
             _roof_strip(dark0,dark1,track_vault,side)
             if t0<pale_end:
                 _roof_strip(pale0,_wall_return(side,minf(t1,pale_end)),white,side)
-            if t1>pale_end:
-                _roof_strip(_wall_return(side,maxf(t0,pale_end)),pale1,ceiling_green,side)
-        # Continue the neighbouring grey ceiling's transverse joints across the return.
-        for k in range(502):
-            var zz: float=lerpf(NORTH,SOUTH,float(k)/501.0)
-            for j in range(12):
-                var p0: Vector2=_wall_return(side,lerpf(pale_end,PI*.5,float(j)/12.0))
-                var p1: Vector2=_wall_return(side,lerpf(pale_end,PI*.5,float(j+1)/12.0))
-                var normal := Vector3(-side*absf(p1.y-p0.y),-absf(p1.x-p0.x),0).normalized()
-                quad(Vector3(p0.x,p0.y-.006,zz-.0035),Vector3(p1.x,p1.y-.006,zz-.0035),Vector3(p1.x,p1.y-.006,zz+.0035),Vector3(p0.x,p0.y-.006,zz+.0035),black,normal)
-        # Inner return meets the higher structural soffit without an open rim.
-        for span in range(18):
-            var za: float=lerpf(NORTH,SOUTH,float(span)/18.0)
-            var zb: float=lerpf(NORTH,SOUTH,float(span+1)/18.0)
-            var xx: float=CX+side*float(layout.lighting.upper_return_inner_x_m)
-            quad(Vector3(xx,CEILING_Y,za),Vector3(xx,CEILING_Y+.10,za),Vector3(xx,CEILING_Y+.10,zb),Vector3(xx,CEILING_Y,zb),ceiling_green,Vector3(-side,0,0))
-        for k in range(502):
-            var zz: float=lerpf(NORTH,SOUTH,float(k)/501.0)
-            var xx: float=CX+side*float(layout.lighting.upper_return_inner_x_m)
-            quad(Vector3(xx-side*.004,CEILING_Y,zz-.0035),Vector3(xx-side*.004,CEILING_Y+.10,zz-.0035),Vector3(xx-side*.004,CEILING_Y+.10,zz+.0035),Vector3(xx-side*.004,CEILING_Y,zz+.0035),black,Vector3(-side,0,0))
         # Narrow native seams follow the upper rolled panels only.
         var seam_pitch: float=float(layout.lighting.upper_panel_pitch_m)
         for k in range(ceili(length/seam_pitch)+1):
@@ -186,12 +167,14 @@ func _walls() -> void:
         var lip_x: float=CX+side*float(layout.lighting.wall_lip_x_m)
         var lip_y: float=float(layout.lighting.wall_lip_y_m)
         # Housing joins the hood; white lenses are safely below it.
-        box(Vector3(.24,.09,length),Vector3(lip_x,lip_y-.035,(NORTH+SOUTH)*.5),metal)
+        box(Vector3(.24,.09,length),Vector3(lip_x,lip_y-.035,(NORTH+SOUTH)*.5),black)
         var count: int=ceili(length/float(layout.lighting.wall_panel_pitch_m))
         var pitch: float=length/float(count)
+        var previous_lens: float=minf(float(layout.lighting.wall_panel_length_m),pitch-.028)
+        var dark_gap: float=(pitch-previous_lens)*float(layout.lighting.wall_panel_gap_multiplier)
         for i in range(count):
             var zz: float=NORTH+(float(i)+.5)*pitch
-            box(Vector3(float(layout.lighting.wall_panel_width_m),.024,minf(float(layout.lighting.wall_panel_length_m),pitch-.028)),Vector3(lip_x,lip_y-.092,zz),glow)
+            box(Vector3(float(layout.lighting.wall_panel_width_m),.024,pitch-dark_gap),Vector3(lip_x,lip_y-.092,zz),glow)
         # Spaced, shadow-free real lights wash the panels and boarding edge.
         var wash_count: int=ceili(length/11.4)
         for i in range(wash_count):
@@ -254,10 +237,51 @@ func _ceiling() -> void:
         var a: float=lerpf(NORTH+.20,SOUTH-.20,float(i)/18.0)
         var b: float=lerpf(NORTH+.20,SOUTH-.20,float(i+1)/18.0)
         box(Vector3(18.06,.18,b-a),Vector3(CX,CEILING_Y+.19,(a+b)*.5),ceiling_green)
-    for i in range(502):
-        var z: float=lerpf(NORTH,SOUTH,float(i)/501.0)
-        box(Vector3(18.06,.005,.007),Vector3(CX,CEILING_Y+.095,z),black)
+    _unified_grey_ceiling()
     _entrance_lattice()
+
+func _unified_grey_point(x: float,outer: float) -> Vector2:
+    # One continuous profile replaces the former stepped flat/rolled grey panels.
+    var start_y: float=CEILING_Y+.085
+    var edge: Vector2=_wall_return(1.0,float(layout.lighting.upper_pale_end_angle_rad))
+    var blend_start: float=3.0
+    var t: float=clampf((absf(x)-blend_start)/(outer-blend_start),0.0,1.0)
+    var t2: float=t*t;var t3: float=t2*t
+    var end_slope: float=-(CEILING_Y-float(layout.lighting.wall_lip_y_m))*cos(float(layout.lighting.upper_pale_end_angle_rad))/((float(layout.lighting.wall_lip_x_m)-float(layout.lighting.upper_return_inner_x_m))*sin(float(layout.lighting.upper_pale_end_angle_rad)))
+    var y: float=(2.0*t3-3.0*t2+1.0)*start_y+(-2.0*t3+3.0*t2)*edge.y+(t3-t2)*end_slope*(outer-blend_start)
+    return Vector2(x,y)
+
+func _grey_quad(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,normal: Vector3) -> void:
+    st.set_normal(normal)
+    for p in [a,b,c,a,c,d]:st.add_vertex(p)
+
+func _unified_grey_ceiling() -> void:
+    var outer: float=absf(_wall_return(1.0,float(layout.lighting.upper_pale_end_angle_rad)).x-CX)
+    var count: int=18
+    var span: float=(SOUTH-NORTH)/float(count)
+    var st := SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var shell := Vector3(0,.035,0)
+    for i in range(96):
+        var p0: Vector2=_unified_grey_point(lerpf(-outer,outer,float(i)/96.0),outer)
+        var p1: Vector2=_unified_grey_point(lerpf(-outer,outer,float(i+1)/96.0),outer)
+        var a := Vector3(p0.x,p0.y,0);var b := Vector3(p1.x,p1.y,0)
+        var c := Vector3(p1.x,p1.y,span);var d := Vector3(p0.x,p0.y,span)
+        var normal := Vector3(p1.y-p0.y,-(p1.x-p0.x),0).normalized()
+        _grey_quad(st,a,b,c,d,normal)
+        _grey_quad(st,a+shell,d+shell,c+shell,b+shell,-normal)
+        _grey_quad(st,a,a+shell,b+shell,b,Vector3.FORWARD)
+        _grey_quad(st,d,c,c+shell,d+shell,Vector3.BACK)
+        if i==0:_grey_quad(st,a,d,d+shell,a+shell,Vector3.LEFT)
+        if i==95:_grey_quad(st,b,b+shell,c+shell,c,Vector3.RIGHT)
+    var mat := ShaderMaterial.new()
+    mat.shader=preload("res://modules/stations/grushevka/unified_grey_ceiling.gdshader")
+    var mesh: ArrayMesh=st.commit();mesh.surface_set_material(0,mat)
+    var multi := MultiMesh.new();multi.transform_format=MultiMesh.TRANSFORM_3D
+    multi.mesh=mesh;multi.instance_count=count
+    for i in range(count):
+        multi.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(CX,0,NORTH+float(i)*span)))
+    var node := MultiMeshInstance3D.new();node.name="UnifiedGreyCeiling";node.multimesh=multi;add_child(node)
+
 
 func _shared_geometry(label: String,mesh: Mesh,p: Vector3,mat: Material) -> void:
     var key:=label+str(mesh.get_instance_id())+"_%d" % floori(p.z/5.7)
