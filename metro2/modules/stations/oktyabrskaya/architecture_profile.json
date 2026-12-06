@@ -1,8 +1,14 @@
 {
   "reference_images": [
-    "8292.jpg"
+    "11493.jpg",
+    "11491.jpg",
+    "11489.jpg",
+    "11487.jpg",
+    "11485.jpg",
+    "11483.jpg",
+    "11481.jpg"
   ],
-  "lantern_emission": 1.7,
+  "lantern_emission": 1.2,
   "glass_columns": 8,
   "glass_rows": 8,
   "glass_y_m": [
@@ -13,5 +19,39 @@
     0.58,
     0.76
   ],
-  "divider_radius_m": 0.0018
+  "divider_radius_m": 0.0018,
+  "column": {
+    "section": "Four broad axial ribs and concave circular quadrants",
+    "outer_radius_m": 0.46,
+    "tip_half_width_m": 0.08,
+    "concave_cut_radius_m": 0.38,
+    "concave_corner_center_m": [
+      0.46,
+      0.46
+    ],
+    "samples_per_quadrant": 16,
+    "cladding_course_height_m": 0.65,
+    "joint_width_m": 0.003,
+    "closed_recessed_mortar_core_scale": 0.992,
+    "shaft_top_y_m": 5.22,
+    "clear_bays_unchanged": true
+  },
+  "corridors": {
+    "depth_m": 14,
+    "bays": 7,
+    "transfer_sign_x_offset_m": 10,
+    "transfer_corridor_start_x_offset_m": 15.1,
+    "boundary": "Invisible entrance collision; no visible front cap"
+  },
+  "portal_equipment": {
+    "clock_y_m": 4.68,
+    "clock_inward_from_datum_m": 0.49,
+    "monitor_y_m": 4.68,
+    "monitor_inward_from_datum_m": 0.527,
+    "monitor_platform_offset_x_m": 1.6,
+    "side_frieze_centre_y_m": 5.95,
+    "facade_face_inward_m": 0.4,
+    "rear_pad_depth_m": 0.075,
+    "display_front_inward_m": 0.575
+  }
 }

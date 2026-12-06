@@ -81,7 +81,7 @@ func sphere(size: Vector3,p: Vector3,mat: Material) -> void:
 
 func batch(kind: String,mat: Material,pose: Transform3D) -> void:
     pose=construction_transform*pose
-    var key := kind+str(mat.get_instance_id())
+    var key := kind+str(mat.get_instance_id())+"_"+_receiver_sector(pose.origin)
     if not batches.has(key):batches[key]={"kind":kind,"mat":mat,"poses":[]}
     batches[key].poses.append(pose)
 
@@ -261,6 +261,7 @@ func extrusion(points: PackedVector2Array,z0: float,z1: float,mat: Material) -> 
 func triangle(a: Vector3,b: Vector3,c: Vector3,mat: Material,hint: Vector3=Vector3.ZERO) -> void:
     a=construction_transform*a;b=construction_transform*b;c=construction_transform*c;hint=construction_transform.basis*hint
     var key := str(mat.get_instance_id())
+    if mat is StandardMaterial3D:key+="_"+_receiver_sector((a+b+c)/3.0)
     if not surfaces.has(key):
         var surface := SurfaceTool.new()
         surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -409,3 +410,7 @@ func _line_checkpoint() -> bool:
     var work: RefCounted=_line_work()
     if work==null: return true
     return await work.checkpoint()
+
+
+func _receiver_sector(p: Vector3) -> String:
+    return str(floori((p.z-ZA)/6.0))+"_"+str(floori((p.x-CX)/3.0))

@@ -69,7 +69,9 @@ func _ready() -> void:
     if not await _line_checkpoint(): return
     white=_photo("ceiling_paint.jpg",Vector2(1.20,1.20),0.86)
     if not await _line_checkpoint(): return
-    wall_stone=_photo("wall_marble.jpg",Vector2(0.80,0.80),0.42)
+    wall_stone=_photo("wall_marble.jpg",Vector2(1.20,.72),.52)
+    wall_stone.albedo_color=Color(.96,.945,.91)
+    wall_stone.normal_enabled=true;wall_stone.normal_texture=load(ART+"wall_marble_normal.png");wall_stone.normal_scale=.16
     if not await _line_checkpoint(): return
     granite=_photo("plinth_granite.jpg",Vector2(0.65,0.65),0.48)
     if not await _line_checkpoint(): return
@@ -88,12 +90,15 @@ func _ready() -> void:
     charcoal=_material(Color("#302a20"),0.55,0.36)
     if not await _line_checkpoint(): return
     oak=_photo("bench_oak.jpg",Vector2(0.65,0.30),0.48)
-    for i in range(4):
+    for i in range(8):
         if not await _line_checkpoint(): return
-        var mat := _photo("column_marble.jpg" if i%2==0 else "column_marble_alt.jpg",Vector2(0.8,0.8),0.39)
-        mat.uv1_offset=Vector3(float(i)*0.17,float(i)*0.27,0);column_stones.append(mat)
+        var mat:=_photo("column_marble.jpg" if i%2==0 else "column_marble_alt.jpg",Vector2(.74,1.30),.44+float(i%3)*.035)
+        mat.albedo_color=Color(.85+float(i%4)*.018,.825+float(i%4)*.017,.765+float(i%4)*.018)
+        mat.metallic_specular=.32
+        mat.normal_enabled=true;mat.normal_texture=load(ART+"column_marble_normal.png");mat.normal_scale=.30
+        mat.uv1_offset=Vector3(float(i)*.19,float(i)*.31,0);column_stones.append(mat)
     if not await _line_checkpoint(): return
-    await _floor();await _walls();await _columns();await _ceiling();await _transfer()
+    await _floor();_finish_platform_plan();await _walls();await _columns();await _ceiling();await _transfer()
     if not await _line_checkpoint(): return
     await _escalators(SOUTH);await _end_art(SOUTH,"south")
     if not await _line_checkpoint(): return
@@ -140,21 +145,31 @@ func _floor() -> void:
         if not await _line_checkpoint(): return
         for col in range(15):
             if not await _line_checkpoint(): return
-            box(Vector3(8.62/15.0-0.002,0.012,0.598),Vector3(CX-4.31+(float(col)+0.5)*8.62/15.0,FY+0.014,ZA+0.30+float(row)*0.60),floor_red)
+            _platform_finish_box(Vector3(8.62/15.0-.002,.012,.598),Vector3(CX-4.31+(float(col)+.5)*8.62/15.0,FY+.014,ZA+.30+float(row)*.60),floor_red)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        box(Vector3(0.50,0.012,105),Vector3(CX+side*4.75,FY+0.014,MID),floor_stone)
-        box(Vector3(0.19,0.012,105),Vector3(CX+side*4.405,FY+0.014,MID),yellow)
-        for i in range(1312):
+        var first: float=NORTH+.79;var last: float=SOUTH-.79
+        box(Vector3(.50,.012,last-first),Vector3(CX+side*4.75,FY+.014,MID),floor_stone)
+        box(Vector3(.19,.012,last-first),Vector3(CX+side*4.405,FY+.014,MID),yellow)
+        for i in range(floori((last-first)/.08)):
             if not await _line_checkpoint(): return
-            for dx in [-0.055,0.0,0.055]:
-                if not await _line_checkpoint(): return
-                cylinder(0.010,0.004,Vector3(CX+side*4.405+float(dx),FY+0.025,ZA+0.04+float(i)*0.08),yellow)
+            for dx in [-.055,0.0,.055]:
+                cylinder(.010,.004,Vector3(CX+side*4.405+float(dx),FY+.025,first+.04+float(i)*.08),yellow)
+        for direction in [-1.0,1.0]:
+            var portal: float=NORTH if direction<0.0 else SOUTH
+            for i in range(24):
+                var z0: float=portal-direction*(.04+.75*float(i)/24.0)
+                var z1: float=portal-direction*(.04+.75*float(i+1)/24.0)
+                var w0: float=_platform_half_width(z0);var w1: float=_platform_half_width(z1)
+                _edge_ribbon(CX+side*w0,z0,CX+side*w1,z1,side,.50,FY+.020,floor_stone)
+                _edge_ribbon(CX+side*(w0-.50),z0,CX+side*(w1-.50),z1,side,.19,FY+.021,yellow)
 
 func _walls() -> void:
     if not await _line_checkpoint(): return
     var joint := _material(Color("#8b8574"),0,0.77)
-    var alternate := _photo("wall_marble_alt.jpg",Vector2(0.8,0.8),0.42)
+    var alternate:=_photo("wall_marble_alt.jpg",Vector2(1.20,.72),.55)
+    alternate.albedo_color=Color(.98,.96,.91)
+    alternate.normal_enabled=true;alternate.normal_texture=load(ART+"wall_marble_normal.png");alternate.normal_scale=.12
     var y0: float=FY+0.65
     var ys: Array[float]=[y0,DECK,DECK+2.10,6.90]
     var zs: Array[float]=[ZA,ZB,MID-2.10,MID+2.10]
@@ -237,16 +252,16 @@ func _name_letters(text: String,p: Vector3,yaw: float) -> void:
     add_child(node)
 
 func _column_profile() -> PackedVector2Array:
-    var p := PackedVector2Array()
-    # Four narrow radial ribs with broad concave marble flutes between them.
+    # Broad axial tips with actual concave quarter-circle cuts, not an octagonal shaft.
+    var points:=PackedVector2Array()
     for face in range(4):
-        var angle: float=float(face)*PI/2.0
-        for j in range(8):
-            var t: float=float(j)/8.0
-            var a: float=angle+t*PI/2.0
-            var radius: float=0.46-0.16*pow(sin(t*PI),0.70)
-            p.append(Vector2(cos(a),sin(a))*radius)
-    return p
+        var angle: float=float(face)*PI*.5
+        if face==0:points.append(Vector2(.46,-.08).rotated(angle))
+        for j in range(17):
+            var a: float=-PI*.5-float(j)*PI/32.0
+            points.append((Vector2(.46,.46)+Vector2(cos(a),sin(a))*.38).rotated(angle))
+    if points[0].distance_squared_to(points[points.size()-1])<.00000001:points.remove_at(points.size()-1)
+    return points
 
 func _vertical_profile(points: PackedVector2Array,p: Vector3,y0: float,y1: float,mat: Material) -> void:
     if not await _line_checkpoint(): return
@@ -281,14 +296,17 @@ func _columns() -> void:
             var o := Vector3(CX+side*COL_X,0,z)
             var column_mat: StandardMaterial3D=column_stones[i%4]
             await _vertical_profile(profile,o,FY,FY+0.075,charcoal)
-            await _vertical_profile(profile,o,FY+0.075,5.22,column_mat)
-            for y in [FY+1.0,FY+2.0,FY+3.0]:
-                if not await _line_checkpoint(): return
-                for face in range(4):
-                    if not await _line_checkpoint(): return
-                    var angle: float=float(face)*PI/2.0
-                    var d := Vector3(cos(angle),0,sin(angle))
-                    box(Vector3(0.07,0.002,0.008),o+d*0.459+Vector3.UP*float(y),trim,Basis(Vector3.UP,-angle+PI/2.0))
+            var core:=PackedVector2Array()
+            for point in profile:core.append(point*.992)
+            var mortar:=_material(Color("#8f8777"),0,.87)
+            await _vertical_profile(core,o,FY+.075,5.22,mortar)
+            var low: float=FY+.075
+            var course: int=0
+            while low<5.219:
+                var high: float=minf(5.22,low+.65)
+                var block: StandardMaterial3D=column_stones[(i*3+course+int(side+1))%column_stones.size()]
+                await _vertical_profile(profile,o,low+.0015,high-.0015,block)
+                low=high;course+=1
             for face in range(4):
                 if not await _line_checkpoint(): return
                 var angle: float=float(face)*PI/2.0
@@ -299,11 +317,19 @@ func _columns() -> void:
             cylinder(0.39,0.050,o+Vector3.UP*5.215,charcoal)
             var local_light := OmniLight3D.new()
             local_light.name="ColumnLantern_%s_%02d" % ["L" if side<0.0 else "R",i]
-            local_light.position=o+Vector3.UP*6.22
-            local_light.light_color=Color(1.0,0.93,0.73);local_light.light_energy=0.72
+            local_light.position=o+Vector3(side*.72,5.72,.35)
+            local_light.light_color=Color(1.0,.90,.68);local_light.light_energy=.78
             local_light.omni_range=4.9;local_light.omni_attenuation=1.55;local_light.shadow_enabled=false
             local_light.distance_fade_enabled=true;local_light.distance_fade_begin=24.0;local_light.distance_fade_length=12.0
             add_child(local_light)
+            if i%3==1:
+                var shade:=SpotLight3D.new();shade.name="MarbleColumnShadow"
+                shade.position=o+Vector3(side*.85,5.95,.45);shade.rotation_degrees.x=-90.0
+                shade.light_color=Color(1.0,.94,.80);shade.light_energy=.48
+                shade.spot_range=6.2;shade.spot_angle=76;shade.shadow_enabled=true
+                shade.shadow_bias=.035;shade.shadow_normal_bias=.4
+                shade.distance_fade_enabled=true;shade.distance_fade_begin=16;shade.distance_fade_length=8
+                add_child(shade)
             var uplight := SpotLight3D.new()
             uplight.name="LanternUplight_%s_%02d" % ["L" if side<0.0 else "R",i]
             uplight.position=o+Vector3.UP*6.20;uplight.rotation_degrees.x=90.0
@@ -516,8 +542,8 @@ func _transfer() -> void:
     for x in [CX+10.2,CX+12.8]:
         if not await _line_checkpoint(): return
         box(Vector3(0.90,0.025,0.18),Vector3(float(x),DECK+2.18,MID),glow)
-    picture("transfer.svg",Vector2(2.4,0.424),Vector3(CX+14.9,DECK+1.55,MID),-PI/2.0)
-    box(Vector3(0.06,2.15,4.0),Vector3(CX+15.15,DECK+1.075,MID),charcoal)
+    picture("transfer.svg",Vector2(2.4,.424),Vector3(CX+10.0,DECK+1.55,MID),-PI/2.0)
+    _receding_corridor(Vector3(CX+15.10,DECK,MID),Vector3.RIGHT,4.0,2.20,14.0)
     for name in ["UnderBridgeLeft","UnderBridgeRight","TransferLanding","TransferToKupalovskaya"]:
         if not await _line_checkpoint(): return
         var marker := Marker3D.new();marker.name=name
@@ -603,7 +629,7 @@ func _escalators(start: float) -> void:
             status.emission_enabled=true;status.emission=status.albedo_color;status.emission_energy_multiplier=0.45
             box(Vector3(0.071,0.12,0.008),Vector3(x,FY+1.52,start-0.673),status)
     box(Vector3(width,0.16,3.1),Vector3(CX,FY+5.452-0.08,start+14.5),floor_stone)
-    board("exit_escalators.svg",Vector3(CX,4.66,start-0.88),Vector2(5.90,0.959))
+    board("exit_escalators_owner.svg",Vector3(CX,4.66,start-.88),Vector2(5.90,.959))
 
 func _escalator_infill(start: float,width: float) -> void:
     if not await _line_checkpoint(): return
@@ -661,8 +687,10 @@ func _exit_hall(direction: float,start: float,width: float,top: float,length: fl
         for y in [FY+0.6,FY+1.2,FY+1.8,FY+2.4,FY+3.0,FY+3.6,FY+4.2]:
             if not await _line_checkpoint(): return
             box(Vector3(0.003,0.003,length),Vector3(x-side*0.152,float(y),start+direction*(length*0.5-0.30)),trim)
-        picture("no_smoking.svg",Vector2(0.22,0.22),Vector3(x,FY+1.9,start-direction*0.47),0.0 if direction<0 else PI)
-        picture("sos_info.svg",Vector2(0.25,0.39),Vector3(x,FY+0.94,start-direction*0.472),0.0 if direction<0 else PI)
+        _end_wall_sticker("no_smoking.svg",Vector2(.22,.22),Vector3(x,FY+1.9,start-direction*.303),direction,"NoSmokingWallSticker")
+        _end_wall_sticker("sos_info.svg",Vector2(.25,.39),Vector3(x,FY+.94,start-direction*.303),direction,"SOSWallSticker")
+        if side>0.0 and construction_transform.basis.is_equal_approx(Basis.IDENTITY):
+            _end_wall_sticker("developer_sticker.jpg",Vector2(.22,.22),Vector3(x,FY+1.42,start-direction*.303),direction,"DeveloperWallSticker")
         _camera_box(Vector3(x-side*0.16,4.92,start-direction*0.5),0.0 if direction<0 else PI)
     box(Vector3(width+0.62,0.20,length),Vector3(CX,roof_y+0.10,start+direction*(length*0.5-0.3)),white)
     var front: float=start-direction*0.36
@@ -676,7 +704,7 @@ func _exit_hall(direction: float,start: float,width: float,top: float,length: fl
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
         rod(Vector3(CX+side*3.35,5.22,start),Vector3(CX+side*3.35,5.22,start+direction*5.0),0.025,glow)
-    box(Vector3(width+0.60,2.2,0.20),Vector3(CX,top+1.10,start+direction*(length-0.45)),wall_stone)
+    _receding_corridor(Vector3(CX,top,start+direction*(length-.45)),Vector3(0,0,direction),width,roof_y-top,14.0)
 
 func _end_art(start: float,key: String) -> void:
     if not await _line_checkpoint(): return
@@ -691,7 +719,7 @@ func _end_art(start: float,key: String) -> void:
         if not await _line_checkpoint(): return
         var x: float=CX-6.5 if part=="left" else CX+6.5 if part=="right" else CX
         var w: float=4.0 if part!="center" else 9.0
-        await _relief("frieze_"+key+"_"+part,Vector3(x,5.82,start-0.38),Vector2(w,2.0),PI)
+        await _relief("frieze_"+key+"_"+part,Vector3(x,5.95 if part!="center" else 5.82,start-0.38),Vector2(w,2.0),PI)
     _camera_box(Vector3(CX,4.78,start-0.60),PI)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
@@ -843,8 +871,8 @@ func _portal_equipment() -> void:
         if node is Node3D and "Portal" in str(node.name):
             var at_north: bool="Portal1" in str(node.name)
             var direction: float=-1.0 if at_north else 1.0
-            node.position.y=4.56
-            node.position.z=(HEAD_STOP_NORTH if at_north else HEAD_STOP_SOUTH)+direction*2.0
+            node.position.y=4.68
+            node.position.z=(NORTH if at_north else SOUTH)-direction*.49
             # Hide tail-end panels locally while preserving the shared clock update arrays.
             node.visible=str(node.name) in ["Track1Portal1Clock","Track2Portal2Clock"]
     for direction in [-1.0,1.0]:
@@ -854,15 +882,18 @@ func _portal_equipment() -> void:
             if not await _line_checkpoint(): return
             var tx: float=CX+side*6.362
             var yaw: float=0.0 if direction<0.0 else PI
-            box(Vector3(3.90,0.48,0.25),Vector3(tx,4.68,end),wall_stone)
+            box(Vector3(3.90,.36,.46),Vector3(tx,4.62,end-direction*.17),wall_stone)
             _camera_box(Vector3(CX+side*3.95,4.56,end-direction*0.35),yaw)
             # Keep driver mirrors only at the departure end of each track.
             if direction!=-side:continue
             var stop_z: float=HEAD_STOP_NORTH if side>0.0 else HEAD_STOP_SOUTH
             await _head_stop_markers(side,stop_z,direction)
-            var p := Vector3(tx-side*1.42,4.68,stop_z+direction*2.0)
+            var p := Vector3(tx-side*1.60,4.68,end-direction*.527)
             box(Vector3(0.72,0.46,0.08),p,black)
             picture("platform_cctv.jpg",Vector2(0.66,0.371),p+Vector3(0,0,-direction*0.048),yaw)
+            box(Vector3(.28,.30,.147),Vector3(p.x,p.y,end-direction*.4135),metal)
+            for dx in [-.8,.8]:
+                box(Vector3(.08,.30,.075),Vector3(tx+float(dx),4.68,end-direction*.3775),metal)
             var root := Node3D.new();root.name="Track%dHeadMirror" % (1 if side>0.0 else 2);root.position=Vector3(CX+side*4.58,FY+1.42,stop_z+direction*1.10);root.rotation.y=yaw-side*direction*deg_to_rad(15.0);add_child(root)
             var mirror := MeshInstance3D.new();mirror.set_script(preload("res://modules/stations/oktyabrskaya/driver_mirrors.gd"));mirror.name="ReflectingSurface";mirror.position.z=0.016
             var q := QuadMesh.new();q.size=Vector2(0.60,1.56);mirror.mesh=q;mirror.set_meta("mirror_size",q.size);root.add_child(mirror)
@@ -873,6 +904,12 @@ func _portal_equipment() -> void:
                 for j in range(9):
                     if not await _line_checkpoint(): return
                     var a: float=float(corner)*PI/2.0+float(j)*PI/16.0;pts.append(Vector3(c.x+0.11*cos(a),c.y+0.11*sin(a),0))
+            var case_material:=_material(Color("#808586"),0.0,.84)
+            case_material.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
+            case_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+            var case_mesh:=BoxMesh.new();case_mesh.size=Vector3(.64,1.60,.05);case_mesh.material=case_material
+            var back:=MeshInstance3D.new();back.name="OpaqueGreyMirrorBack"
+            back.mesh=case_mesh;back.position=Vector3(0,0,-.020);root.add_child(back)
             for i in range(pts.size()):
                 if not await _line_checkpoint(): return
                 _local_rod(root,pts[i],pts[(i+1)%pts.size()],0.032,white)
@@ -954,4 +991,124 @@ func _close_track_foundations() -> void:
         # Source wall top does not quite meet the existing ceiling underside.
         box(Vector3(0.28,0.020000,105.0),Vector3(CX+side*8.9,6.910000,MID),wall_stone)
     # Back the slab below floor level only; all transfer passages stay open.
-    box(Vector3(9.52,FY-.20+.55,BOARDING_MAX_Z-BOARDING_MIN_Z),Vector3(CX,(FY-.20-.55)*.5,(BOARDING_MIN_Z+BOARDING_MAX_Z)*.5),granite)
+    var core:=MeshInstance3D.new();core.name="ClosedPortalPlatformFoundation"
+    core.mesh=_closed_plan_mesh(_platform_outline(NORTH,SOUTH,.24),-.55,FY-.20);core.material_override=granite;add_child(core)
+    var body:=StaticBody3D.new();body.name="PlatformFoundationCollision"
+    var shape:=CollisionShape3D.new();shape.shape=core.mesh.create_trimesh_shape();body.add_child(shape);add_child(body)
+    for end in [NORTH,SOUTH]:
+        for side in [-1.0,1.0]:
+            _solid_box(Vector3(.62,.56,.42),Vector3(CX+side*4.17,-.27,float(end)),wall_stone)
+
+
+func _platform_half_width(z: float) -> float:
+    var distance: float=minf(z-NORTH,SOUTH-z)
+    var t: float=clampf((distance-.04)/.75,0.0,1.0)
+    return lerpf(3.86,5.0,smoothstep(0.0,1.0,t))
+
+func _platform_outline(low: float,high: float,recess: float) -> PackedVector2Array:
+    var north: float=NORTH;var south: float=SOUTH
+    var zs: Array[float]=[low,north+.04]
+    for i in range(1,25):zs.append(north+.04+.75*float(i)/24.0)
+    zs.append(south-.79)
+    for i in range(1,25):zs.append(south-.79+.75*float(i)/24.0)
+    zs.append(high)
+    var plan:=PackedVector2Array()
+    for z in zs:plan.append(Vector2(CX+_platform_half_width(z)-recess,z))
+    for i in range(zs.size()-1,-1,-1):
+        var z: float=zs[i];plan.append(Vector2(CX-_platform_half_width(z)+recess,z))
+    return plan
+
+func _finish_platform_plan() -> void:
+    var slab:=get_node("IslandPlatform") as MeshInstance3D
+    var mesh:=_closed_plan_mesh(_platform_outline(ZA,ZB,0.0),FY-.20,FY)
+    mesh.surface_set_material(0,slab.material_override);slab.mesh=mesh;slab.position=Vector3.ZERO
+    var body:=StaticBody3D.new();body.name="FinishedPlatformCollision"
+    var shape:=CollisionShape3D.new();shape.shape=mesh.create_trimesh_shape()
+    body.add_child(shape);add_child(body)
+
+func _closed_plan_mesh(plan: PackedVector2Array,bottom: float,top: float) -> ArrayMesh:
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var indices:=Geometry2D.triangulate_polygon(plan)
+    for j in range(0,indices.size(),3):
+        var a: Vector2=plan[indices[j]];var b: Vector2=plan[indices[j+1]];var c: Vector2=plan[indices[j+2]]
+        _solid_triangle(st,Vector3(a.x,top,a.y),Vector3(b.x,top,b.y),Vector3(c.x,top,c.y),Vector3.UP)
+        _solid_triangle(st,Vector3(a.x,bottom,a.y),Vector3(b.x,bottom,b.y),Vector3(c.x,bottom,c.y),Vector3.DOWN)
+    var clockwise: bool=Geometry2D.is_polygon_clockwise(plan)
+    for j in range(plan.size()):
+        var a: Vector2=plan[j];var b: Vector2=plan[(j+1)%plan.size()]
+        var along:=Vector3(b.x-a.x,0,b.y-a.y)
+        var normal:=Vector3.UP.cross(along).normalized()
+        if clockwise:normal=-normal
+        var aa:=Vector3(a.x,bottom,a.y);var bb:=Vector3(b.x,bottom,b.y)
+        var cc:=Vector3(b.x,top,b.y);var dd:=Vector3(a.x,top,a.y)
+        _solid_triangle(st,aa,bb,cc,normal);_solid_triangle(st,aa,cc,dd,normal)
+    return st.commit()
+
+func _solid_triangle(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,hint: Vector3) -> void:
+    var normal: Vector3=(b-a).cross(c-a).normalized()
+    var reverse: bool=normal.dot(hint)<0.0
+    if reverse:normal=-normal
+    for v in [a,b if reverse else c,c if reverse else b]:
+        st.set_normal(normal);st.set_uv(Vector2(v.x,v.z));st.add_vertex(v)
+
+func _edge_ribbon(x0: float,z0: float,x1: float,z1: float,side: float,width: float,y: float,mat: Material) -> void:
+    var a:=Vector3(x0,y,z0);var b:=Vector3(x1,y,z1)
+    var c:=b-Vector3(side*width,0,0);var d:=a-Vector3(side*width,0,0)
+    quad(a,b,c,d,mat,Vector3.UP)
+    quad(a-Vector3(0,.014,0),d-Vector3(0,.014,0),c-Vector3(0,.014,0),b-Vector3(0,.014,0),mat,Vector3.DOWN)
+    quad(a,a-Vector3(0,.014,0),b-Vector3(0,.014,0),b,mat,Vector3(side,0,0))
+    quad(d,c,c-Vector3(0,.014,0),d-Vector3(0,.014,0),mat,Vector3(-side,0,0))
+
+
+func _platform_finish_box(size: Vector3,p: Vector3,mat: Material) -> void:
+    var half: float=minf(_platform_half_width(p.z-size.z*.5),_platform_half_width(p.z+size.z*.5))
+    var left: float=maxf(p.x-size.x*.5,CX-half)
+    var right: float=minf(p.x+size.x*.5,CX+half)
+    if right>left:box(Vector3(right-left,size.y,size.z),Vector3((left+right)*.5,p.y,p.z),mat)
+
+
+
+func _end_wall_sticker(file: String,size: Vector2,p: Vector3,direction: float,label: String) -> void:
+    # The wall centre is start+direction*(length*.5-.30); its end face is start-direction*.30.
+    var mat:=StandardMaterial3D.new();mat.albedo_texture=load(ART+file)
+    mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var mesh:=QuadMesh.new();mesh.size=size;mesh.material=mat
+    var node:=MeshInstance3D.new();node.name=label;node.mesh=mesh
+    node.position=p;node.rotation.y=0.0 if direction<0.0 else PI
+    node.transform=construction_transform*node.transform
+    node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(node)
+    node.set_meta("portable_wall_mount",{"wall_gap_m":.003,"asset":ART+file,"size_m":size,"surface":"exit side-wall end face"})
+
+func _corridor_material(file: String,origin: Vector3,axis: Vector3,depth: float,tint: Color=Color.WHITE) -> ShaderMaterial:
+    var mat:=ShaderMaterial.new();mat.shader=preload("res://modules/stations/oktyabrskaya/corridor_fade.gdshader")
+    mat.set_shader_parameter("surface_texture",load(ART+file))
+    mat.set_shader_parameter("entrance_world",to_global(construction_transform*origin))
+    mat.set_shader_parameter("axis_world",(global_basis*construction_transform.basis*axis).normalized())
+    mat.set_shader_parameter("depth_m",depth);mat.set_shader_parameter("tint",Vector3(tint.r,tint.g,tint.b))
+    return mat
+
+func _receding_corridor(origin: Vector3,axis: Vector3,width: float,height: float,depth: float) -> void:
+    # Same textured depth-fade approach as the existing Pobedy fare concourse.
+    # Real floor, wall returns, ceiling bays and ribs precede the remote dark end.
+    var basis:=Basis.looking_at(-axis,Vector3.UP)
+    var wall:=_corridor_material("wall_marble.jpg",origin,axis,depth,Color(.92,.90,.84))
+    var floor_mat:=_corridor_material("floor_red.jpg",origin,axis,depth)
+    var paint:=_corridor_material("ceiling_paint.jpg",origin,axis,depth,Color(.9,.89,.84))
+    var lit:=_corridor_material("ceiling_paint.jpg",origin,axis,depth,Color(1.0,.95,.77))
+    for i in range(7):
+        var z: float=(float(i)+.5)*depth/7.0
+        var length: float=depth/7.0+.01
+        box(Vector3(width+.3,.18,length),origin+basis*Vector3(0,-.09,z),floor_mat,basis)
+        box(Vector3(width+.3,.14,length),origin+basis*Vector3(0,height+.07,z),paint,basis)
+        for side in [-1.0,1.0]:
+            box(Vector3(.18,height,length),origin+basis*Vector3(side*(width*.5+.09),height*.5,z),wall,basis)
+            box(Vector3(.10,.10,length),origin+basis*Vector3(side*(width*.5-.05),.10,z),paint,basis)
+        box(Vector3(width,.10,.15),origin+basis*Vector3(0,height-.05,z+length*.4),wall,basis)
+        box(Vector3(width*.46,.018,.12),origin+basis*Vector3(0,height-.115,z),lit,basis)
+    box(Vector3(width,height,.12),origin+basis*Vector3(0,height*.5,depth),black,basis)
+    var blocker:=StaticBody3D.new();blocker.name="ModuleBoundaryInvisibleCollision"
+    blocker.transform=construction_transform*Transform3D(basis,origin+axis*.10+Vector3.UP*height*.5)
+    var shape:=BoxShape3D.new();shape.size=Vector3(width,height,.16)
+    var hit:=CollisionShape3D.new();hit.shape=shape;blocker.add_child(hit);add_child(blocker)
+    blocker.set_meta("portable_corridor",{"origin_m":construction_transform*origin,"direction":construction_transform.basis*axis,"width_m":width,"height_m":height,"depth_m":depth,"visual":"Textured native closed corridor bays fading to black","boundary":"Invisible collision at entrance; no new passenger movement"})

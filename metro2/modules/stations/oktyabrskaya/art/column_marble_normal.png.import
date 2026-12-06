@@ -1,0 +1,14 @@
+[remap]
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/column_marble_normal.png-5365327a08a728c2f73cec0b317364a3.ctex"
+
+[deps]
+source_file="res://modules/stations/oktyabrskaya/art/column_marble_normal.png"
+dest_files=["res://.godot/imported/column_marble_normal.png-5365327a08a728c2f73cec0b317364a3.ctex"]
+
+[params]
+compress/mode=0
+compress/normal_map=1
+mipmaps/generate=true
+process/normal_map_invert_y=false

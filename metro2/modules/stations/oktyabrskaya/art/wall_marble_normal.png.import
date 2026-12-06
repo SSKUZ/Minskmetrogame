@@ -1,0 +1,14 @@
+[remap]
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/wall_marble_normal.png-6237b0680c6be4fa682c2024424e1cd6.ctex"
+
+[deps]
+source_file="res://modules/stations/oktyabrskaya/art/wall_marble_normal.png"
+dest_files=["res://.godot/imported/wall_marble_normal.png-6237b0680c6be4fa682c2024424e1cd6.ctex"]
+
+[params]
+compress/mode=0
+compress/normal_map=1
+mipmaps/generate=true
+process/normal_map_invert_y=false

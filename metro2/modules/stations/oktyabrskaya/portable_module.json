@@ -213,6 +213,18 @@
         },
         "adaptation": "required"
       }
+    },
+    {
+      "id": "corridor_depth_fade",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/oktyabrskaya/oktyabrskaya.gd",
+      "shader": {
+        "path": "res://modules/stations/oktyabrskaya/corridor_fade.gdshader",
+        "adaptation": "required"
+      },
+      "extensions": {
+        "offline_export": "Retain corridor meshes, original textures, entrance coordinates, world axis and fade depth; bake fade or implement separately in Roblox"
+      }
     }
   ],
   "textures": [
@@ -233,6 +245,55 @@
       "source": "file",
       "path": "res://modules/stations/oktyabrskaya/art/monitor_ad.jpg",
       "usage": "albedo"
+    },
+    {
+      "id": "column_marble_normal",
+      "source": "file",
+      "path": "res://modules/stations/oktyabrskaya/art/column_marble_normal.png",
+      "usage": "normal",
+      "parameters": {
+        "source": "column_marble.jpg",
+        "size_px": [
+          256,
+          256
+        ]
+      }
+    },
+    {
+      "id": "wall_marble_normal",
+      "source": "file",
+      "path": "res://modules/stations/oktyabrskaya/art/wall_marble_normal.png",
+      "usage": "normal",
+      "parameters": {
+        "source": "wall_marble.jpg",
+        "size_px": [
+          256,
+          256
+        ]
+      }
+    },
+    {
+      "id": "exit_owner_board",
+      "source": "file",
+      "path": "res://modules/stations/oktyabrskaya/art/exit_escalators_owner.svg",
+      "usage": "albedo",
+      "parameters": {
+        "text": "Outlined vector paths; no external font dependency",
+        "reference": "11489.jpg"
+      }
+    },
+    {
+      "id": "developer_sticker",
+      "source": "file",
+      "path": "res://modules/stations/oktyabrskaya/art/developer_sticker.jpg",
+      "usage": "albedo",
+      "parameters": {
+        "size_px": [
+          384,
+          384
+        ],
+        "same_asset_as": "Yakuba Kolasa red developer sticker"
+      }
     }
   ],
   "points": [
@@ -387,6 +448,12 @@
         "path": "res://modules/stations/oktyabrskaya/operational_markers.json",
         "format": "json",
         "notes": "Native metre coordinates; source-derived optional tunnel sockets / four-car stopping envelopes. No control logic changed."
+      },
+      {
+        "id": "owner_column_equipment_corridors",
+        "purpose": "other",
+        "path": "res://modules/stations/oktyabrskaya/architecture_profile.json",
+        "format": "json"
       }
     ]
   },
@@ -412,5 +479,89 @@
       "code": "tz75_4_connections",
       "detail": "16.5 m escalator halls from -4.976 / 84.20; expansion begins at 17 m, beyond walls ending 16.20 m outward. Preserve the open centre transfer crossing. Live planar reflection uses the existing station driver_mirrors.gd; platform view and installation sight lines require owner device review."
     }
-  ]
+  ],
+  "extensions": {
+    "owner_full_appearance_revision": {
+      "references": [
+        "11493.jpg",
+        "11491.jpg",
+        "11489.jpg",
+        "11487.jpg",
+        "11485.jpg",
+        "11483.jpg",
+        "11481.jpg",
+        "11495.jpg",
+        "11478.jpg",
+        "11474.jpg",
+        "11472.jpg",
+        "11479.jpg",
+        "11470.jpg",
+        "11468.jpg",
+        "11467.jpg"
+      ],
+      "columns": {
+        "preserved_centres": true,
+        "section": "Four .16m broad ribs with four radius .38m concave quadrants; original .92m outer envelope",
+        "stone": "8 warm marble variants, native surface roughness/normal map, .65m cladding courses and .003m closed mortar joints",
+        "lighting": "Offset warm lamp fill, limited fading local shadow spots, original upward washes; spatially bounded receivers"
+      },
+      "walls": "Original marble retained with distinct larger slab projection, bounded tone and subtle micro-normal",
+      "equipment": {
+        "clock_and_monitor_height_m": 4.68,
+        "clock_inward_m": 0.49,
+        "monitor_inward_m": 0.527,
+        "display_front_inward_m": 0.575,
+        "opaque_mirror_cases": 2,
+        "mounting": "Steel rear pads to continuous header wall; side frieze raised .13m to leave clock line clear"
+      },
+      "corridors": {
+        "count": 3,
+        "locations": [
+          "Upper transfer approach",
+          "North upper escalator landing",
+          "South upper escalator landing"
+        ],
+        "depth_m": 14,
+        "bays": 7,
+        "fade": "World-space textured depth fade using existing Pobedy approach, with closed geometry and remote dark end",
+        "collision": "Invisible entrance boundary, no movement-system change",
+        "under_transfer_platform_passages": "Preserved open"
+      },
+      "signs": {
+        "exit_board": "New native SVG with glyph paths; red Line2/Kupalovskaya block, yellow arrow, green exit header, destination columns",
+        "transfer_sign": "Moved from +14.9m to +10m relative to centre X; original sign artwork retained"
+      },
+      "platform": {
+        "returns": 4,
+        "return_length_m": 0.75,
+        "end_before_portal_m": 0.04,
+        "original_boarding_interval_m": [
+          -4.096,
+          83.32
+        ],
+        "full_width_interval_m": [
+          -4.186,
+          83.41
+        ],
+        "foundation": "Closed native mesh and matching static collider, jamb feet closed to bed",
+        "rail_axes_and_V106_stop_unchanged": true
+      },
+      "stickers": {
+        "both_end_wall_pairs": true,
+        "wall_gap_m": 0.003,
+        "developer_count": 1,
+        "developer_local_centre_before_north_mirror_m": [
+          -1.65,
+          2.6005,
+          83.897
+        ],
+        "developer_asset": "art/developer_sticker.jpg"
+      },
+      "limitations": [
+        "Photo-derived profiles and material response; dimensions not claimed as surveyed",
+        "Source-only implementation; no game, visual check or additional build was run",
+        "Godot shader fades and live reflections require adaptation for Roblox; no export performed"
+      ]
+    }
+  }
 }
