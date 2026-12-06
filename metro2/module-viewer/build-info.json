@@ -727,10 +727,11 @@
       "embedded_station_archives": 1
     },
     "ploshchad_lenina": {
-      "file": "ploshchad_lenina-f815b404fd65241fe850.pck",
-      "sha256": "f815b404fd65241fe85081778b919f29b80bf43253f74ae660b4d26dbb5f48d8",
-      "bytes": 16246688,
+      "file": "ploshchad_lenina-8488a0470d2f35070cb6.pck",
+      "sha256": "8488a0470d2f35070cb6bbedfa27a45c253f4ac4e10e6bb9c1ed1da2ddd0574a",
+      "bytes": 16584832,
       "warmup": [
+        "res://modules/stations/ploshchad_lenina/art/bench_oak.jpg",
         "res://modules/stations/ploshchad_lenina/art/ceiling_paint.jpg",
         "res://modules/stations/ploshchad_lenina/art/ceiling_paint_normal.png",
         "res://modules/stations/ploshchad_lenina/art/exit_north.svg",

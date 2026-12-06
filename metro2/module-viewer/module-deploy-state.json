@@ -58,8 +58,8 @@
       "dependencies": []
     },
     "ploshchad_lenina": {
-      "source_commit": "09c323a32531c51d94782b811d97f0e37e6f7cfa",
-      "pack_sha256": "f815b404fd65241fe85081778b919f29b80bf43253f74ae660b4d26dbb5f48d8",
+      "source_commit": "34811fddd7ad8236fa42c96e5e7476543c70b68a",
+      "pack_sha256": "8488a0470d2f35070cb6bbedfa27a45c253f4ac4e10e6bb9c1ed1da2ddd0574a",
       "category": "station",
       "scene": "modules/stations/ploshchad_lenina/ploshchad_lenina.tscn",
       "dependencies": []
