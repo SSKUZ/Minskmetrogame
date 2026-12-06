@@ -102,7 +102,7 @@
       "new_artwork": true,
       "artwork": {
         "texture": "art/creator_spray_rgba.png",
-        "original": "art/creator_spray_source.png",
+        "original": "art/creator_spray_source.jpg",
         "size_m": [
           2.4,
           1.2
@@ -151,7 +151,7 @@
       "new_artwork": true,
       "artwork": {
         "texture": "art/creator_spray_rgba.png",
-        "original": "art/creator_spray_source.png",
+        "original": "art/creator_spray_source.jpg",
         "size_m": [
           2.4,
           1.2

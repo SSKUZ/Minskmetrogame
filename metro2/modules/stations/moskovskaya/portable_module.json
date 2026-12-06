@@ -78,7 +78,7 @@
     },
     {
       "id": "creator_spray_original",
-      "path": "res://modules/stations/moskovskaya/art/creator_spray_source.png",
+      "path": "res://modules/stations/moskovskaya/art/creator_spray_source.jpg",
       "usage": "other",
       "source": "file",
       "parameters": {

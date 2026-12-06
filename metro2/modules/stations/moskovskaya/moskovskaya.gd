@@ -827,4 +827,4 @@ func _niche_graffiti(anchor: Marker3D,label: String) -> void:
     var art:=MeshInstance3D.new();art.name=label+"CreatorSprayGraffiti";art.mesh=mesh
     art.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     anchor.add_child(art)
-    art.set_meta("portable_artwork",{"texture":"art/creator_spray_rgba.png","size_m":Vector2(2.4,1.2),"original":"art/creator_spray_source.png","wall_gap_m":.006})
+    art.set_meta("portable_artwork",{"texture":"art/creator_spray_rgba.png","size_m":Vector2(2.4,1.2),"original":"art/creator_spray_source.jpg","wall_gap_m":.006})
