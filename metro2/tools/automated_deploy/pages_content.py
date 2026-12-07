@@ -153,6 +153,40 @@ def configuration(base, manifest, report, config, files, prefix, ci, git):
             if old.returncode == 0 and current.returncode == 0 and old.stdout == current.stdout:
                 excluded.append(alias)
                 print('Pages: omit duplicate engine alias '+alias+'; active '+active, flush=True)
+    # Retired shared-engine directory: the live shell now loads the identical
+    # content-addressed runtime beside index.html. Preserve every Git blob and
+    # exclude only this proven duplicate trio, never a different/new runtime.
+    legacy_runtime = 'metro2/runtime/godot-4.3-ea719c20bf372d61/'
+    suffixes = ('.js', '.wasm', '.audio.worklet.js')
+    duplicates = []
+    if re.fullmatch(r'engine-[0-9a-f]+', executable):
+        for suffix in suffixes:
+            alias = legacy_runtime+'index'+suffix
+            active = prefix+executable+suffix
+            if alias not in paths or active not in paths or alias in files or active in files:
+                break
+            old = git('rev-parse', '--verify', base+':'+alias, check=False)
+            current = git('rev-parse', '--verify', base+':'+active, check=False)
+            if old.returncode or current.returncode or old.stdout != current.stdout:
+                break
+            duplicates.append(alias)
+    if len(duplicates) == len(suffixes):
+        # Check served HTML entry points, including inline loader code. Archived
+        # previews are already excluded and keep their original Git resources.
+        linked = False
+        for path in sorted(paths):
+            if not path.endswith('.html'):
+                continue
+            if any(path == item or path.startswith(item+'/') for item in excluded if '*' not in item):
+                continue
+            data = files[path].read_bytes() if path in files else git('show', base+':'+path)
+            if b'runtime/godot-4.3-ea719c20bf372d61' in data:
+                linked = True
+                print('Pages: retain legacy runtime referenced by '+path, flush=True)
+                break
+        if not linked:
+            excluded.extend(duplicates)
+            print('Pages: omit verified duplicate runtime trio; active '+prefix+executable, flush=True)
     # Count the retained runtime, shell and audio as well. Only these small
     # ancillary files are inspected; never hydrate 90,000 historical binaries.
     extra = 0
