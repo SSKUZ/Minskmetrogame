@@ -123,5 +123,16 @@
     "Connector expansion starts beyond the authored stair/lift structures; tunnel section remains 16 m.",
     "Lazy viewer attachment only; no tunnel package prefetch, no camera/control changes."
   ],
-  "publication_revision": 1
+  "publication_revision": 2,
+  "viewer_attachment": {
+    "button": "Показать соединения с тоннелем",
+    "binding_resource": "res://modules/stations/malinovka/tunnel_connections.json",
+    "load_mode": "on_button_press",
+    "connector_module_id": "tunnel_connector",
+    "tunnel_module_id": "tunnel_16m",
+    "tunnel_section_length_m": 16,
+    "source_scene": "res://modules/stations/malinovka/malinovka.tscn",
+    "source_connection_root": "Connections",
+    "socket_markers": "Each socket ID is an explicit Marker3D under Connections; positions and outward_z match this binding."
+  }
 }

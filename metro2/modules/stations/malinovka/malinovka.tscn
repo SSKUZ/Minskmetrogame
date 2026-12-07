@@ -19,3 +19,27 @@ position = Vector3(-11.732, 0, -12.888)
 [node name="PassengerAnchors" type="Node3D" parent="."]
 [node name="PlatformCentre" type="Marker3D" parent="PassengerAnchors"]
 position = Vector3(-5.37, 1.1805, 39.612)
+
+[node name="Track1North" type="Marker3D" parent="Connections"]
+position = Vector3(0.992, 0, -12.888)
+metadata/connector_standard = "MetroTunnelConnector/1"
+metadata/outward_z = -1
+metadata/conductor_world_side = 1
+
+[node name="Track1South" type="Marker3D" parent="Connections"]
+position = Vector3(0.992, 0, 92.112)
+metadata/connector_standard = "MetroTunnelConnector/1"
+metadata/outward_z = 1
+metadata/conductor_world_side = 1
+
+[node name="Track2North" type="Marker3D" parent="Connections"]
+position = Vector3(-11.732, 0, -12.888)
+metadata/connector_standard = "MetroTunnelConnector/1"
+metadata/outward_z = -1
+metadata/conductor_world_side = -1
+
+[node name="Track2South" type="Marker3D" parent="Connections"]
+position = Vector3(-11.732, 0, 92.112)
+metadata/connector_standard = "MetroTunnelConnector/1"
+metadata/outward_z = 1
+metadata/conductor_world_side = -1

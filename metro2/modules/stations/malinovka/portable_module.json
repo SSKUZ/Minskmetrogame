@@ -1042,5 +1042,20 @@
       "code": "tz75_6_source_only",
       "detail": "Original station architecture retained. New native mesh and collision parameters remain portable; Godot mirror viewports require Roblox adaptation. No export or gameplay/visual verification."
     }
-  ]
+  ],
+  "optional_viewer_attachment": {
+    "binding": "res://modules/stations/malinovka/tunnel_connections.json",
+    "standard": "MetroTunnelConnector/1",
+    "connector_length_m": 26,
+    "tunnel_length_m": 16,
+    "scene_marker_paths": [
+      "Connections/Track1North",
+      "Connections/Track1South",
+      "Connections/Track2North",
+      "Connections/Track2South"
+    ],
+    "axes": "Existing right-handed Station Base frame in metres; rail head y=0, track axes x=0.992/-11.732. Both outward directions retained.",
+    "loading": "Existing viewer discovers binding from station pack; tunnel_connector and tunnel_16m load only on button press.",
+    "geometry_source": "Existing TZ75.6 rectangular mouths, authored 10.1m throat, delayed profile transition and station-matched native rail/contact-rail geometry. No station remodelling or new viewer."
+  }
 }
