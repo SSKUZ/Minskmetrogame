@@ -6,7 +6,7 @@ uniform vec2 crop = vec2(0.0, 1.0);
 uniform bool central = false;
 uniform bool plain_panel = false;
 uniform bool flip_pattern = false;
-uniform vec4 enamel : source_color = vec4(0.898, 0.875, 0.776, 1.0);
+uniform vec4 enamel : source_color = vec4(.941, .886, .788, 1.0);
 
 void fragment() {
     // The full-length backing is the ONLY milk background. Art meshes have
@@ -46,6 +46,7 @@ void fragment() {
         // and bronze letters. Do not mix their colour with the milk background.
         ALBEDO = photo;
     }
-    ROUGHNESS = 0.46;
-    METALLIC = 0.0;
+    ROUGHNESS = plain_panel ? .19 : .46;
+    METALLIC = plain_panel ? .04 : 0.0;
+    EMISSION = plain_panel ? enamel.rgb * .13 : vec3(0.0);
 }

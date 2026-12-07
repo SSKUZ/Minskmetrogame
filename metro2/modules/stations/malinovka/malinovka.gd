@@ -10,7 +10,7 @@ var wall_dark: ShaderMaterial
 var hood_green: StandardMaterial3D
 var rib_green: StandardMaterial3D
 var wall_stone: StandardMaterial3D
-var stair_stone: StandardMaterial3D
+var stair_stone: ShaderMaterial
 var seat_wood: ShaderMaterial
 var bench_stone: ShaderMaterial
 var cream: StandardMaterial3D
@@ -42,13 +42,15 @@ func _ready() -> void:
     hood_green=_material(Color("#91a48a"),.06,.53)
     rib_green=_material(Color("#9bab92"),.08,.40);rib_green.cull_mode=BaseMaterial3D.CULL_DISABLED
     wall_stone=_photo("wall_clean.png",Vector2(0.9,0.9),0.28)
-    stair_stone=_photo("stair_clean.png",Vector2(0.6,0.6),0.30)
+    stair_stone=floor_light.duplicate() as ShaderMaterial
+    stair_stone.set_shader_parameter("grid_strength",0.0)
+    stair_stone.set_shader_parameter("vertical_stone",true)
     seat_wood=ShaderMaterial.new();seat_wood.shader=preload("res://modules/stations/malinovka/warm_bench.gdshader")
     seat_wood.set_shader_parameter("wood",true);seat_wood.set_shader_parameter("grain_map",load(ART+"oak_clean.png"))
     bench_stone=ShaderMaterial.new();bench_stone.shader=preload("res://modules/stations/malinovka/warm_bench.gdshader")
     bench_stone.set_shader_parameter("grain_map",load(ART+"wall_clean.png"))
-    cream=_material(Color("#f0e2c9"),.04,.27)
-    cream.emission_enabled=true;cream.emission=Color("#f0e2c9");cream.emission_energy_multiplier=.16
+    cream=_material(Color("#f0e2c9"),.04,.19)
+    cream.emission_enabled=true;cream.emission=Color("#f0e2c9");cream.emission_energy_multiplier=.13
     parapet_glass=_material(Color(0.36,0.42,0.41,0.27),0.05,0.11)
     parapet_glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
     parapet_glass.cull_mode=BaseMaterial3D.CULL_DISABLED
@@ -94,10 +96,10 @@ func _solid(size: Vector3,p: Vector3,mat: Material) -> void:
 
 func _platform() -> void:
     _solid(Vector3(10,0.20,105),Vector3(CX,FY-0.10,MID),floor_light)
-    for row in range(175):
-        for col in range(16):
-            box(Vector3(0.592,0.008,0.592),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),floor_light)
-    # Broad polished granite bands under the column rows; the centre remains grey.
+    # Continuous native stone surface: filtered shader joints replace 2800 open
+    # tile gaps, which otherwise stay black and alias even beyond their pixel size.
+    box(Vector3(9.6,.024,105),Vector3(CX,FY,MID),floor_light)
+    # Broad polished granite bands under the column rows.
     for offset in layout.column_rows_relative_x_m:
         box(Vector3(1.18,0.012,105),Vector3(CX+float(offset),FY+0.025,MID),floor_dark)
     for side in [-1.0,1.0]:
@@ -177,18 +179,24 @@ func _roof() -> void:
             _tz_roof_strip(Vector3(a.x,a.y,ZA),Vector3(b.x,b.y,ZA),Vector3(b.x,b.y,ZB),Vector3(a.x,a.y,ZB),curved_finish,Vector3(0,.045,0),Vector3(-side,-1,0))
         _green_rib_bank(side)
         box(Vector3(outer-half,.09,105),Vector3(CX+side*(outer+half)*.5,soffit+.045,MID),flat_finish)
-        # Raised inner lip conceals the LED; no filler closes the 0.62m cove gap.
-        box(Vector3(.10,.28,105),Vector3(CX+side*(half+.05),soffit+.14,MID),flat_finish)
-        # Same milk finish behind the open light pocket; no view into dark world space.
-        box(Vector3(.055,central-soffit-.08,105),Vector3(CX+side*(half+.13),(central+soffit+.40)*.5,MID),cream)
-        box(Vector3(.20,.035,104.8),Vector3(CX+side*(half+.015),soffit+.245,MID),glow)
+        # A closed milk cove shell overlaps the slab and the wing. The only
+        # opening faces the hall; no oblique sightline reaches world background.
+        box(Vector3(.10,.21,105),Vector3(CX+side*(half+.05),soffit+.175,MID),cream)
+        var pocket_top: float=central+.16
+        var pocket_bottom: float=soffit+.20
+        box(Vector3(.06,pocket_top-pocket_bottom,105),Vector3(CX+side*(half+.38),(pocket_top+pocket_bottom)*.5,MID),cream)
+        box(Vector3(.48,.08,105),Vector3(CX+side*(half+.19),central+.12,MID),cream)
+        for end_z in [ZA,ZB]:
+            box(Vector3(.44,pocket_top-soffit,.06),Vector3(CX+side*(half+.19),(pocket_top+soffit)*.5,float(end_z)),cream)
+        # Narrow LED is behind the opaque raised lip, never its exposed fascia.
+        box(Vector3(.065,.025,104.8),Vector3(CX+side*(half+.25),soffit+.20,MID),glow)
         for z in [2.0,23.0,44.0,65.0,85.0]:
             picture("side_exit.jpg",Vector2(4.1,.45),Vector3(CX+side*4.86,5.29,float(z)),-side*PI*.5)
         for z in [12.0,40.0,73.0]:
             picture("no_boarding_clear.svg" if side>0.0 else "departure_clear.svg",Vector2(3.6,.54),Vector3(CX+side*4.86,5.29,float(z)),-side*PI*.5)
         var edge: float=CX+side*float(p.edge_light_x_m)
         box(Vector3(.40,.065,105),Vector3(edge,float(p.edge_light_y_m)+.025,MID),burgundy)
-        _strip(Vector3(edge,float(p.edge_light_y_m)-.055,ZA+.04),Vector3(edge,float(p.edge_light_y_m)-.055,ZB-.04),.29)
+        _edge_strip(Vector3(edge,float(p.edge_light_y_m)-.055,ZA+.04),Vector3(edge,float(p.edge_light_y_m)-.055,ZB-.04),.29)
         for i in range(18):_edge_downlight(side,ZA+3.0+float(i)*5.8)
         for i in range(12):
             var z: float=ZA+4.5+float(i)*8.75
@@ -206,9 +214,12 @@ func _green_rib_bank(side: float) -> void:
     # One shared native 3D rib prototype per side; repeated with MultiMesh.
     var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
     var drop:=Vector3(0,-.10,0)
+    # Stop 75 mm beyond the outer diffuser edge, on both mirrored banks.
+    var hood_width: float=8.33-float(layout.photo_finish.edge_light_x_m)
+    var rib_end: float=acos(.22/hood_width)
     for j in range(24):
-        var p0: Vector2=_photo_hood(side,float(j)*PI/48.0)
-        var p1: Vector2=_photo_hood(side,float(j+1)*PI/48.0)
+        var p0: Vector2=_photo_hood(side,float(j)*rib_end/24.0)
+        var p1: Vector2=_photo_hood(side,float(j+1)*rib_end/24.0)
         var a:=Vector3(p0.x-CX,p0.y,-.018);var b:=Vector3(p1.x-CX,p1.y,-.018)
         var c:=Vector3(p1.x-CX,p1.y,.018);var d:=Vector3(p0.x-CX,p0.y,.018)
         var n:=Vector3(-side*absf(p1.y-p0.y),-absf(p1.x-p0.x),0).normalized()
@@ -268,12 +279,21 @@ func _column(x: float,z: float,carved: bool) -> void:
             add_child(light)
     else:
         _round(0.50,soffit-FY-h,Vector3(x,(soffit+FY+h)*0.5,z),column_enamel,"SmoothCreamColumn")
-        _torus(Vector3(x,FY+1.80,z),0.499,0.503,seam)
-        for a in [0.0,PI]:rod(Vector3(x+sin(float(a))*0.501,FY+h,z+cos(float(a))*0.501),Vector3(x+sin(float(a))*0.501,soffit,z+cos(float(a))*0.501),0.0025,seam)
+        _torus(Vector3(x,FY+1.80,z),0.502,0.504,seam)
+        for a in [0.0,PI]:rod(Vector3(x+sin(float(a))*0.504,FY+h,z+cos(float(a))*0.504),Vector3(x+sin(float(a))*0.504,soffit,z+cos(float(a))*0.504),0.0015,seam)
         annulus(Vector3(x,0,z),0.501,0.57,soffit-0.015,soffit-0.015,metal,80)
     var body=StaticBody3D.new();body.name="ColumnCollision";body.position=Vector3(x,(soffit+FY)*0.5,z)
     var shape=CylinderShape3D.new();shape.radius=0.59 if carved else 0.51;shape.height=soffit-FY
     var collision=CollisionShape3D.new();collision.shape=shape;body.add_child(collision);add_child(body)
+
+func _edge_strip(a: Vector3,b: Vector3,width: float) -> void:
+    # Shared carrier already sits above these lenses: no caps or transverse bars.
+    # box() batches every repeated lens into the existing MultiMesh bank.
+    var length: float=a.distance_to(b)
+    var count: int=maxi(1,int(ceilf(length/1.50)))
+    var pitch: float=length/float(count)
+    for i in range(count):
+        box(Vector3(width,.033,pitch-.045),a+(b-a)*((float(i)+.5)/float(count)),glow)
 
 func _strip(a: Vector3,b: Vector3,width: float) -> void:
     var length=a.distance_to(b);var direction=(b-a).normalized();var basis=Basis(Vector3.UP,atan2(direction.x,direction.z))
@@ -360,7 +380,7 @@ func _stairs(data: Dictionary) -> void:
     for i in range(int(layout.stairs_per_end)):
         var h=float(i+1)*rise;var z=start+direction*(float(i)*run+(landing if i>=15 else 0.0))
         _solid(Vector3(width,h,run+0.006),Vector3(centre,FY+h*0.5,z),stair_stone)
-        box(Vector3(width,0.014,0.045),Vector3(centre,FY+h+0.012,z-direction*0.13),yellow if i in [0,14,15,29] else metal)
+        box(Vector3(width,0.014,0.045),Vector3(centre,FY+h+0.012,z-direction*0.13),yellow if i in [0,14,15,29] else stair_stone)
         for dz in [-0.10,-0.065,-0.03]:box(Vector3(width-0.25,0.003,0.006),Vector3(centre,FY+h+0.004,z+direction*float(dz)),floor_dark)
     var mid=start+direction*(14.5*run+landing*0.5)
     _solid(Vector3(width,0.20,landing),Vector3(centre,FY+15.0*rise-0.1,mid),stair_stone)
@@ -368,9 +388,7 @@ func _stairs(data: Dictionary) -> void:
     _solid(Vector3(width,0.20,4.0),Vector3(centre,upper-0.1,finish+direction*2.0),floor_light)
     for side in [-1.0,1.0]:
         var x=centre+side*(width*0.5+0.16)
-        _solid(Vector3(0.32,7.3,14.5),Vector3(x,FY+3.65,start+direction*6.3),wall_stone)
-        for j in range(24):box(Vector3(0.014,7.1,0.007),Vector3(x-side*0.17,FY+3.55,start-direction*0.8+direction*float(j)*0.6),seam)
-        for j in range(11):box(Vector3(0.014,0.005,14.4),Vector3(x-side*0.17,FY+float(j)*0.6,start+direction*6.3),seam)
+        _solid(Vector3(0.32,7.3,14.5),Vector3(x,FY+3.65,start+direction*6.3),stair_stone)
         # Dark triangular stair skirting follows the actual flights and level landing.
         var points=[Vector2(start-direction*0.25,FY),Vector2(start-direction*0.25,FY+0.22),Vector2(start+direction*14.5*run,FY+15.0*rise+0.22),Vector2(start+direction*(14.5*run+landing),FY+15.0*rise+0.22),Vector2(finish,upper+0.22),Vector2(finish+direction*4.0,upper+0.22),Vector2(finish+direction*4.0,FY)]
         for i in range(1,points.size()-1):triangle(Vector3(x-side*0.18,points[0].y,points[0].x),Vector3(x-side*0.18,points[i].y,points[i].x),Vector3(x-side*0.18,points[i+1].y,points[i+1].x),green,Vector3(-side,0,0))
@@ -678,7 +696,7 @@ func _panel_art_material(crop: Vector2,central: bool,flipped: bool,_width: float
     material.set_shader_parameter("crop",crop)
     material.set_shader_parameter("central",central)
     material.set_shader_parameter("flip_pattern",flipped)
-    material.set_shader_parameter("enamel",Color("#e5dfc6"))
+    material.set_shader_parameter("enamel",Color("#f0e2c9"))
     return material
 
 func _botanical_panel(p: Vector3,yaw: float,index: int,direction: float) -> void:
@@ -843,17 +861,12 @@ func _tz_integrity() -> void:
         # Complete just its last 1.18 m and the final side-wall returns.
         _tz_solid("StairRoofEnd",Vector3(width,.18,1.18),Vector3(centre,roof+.09,start+direction*13.59),cream)
         for side in [-1.0,1.0]:
-            _tz_solid("StairWallEnd",Vector3(.32,roof-FY,.55),Vector3(centre+side*(width*.5+.16),(roof+FY)*.5,start+direction*13.825),wall_stone)
+            _tz_solid("StairWallEnd",Vector3(.32,roof-FY,.55),Vector3(centre+side*(width*.5+.16),(roof+FY)*.5,start+direction*13.825),stair_stone)
         # This band is above pedestrian clearance, leaving the intended exit open.
         _tz_solid("StairExitHead",Vector3(width,.30,.16),Vector3(centre,roof-.15,far),cream)
 
-    var half: float=float(layout.central_ceiling_half_width_m)
-    var rim: float=float(layout.central_ceiling_y_m)-.25
-    var slab_top: float=float(layout.soffit_y_m)+.15
     for side in [-1.0,1.0]:
         _tz_solid("TrackWallHead",Vector3(.25,.10,105),Vector3(CX+side*8.56,5.75,MID),pale_green)
-        # Back of the illuminated cove; diffuser and original milk walls stay clear.
-        _tz_solid("VaultCoveBacking",Vector3(.06,rim-slab_top,105),Vector3(CX+side*(half+.03),(rim+slab_top)*.5,MID),cream)
 
     var corridor: Dictionary=layout.malinovka_head
     var back: float=float(corridor.corridor_back_z_m)-.06

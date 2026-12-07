@@ -1128,5 +1128,23 @@
     ],
     "new_closed_spaces": "Static lift cabin and two upper-stair vestibules; native wall/floor/ceiling collisions retained.",
     "scope": "Only Malinovka changes; no new tests, camera/control changes, train logic, Roblox export or modification of another station."
+  },
+  "final_owner_finish": {
+    "milk_enamel_srgb": "#f0e2c9",
+    "surfaces": [
+      "SmoothCreamColumn",
+      "wall_panel plain enamel",
+      "curved return cladding",
+      "flat wing cladding",
+      "cove fascia"
+    ],
+    "edge_lens_gap_m": 0.045,
+    "edge_lens_width_m": 0.29,
+    "green_rib_clearance_from_lens_m": 0.075,
+    "floor": "Continuous native slab with 0.60 m shader squares, 1.2 mm half-width subtle joints; derivative coverage and distance fade suppress subpixel grid. No separate open tile gaps.",
+    "stairs": "Same source floor_clean.png, warm stone shader and stone palette as platform; projected vertical coordinates on stair walls, no dark grid overlay.",
+    "cove": "Closed top, rear and end shell in milk enamel; narrow LED behind opaque lip. Old near-lip backing removed.",
+    "geometry": "Shared native box MultiMeshes and closed ArrayMesh green rib prototypes retained. Parameters and shader source preserved for future extraction; shaders require baking/adaptation for Roblox.",
+    "verification": "Source changes only; no engine, gameplay or visual tests and no local export."
   }
 }

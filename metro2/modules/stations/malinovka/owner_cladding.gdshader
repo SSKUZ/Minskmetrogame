@@ -9,9 +9,10 @@ void fragment(){
     float phase=fract(coord/pitch_m);
     float distance_m=min(phase,1.0-phase)*pitch_m;
     float aa=max(fwidth(coord),.0004);
-    float joint=1.0-smoothstep(.0012,.003+aa,distance_m);
-    float patina=.5+.5*sin(world_p.z*.71+sin(world_p.x*2.7));
-    ALBEDO=milk.rgb*(1.0-.018*patina)*(1.0-.10*joint);
-    EMISSION=milk.rgb*.16;
-    ROUGHNESS=.27+.035*patina+.04*joint;METALLIC=.04;SPECULAR=.58;
+    float width=.0012;
+    float joint=(1.0-smoothstep(max(0.0,width-aa),width+aa,distance_m))
+        *min(1.0,width/aa)*(1.0-smoothstep(pitch_m*.08,pitch_m*.3,aa));
+    ALBEDO=milk.rgb*(1.0-.065*joint);
+    EMISSION=milk.rgb*.13;
+    ROUGHNESS=.19+.04*joint;METALLIC=.04;SPECULAR=.5;
 }
