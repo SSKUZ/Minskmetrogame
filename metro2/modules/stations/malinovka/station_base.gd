@@ -32,7 +32,6 @@ func _ready() -> void:
     var rail_mat := _material(Color("#899ba6"), 0.75, 0.34)
     var bed_mat := _material(Color("#43515b"))
     var sleeper_mat := _material(Color("#54616a"))
-    var platform_mat := _material(Color("#9aabb4"))
     var edge_mat := _material(Color("#f3b948"))
     var track_length := track_max_z - track_min_z
     var track_center_z := (track_min_z + track_max_z) / 2.0

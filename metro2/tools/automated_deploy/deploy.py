@@ -531,7 +531,23 @@ def build(key):
     if key=='full_line':
         live_base={'res://'+name for name in copied if name.startswith('modules/line/prebuilt/base/')}
         own=[name for name in own if not name.startswith('res://modules/line/prebuilt/base/') or name in live_base]
+    excluded_sources=[]
+    # TZ76.1: source assets remain in Git/staging for provenance and future export.
+    # Only Malinovka opts into this exact-path policy; other packs keep their graph.
+    if key=='malinovka':
+        root=PurePosixPath(spec['source_path'])
+        config=ROOT/root/'pack_exclusions.json'
+        if config.is_file():
+            exclusions=json.loads(config.read_text())
+            if exclusions.get('schema')!=1 or exclusions.get('module')!=key:
+                raise RuntimeError('Invalid Malinovka pack exclusions')
+            for name in exclusions['sources']:
+                relative=PurePosixPath(name)
+                if relative.is_absolute() or '..' in relative.parts or relative.parts[:1]!=('art',):
+                    raise RuntimeError('Pack exclusion must stay inside Malinovka art: '+name)
+                excluded_sources.append('res://'+str(root/relative))
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
+    if excluded_sources:control['excluded_sources']=excluded_sources
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
         'tools/automated_deploy/static_world/prebuild.gd','modules/line/line_tunnel_generator.gd'}]

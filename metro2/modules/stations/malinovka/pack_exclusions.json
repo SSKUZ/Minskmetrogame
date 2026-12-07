@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "module": "malinovka",
+  "sources": [
+    "art/berry_0.svg",
+    "art/berry_1.svg",
+    "art/berry_2.svg",
+    "art/raspberry_panels.jpg",
+    "art/departure_route.jpg",
+    "art/wall_route.jpg",
+    "art/no_boarding.jpg",
+    "art/lift.svg",
+    "art/floor_dark.jpg",
+    "art/floor_granite.jpg",
+    "art/seat_wood.jpg",
+    "art/stair_clean.png",
+    "art/stair_granite.jpg",
+    "art/wall_granite.jpg",
+    "art/wall_stone.jpg",
+    "art/station_screen.svg",
+    "art/build_finish_maps.py",
+    "art/build_navigation.py"
+  ]
+}
