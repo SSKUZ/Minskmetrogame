@@ -1546,9 +1546,9 @@
       "world_files": []
     },
     "malinovka": {
-      "file": "malinovka-cd48f75ac9fbf4cc4473.pck",
-      "sha256": "cd48f75ac9fbf4cc44731a38d702670b74aef16600815a2924c05b32e7c80295",
-      "bytes": 12050272,
+      "file": "malinovka-cf6b7f86d566401462d4.pck",
+      "sha256": "cf6b7f86d566401462d43552de6750a57878b34b654a5f961df6cf894db69db4",
+      "bytes": 13313216,
       "warmup": [
         "res://modules/stations/malinovka/art/bark_stone.jpg",
         "res://modules/stations/malinovka/art/berry_0.svg",
@@ -1567,6 +1567,8 @@
         "res://modules/stations/malinovka/art/free_wifi.svg",
         "res://modules/stations/malinovka/art/lift.svg",
         "res://modules/stations/malinovka/art/lift_clear.svg",
+        "res://modules/stations/malinovka/art/lift_door_face.svg",
+        "res://modules/stations/malinovka/art/lift_graffiti.jpg",
         "res://modules/stations/malinovka/art/movie-ad-2027.jpg",
         "res://modules/stations/malinovka/art/name_height.png",
         "res://modules/stations/malinovka/art/name_wall.jpg",

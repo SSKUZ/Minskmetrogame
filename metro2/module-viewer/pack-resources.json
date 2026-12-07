@@ -34651,6 +34651,8 @@
       "res://.godot/imported/free_wifi.svg-3b94e1d68d6e7c4867c11e9b6d280367.ctex",
       "res://.godot/imported/lift.svg-467d1f53cfd748c113e46277de1d6160.ctex",
       "res://.godot/imported/lift_clear.svg-3583cd80f55f9ab04ed6b5b40bc64b7a.ctex",
+      "res://.godot/imported/lift_door_face.svg-41a57056bba61b4304d825a7dab37aae.ctex",
+      "res://.godot/imported/lift_graffiti.jpg-71b307fa40b8ab48186a7e52845318b6.ctex",
       "res://.godot/imported/movie-ad-2027.jpg-7e4830ca78611d7ece0922205036253f.ctex",
       "res://.godot/imported/name_height.png-c3034f18eac9d5933cc216f4f3745416.ctex",
       "res://.godot/imported/name_wall.jpg-6dff79b0061c3ac57f0501df1085cce9.ctex",
@@ -34711,6 +34713,10 @@
       "res://modules/stations/malinovka/art/lift.svg.remap",
       "res://modules/stations/malinovka/art/lift_clear.svg.import",
       "res://modules/stations/malinovka/art/lift_clear.svg.remap",
+      "res://modules/stations/malinovka/art/lift_door_face.svg.import",
+      "res://modules/stations/malinovka/art/lift_door_face.svg.remap",
+      "res://modules/stations/malinovka/art/lift_graffiti.jpg.import",
+      "res://modules/stations/malinovka/art/lift_graffiti.jpg.remap",
       "res://modules/stations/malinovka/art/movie-ad-2027.jpg.import",
       "res://modules/stations/malinovka/art/movie-ad-2027.jpg.remap",
       "res://modules/stations/malinovka/art/name_height.png.import",
@@ -34762,6 +34768,7 @@
       "res://modules/stations/malinovka/column_birdsong.gd",
       "res://modules/stations/malinovka/connector_trackwork.gd",
       "res://modules/stations/malinovka/driver_mirrors.gd",
+      "res://modules/stations/malinovka/exit_fade.gdshader",
       "res://modules/stations/malinovka/malinovka.gd",
       "res://modules/stations/malinovka/malinovka.tscn",
       "res://modules/stations/malinovka/operational_markers.json",
@@ -34775,7 +34782,8 @@
       "res://modules/stations/malinovka/structural_geometry.json",
       "res://modules/stations/malinovka/track_detail.gd",
       "res://modules/stations/malinovka/track_path.gd",
-      "res://modules/stations/malinovka/tunnel_connections.json"
+      "res://modules/stations/malinovka/tunnel_connections.json",
+      "res://modules/stations/malinovka/warm_bench.gdshader"
     ],
     "passenger_phone": [
       "res://.godot/imported/news.svg-d4eeb5ef25c7f9c26efc536762904fdf.ctex",
