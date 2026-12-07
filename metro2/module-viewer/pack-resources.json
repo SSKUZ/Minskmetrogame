@@ -34776,6 +34776,7 @@
       "res://modules/stations/malinovka/owner_floor.gdshader",
       "res://modules/stations/malinovka/owner_plinth.gdshader",
       "res://modules/stations/malinovka/portable_module.json",
+      "res://modules/stations/malinovka/stair_tile.gdshader",
       "res://modules/stations/malinovka/station_base.gd",
       "res://modules/stations/malinovka/station_builder.gd",
       "res://modules/stations/malinovka/station_infrastructure.gd",
