@@ -34757,15 +34757,19 @@
       "res://modules/stations/malinovka/bird_sculpture.gd",
       "res://modules/stations/malinovka/carved_column.gd",
       "res://modules/stations/malinovka/column_birdsong.gd",
+      "res://modules/stations/malinovka/connector_trackwork.gd",
       "res://modules/stations/malinovka/driver_mirrors.gd",
       "res://modules/stations/malinovka/malinovka.gd",
       "res://modules/stations/malinovka/malinovka.tscn",
+      "res://modules/stations/malinovka/operational_markers.json",
       "res://modules/stations/malinovka/portable_module.json",
       "res://modules/stations/malinovka/station_base.gd",
       "res://modules/stations/malinovka/station_builder.gd",
       "res://modules/stations/malinovka/station_infrastructure.gd",
+      "res://modules/stations/malinovka/structural_geometry.json",
       "res://modules/stations/malinovka/track_detail.gd",
-      "res://modules/stations/malinovka/track_path.gd"
+      "res://modules/stations/malinovka/track_path.gd",
+      "res://modules/stations/malinovka/tunnel_connections.json"
     ],
     "passenger_phone": [
       "res://.godot/imported/news.svg-d4eeb5ef25c7f9c26efc536762904fdf.ctex",

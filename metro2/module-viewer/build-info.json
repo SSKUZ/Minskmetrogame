@@ -1546,9 +1546,9 @@
       "world_files": []
     },
     "malinovka": {
-      "file": "malinovka-0f796762064508b18ece.pck",
-      "sha256": "0f796762064508b18eceea27756d7633fd9222fdb5fc5eddb12bdf7b431d2ee2",
-      "bytes": 11586080,
+      "file": "malinovka-690cd648eadb30fde251.pck",
+      "sha256": "690cd648eadb30fde2517152f850621a77e68f15ece290ef2360c893d62c1731",
+      "bytes": 11619040,
       "warmup": [
         "res://modules/stations/malinovka/art/bark_stone.jpg",
         "res://modules/stations/malinovka/art/berry_0.svg",
