@@ -4,9 +4,11 @@ const ART := "res://modules/stations/malinovka/art/"
 const CarvedColumn = preload("res://modules/stations/malinovka/carved_column.gd")
 const Bird = preload("res://modules/stations/malinovka/bird_sculpture.gd")
 var layout: Dictionary
-var floor_light: StandardMaterial3D
+var floor_light: ShaderMaterial
 var floor_dark: StandardMaterial3D
-var wall_dark: StandardMaterial3D
+var wall_dark: ShaderMaterial
+var hood_green: StandardMaterial3D
+var rib_green: StandardMaterial3D
 var wall_stone: StandardMaterial3D
 var stair_stone: StandardMaterial3D
 var seat_wood: StandardMaterial3D
@@ -31,14 +33,17 @@ func _ready() -> void:
     layout=JSON.parse_string(FileAccess.get_file_as_string(ART+"station_layout.json"))
     for child in get_children():
         if child is OmniLight3D:child.queue_free()
-    floor_light=_photo("floor_clean.png",Vector2(0.60,0.60),0.20)
+    floor_light=ShaderMaterial.new();floor_light.shader=preload("res://modules/stations/malinovka/owner_floor.gdshader")
+    floor_light.set_shader_parameter("stone",load(ART+"floor_clean.png"))
     floor_dark=_photo("dark_clean.png",Vector2(0.6,0.6),0.22)
-    wall_dark=_photo("dark_clean.png",Vector2(0.6,0.6),0.26)
+    wall_dark=ShaderMaterial.new();wall_dark.shader=preload("res://modules/stations/malinovka/owner_plinth.gdshader")
+    wall_dark.set_shader_parameter("stone",load(ART+"plinth_owner_11689.jpg"))
+    hood_green=_material(Color("#91a48a"),.06,.53)
+    rib_green=_material(Color("#9bab92"),.08,.40);rib_green.cull_mode=BaseMaterial3D.CULL_DISABLED
     wall_stone=_photo("wall_clean.png",Vector2(0.9,0.9),0.28)
     stair_stone=_photo("stair_clean.png",Vector2(0.6,0.6),0.30)
     seat_wood=_photo("oak_clean.png",Vector2(0.9,0.54),0.26)
     cream=_material(Color("#deded1"),0.10,0.30)
-    floor_light.metallic_specular=0.78
     parapet_glass=_material(Color(0.36,0.42,0.41,0.27),0.05,0.11)
     parapet_glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
     parapet_glass.cull_mode=BaseMaterial3D.CULL_DISABLED
@@ -85,7 +90,7 @@ func _platform() -> void:
     _solid(Vector3(10,0.20,105),Vector3(CX,FY-0.10,MID),floor_light)
     for row in range(175):
         for col in range(16):
-            box(Vector3(0.5992,0.008,0.5992),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),floor_light)
+            box(Vector3(0.596,0.008,0.596),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),floor_light)
     # Broad polished granite bands under the column rows; the centre remains grey.
     for offset in layout.column_rows_relative_x_m:
         box(Vector3(1.18,0.012,105),Vector3(CX+float(offset),FY+0.025,MID),floor_dark)
@@ -99,67 +104,120 @@ func _platform() -> void:
             cylinder(0.16,0.014,Vector3(CX+side*1.45,FY+0.020,float(z)-1.05),metal)
 
 func _walls() -> void:
+    var info: Dictionary=layout.photo_finish
+    var panel_bottom: float=float(info.plinth_height_m)+float(info.green_band_height_m)
+    var panel_top: float=float(info.cream_panel_top_y_m)
+    var panel_centre: float=(panel_bottom+panel_top)*.5
+    var pitch: float=float(info.wall_panel_pitch_m)
+    var centre: float=float(layout.ornamental_wall_centre_z_m)
+    var half_art: float=ceilf(float(layout.ornamental_wall_length_m)*.5/pitch)*pitch
     for side in [-1.0,1.0]:
-        var x=CX+side*8.56
-        _solid(Vector3(0.25,5.70,105),Vector3(x,2.85,MID),pale_green)
-        for i in range(126):
-            var z=ZA+(float(i)+0.5)*105.0/126.0
-            box(Vector3(0.10,1.80,0.829),Vector3(x-side*0.16,0.95,z),wall_dark)
-        # One smooth milk surface per wall: no individual enamel rectangles or seams.
-        box(Vector3(0.12,1.80,105),Vector3(x-side*0.17,3.02,MID),wall_panel)
-        # A single enamel band, independent of the photographic artwork and columns.
-        box(Vector3(0.13,0.27,105),Vector3(x-side*0.18,1.985,MID),wall_band)
-        # Six adjoining botanical bays on each side continue the same photographic panel.
-        # All enamel uses the same finish; no independent coloured picture backplates.
-        var centre=float(layout.ornamental_wall_centre_z_m)
-        var half_name=float(layout.ornamental_wall_length_m)*0.5
+        var x: float=CX+side*8.56
+        _solid(Vector3(.20,5.70,105),Vector3(x+side*.04,2.85,MID),pale_green)
+        # Same two 0.5m rows and same owner-photo material as Grushevka.
+        for row in range(2):
+            for i in range(105):
+                box(Vector3(.014,.496,.996),Vector3(x-side*.133,.25+float(row)*.50,ZA+float(i)+.5),wall_dark)
+        box(Vector3(.12,panel_top-panel_bottom,105),Vector3(x-side*.17,panel_centre,MID),wall_panel)
+        box(Vector3(.13,float(info.green_band_height_m),105),Vector3(x-side*.18,float(info.plinth_height_m)+float(info.green_band_height_m)*.5,MID),wall_band)
+        # The 1.32m panel grid matches each botanical image, including the green band.
+        var phase: float=centre-half_art
+        for i in range(floori((ZA-phase)/pitch),ceili((ZB-phase)/pitch)+1):
+            var z: float=phase+float(i)*pitch
+            if z<ZA or z>ZB:continue
+            box(Vector3(.016,panel_top-float(info.plinth_height_m),.012),Vector3(x-side*.267,(panel_top+float(info.plinth_height_m))*.5,z),seam)
         for direction in [-1.0,1.0]:
             for index in range(6):
-                var width=1.32
-                var z=centre+direction*(half_name+(float(index)+0.5)*width)
-                _botanical_panel(Vector3(x-side*0.292,3.0195,z),-side*PI/2.0,index,direction)
-        for h in [0.60,1.20]:box(Vector3(0.012,0.004,105),Vector3(x-side*0.22,float(h),MID),black)
-        for h in [3.86,3.93]:rod(Vector3(x-side*0.22,float(h),ZA),Vector3(x-side*0.22,float(h),ZB),0.014,black)
-        for z in [-1.0,13.0,66.0,80.0]:picture("wall_arrival.svg" if side>0.0 else "wall_departure.svg",Vector2(4.3,1.05),Vector3(x-side*0.27,2.89,float(z)),-side*PI/2.0,true)
-        _wall_name(Vector3(x-side*0.29,3.02,float(layout.ornamental_wall_centre_z_m)),-side*PI/2.0)
+                var z: float=centre+direction*(half_art+(float(index)+.5)*pitch)
+                _botanical_panel(Vector3(x-side*.292,panel_centre,z),-side*PI*.5,index,direction)
+        for h in [panel_top+.035,panel_top+.105]:
+            rod(Vector3(x-side*.24,float(h),ZA),Vector3(x-side*.24,float(h),ZB),.012,black)
+        for z in [-1.0,13.0,66.0,80.0]:
+            picture("wall_arrival.svg" if side>0.0 else "wall_departure.svg",Vector2(4.3,1.05),Vector3(x-side*.30,2.75,float(z)),-side*PI*.5,true)
+        _wall_name(Vector3(x-side*.29,panel_centre,centre),-side*PI*.5)
+
+func _photo_hood(side: float,t: float) -> Vector2:
+    var p: Dictionary=layout.photo_finish
+    return Vector2(CX+side*(float(p.edge_light_x_m)+(8.33-float(p.edge_light_x_m))*cos(t)),float(p.hood_wall_y_m)+(float(p.edge_light_y_m)-float(p.hood_wall_y_m))*sin(t))
+
+func _photo_return(side: float,t: float) -> Vector2:
+    var p: Dictionary=layout.photo_finish
+    var inner: float=float(p.flat_wing_outer_x_m)
+    return Vector2(CX+side*(inner+(float(p.edge_light_x_m)-inner)*cos(t)),float(p.edge_light_y_m)+(float(layout.soffit_y_m)-float(p.edge_light_y_m))*sin(t))
+
+func _cladding(axis: float,pitch: float) -> ShaderMaterial:
+    var mat:=ShaderMaterial.new();mat.shader=preload("res://modules/stations/malinovka/owner_cladding.gdshader")
+    mat.set_shader_parameter("axis_x",axis);mat.set_shader_parameter("pitch_m",pitch)
+    return mat
 
 func _roof() -> void:
-    var soffit=float(layout.soffit_y_m);var central=float(layout.central_ceiling_y_m)
-    var half=float(layout.central_ceiling_half_width_m)
-    var ceiling=ShaderMaterial.new();ceiling.shader=preload("res://modules/stations/malinovka/art/cove_light.gdshader")
+    var p: Dictionary=layout.photo_finish
+    var soffit: float=float(layout.soffit_y_m);var central: float=float(layout.central_ceiling_y_m)
+    var half: float=float(layout.central_ceiling_half_width_m)
+    var outer: float=float(p.flat_wing_outer_x_m)
+    var ceiling:=ShaderMaterial.new();ceiling.shader=preload("res://modules/stations/malinovka/art/cove_light.gdshader")
     ceiling.set_shader_parameter("centre_x",CX);ceiling.set_shader_parameter("half_width",half)
-    for i in range(32):
-        var a=-half+float(i)*half*2.0/32.0;var b=-half+float(i+1)*half*2.0/32.0
-        var ya=central-0.25*pow(a/half,2.0);var yb=central-0.25*pow(b/half,2.0)
-        _tz_roof_strip(Vector3(CX+a,ya,ZA),Vector3(CX+b,yb,ZA),Vector3(CX+b,yb,ZB),Vector3(CX+a,ya,ZB),ceiling)
+    # Smooth central suspended slab; the open cove stays below its perimeter.
+    _solid(Vector3(half*2,.16,105),Vector3(CX,central+.08,MID),ceiling)
+    var curved_finish:=_cladding(0.0,float(p.return_plank_pitch_m))
+    var flat_finish:=_cladding(1.0,float(p.flat_plank_pitch_m))
     for side in [-1.0,1.0]:
-        box(Vector3(6.45,0.15,105),Vector3(CX+side*(half+3.225),soffit+0.075,MID),cream)
-        for i in range(1501):box(Vector3(6.45,0.008,0.007),Vector3(CX+side*(half+3.225),soffit-0.007,ZA+float(i)*0.07),seam)
-        box(Vector3(0.15,0.24,105),Vector3(CX+side*(half-0.03),soffit+0.12,MID),cream)
-        box(Vector3(0.14,0.06,105),Vector3(CX+side*(half-0.15),soffit+0.27,MID),cream)
-        var cove=_material(Color("#f0f3eb"),0,0.7);cove.emission_enabled=true;cove.emission=Color(0.91,0.96,1.0);cove.emission_energy_multiplier=0.90
-        box(Vector3(0.055,0.04,105),Vector3(CX+side*(half-0.13),soffit+0.25,MID),cove)
-        # Slim flat fascia and luminous panels sit over the platform edge,
-        # laterally clear of the departure clocks and rectangular track portals.
-        var edge_x=CX+side*4.98
-        box(Vector3(0.08,0.64,105),Vector3(edge_x,soffit-0.32,MID),cream)
-        for i in range(701):
-            var z=ZA+float(i)*0.15
-            box(Vector3(0.006,0.62,0.007),Vector3(edge_x-side*0.044,soffit-0.32,z),seam)
-        box(Vector3(0.38,0.055,104.0),Vector3(CX+side*4.83,4.96,MID),metal)
-        for dx in [-0.10,0.10]:
-            _strip(Vector3(CX+side*4.83+float(dx),4.90,ZA+0.5),Vector3(CX+side*4.83+float(dx),4.90,ZB-0.5),0.15)
-        for i in range(18):
-            _edge_downlight(side,ZA+3.0+float(i)*5.8)
+        for j in range(32):
+            var t0: float=float(j)*PI/64.0;var t1: float=float(j+1)*PI/64.0
+            var a: Vector2=_photo_hood(side,t0);var b: Vector2=_photo_hood(side,t1)
+            _tz_roof_strip(Vector3(a.x,a.y,ZA),Vector3(b.x,b.y,ZA),Vector3(b.x,b.y,ZB),Vector3(a.x,a.y,ZB),hood_green,Vector3(0,.06,0),Vector3(-side,-1,0))
+            a=_photo_return(side,t0);b=_photo_return(side,t1)
+            _tz_roof_strip(Vector3(a.x,a.y,ZA),Vector3(b.x,b.y,ZA),Vector3(b.x,b.y,ZB),Vector3(a.x,a.y,ZB),curved_finish,Vector3(0,.045,0),Vector3(-side,-1,0))
+        _green_rib_bank(side)
+        box(Vector3(outer-half,.09,105),Vector3(CX+side*(outer+half)*.5,soffit+.045,MID),flat_finish)
+        # Raised inner lip conceals the LED; no filler closes the 0.62m cove gap.
+        box(Vector3(.10,.28,105),Vector3(CX+side*(half+.05),soffit+.14,MID),flat_finish)
+        box(Vector3(.20,.035,104.8),Vector3(CX+side*(half-.13),soffit+.245,MID),glow)
         for z in [2.0,23.0,44.0,65.0,85.0]:
-            var face=Vector3(edge_x-side*0.047,5.25,float(z))
-            picture("side_exit.jpg",Vector2(4.1,0.45),face,-side*PI/2.0)
+            picture("side_exit.jpg",Vector2(4.1,.45),Vector3(CX+side*4.86,5.29,float(z)),-side*PI*.5)
         for z in [12.0,40.0,73.0]:
-            picture("no_boarding_clear.svg" if side>0.0 else "departure_clear.svg",Vector2(3.6,0.54),Vector3(edge_x-side*0.049,5.25,float(z)),-side*PI/2.0)
-        for i in range(12):_lamp(Vector3(CX+side*3.0,5.13,ZA+4.5+float(i)*8.75),1.85,10.5)
+            picture("no_boarding_clear.svg" if side>0.0 else "departure_clear.svg",Vector2(3.6,.54),Vector3(CX+side*4.86,5.29,float(z)),-side*PI*.5)
+        var edge: float=CX+side*float(p.edge_light_x_m)
+        box(Vector3(.40,.065,105),Vector3(edge,float(p.edge_light_y_m)+.025,MID),burgundy)
+        _strip(Vector3(edge,float(p.edge_light_y_m)-.055,ZA+.04),Vector3(edge,float(p.edge_light_y_m)-.055,ZB-.04),.29)
+        for i in range(18):_edge_downlight(side,ZA+3.0+float(i)*5.8)
+        for i in range(12):
+            var z: float=ZA+4.5+float(i)*8.75
+            _lamp(Vector3(CX+side*3.0,5.13,z),1.85,10.5)
+            _lamp(Vector3(CX+side*(half-.22),central-.12,z),.55,3.8)
         for z in layout.column_z_m:
-            cylinder(0.065,0.008,Vector3(CX+side*4.55,soffit-0.012,float(z)+1.8),black)
-            annulus(Vector3(CX+side*4.55,0,float(z)+1.8),0.065,0.079,soffit-0.02,soffit-0.02,metal,32)
+            cylinder(.065,.008,Vector3(CX+side*3.92,soffit-.012,float(z)+1.8),black)
+            annulus(Vector3(CX+side*3.92,0,float(z)+1.8),.065,.079,soffit-.02,soffit-.02,metal,32)
+
+func _rib_quad(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,n: Vector3) -> void:
+    st.set_normal(n)
+    for v in [a,b,c,a,c,d]:st.add_vertex(v)
+
+func _green_rib_bank(side: float) -> void:
+    # One shared native 3D rib prototype per side; repeated with MultiMesh.
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var drop:=Vector3(0,-.10,0)
+    for j in range(24):
+        var p0: Vector2=_photo_hood(side,float(j)*PI/48.0)
+        var p1: Vector2=_photo_hood(side,float(j+1)*PI/48.0)
+        var a:=Vector3(p0.x-CX,p0.y,-.018);var b:=Vector3(p1.x-CX,p1.y,-.018)
+        var c:=Vector3(p1.x-CX,p1.y,.018);var d:=Vector3(p0.x-CX,p0.y,.018)
+        var n:=Vector3(-side*absf(p1.y-p0.y),-absf(p1.x-p0.x),0).normalized()
+        _rib_quad(st,a+drop,b+drop,c+drop,d+drop,n)
+        _rib_quad(st,a,d,c,b,-n)
+        _rib_quad(st,a,b,b+drop,a+drop,Vector3.FORWARD)
+        _rib_quad(st,d,d+drop,c+drop,c,Vector3.BACK)
+        if j==0:_rib_quad(st,a,a+drop,d+drop,d,Vector3(side,0,0))
+        if j==23:_rib_quad(st,b,c,c+drop,b+drop,Vector3(-side,0,0))
+    var mesh: ArrayMesh=st.commit();mesh.surface_set_material(0,rib_green)
+    var count: int=floori(105.0/float(layout.photo_finish.green_rib_pitch_m))
+    var pitch: float=105.0/float(count)
+    var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=mesh;mm.instance_count=count
+    for i in range(count):
+        var z: float=ZA+.30 if i==0 else ZB-.30 if i==count-1 else ZA+(float(i)+.5)*pitch
+        mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(CX,0,z)))
+    var node:=MultiMeshInstance3D.new();node.name="GreenTrackRibs";node.multimesh=mm;add_child(node)
+
 
 func _round(radius: float,height: float,p: Vector3,mat: Material,label: String) -> void:
     var key=str(mat.get_instance_id())
@@ -251,7 +309,7 @@ func _screens() -> void:
         var p=Vector3(CX,4.92,float(z))
         box(Vector3(2.01,1.20,0.09),p,black)
         board("movie-ad-2027.jpg",p,Vector2(1.86,1.05))
-        rod(p+Vector3(0,0.675,0),Vector3(CX,6.50,float(z)),0.025,metal)
+        rod(p+Vector3(0,0.675,0),Vector3(CX,float(layout.central_ceiling_y_m),float(z)),0.025,metal)
     for z in [22.0,57.0]:
         var p=Vector3(CX,6.19,float(z));box(Vector3(0.42,0.15,0.32),p,cream)
         sphere(Vector3(0.075,0.075,0.035),p+Vector3(0,-0.02,0.18),black)
@@ -553,7 +611,7 @@ func _panel_art_material(crop: Vector2,central: bool,flipped: bool,_width: float
 func _botanical_panel(p: Vector3,yaw: float,index: int,direction: float) -> void:
     # Photographic raspberry stems and serrated leaves, not unrelated vector drawings.
     var crops=[Vector2(0.065,0.202),Vector2(0.065,0.202),Vector2(0.875,0.982)]
-    var mesh=QuadMesh.new();mesh.size=Vector2(1.32,1.801)
+    var mesh=QuadMesh.new();mesh.size=Vector2(1.302,float(layout.photo_finish.cream_panel_top_y_m)-float(layout.photo_finish.plinth_height_m)-float(layout.photo_finish.green_band_height_m)-.014)
     mesh.material=_panel_art_material(crops[index%3],false,direction<0.0 and index%2==1,1.32)
     var node=MeshInstance3D.new();node.name="ContinuousRaspberryPanel"
     node.mesh=mesh;node.position=p;node.rotation.y=yaw
@@ -582,7 +640,7 @@ func _column_birdsong() -> void:
 # TZ75.6: station-local geometry/equipment; no runtime source construction adapter.
 const TZ_CONSIST_LENGTH := 80.72875107237697
 const TZ_NOSE_LOCAL_Z := -10.055000305175781
-const TZ_CLOCK_Y := 5.05
+const TZ_CLOCK_Y := 4.42
 const TZ_HEADER_FRONT := 0.015
 const TZ_PORTAL_HALF := 1.94
 const TZ_PORTAL_TOP := 4.45
@@ -621,11 +679,14 @@ func _tz_clocks_and_stops() -> void:
         var x: float=.992 if side>0.0 else -11.732
         var portal: float=ZA if side>0.0 else ZB
         var clock:=infrastructure.get_node("Track1Portal1Clock" if side>0.0 else "Track2Portal2Clock") as Node3D
-        clock.position=Vector3(x,TZ_CLOCK_Y,portal-direction*(TZ_HEADER_FRONT+.09))
+        clock.position=Vector3(x,TZ_CLOCK_Y,portal-direction*.43)
         clock.rotation.y=0.0 if side>0.0 else PI
-        clock.set_meta("mount","portal_lintel");clock.set_meta("head_only",true)
+        clock.set_meta("mount","green_portal_rib");clock.set_meta("head_only",true)
         for dx in [-.82,.82]:
-            box(Vector3(.055,.085,.020),Vector3(x+float(dx),TZ_CLOCK_Y,portal-direction*(TZ_HEADER_FRONT+.0075)),metal)
+            var rib_t: float=acos(clampf((absf(x+float(dx)-CX)-float(layout.photo_finish.edge_light_x_m))/(8.33-float(layout.photo_finish.edge_light_x_m)),0,1))
+            var top: float=_photo_hood(side,rib_t).y-.10
+            box(Vector3(.035,top-(TZ_CLOCK_Y+.23),.035),Vector3(x+float(dx),(top+TZ_CLOCK_Y+.23)*.5,portal-direction*.30),metal)
+            box(Vector3(.045,.035,.15),Vector3(x+float(dx),TZ_CLOCK_Y+.23,portal-direction*.36),metal)
         var stop: float=_tz_stop_z(side)
         var chalk:=_material(Color("#e9ebe5"),0.0,.76)
         var ink:=_material(Color("#202321"),0.0,.78)

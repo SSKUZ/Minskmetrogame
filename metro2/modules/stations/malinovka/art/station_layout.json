@@ -62,18 +62,18 @@
   "ornamental_wall_band_max_z_m": 58,
   "estimated_dimensions": true,
   "berry_panel_z_m": [
-    34.552,
-    33.232,
-    31.912,
-    30.592000000000002,
-    29.272000000000002,
-    27.952,
-    44.672000000000004,
-    45.992000000000004,
-    47.312000000000005,
-    48.632000000000005,
-    49.952,
-    51.272000000000006
+    33.672000000000004,
+    32.352000000000004,
+    31.032000000000004,
+    29.712000000000003,
+    28.392000000000003,
+    27.072000000000003,
+    45.552,
+    46.872,
+    48.192,
+    49.512,
+    50.832,
+    52.152
   ],
   "malinovka_head": {
     "corridor_front_z_m": -12.238,
@@ -121,7 +121,7 @@
     "total_columns": 24,
     "carved_columns_per_row": 3,
     "berry_sections_per_wall": 12,
-    "wall_background": "One smooth unsegmented 105 x 1.80 m milk surface per side, colour #e5dfc6. No enamel panel rectangles, vertical seams, internal horizontal seam or procedural grain. Botanical and name overlays discard their photographic backgrounds, exposing this same continuous surface.",
+    "wall_background": "Cream enamel bays on a 1.32m grid matching botanical images; thin vertical seams continue through the green band. Original relief letters and photographic plant colours retained.",
     "north_lift_side": "+X, passenger path 2 arrival/no boarding",
     "passenger_paths": {
       "+X": {
@@ -138,7 +138,7 @@
         "remaining": "111..124 blue/purple"
       }
     },
-    "ceiling": "Shallow raised vault with soft neutral spectral-white edge wash; no saturated green emission",
+    "ceiling": "Physical pale-green ribs over both tracks to edge lights; narrow transverse cream return, wider longitudinal off-white over-column cladding, .62m open cove above raised lips and smooth central suspended slab.",
     "limits": "Architecture offsets/colours and unseen portions are proportional estimates within retained Station Base. Central artwork, carved geometry and bird models preserved. No lift travel or depot routing invented.",
     "track_portal": {
       "shape": "rectangular",
@@ -148,20 +148,21 @@
       "clocks": "departure heads only"
     },
     "platform_edge_lighting": {
-      "relative_x_m": 4.83,
-      "y_m": 4.9,
-      "fascia_relative_x_m": 4.98
+      "relative_x_m": 5.0,
+      "y_m": 4.945,
+      "fascia_relative_x_m": 5.0
     },
     "carved_column_lighting": "18 amber crown points, luminous inner ring and three warm downlights per carved column",
     "station_name_finish": "Original opaque photographic brown-bronze lettering and name_height.png relief retained. Raspberry stems, leaves and berries use opaque source colours, without mixing into milk. Art backgrounds and neutral photographic seams are cut out. Name assembly does not cast a rectangular shadow onto the backing.",
-    "edge_lighting": "Existing two diffuser rows and downlights retained per side; opaque strip housing lifted above diffuser so luminous faces are exposed along the full length.",
+    "edge_lighting": "Single long row of discrete wide diffusers and end brackets over each platform edge, narrow burgundy carrier and existing shadow-free downlights.",
     "wall_green_band": {
       "colour": "#50673c",
-      "centre_y_m": 1.985,
+      "centre_y_m": 1.135,
       "height_m": 0.27,
       "length_m": 105,
       "pieces_per_wall": 1,
-      "photographic_band": false
+      "photographic_band": false,
+      "seams": "Wall-panel seams continue across this band."
     }
   },
   "bench_axis": "Z",
@@ -196,7 +197,55 @@
       79.95699969482422
     ],
     "legacy_station_base_stop_z_m": 9.603,
-    "clocks": "Two driver clocks only, mounted to actual rectangular portal lintels with visible standoffs.",
+    "clocks": "Two departure-head clocks suspended beneath the green rib at each head portal; no tail clocks.",
     "mirror_orientation": "Physical surface normal bisects directions to active cab and opposite boarding edge; original planar reflection implementation retained."
+  },
+  "photo_finish": {
+    "source_photos": [
+      "11775.jpg",
+      "11768.jpg",
+      "11766.jpg",
+      "11764.jpg",
+      "11762.jpg",
+      "11760.jpg",
+      "11758.jpg",
+      "11756.jpg",
+      "11754.jpg"
+    ],
+    "plinth_height_m": 1.0,
+    "plinth_rows": 2,
+    "plinth_row_pitch_m": 0.5,
+    "plinth_source_module": "grushevka",
+    "plinth_source_commit": "d7fdc5eb3340585a4cf0dca0f6ecf4bb928fbfb1",
+    "plinth_source_texture": "plinth_owner_11689.jpg",
+    "plinth_source_shader": "owner_plinth.gdshader",
+    "green_band_height_m": 0.27,
+    "cream_panel_top_y_m": 3.92,
+    "wall_panel_pitch_m": 1.32,
+    "hood_wall_y_m": 4.32,
+    "edge_light_x_m": 5.0,
+    "edge_light_y_m": 5.0,
+    "green_rib_pitch_m": 0.58,
+    "green_rib_depth_m": 0.1,
+    "green_rib_thickness_z_m": 0.036,
+    "green_rib_profile_segments": 24,
+    "green_rib_instances_per_side": 181,
+    "flat_wing_outer_x_m": 4.15,
+    "return_plank_pitch_m": 0.16,
+    "return_plank_axis": "Transverse curved joints at Z intervals",
+    "flat_plank_pitch_m": 0.12,
+    "flat_plank_axis": "Longitudinal joints at X intervals",
+    "flat_wing_lip_height_m": 0.28,
+    "central_slab_underside_y_m": 6.55,
+    "cove_gap_above_lip_m": 0.62,
+    "cove_led_height_m": 5.895,
+    "floor_tile_m": 0.596,
+    "floor_pitch_m": 0.6,
+    "floor_joint_m": 0.004,
+    "floor_material": "owner_floor.gdshader with original floor_clean.png, neutral grey-beige patina and variation",
+    "clock_y_m": 4.42,
+    "clock_portal_inset_m": 0.43,
+    "clock_rib_portal_inset_m": 0.3,
+    "dimensions": "Photo-proportioned finish changes inside original Station Base; rail datum and rectangular 3.88 x 4.45m connector mouths retained."
   }
 }

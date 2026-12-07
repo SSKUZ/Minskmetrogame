@@ -90,5 +90,14 @@
   "limitations": [
     "Source-based geometry review only. No scene/game/browser checks, local exports or additional builds.",
     "Original functional exits remain open; no invented external circulation or station reconstruction."
-  ]
+  ],
+  "owner_photo_finish": {
+    "parameters": "art/station_layout.json::photo_finish",
+    "track_mouths_unchanged": true,
+    "rail_and_connection_coordinates_unchanged": true,
+    "green_ribs": "Two native ArrayMesh prototypes, repeated via MultiMesh; 24 closed segments per rib, 181 ribs per side including both portal ribs.",
+    "roof": "Closed native curved green hood and narrow cream return; separate longitudinal over-column wing, raised .28m inner lip and open cove under central slab.",
+    "wall": "Backing stays behind 1m photo-stone plinth, .27m green band and segmented cream face; vertical enamel seams share botanical panel pitch.",
+    "floor": "Existing platform collision/slab and dark column strips retained; .596m square tiles at .6m pitch with worn original stone material."
+  }
 }

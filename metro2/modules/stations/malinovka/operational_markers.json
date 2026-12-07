@@ -43,8 +43,8 @@
       "clock_node": "Track1Portal1Clock",
       "clock_position_m": [
         0.992,
-        5.05,
-        -12.783
+        4.42,
+        -12.458
       ],
       "clock_case_m": [
         2.3,
@@ -52,7 +52,7 @@
         0.15
       ],
       "wall_front_depth_m": 0.015,
-      "mount_gap_m": 0.015,
+      "mount_gap_m": 0.037,
       "mirror_position_m": [
         -0.8,
         3.0705,
@@ -77,7 +77,8 @@
         2.2805,
         91.712
       ],
-      "wall_stop_x": 2.8600000000000003
+      "wall_stop_x": 2.8600000000000003,
+      "clock_mount": "Green transverse rib at portal inset .30m; vertical hangers and .15m connecting saddles reach the housing at inset .43m."
     },
     {
       "track": 2,
@@ -95,8 +96,8 @@
       "clock_node": "Track2Portal2Clock",
       "clock_position_m": [
         -11.732,
-        5.05,
-        92.00699999999999
+        4.42,
+        91.68199999999999
       ],
       "clock_case_m": [
         2.3,
@@ -104,7 +105,7 @@
         0.15
       ],
       "wall_front_depth_m": 0.015,
-      "mount_gap_m": 0.015,
+      "mount_gap_m": 0.037,
       "mirror_position_m": [
         -9.94,
         3.0705,
@@ -129,7 +130,8 @@
         2.2805,
         -12.488
       ],
-      "wall_stop_x": -13.600000000000001
+      "wall_stop_x": -13.600000000000001,
+      "clock_mount": "Green transverse rib at portal inset .30m; vertical hangers and .15m connecting saddles reach the housing at inset .43m."
     }
   ],
   "mirror_alignment_source": "Existing CAB_EYE (-0.35,2.65,-8.6), rotated by travel direction. Normal bisects the rays to the active eye and opposite boarding edge, including the last car. Existing planar reflector/frustum implementation retained.",

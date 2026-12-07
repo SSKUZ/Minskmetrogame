@@ -49,7 +49,8 @@
         "lift_corridor_key": "malinovka_head",
         "navigation_source": "res://modules/stations/malinovka/art/navigation_source.json",
         "bench_axis": "Z",
-        "cove_source": "res://modules/stations/malinovka/art/cove_light.gdshader"
+        "cove_source": "res://modules/stations/malinovka/art/cove_light.gdshader",
+        "owner_photo_finish": "art/station_layout.json::photo_finish"
       }
     },
     {
@@ -244,6 +245,33 @@
       "id": "glass_parapets",
       "source_class": "StandardMaterial3D",
       "source_path": "res://modules/stations/malinovka/malinovka.gd"
+    },
+    {
+      "id": "owner_grushevka_plinth",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/malinovka/owner_plinth.gdshader",
+      "shader": {
+        "path": "res://modules/stations/malinovka/owner_plinth.gdshader",
+        "adaptation": "Original Grushevka source code and JPEG copied locally without changes. Oblique photo crop and mirrored world repeats need future baking/adaptation."
+      }
+    },
+    {
+      "id": "owner_floor",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/malinovka/owner_floor.gdshader",
+      "shader": {
+        "path": "res://modules/stations/malinovka/owner_floor.gdshader",
+        "adaptation": "Original floor_clean.png retained; world-space patina needs future baking/adaptation."
+      }
+    },
+    {
+      "id": "owner_cladding",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/malinovka/owner_cladding.gdshader",
+      "shader": {
+        "path": "res://modules/stations/malinovka/owner_cladding.gdshader",
+        "adaptation": "Narrow curved-return joints along Z, wider longitudinal flat-wing joints along X. Native closed roof profiles and pitch parameters retained."
+      }
     }
   ],
   "textures": [
@@ -1057,5 +1085,13 @@
     "axes": "Existing right-handed Station Base frame in metres; rail head y=0, track axes x=0.992/-11.732. Both outward directions retained.",
     "loading": "Existing viewer discovers binding from station pack; tunnel_connector and tunnel_16m load only on button press.",
     "geometry_source": "Existing TZ75.6 rectangular mouths, authored 10.1m throat, delayed profile transition and station-matched native rail/contact-rail geometry. No station remodelling or new viewer."
+  },
+  "owner_photo_revision": {
+    "parameters": "art/station_layout.json::photo_finish",
+    "source_commit_before_finish": "206deef29a33f86eac077902b7e09e4dd4000010",
+    "plinth_source": "Grushevka d7fdc5e, identical local shader/JPEG and two .5m native rows; no cross-station runtime dependency.",
+    "green_ribs": "Physical closed ArrayMesh rib prototypes in two MultiMesh banks, not flat painted lines.",
+    "cove": "Open gap with concealed native emissive strip, physical raised lip and soft shadow-free light sources.",
+    "compatibility": "Existing V106 rail datum, stop markers, head-only mirrors, rectangular connector profiles, four socket markers and lazy viewer attachment retained. No engine run or Roblox export."
   }
 }
