@@ -545,6 +545,8 @@ def build(key):
                 relative=PurePosixPath(name)
                 if relative.is_absolute() or '..' in relative.parts or relative.parts[:1]!=('art',):
                     raise RuntimeError('Pack exclusion must stay inside Malinovka art: '+name)
+                if not (ROOT/root/relative).is_file():
+                    raise RuntimeError('Excluded runtime asset must remain saved in Git: '+name)
                 excluded_sources.append('res://'+str(root/relative))
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
     if excluded_sources:control['excluded_sources']=excluded_sources
