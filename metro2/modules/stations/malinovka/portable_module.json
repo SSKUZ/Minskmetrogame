@@ -50,7 +50,10 @@
         "navigation_source": "res://modules/stations/malinovka/art/navigation_source.json",
         "bench_axis": "Z",
         "cove_source": "res://modules/stations/malinovka/art/cove_light.gdshader",
-        "owner_photo_finish": "art/station_layout.json::photo_finish"
+        "owner_photo_finish": "art/station_layout.json::photo_finish",
+        "warm_palette_parameters": "art/station_layout.json::warm_photo_revision",
+        "lift_cabin_parameters": "art/station_layout.json::lift_cabin",
+        "exit_vestibules_parameters": "art/station_layout.json::exit_vestibules"
       }
     },
     {
@@ -271,6 +274,24 @@
       "shader": {
         "path": "res://modules/stations/malinovka/owner_cladding.gdshader",
         "adaptation": "Narrow curved-return joints along Z, wider longitudinal flat-wing joints along X. Native closed roof profiles and pitch parameters retained."
+      }
+    },
+    {
+      "id": "warm_bench_finish",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/malinovka/warm_bench.gdshader",
+      "shader": {
+        "path": "res://modules/stations/malinovka/warm_bench.gdshader",
+        "adaptation": "Original oak_clean.png and wall_clean.png retained; warm brown wood and pale marble grain need baking/adaptation for Roblox."
+      }
+    },
+    {
+      "id": "exit_distance_fade",
+      "source_class": "ShaderMaterial",
+      "source_path": "res://modules/stations/malinovka/exit_fade.gdshader",
+      "shader": {
+        "path": "res://modules/stations/malinovka/exit_fade.gdshader",
+        "adaptation": "World-Z darkness transition over native closed corridor geometry; direction/origin parameters saved in the material."
       }
     }
   ],
@@ -1093,5 +1114,19 @@
     "green_ribs": "Physical closed ArrayMesh rib prototypes in two MultiMesh banks, not flat painted lines.",
     "cove": "Open gap with concealed native emissive strip, physical raised lip and soft shadow-free light sources.",
     "compatibility": "Existing V106 rail datum, stop markers, head-only mirrors, rectangular connector profiles, four socket markers and lazy viewer attachment retained. No engine run or Roblox export."
+  },
+  "warm_photo_revision": {
+    "parameters": "art/station_layout.json::warm_photo_revision",
+    "native_geometry": "Original columns/bench profiles preserved; local material and lighting changes only. Native MultiMesh batching remains active for repeated new vestibule parts.",
+    "lift_source_svg": "art/lift_door_face.svg",
+    "lift_visual": "Sprite3D deliberately carries no collision mesh; future glTF/Roblox conversion should reconstruct a textured plane from SVG dimensions and retained node transform.",
+    "lift_graffiti_source": "art/lift_graffiti.jpg",
+    "new_functional_points": [
+      "PassengerAnchors/SecretLiftCabin",
+      "PassengerAnchors/ExitVestibule-1",
+      "PassengerAnchors/ExitVestibule1"
+    ],
+    "new_closed_spaces": "Static lift cabin and two upper-stair vestibules; native wall/floor/ceiling collisions retained.",
+    "scope": "Only Malinovka changes; no new tests, camera/control changes, train logic, Roblox export or modification of another station."
   }
 }

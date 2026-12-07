@@ -35,8 +35,9 @@ func _build_surface() -> ArrayMesh:
     var rough_st=SurfaceTool.new();rough_st.begin(Mesh.PRIMITIVE_TRIANGLES)
     var smooth_st=SurfaceTool.new();smooth_st.begin(Mesh.PRIMITIVE_TRIANGLES)
     var rough=StandardMaterial3D.new();rough.albedo_texture=load(ART+"bark_stone.jpg")
-    rough.roughness=0.79;rough.uv1_scale=Vector3(6,9,1)
-    var smooth=StandardMaterial3D.new();smooth.albedo_color=Color("#dcd6c0");smooth.roughness=0.38
+    rough.albedo_color=Color("#f7e7c9");rough.emission_enabled=true;rough.emission=Color("#d9c8a9");rough.emission_energy_multiplier=.10
+    rough.roughness=0.69;rough.uv1_scale=Vector3(6,9,1)
+    var smooth=StandardMaterial3D.new();smooth.albedo_color=Color("#f0e2c9");smooth.emission_enabled=true;smooth.emission=Color("#f0e2c9");smooth.emission_energy_multiplier=.12;smooth.roughness=0.38
     for y in range(ny-1):
         for x in range(nx):
             var level=(image.get_pixel(x,y).r+image.get_pixel((x+1)%nx,y).r+image.get_pixel(x,y+1).r+image.get_pixel((x+1)%nx,y+1).r)*0.25

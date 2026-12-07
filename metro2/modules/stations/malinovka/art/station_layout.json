@@ -247,5 +247,63 @@
     "clock_portal_inset_m": 0.43,
     "clock_rib_portal_inset_m": 0.3,
     "dimensions": "Photo-proportioned finish changes inside original Station Base; rail datum and rectangular 3.88 x 4.45m connector mouths retained."
+  },
+  "warm_photo_revision": {
+    "references": [
+      "11787.jpg (owner viewer screenshot)",
+      "11785.jpg (owner real photograph, matching viewpoint)"
+    ],
+    "milk_colour": "#f0e2c9",
+    "smooth_column_emission": 0.13,
+    "cladding_emission": 0.16,
+    "floor": "Original stone grain, warm beige tint, .60m grid with .592m native tiles and visible warm-grey grout.",
+    "bench": "Original bench profile retained; warm pale marble base, brown textured wood, existing stainless separators.",
+    "central_ceiling": "Near-white with faint green tint and stronger indirect fill; milk backplate closes the dark view through the cove while retaining its visible recess.",
+    "local_fill_energy": 2.65,
+    "local_fill_range_m": 11.0,
+    "cove_fill_energy": 1.1,
+    "cove_fill_range_m": 4.7,
+    "station_only": true,
+    "photo_dimensions": "Finish colours and newly requested rooms are photo-proportioned; not a measured architectural survey."
+  },
+  "lift_cabin": {
+    "centre_x_m": -1.7000000000000004,
+    "front_z_m": -17.838,
+    "back_z_m": -19.988,
+    "width_m": 1.2,
+    "depth_m": 2.15,
+    "height_m": 2.45,
+    "floor_y_m": 1.1805,
+    "entry": "Existing lift door remains visually closed; Sprite3D door face has no native mesh or physics blocker, allowing direct walking through both directions.",
+    "door_source": "lift_door_face.svg",
+    "graffiti": "lift_graffiti.jpg, original owner artwork 11411, @zvkadre",
+    "physical_shell": "Floor, ceiling, side/back walls with native box collision; slim front stiles and header leave a 1m clear entry.",
+    "functional_anchor": "PassengerAnchors/SecretLiftCabin",
+    "limitations": "Static cabin room only; no vertical shaft, travel, doors animation or invented second lift."
+  },
+  "exit_vestibules": {
+    "source": "malinovka.gd::_exit_vestibules",
+    "floor": "Same upper-landing height at each existing stair end",
+    "width_m": 5.8,
+    "length_after_stair_finish_m": 14.5,
+    "floor_start_after_stair_finish_m": 4.0,
+    "side_wall_start_m": 3.45,
+    "roof_start_m": 2.9,
+    "turnstiles_per_end": 4,
+    "open_lane": "Central lane left clear; remaining tripod arms are static.",
+    "booth_per_end": 1,
+    "booth_size_m": [
+      1.28,
+      2.25,
+      1.6
+    ],
+    "dark_fade_start_m": 7.7,
+    "dark_fade_end_m": 14.2,
+    "end": "Opaque closed end cap behind gradual darkness; no open world void.",
+    "functional_anchors": [
+      "PassengerAnchors/ExitVestibule-1",
+      "PassengerAnchors/ExitVestibule1"
+    ],
+    "limitations": "Requested vestibule additions are inferred geometry, without claiming exact off-platform layout."
   }
 }

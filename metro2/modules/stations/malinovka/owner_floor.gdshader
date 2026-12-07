@@ -9,7 +9,11 @@ void fragment(){
     vec3 grain=texture(stone,q/.60).rgb;
     float l=dot(grain,vec3(.2126,.7152,.0722));
     float wear=noise2(q*1.4)*.50+noise2(q*7.0)*.30+noise2(q*29.0)*.20;
-    vec3 grey=mix(grain,vec3(l)*vec3(1.015,1.0,.95),.65);
-    ALBEDO=grey*(.82+.14*wear)+vec3(.015,.014,.010);
-    ROUGHNESS=.25+.11*wear;SPECULAR=.65;
+    vec3 beige=mix(grain,vec3(max(l,.38))*vec3(1.15,1.055,.90),.84);
+    vec2 grid=fract((q+vec2(10.17,12.888))/.60);
+    vec2 edge=min(grid,1.0-grid)*.60;
+    float joint=1.0-smoothstep(.002,.0035+max(fwidth(q.x),fwidth(q.y)),min(edge.x,edge.y));
+    ALBEDO=mix(beige*(.96+.10*wear),vec3(.30,.265,.215),joint*.70);
+    EMISSION=ALBEDO*.065;
+    ROUGHNESS=.26+.10*wear;SPECULAR=.65;
 }

@@ -7,7 +7,7 @@ void fragment(){
     float rim=pow(clamp(abs(world_p.x-centre_x)/half_width,0.0,1.0),4.0);
     float spectrum=0.5+0.5*sin(world_p.z*0.16);
     vec3 white=mix(vec3(0.96,0.98,1.0),vec3(1.0,0.98,0.92),spectrum);
-    ALBEDO=vec3(0.82,0.84,0.81);
+    ALBEDO=vec3(.87,.91,.86);
     ROUGHNESS=0.72;
-    EMISSION=white*(0.015+rim*0.13);
+    EMISSION=vec3(.24,.27,.235)+rim*vec3(.17,.22,.18);
 }

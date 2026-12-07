@@ -11,7 +11,8 @@ var hood_green: StandardMaterial3D
 var rib_green: StandardMaterial3D
 var wall_stone: StandardMaterial3D
 var stair_stone: StandardMaterial3D
-var seat_wood: StandardMaterial3D
+var seat_wood: ShaderMaterial
+var bench_stone: ShaderMaterial
 var cream: StandardMaterial3D
 var column_enamel: StandardMaterial3D
 var green: StandardMaterial3D
@@ -42,12 +43,17 @@ func _ready() -> void:
     rib_green=_material(Color("#9bab92"),.08,.40);rib_green.cull_mode=BaseMaterial3D.CULL_DISABLED
     wall_stone=_photo("wall_clean.png",Vector2(0.9,0.9),0.28)
     stair_stone=_photo("stair_clean.png",Vector2(0.6,0.6),0.30)
-    seat_wood=_photo("oak_clean.png",Vector2(0.9,0.54),0.26)
-    cream=_material(Color("#deded1"),0.10,0.30)
+    seat_wood=ShaderMaterial.new();seat_wood.shader=preload("res://modules/stations/malinovka/warm_bench.gdshader")
+    seat_wood.set_shader_parameter("wood",true);seat_wood.set_shader_parameter("grain_map",load(ART+"oak_clean.png"))
+    bench_stone=ShaderMaterial.new();bench_stone.shader=preload("res://modules/stations/malinovka/warm_bench.gdshader")
+    bench_stone.set_shader_parameter("grain_map",load(ART+"wall_clean.png"))
+    cream=_material(Color("#f0e2c9"),.04,.27)
+    cream.emission_enabled=true;cream.emission=Color("#f0e2c9");cream.emission_energy_multiplier=.16
     parapet_glass=_material(Color(0.36,0.42,0.41,0.27),0.05,0.11)
     parapet_glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
     parapet_glass.cull_mode=BaseMaterial3D.CULL_DISABLED
-    column_enamel=_material(Color("#dfdfd0"),0.14,0.17)
+    column_enamel=_material(Color("#f0e2c9"),.04,.19)
+    column_enamel.emission_enabled=true;column_enamel.emission=Color("#f0e2c9");column_enamel.emission_energy_multiplier=.13
     green=_material(Color("#50673c"),0.12,0.24)
     wall_band=_material(Color("#50673c"),0.0,0.46)
     wall_panel=_wall_panel_material()
@@ -70,7 +76,7 @@ func _ready() -> void:
     for data in layout.stairs:_stairs(data)
     _railway();_north_lift_corridor();_driver_mirrors();_portal_closure(-1.0);_portal_closure(1.0);_equipment();_anchors();_screens()
     _column_birdsong()
-    _tz_integrity();_tz_clocks_and_stops()
+    _tz_integrity();_tz_clocks_and_stops();_exit_vestibules()
     flush()
 
 func _photo(file: String,metres: Vector2,roughness: float) -> StandardMaterial3D:
@@ -90,7 +96,7 @@ func _platform() -> void:
     _solid(Vector3(10,0.20,105),Vector3(CX,FY-0.10,MID),floor_light)
     for row in range(175):
         for col in range(16):
-            box(Vector3(0.596,0.008,0.596),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),floor_light)
+            box(Vector3(0.592,0.008,0.592),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),floor_light)
     # Broad polished granite bands under the column rows; the centre remains grey.
     for offset in layout.column_rows_relative_x_m:
         box(Vector3(1.18,0.012,105),Vector3(CX+float(offset),FY+0.025,MID),floor_dark)
@@ -148,6 +154,7 @@ func _photo_return(side: float,t: float) -> Vector2:
 func _cladding(axis: float,pitch: float) -> ShaderMaterial:
     var mat:=ShaderMaterial.new();mat.shader=preload("res://modules/stations/malinovka/owner_cladding.gdshader")
     mat.set_shader_parameter("axis_x",axis);mat.set_shader_parameter("pitch_m",pitch)
+    mat.set_shader_parameter("milk",Color("#f0e2c9"))
     return mat
 
 func _roof() -> void:
@@ -172,7 +179,9 @@ func _roof() -> void:
         box(Vector3(outer-half,.09,105),Vector3(CX+side*(outer+half)*.5,soffit+.045,MID),flat_finish)
         # Raised inner lip conceals the LED; no filler closes the 0.62m cove gap.
         box(Vector3(.10,.28,105),Vector3(CX+side*(half+.05),soffit+.14,MID),flat_finish)
-        box(Vector3(.20,.035,104.8),Vector3(CX+side*(half-.13),soffit+.245,MID),glow)
+        # Same milk finish behind the open light pocket; no view into dark world space.
+        box(Vector3(.055,central-soffit-.08,105),Vector3(CX+side*(half+.13),(central+soffit+.40)*.5,MID),cream)
+        box(Vector3(.20,.035,104.8),Vector3(CX+side*(half+.015),soffit+.245,MID),glow)
         for z in [2.0,23.0,44.0,65.0,85.0]:
             picture("side_exit.jpg",Vector2(4.1,.45),Vector3(CX+side*4.86,5.29,float(z)),-side*PI*.5)
         for z in [12.0,40.0,73.0]:
@@ -183,8 +192,8 @@ func _roof() -> void:
         for i in range(18):_edge_downlight(side,ZA+3.0+float(i)*5.8)
         for i in range(12):
             var z: float=ZA+4.5+float(i)*8.75
-            _lamp(Vector3(CX+side*3.0,5.13,z),1.85,10.5)
-            _lamp(Vector3(CX+side*(half-.22),central-.12,z),.55,3.8)
+            _lamp(Vector3(CX+side*3.0,5.13,z),2.65,11.0)
+            _lamp(Vector3(CX+side*(half-.22),central-.12,z),1.10,4.7)
         for z in layout.column_z_m:
             cylinder(.065,.008,Vector3(CX+side*3.92,soffit-.012,float(z)+1.8),black)
             annulus(Vector3(CX+side*3.92,0,float(z)+1.8),.065,.079,soffit-.02,soffit-.02,metal,32)
@@ -318,7 +327,7 @@ func _bench(z: float) -> void:
     var length=float(layout.bench_seats)*0.54
     var stainless=_material(Color("#b9bfbe"),0.88,0.18)
     var profile=PackedVector2Array([Vector2(CX-0.53,FY+0.035),Vector2(CX+0.53,FY+0.035),Vector2(CX+0.53,FY+0.085),Vector2(CX+0.46,FY+0.13),Vector2(CX+0.43,FY+0.20),Vector2(CX+0.47,FY+0.41),Vector2(CX-0.47,FY+0.41),Vector2(CX-0.43,FY+0.20),Vector2(CX-0.46,FY+0.13),Vector2(CX-0.53,FY+0.085)])
-    extrusion(profile,z-length*0.5+0.025,z+length*0.5-0.025,stainless)
+    extrusion(profile,z-length*0.5+0.025,z+length*0.5-0.025,bench_stone)
     for i in range(int(layout.bench_seats)):
         var zz=z-length*0.5+(float(i)+0.5)*0.54
         for j in range(24):
@@ -452,7 +461,10 @@ func _north_lift_corridor() -> void:
     _solid(Vector3(1.30,0.20,length+0.12),Vector3(x+0.01,FY-0.10,middle),floor_light)
     _solid(Vector3(0.10,height,length),Vector3(CX+4.37,FY+height*0.5,middle),ribbed)
     _solid(Vector3(1.30,0.16,length+0.12),Vector3(x+0.01,FY+height+0.08,middle),cream)
-    _solid(Vector3(1.30,height,0.18),Vector3(x+0.01,FY+height*0.5,back-0.09),wall_stone)
+    # Door opening remains clear in both native and prepared pedestrian collisions.
+    for side in [-1.0,1.0]:
+        _solid(Vector3(.155,height,.18),Vector3(x+.01+side*.5725,FY+height*.5,back-.09),cream)
+    _solid(Vector3(1.0,height-2.38,.18),Vector3(x+.01,FY+(height+2.38)*.5,back-.09),cream)
     box(Vector3(0.012,height,length),Vector3(CX+3.128,FY+height*0.5,middle),ribbed)
     for i in range(int(ceilf(length/0.055))+1):
         var z=back+float(i)*0.055
@@ -473,10 +485,14 @@ func _north_lift_corridor() -> void:
                 var z=lerpf(front-0.3,back+0.65,float(i)/4.0)
                 rod(Vector3(rail_x,FY+float(h),z),Vector3(rail_x+side*0.07,FY+float(h)-0.07,z),0.010,metal)
     # A recessed static lift door is at the far end of an actually walkable passage.
-    box(Vector3(1.12,2.38,0.05),Vector3(x,FY+1.19,back+0.03),seam)
-    box(Vector3(0.99,2.23,0.055),Vector3(x,FY+1.135,back+0.065),black)
     for side in [-1.0,1.0]:
-        box(Vector3(0.475,2.18,0.035),Vector3(x+side*0.24,FY+1.13,back+0.112),metal)
+        box(Vector3(.055,2.38,.06),Vector3(x+side*.54,FY+1.19,back+.07),metal)
+    box(Vector3(1.12,.055,.06),Vector3(x,FY+2.38,back+.07),metal)
+    # Sprite3D retains the opaque door appearance without generating a mesh wall collider.
+    var door:=Sprite3D.new();door.name="WalkThroughLiftDoor"
+    door.texture=load(ART+"lift_door_face.svg");door.pixel_size=.0085
+    door.position=Vector3(x,FY+1.13,back+.13);add_child(door)
+    _lift_cabin(x,back)
     box(Vector3(0.08,0.20,0.025),Vector3(x+0.57,FY+1.12,back+0.115),black)
     sphere(Vector3(0.025,0.025,0.013),Vector3(x+0.57,FY+1.12,back+0.136),_material(Color("#4988b8"),0.0,0.25))
     box(Vector3(1.25,0.045,0.10),Vector3(x,FY+0.018,back+0.18),metal)
@@ -488,6 +504,63 @@ func _north_lift_corridor() -> void:
     _lamp(Vector3(x,FY+height-0.25,middle),0.65,4.8)
     _point("MalinovkaHeadLiftEntry",Vector3(x,FY,front+0.4),"waypoint")
     _point("MalinovkaHeadLiftDoor",Vector3(x,FY,back+0.65),"waypoint")
+
+
+func _lift_cabin(door_x: float,front: float) -> void:
+    var x: float=door_x-.09;var width: float=1.20;var depth: float=2.15;var h: float=2.45
+    var back: float=front-depth;var mid: float=(front+back)*.5
+    _solid(Vector3(width,.16,depth),Vector3(x,FY-.08,mid),floor_light)
+    _solid(Vector3(width,.10,depth),Vector3(x,FY+h+.05,mid),cream)
+    for side in [-1.0,1.0]:
+        _solid(Vector3(.08,h,depth),Vector3(x+side*(width*.5-.04),FY+h*.5,mid),cream)
+        rod(Vector3(x+side*.49,FY+.95,front-.25),Vector3(x+side*.49,FY+.95,back+.20),.025,metal)
+    _solid(Vector3(width,h,.10),Vector3(x,FY+h*.5,back-.05),cream)
+    picture("lift_graffiti.jpg",Vector2(.99,.66),Vector3(x,FY+1.53,back+.012),0)
+    box(Vector3(.018,.54,.16),Vector3(x+.548,FY+1.12,front-.55),metal)
+    for i in range(4):sphere(Vector3(.018,.018,.018),Vector3(x+.533,FY+.96+float(i)*.10,front-.55),amber if i==0 else metal)
+    box(Vector3(.68,.025,1.2),Vector3(x,FY+h-.035,mid),glow)
+    _lamp(Vector3(x,FY+h-.20,mid),.80,2.5)
+    _point("SecretLiftCabin",Vector3(x,FY,mid),"waypoint")
+
+func _exit_vestibules() -> void:
+    var fade_shader:=preload("res://modules/stations/malinovka/exit_fade.gdshader")
+    for data in layout.stairs:
+        var direction: float=float(data.direction)
+        var x: float=CX+float(data.get("centre_offset_x_m",0.0))
+        var finish: float=float(data.start_z_m)+direction*(29.5*float(layout.stair_run_m)+float(layout.stair_landing_m))
+        var upper: float=FY+float(layout.stairs_per_end)*float(layout.stair_rise_m)
+        var end: float=finish+direction*14.5
+        var fade:=ShaderMaterial.new();fade.shader=fade_shader
+        fade.set_shader_parameter("origin_z",finish);fade.set_shader_parameter("direction_z",direction)
+        _solid(Vector3(5.8,.20,10.5),Vector3(x,upper-.10,finish+direction*9.25),fade)
+        _solid(Vector3(6.0,.18,11.6),Vector3(x,upper+2.65,finish+direction*8.7),fade)
+        for side in [-1.0,1.0]:
+            _solid(Vector3(.20,2.75,11.05),Vector3(x+side*3.0,upper+1.375,finish+direction*8.975),fade)
+        _solid(Vector3(6.0,2.75,.16),Vector3(x,upper+1.375,end+.08*direction),black)
+        var row_z: float=finish+direction*5.45
+        for i in range(4):
+            var gx: float=x-2.15+float(i)*1.05
+            _solid(Vector3(.25,1.02,.92),Vector3(gx,upper+.51,row_z),metal)
+            box(Vector3(.20,.045,.30),Vector3(gx,upper+1.055,row_z),black)
+            sphere(Vector3(.025,.025,.025),Vector3(gx,upper+1.09,row_z),amber if i==3 else green)
+            # The central lane is open; the remaining tripod arms are static geometry.
+            if i!=1:
+                rod(Vector3(gx,upper+.77,row_z),Vector3(gx+.62,upper+.77,row_z),.022,metal)
+            rod(Vector3(gx,upper+.77,row_z),Vector3(gx,upper+.30,row_z+direction*.30),.022,metal)
+        var booth:=Vector3(x+2.02,upper,finish+direction*7.0)
+        _solid(Vector3(1.28,.72,1.60),booth+Vector3(0,.36,0),bench_stone)
+        box(Vector3(1.34,.10,1.66),booth+Vector3(0,2.20,0),cream)
+        for side in [-1.0,1.0]:
+            _solid(Vector3(.025,1.44,1.60),booth+Vector3(side*.63,1.44,0),parapet_glass)
+            _solid(Vector3(1.28,1.44,.025),booth+Vector3(0,1.44,side*.79),parapet_glass)
+            for dz in [-.79,.79]:box(Vector3(.035,1.50,.035),booth+Vector3(side*.63,1.45,float(dz)),metal)
+        box(Vector3(1.10,.06,.55),booth+Vector3(0,.88,0),seat_wood)
+        box(Vector3(.32,.28,.035),booth+Vector3(0,1.13,0),black)
+        for dz in [4.5,7.5]:
+            var z: float=finish+direction*float(dz)
+            box(Vector3(1.1,.035,.28),Vector3(x,upper+2.53,z),glow)
+            _lamp(Vector3(x,upper+2.30,z),.85 if float(dz)<6 else .40,4.0)
+        _point("ExitVestibule"+str(int(direction)),Vector3(x,upper,finish+direction*6.5),"waypoint")
 
 
 func _driver_mirrors() -> void:
@@ -623,7 +696,7 @@ func _edge_downlight(side: float,z: float) -> void:
     light.position=Vector3(CX+side*4.65,4.82,z)
     var target=Vector3(CX+side*2.3,FY,z)
     light.basis=Basis.looking_at(target-light.position)
-    light.light_color=Color(1.0,0.98,0.92);light.light_energy=1.65
+    light.light_color=Color(1.0,0.98,0.92);light.light_energy=2.15
     light.spot_angle=64.0;light.spot_range=7.8;light.spot_attenuation=0.8
     light.shadow_enabled=false
     add_child(light)

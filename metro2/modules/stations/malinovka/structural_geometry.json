@@ -99,5 +99,21 @@
     "roof": "Closed native curved green hood and narrow cream return; separate longitudinal over-column wing, raised .28m inner lip and open cove under central slab.",
     "wall": "Backing stays behind 1m photo-stone plinth, .27m green band and segmented cream face; vertical enamel seams share botanical panel pitch.",
     "floor": "Existing platform collision/slab and dark column strips retained; .596m square tiles at .6m pitch with worn original stone material."
+  },
+  "lift_cabin": {
+    "parameters": "art/station_layout.json::lift_cabin",
+    "geometry": "Closed native box shell behind old corridor door; original full back wall replaced with two slim jambs and upper lintel.",
+    "door_collision": "None: door is Sprite3D, excluded naturally from MeshInstance3D/MultiMesh collision compilation. Surrounding walls/floor/ceiling retain physical colliders.",
+    "rail_clearance": "Cabin outer +X edge is x=-1.10m; adjacent connector subtraction begins at approximately -1.069m. No running rail, portal or contact rail moved."
+  },
+  "exit_vestibules": {
+    "parameters": "art/station_layout.json::exit_vestibules",
+    "source": "malinovka.gd::_exit_vestibules",
+    "closures": "Native solid floors, side walls, roofs and back caps at both upper landings; stair access and central turnstile lane left open."
+  },
+  "warm_finish": {
+    "parameters": "art/station_layout.json::warm_photo_revision",
+    "source": "Owner same-viewpoint screenshot/photo 11787/11785",
+    "cove_closure": "Milk-colour rear wall behind the open light recess prevents direct sight into the dark scene background."
   }
 }
