@@ -132,8 +132,8 @@
       "dependencies": []
     },
     "malinovka": {
-      "source_commit": "206deef29a33f86eac077902b7e09e4dd4000010",
-      "pack_sha256": "690cd648eadb30fde2517152f850621a77e68f15ece290ef2360c893d62c1731",
+      "source_commit": "957d8810493a91c3b44e2d4a8650f6749cdab379",
+      "pack_sha256": "cd48f75ac9fbf4cc44731a38d702670b74aef16600815a2924c05b32e7c80295",
       "category": "station",
       "scene": "modules/stations/malinovka/malinovka.tscn",
       "dependencies": []

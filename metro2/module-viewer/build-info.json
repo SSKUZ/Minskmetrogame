@@ -1546,9 +1546,9 @@
       "world_files": []
     },
     "malinovka": {
-      "file": "malinovka-690cd648eadb30fde251.pck",
-      "sha256": "690cd648eadb30fde2517152f850621a77e68f15ece290ef2360c893d62c1731",
-      "bytes": 11619040,
+      "file": "malinovka-cd48f75ac9fbf4cc4473.pck",
+      "sha256": "cd48f75ac9fbf4cc44731a38d702670b74aef16600815a2924c05b32e7c80295",
+      "bytes": 12050272,
       "warmup": [
         "res://modules/stations/malinovka/art/bark_stone.jpg",
         "res://modules/stations/malinovka/art/berry_0.svg",
@@ -1574,6 +1574,7 @@
         "res://modules/stations/malinovka/art/no_boarding_clear.svg",
         "res://modules/stations/malinovka/art/no_smoking.svg",
         "res://modules/stations/malinovka/art/oak_clean.png",
+        "res://modules/stations/malinovka/art/plinth_owner_11689.jpg",
         "res://modules/stations/malinovka/art/raspberry_panels.jpg",
         "res://modules/stations/malinovka/art/seat_wood.jpg",
         "res://modules/stations/malinovka/art/side_exit.jpg",
