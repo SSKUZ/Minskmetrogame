@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float grid_strength=.15;
+uniform float tone=1.0;
 uniform bool vertical_stone=false;
 varying vec3 world_p;
 varying vec3 world_n;
@@ -24,7 +25,7 @@ void fragment(){
     float width=.0012;
     float joint=(1.0-smoothstep(max(0.0,width-aa),width+aa,min(edge.x,edge.y)))
         *min(1.0,width/aa)*(1.0-smoothstep(.012,.05,footprint));
-    ALBEDO=beige*(.96+.10*wear)*(1.0-grid_strength*joint);
+    ALBEDO=tone*beige*(.96+.10*wear)*(1.0-grid_strength*joint);
     EMISSION=ALBEDO*.065;
     ROUGHNESS=.26+.10*wear;SPECULAR=.65;
 }

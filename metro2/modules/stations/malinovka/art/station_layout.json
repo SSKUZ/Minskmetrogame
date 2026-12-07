@@ -305,5 +305,24 @@
       "PassengerAnchors/ExitVestibule1"
     ],
     "limitations": "Requested vestibule additions are inferred geometry, without claiming exact off-platform layout."
+  },
+  "stair_photo_revision": {
+    "references": [
+      "11809.jpg",
+      "11811.jpg",
+      "11805.jpg",
+      "11803.jpg",
+      "11801.jpg"
+    ],
+    "tile_pitch_m": 0.4,
+    "green_cladding_height_above_tread_m": 1.18,
+    "stair_stone_tone_multiplier": 0.82,
+    "flat_slat_recess_width_m": 0.009,
+    "flat_slat_recess_depth_m": 0.025,
+    "curved_cladding_joint_half_width_m": 0.0045,
+    "sign_relative_x_m": 4.48,
+    "sign_centre_y_m": 5.1,
+    "stair_header": "Square tiled fascia between cheek walls, flush mounted exit artwork; small inset vent inside transverse milk soffit. Floating centre slab ends before the two stair headers.",
+    "dimensions": "Photo-proportioned finish; retained Station Base, stair run/rise/width and connector datums."
   }
 }

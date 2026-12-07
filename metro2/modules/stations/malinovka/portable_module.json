@@ -1146,5 +1146,15 @@
     "cove": "Closed top, rear and end shell in milk enamel; narrow LED behind opaque lip. Old near-lip backing removed.",
     "geometry": "Shared native box MultiMeshes and closed ArrayMesh green rib prototypes retained. Parameters and shader source preserved for future extraction; shaders require baking/adaptation for Roblox.",
     "verification": "Source changes only; no engine, gameplay or visual tests and no local export."
+  },
+  "stair_photo_revision": {
+    "parameters": "art/station_layout.json::stair_photo_revision",
+    "geometry": "Native box slat faces with recessed backing, retained square-tile wall meshes and green overlay triangles, tiled header and relocated navigation quads.",
+    "materials": [
+      "owner_cladding.gdshader",
+      "stair_tile.gdshader",
+      "owner_floor.gdshader"
+    ],
+    "limitations": "Square tile and curved slat shader joints require baking/adaptation for Roblox; flat slat recesses are native geometry. Photo-proportioned dimensions; no engine run, export or visual verification."
   }
 }

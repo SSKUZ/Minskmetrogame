@@ -11,6 +11,8 @@ var hood_green: StandardMaterial3D
 var rib_green: StandardMaterial3D
 var wall_stone: StandardMaterial3D
 var stair_stone: ShaderMaterial
+var stair_tile: ShaderMaterial
+var stair_green_tile: ShaderMaterial
 var seat_wood: ShaderMaterial
 var bench_stone: ShaderMaterial
 var cream: StandardMaterial3D
@@ -45,6 +47,10 @@ func _ready() -> void:
     stair_stone=floor_light.duplicate() as ShaderMaterial
     stair_stone.set_shader_parameter("grid_strength",0.0)
     stair_stone.set_shader_parameter("vertical_stone",true)
+    stair_stone.set_shader_parameter("tone",.82)
+    stair_tile=ShaderMaterial.new();stair_tile.shader=preload("res://modules/stations/malinovka/stair_tile.gdshader")
+    stair_green_tile=stair_tile.duplicate() as ShaderMaterial
+    stair_green_tile.set_shader_parameter("glaze",Color("#50673c"))
     seat_wood=ShaderMaterial.new();seat_wood.shader=preload("res://modules/stations/malinovka/warm_bench.gdshader")
     seat_wood.set_shader_parameter("wood",true);seat_wood.set_shader_parameter("grain_map",load(ART+"oak_clean.png"))
     bench_stone=ShaderMaterial.new();bench_stone.shader=preload("res://modules/stations/malinovka/warm_bench.gdshader")
@@ -167,9 +173,16 @@ func _roof() -> void:
     var ceiling:=ShaderMaterial.new();ceiling.shader=preload("res://modules/stations/malinovka/art/cove_light.gdshader")
     ceiling.set_shader_parameter("centre_x",CX);ceiling.set_shader_parameter("half_width",half)
     # Smooth central suspended slab; the open cove stays below its perimeter.
-    _solid(Vector3(half*2,.16,105),Vector3(CX,central+.08,MID),ceiling)
+    var slab_start: float=float(layout.stairs[0].start_z_m)+1.55
+    var slab_end: float=float(layout.stairs[1].start_z_m)-1.55
+    _solid(Vector3(half*2,.16,slab_end-slab_start),Vector3(CX,central+.08,(slab_end+slab_start)*.5),ceiling)
+    # Continuous transverse slatted soffit around the end of the floating centre.
+    for ends in [Vector2(ZA,slab_start),Vector2(slab_end,ZB)]:
+        box(Vector3(half*2,.09,ends.y-ends.x),Vector3(CX,soffit+.045,(ends.x+ends.y)*.5),_cladding(1.0,float(p.flat_plank_pitch_m)))
+    for end_z in [slab_start,slab_end]:
+        box(Vector3(half*2,central-soffit,.07),Vector3(CX,(central+soffit)*.5,float(end_z)),cream)
     var curved_finish:=_cladding(0.0,float(p.return_plank_pitch_m))
-    var flat_finish:=_cladding(1.0,float(p.flat_plank_pitch_m))
+
     for side in [-1.0,1.0]:
         for j in range(32):
             var t0: float=float(j)*PI/64.0;var t1: float=float(j+1)*PI/64.0
@@ -178,7 +191,12 @@ func _roof() -> void:
             a=_photo_return(side,t0);b=_photo_return(side,t1)
             _tz_roof_strip(Vector3(a.x,a.y,ZA),Vector3(b.x,b.y,ZA),Vector3(b.x,b.y,ZB),Vector3(a.x,a.y,ZB),curved_finish,Vector3(0,.045,0),Vector3(-side,-1,0))
         _green_rib_bank(side)
-        box(Vector3(outer-half,.09,105),Vector3(CX+side*(outer+half)*.5,soffit+.045,MID),flat_finish)
+        # Native slat faces with 9 mm open recesses and a dark backing 25 mm above.
+        box(Vector3(outer-half,.065,105),Vector3(CX+side*(outer+half)*.5,soffit+.0575,MID),black)
+        var slat_count: int=ceili((outer-half)/float(p.flat_plank_pitch_m))
+        var slat_pitch: float=(outer-half)/float(slat_count)
+        for slat in range(slat_count):
+            box(Vector3(slat_pitch-.009,.025,105),Vector3(CX+side*(half+(float(slat)+.5)*slat_pitch),soffit+.0125,MID),cream)
         # A closed milk cove shell overlaps the slab and the wing. The only
         # opening faces the hall; no oblique sightline reaches world background.
         box(Vector3(.10,.21,105),Vector3(CX+side*(half+.05),soffit+.175,MID),cream)
@@ -191,9 +209,11 @@ func _roof() -> void:
         # Narrow LED is behind the opaque raised lip, never its exposed fascia.
         box(Vector3(.065,.025,104.8),Vector3(CX+side*(half+.25),soffit+.20,MID),glow)
         for z in [2.0,23.0,44.0,65.0,85.0]:
-            picture("side_exit.jpg",Vector2(4.1,.45),Vector3(CX+side*4.86,5.29,float(z)),-side*PI*.5)
+            box(Vector3(.045,.49,4.16),Vector3(CX+side*4.51,5.10,float(z)),cream)
+            picture("side_exit.jpg",Vector2(4.1,.45),Vector3(CX+side*4.48,5.10,float(z)),-side*PI*.5)
         for z in [12.0,40.0,73.0]:
-            picture("no_boarding_clear.svg" if side>0.0 else "departure_clear.svg",Vector2(3.6,.54),Vector3(CX+side*4.86,5.29,float(z)),-side*PI*.5)
+            box(Vector3(.045,.58,3.66),Vector3(CX+side*4.51,5.10,float(z)),cream)
+            picture("no_boarding_clear.svg" if side>0.0 else "departure_clear.svg",Vector2(3.6,.54),Vector3(CX+side*4.48,5.10,float(z)),-side*PI*.5)
         var edge: float=CX+side*float(p.edge_light_x_m)
         box(Vector3(.40,.065,105),Vector3(edge,float(p.edge_light_y_m)+.025,MID),burgundy)
         _edge_strip(Vector3(edge,float(p.edge_light_y_m)-.055,ZA+.04),Vector3(edge,float(p.edge_light_y_m)-.055,ZB-.04),.29)
@@ -388,10 +408,10 @@ func _stairs(data: Dictionary) -> void:
     _solid(Vector3(width,0.20,4.0),Vector3(centre,upper-0.1,finish+direction*2.0),floor_light)
     for side in [-1.0,1.0]:
         var x=centre+side*(width*0.5+0.16)
-        _solid(Vector3(0.32,7.3,14.5),Vector3(x,FY+3.65,start+direction*6.3),stair_stone)
-        # Dark triangular stair skirting follows the actual flights and level landing.
-        var points=[Vector2(start-direction*0.25,FY),Vector2(start-direction*0.25,FY+0.22),Vector2(start+direction*14.5*run,FY+15.0*rise+0.22),Vector2(start+direction*(14.5*run+landing),FY+15.0*rise+0.22),Vector2(finish,upper+0.22),Vector2(finish+direction*4.0,upper+0.22),Vector2(finish+direction*4.0,FY)]
-        for i in range(1,points.size()-1):triangle(Vector3(x-side*0.18,points[0].y,points[0].x),Vector3(x-side*0.18,points[i].y,points[i].x),Vector3(x-side*0.18,points[i+1].y,points[i+1].x),green,Vector3(-side,0,0))
+        _solid(Vector3(0.32,7.3,14.5),Vector3(x,FY+3.65,start+direction*6.3),stair_tile)
+        # Green square ceramic cladding rises above the upper handrail, following both flights.
+        var points=[Vector2(start-direction*0.25,FY),Vector2(start-direction*0.25,FY+1.18),Vector2(start+direction*14.5*run,FY+15.0*rise+1.18),Vector2(start+direction*(14.5*run+landing),FY+15.0*rise+1.18),Vector2(finish,upper+1.18),Vector2(finish+direction*4.0,upper+1.18),Vector2(finish+direction*4.0,FY)]
+        for i in range(1,points.size()-1):triangle(Vector3(x-side*0.18,points[0].y,points[0].x),Vector3(x-side*0.18,points[i].y,points[i].x),Vector3(x-side*0.18,points[i+1].y,points[i+1].x),stair_green_tile,Vector3(-side,0,0))
         for h in [0.70,1.0]:
             var xx=x-side*0.27
             var a=Vector3(xx,FY+float(h),start-direction*0.25)
@@ -404,19 +424,26 @@ func _stairs(data: Dictionary) -> void:
         var sign_z=start-direction*0.2
         picture("no_smoking.svg",Vector2(0.22,0.22),Vector3(x-side*0.18,FY+2.45,sign_z),-side*PI/2.0)
         picture("free_wifi.svg",Vector2(0.29,0.16),Vector3(x-side*0.18,FY+1.7,sign_z),-side*PI/2.0)
+        box(Vector3(.325,1.18,.025),Vector3(x,FY+.59,start-direction*.9625),stair_green_tile)
+    # White tiled fascia between the two tiled cheek walls; sign sits on its face.
+    var face_z: float=start-direction*.63
+    _solid(Vector3(width,1.38,.30),Vector3(centre,4.96,face_z),stair_tile)
+    var sign_yaw: float=0.0 if direction<0.0 else PI
+    var sign_face: float=face_z-direction*.174
+    box(Vector3(5.32,.68,.035),Vector3(centre,4.67,sign_face+direction*.019),metal)
+    picture(str(data.exit_art),Vector2(5.2,.60),Vector3(centre,4.67,sign_face),sign_yaw)
+    picture("exit.svg",Vector2(.76,.19),Vector3(centre,5.13,sign_face),sign_yaw)
     # Vestibule ceiling rises above the stairs; no slab crosses the upper flight.
     box(Vector3(width,0.18,12),Vector3(centre,upper+2.65,start+direction*7.0),cream)
     for i in range(4):
         var z=start+direction*(3.0+float(i)*2.5)
         _strip(Vector3(centre-3.05,upper+2.51,z),Vector3(centre+3.05,upper+2.51,z),0.08)
         _lamp(Vector3(centre,upper+2.25,z),1.1,7.0)
-    box(Vector3(width+0.6,0.86,0.26),Vector3(centre,4.70,start-direction*0.63),cream)
-    box(Vector3(width*0.9,0.022,1.05),Vector3(centre,5.30,start-direction*1.0),black)
-    for j in range(35):box(Vector3(0.015,0.025,1.05),Vector3(centre-width*0.44+float(j)*width*0.88/34.0,5.278,start-direction*1.0),metal)
-    for dz in [-0.5,-0.2,0.1,0.4]:box(Vector3(width*0.9,0.025,0.012),Vector3(centre,5.274,start-direction*1.0+float(dz)),metal)
-    var sign_z=start-direction*0.8
-    board(str(data.exit_art),Vector3(centre,4.63,sign_z),Vector2(5.2,0.64))
-    board("exit.svg",Vector3(centre,5.10,sign_z),Vector2(0.90,0.23))
+    # Small recessed ventilation insert inside the cream transverse soffit.
+    var vent_z: float=start-direction*1.10
+    box(Vector3(width*.70,.016,.32),Vector3(centre,5.637,vent_z),black)
+    for j in range(35):
+        box(Vector3(.015,.018,.32),Vector3(centre-width*.34+float(j)*width*.68/34.0,5.625,vent_z),cream)
     _point("StairApproach"+str(int(direction)),Vector3(centre,FY,start-direction*0.8),"waypoint")
     _point("UpperLanding"+str(int(direction)),Vector3(centre,upper,finish+direction),"waypoint")
 
@@ -861,7 +888,7 @@ func _tz_integrity() -> void:
         # Complete just its last 1.18 m and the final side-wall returns.
         _tz_solid("StairRoofEnd",Vector3(width,.18,1.18),Vector3(centre,roof+.09,start+direction*13.59),cream)
         for side in [-1.0,1.0]:
-            _tz_solid("StairWallEnd",Vector3(.32,roof-FY,.55),Vector3(centre+side*(width*.5+.16),(roof+FY)*.5,start+direction*13.825),stair_stone)
+            _tz_solid("StairWallEnd",Vector3(.32,roof-FY,.55),Vector3(centre+side*(width*.5+.16),(roof+FY)*.5,start+direction*13.825),stair_tile)
         # This band is above pedestrian clearance, leaving the intended exit open.
         _tz_solid("StairExitHead",Vector3(width,.30,.16),Vector3(centre,roof-.15,far),cream)
 
