@@ -530,7 +530,7 @@
       "id": "V106StopTrack1",
       "role": "stop",
       "transform": [
-        1,
+        -1,
         0,
         0,
         0,
@@ -540,14 +540,19 @@
         0,
         0,
         0,
-        1,
+        -1,
         0,
         0.992,
         0,
-        9.603,
+        -0.732999694824219,
         1
       ],
-      "node_path": "PassengerAnchors/V106StopTrack1"
+      "node_path": "PassengerAnchors/V106StopTrack1",
+      "properties": {
+        "train_root_stop_z": -0.732999694824219,
+        "nose_stop_z": -10.788,
+        "direction_z": -1
+      }
     },
     {
       "id": "V106StopTrack2",
@@ -567,56 +572,103 @@
         0,
         -11.732,
         0,
-        9.603,
+        79.95699969482422,
         1
       ],
-      "node_path": "PassengerAnchors/V106StopTrack2"
+      "node_path": "PassengerAnchors/V106StopTrack2",
+      "properties": {
+        "train_root_stop_z": 79.95699969482422,
+        "nose_stop_z": 90.012,
+        "direction_z": 1
+      }
     },
     {
       "id": "MalinovkaHeadDriverMirror",
       "role": "waypoint",
       "node_path": "MalinovkaHeadDriverMirror",
       "transform": [
-        0.9982005399352042,
+        0.9676644227499478,
         0,
-        -0.059964006479444595,
+        -0.25224108496438535,
         0,
+        0.019538728710540083,
+        0.9969954192146628,
+        0.07495580127885243,
         0,
-        1,
-        0,
-        0,
-        0.059964006479444595,
-        0,
-        0.9982005399352042,
+        0.25148320624722875,
+        -0.07746053230503196,
+        0.9647569968186989,
         0,
         -0.8,
         3.0705,
-        -11.038,
+        -11.888,
         1
-      ]
+      ],
+      "properties": {
+        "active_cab_eye_m": [
+          0.642,
+          2.65,
+          -9.332999694824219
+        ],
+        "far_platform_target_m": [
+          -0.9199999999999999,
+          2.2805,
+          91.712
+        ],
+        "surface_size_m": [
+          0.7,
+          2.8
+        ],
+        "normal": [
+          0.25148320624722875,
+          -0.07746053230503196,
+          0.9647569968186989
+        ]
+      }
     },
     {
       "id": "UruchyeHeadDriverMirror",
       "role": "waypoint",
       "node_path": "UruchyeHeadDriverMirror",
       "transform": [
-        -0.9982005399352042,
+        -0.9676644227499478,
         0,
-        0.05996400647944453,
+        0.25224108496438535,
         0,
+        -0.019538728710540083,
+        0.9969954192146628,
+        -0.07495580127885243,
         0,
-        1,
-        0,
-        0,
-        -0.05996400647944453,
-        0,
-        -0.9982005399352042,
+        -0.25148320624722875,
+        -0.07746053230503196,
+        -0.9647569968186989,
         0,
         -9.94,
         3.0705,
-        87.912,
+        91.112,
         1
-      ]
+      ],
+      "properties": {
+        "active_cab_eye_m": [
+          -11.382,
+          2.65,
+          88.55699969482421
+        ],
+        "far_platform_target_m": [
+          -9.82,
+          2.2805,
+          -12.488
+        ],
+        "surface_size_m": [
+          0.7,
+          2.8
+        ],
+        "normal": [
+          -0.25148320624722875,
+          -0.07746053230503196,
+          -0.9647569968186989
+        ]
+      }
     },
     {
       "id": "MalinovkaHeadLiftEntry",
@@ -663,6 +715,224 @@
         -17.188000000000002,
         1
       ]
+    },
+    {
+      "id": "Track1NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track1NoseStop",
+      "transform": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        0.992,
+        0,
+        -10.788,
+        1
+      ],
+      "properties": {
+        "track": 1,
+        "direction_z": -1,
+        "nose_z": -10.788,
+        "tail_z": 69.94075107237697,
+        "train_root_stop_z": -0.732999694824219,
+        "occupied_z": [
+          -10.788,
+          69.94075107237697
+        ],
+        "head_margin_m": 1.6999999999999993,
+        "tail_margin_m": 21.771248927623034,
+        "portal_z": -12.888,
+        "clock_node": "Track1Portal1Clock",
+        "clock_position_m": [
+          0.992,
+          5.05,
+          -12.783
+        ],
+        "clock_case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.015,
+        "mount_gap_m": 0.015,
+        "mirror_position_m": [
+          -0.8,
+          3.0705,
+          -11.888
+        ],
+        "mirror_size_m": [
+          0.7,
+          2.8
+        ],
+        "mirror_normal": [
+          0.25148320624722875,
+          -0.07746053230503196,
+          0.9647569968186989
+        ],
+        "active_cab_eye_m": [
+          0.642,
+          2.65,
+          -9.332999694824219
+        ],
+        "far_platform_target_m": [
+          -0.9199999999999999,
+          2.2805,
+          91.712
+        ],
+        "wall_stop_x": 2.8600000000000003
+      }
+    },
+    {
+      "id": "Track2NoseStop",
+      "role": "stop",
+      "node_path": "Connections/Track2NoseStop",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -11.732,
+        0,
+        90.012,
+        1
+      ],
+      "properties": {
+        "track": 2,
+        "direction_z": 1,
+        "nose_z": 90.012,
+        "tail_z": 9.283248927623035,
+        "train_root_stop_z": 79.95699969482422,
+        "occupied_z": [
+          9.283248927623035,
+          90.012
+        ],
+        "head_margin_m": 1.7000000000000028,
+        "tail_margin_m": 21.771248927623034,
+        "portal_z": 92.112,
+        "clock_node": "Track2Portal2Clock",
+        "clock_position_m": [
+          -11.732,
+          5.05,
+          92.00699999999999
+        ],
+        "clock_case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.015,
+        "mount_gap_m": 0.015,
+        "mirror_position_m": [
+          -9.94,
+          3.0705,
+          91.112
+        ],
+        "mirror_size_m": [
+          0.7,
+          2.8
+        ],
+        "mirror_normal": [
+          -0.25148320624722875,
+          -0.07746053230503196,
+          -0.9647569968186989
+        ],
+        "active_cab_eye_m": [
+          -11.382,
+          2.65,
+          88.55699969482421
+        ],
+        "far_platform_target_m": [
+          -9.82,
+          2.2805,
+          -12.488
+        ],
+        "wall_stop_x": -13.600000000000001
+      }
+    },
+    {
+      "id": "Track1Portal1Clock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track1Portal1Clock",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.992,
+        5.05,
+        -12.783,
+        1
+      ],
+      "properties": {
+        "wall_mount": "portal_lintel",
+        "case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.015,
+        "mount_gap_m": 0.015,
+        "head_only": true
+      }
+    },
+    {
+      "id": "Track2Portal2Clock",
+      "role": "equipment",
+      "node_path": "StationInfrastructure/Track2Portal2Clock",
+      "transform": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        -11.732,
+        5.05,
+        92.00699999999999,
+        1
+      ],
+      "properties": {
+        "wall_mount": "portal_lintel",
+        "case_m": [
+          2.3,
+          0.46,
+          0.15
+        ],
+        "wall_front_depth_m": 0.015,
+        "mount_gap_m": 0.015,
+        "head_only": true
+      }
     }
   ],
   "zones": [],
@@ -708,6 +978,24 @@
         "purpose": "other",
         "path": "res://modules/stations/malinovka/art/owner_sources.json",
         "format": "json"
+      },
+      {
+        "id": "tz75_6_tunnel_connections",
+        "purpose": "equipment",
+        "path": "res://modules/stations/malinovka/tunnel_connections.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_6_operational_markers",
+        "purpose": "equipment",
+        "path": "res://modules/stations/malinovka/operational_markers.json",
+        "format": "json"
+      },
+      {
+        "id": "tz75_6_structural_geometry",
+        "purpose": "equipment",
+        "path": "res://modules/stations/malinovka/structural_geometry.json",
+        "format": "json"
       }
     ]
   },
@@ -749,6 +1037,25 @@
     {
       "code": "near_column_audio",
       "detail": "One 4-second mono 24 kHz Vorbis excerpt from owner birdsong-robin.wav (8–12 s), shared by all six carved columns. Runtime picks nearest column only, 0.92 m enter/1.15 m exit from column axis, -25 dB spatial playback with fades. Current camera ears represent driver/passenger proximity; loop, distance and fade logic need Luau adaptation. No global audio changes."
+    },
+    {
+      "code": "tz75_6_source_only",
+      "detail": "Original station architecture retained. New native mesh and collision parameters remain portable; Godot mirror viewports require Roblox adaptation. No export or gameplay/visual verification."
     }
-  ]
+  ],
+  "optional_viewer_attachment": {
+    "binding": "res://modules/stations/malinovka/tunnel_connections.json",
+    "standard": "MetroTunnelConnector/1",
+    "connector_length_m": 26,
+    "tunnel_length_m": 16,
+    "scene_marker_paths": [
+      "Connections/Track1North",
+      "Connections/Track1South",
+      "Connections/Track2North",
+      "Connections/Track2South"
+    ],
+    "axes": "Existing right-handed Station Base frame in metres; rail head y=0, track axes x=0.992/-11.732. Both outward directions retained.",
+    "loading": "Existing viewer discovers binding from station pack; tunnel_connector and tunnel_16m load only on button press.",
+    "geometry_source": "Existing TZ75.6 rectangular mouths, authored 10.1m throat, delayed profile transition and station-matched native rail/contact-rail geometry. No station remodelling or new viewer."
+  }
 }

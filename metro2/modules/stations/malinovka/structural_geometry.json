@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "module_id": "malinovka",
+  "units": "metres",
+  "source_commit": "7ea1d8346ff15276b97f8c25c66771463050e986",
+  "station_base_unchanged": true,
+  "collision_layer": 1,
+  "platform_foundation": {
+    "x": [
+      -10.37,
+      -0.37
+    ],
+    "y": [
+      -0.55,
+      0.9805
+    ],
+    "z": [
+      -12.888,
+      92.112
+    ],
+    "native_shape": "BoxShape3D"
+  },
+  "track_beds": {
+    "centres_x": [
+      0.992,
+      -11.732
+    ],
+    "width_m": 3.18,
+    "y": [
+      -0.55,
+      -0.33
+    ],
+    "shoulders_outer_relative_x": [
+      7.952,
+      8.435
+    ],
+    "rail_head_y_m": 0,
+    "contact_rail_offset_m": 1.48
+  },
+  "portals": {
+    "count": 4,
+    "clear_half_width_m": 1.94,
+    "clear_top_y_m": 4.45,
+    "front_m": [
+      -12.888,
+      92.112
+    ],
+    "black_end_caps": false,
+    "collider_across_running_aperture": false
+  },
+  "stairs": {
+    "source_schedule": [
+      {
+        "direction": -1,
+        "start_z_m": -9.888,
+        "exit_art": "exit_north.jpg",
+        "centre_offset_x_m": -0.1
+      },
+      {
+        "direction": 1,
+        "start_z_m": 89.112,
+        "exit_art": "exit_south.jpg"
+      }
+    ],
+    "original_solid_treads_and_collisions_retained": true,
+    "mid_landing_foundations": true,
+    "original_dimensions_retained": true,
+    "under_common_landing_cross_passages_retained": false,
+    "upper_landing_foundations": true,
+    "upper_exit_clear_height_m": 2.26,
+    "roof_end_extensions_m": [
+      13,
+      14.18
+    ],
+    "intentional_openings": [
+      "Existing stairs, upper exit routes and the single north lift corridor"
+    ]
+  },
+  "roof": {
+    "source_profile_preserved": true,
+    "closed_native_mesh_back_m": 0.16,
+    "collision": "ConcavePolygonShape3D from each closed original curved strip; original slabs retain their native geometry",
+    "local_closures": [
+      "Closed original raised ceiling profiles",
+      "Light-cove rear backing and track-wall head joints",
+      "Last roof and side-wall segments at both upper landings"
+    ]
+  },
+  "materials": "Original station finishes reused locally; original signage, lamps, decorated columns and artwork retained.",
+  "limitations": [
+    "Source-based geometry review only. No scene/game/browser checks, local exports or additional builds.",
+    "Original functional exits remain open; no invented external circulation or station reconstruction."
+  ]
+}
