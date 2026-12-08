@@ -545,6 +545,36 @@ def build(key):
     if key=='full_line':
         live_base={'res://'+name for name in copied if name.startswith('modules/line/prebuilt/base/')}
         own=[name for name in own if not name.startswith('res://modules/line/prebuilt/base/') or name in live_base]
+    # TZ82.1: exclude audited, unused station assets from the published PCK only.
+    # Source files, offline generators and portability metadata remain in Git.
+    exclusion_file=ROOT/f'modules/stations/{key}/pack_exclusions_tz82_1.json'
+    if exclusion_file.is_file():
+        exclusions=json.loads(exclusion_file.read_text()).get('exclude',[])
+        if key not in {'grushevka','petrovshchina','vostok'}:
+            raise RuntimeError('TZ82.1 exclusions are restricted to audited stations')
+        excluded=set()
+        for relative in exclusions:
+            path=PurePosixPath(relative)
+            if path.is_absolute() or '..' in path.parts or not relative.startswith('modules/stations/'+key+'/'):
+                raise RuntimeError('Unsafe TZ82.1 exclusion: '+relative)
+            excluded.add(relative)
+            excluded.add(relative+'.import')
+            excluded.add(relative+'.remap')
+            imported=stage/(relative+'.import')
+            if imported.is_file():
+                for target in re.findall(r'path(?:\\.s3tc)?="(res://[^"]+)"',imported.read_text()):
+                    if target.startswith('res://.godot/imported/'):
+                        excluded.add(target.removeprefix('res://'))
+            # Historical CTEX is keyed by the original imported filename; the
+            # published base pack may retain it even when the new import changes.
+            for old in own:
+                if old.startswith('res://.godot/imported/'+path.name+'-') and old.endswith('.ctex'):
+                    excluded.add(old.removeprefix('res://'))
+        copied=[s for s in copied if s not in excluded]
+        own=[s for s in own if s.removeprefix('res://') not in excluded]
+        for name in excluded:
+            (stage/name).unlink(missing_ok=True)
+        spec['deleted']=sorted(set(spec['deleted'])|excluded)
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
