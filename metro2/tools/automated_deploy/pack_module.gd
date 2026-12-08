@@ -174,6 +174,13 @@ func _pack() -> void:
     # Unchanged dependencies stay in their existing required pack.
     for path in files.keys():
         if foreign.has(path) and not owned.has(path):files.erase(path)
+    # TZ80.1: module-scoped source and inherited Godot import exclusions.
+    for item in control.get("excluded_sources", []):
+        var source := str(item)
+        var imported_prefix := "res://.godot/imported/" + source.get_file() + "-" + source.md5_text() + "."
+        for path in files.keys():
+            if path == source or path == source + ".import" or path == source + ".remap" or str(path).begins_with(imported_prefix):
+                files.erase(path)
     var packer := PCKPacker.new()
     if packer.pck_start(str(control.output))!=OK:
         _fail("Cannot create module pack")
