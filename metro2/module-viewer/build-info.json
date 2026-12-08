@@ -466,12 +466,11 @@
       "embedded_station_archives": 1
     },
     "akademiya_nauk": {
-      "file": "akademiya_nauk-e4c9a6efa37d37c220a9.pck",
-      "sha256": "e4c9a6efa37d37c220a94d8895d448ef1cf583d6e1d2aadda25f6fb1dc3aa257",
-      "bytes": 9787040,
+      "file": "akademiya_nauk-08dc798a67a342017091.pck",
+      "sha256": "08dc798a67a3420170919092f8b161c78fbf78247b48f428de8bb8e267a4a9cf",
+      "bytes": 8231328,
       "warmup": [
         "res://modules/stations/akademiya_nauk/art/bench_oak.jpg",
-        "res://modules/stations/akademiya_nauk/art/booth_creator_source.jpg",
         "res://modules/stations/akademiya_nauk/art/booth_creator_spray.png",
         "res://modules/stations/akademiya_nauk/art/ceiling_normal.png",
         "res://modules/stations/akademiya_nauk/art/ceiling_paint.jpg",
@@ -492,8 +491,7 @@
         "res://modules/stations/akademiya_nauk/art/sos_info.svg",
         "res://modules/stations/akademiya_nauk/art/stair_granite.jpg",
         "res://modules/stations/akademiya_nauk/art/student_event.jpg",
-        "res://modules/stations/akademiya_nauk/art/wall_marble.jpg",
-        "res://modules/stations/akademiya_nauk/art/wall_marble_alt.jpg"
+        "res://modules/stations/akademiya_nauk/art/wall_marble.jpg"
       ],
       "world_files": [],
       "static_resource_compression": "zstd-v1",
