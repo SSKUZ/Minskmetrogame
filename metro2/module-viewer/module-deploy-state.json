@@ -44,8 +44,8 @@
       "dependencies": []
     },
     "ploshchad_pobedy": {
-      "source_commit": "be302f7585f3ccd42b7360de73a8471389848a77",
-      "pack_sha256": "4ae742aa21830cf8004b9b4172771623f2a1cece4f3f25254d81b28017c47286",
+      "source_commit": "5b69a8b4a15ed7f389896fabe3c763ef279aa0ff",
+      "pack_sha256": "ab134b63a63d7008f89e1f728ff442cebb440354a83ce3028a3af8f1ca392246",
       "category": "station",
       "scene": "modules/stations/ploshchad_pobedy/ploshchad_pobedy.tscn",
       "dependencies": []

@@ -100,7 +100,7 @@
     "passenger_phone-db9cec7afd42ecb31c00.pck",
     "petrovshchina-4e6477d37e6d83b1970d.pck",
     "ploshchad_lenina-47ee8d0ea34e671d6229.pck",
-    "ploshchad_pobedy-4ae742aa21830cf8004b.pck",
+    "ploshchad_pobedy-ab134b63a63d7008f89e.pck",
     "shared-c6e4dad422e12ab7e8c3.pck",
     "startup_main_menu-29fb52d83fe29ded0f56.pck",
     "tunnel_16m-f5da3cd23da51b85b551.pck",
@@ -291,7 +291,10 @@
     "metro2/v106-two-cars",
     "metro2/module-viewer/index.js",
     "metro2/module-viewer/index.wasm",
-    "metro2/module-viewer/index.audio.worklet.js"
+    "metro2/module-viewer/index.audio.worklet.js",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.js",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.wasm",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.audio.worklet.js"
   ],
   "plugins": [],
   "keep_files": []
