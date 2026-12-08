@@ -1,3 +1,4 @@
+# TZ79.1: module-scoped source revision for automatic PCK repack; runtime unchanged.
 extends "res://modules/stations/akademiya_nauk/station_builder.gd"
 ## Academy of Sciences V62: owner photos 7744–7770 and full video 7761.
 const ART := "res://modules/stations/akademiya_nauk/art/"
