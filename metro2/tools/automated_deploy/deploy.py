@@ -219,6 +219,13 @@ def plan():
     completed=state.get('boot',{}).get('source_commit','')
     if completed and not ancestor(completed,head):completed=''
     baseline=completed or POLICY['integration_base_commit']
+    # TZ78.1: a Moskovskaya task compares against its own published sources,
+    # never an unrelated boot snapshot. Existing ownership/ancestry guards stay on.
+    branch=os.environ['GITHUB_REF_NAME']
+    scope=branch.removeprefix(POLICY['branch_prefix']).split('/')[0]
+    module_base=state.get('modules',{}).get('moskovskaya',{}).get('source_commit','')
+    if branch.startswith(POLICY['branch_prefix']) and scope=='moskovskaya' and module_base and ancestor(module_base,head):
+        baseline=module_base
     if not before or set(before)=={'0'}:before=baseline
     git('fetch','--filter=blob:none','--depth=1','origin',before)
     changed=git('diff','--name-only',before,head).decode().splitlines()
@@ -385,6 +392,14 @@ def plan():
             for dep in manifest['modules'].get(requirement,[requirement]):
                 if dep!=key and dep not in deps and dep not in build_deps:build_deps.append(dep)
         modules[key]={'id':key,'name':title,'category':category,'source_path':roots.get(key,''),'scene':entry,'dependencies':deps,'build_dependencies':build_deps,'publication_path':PREFIX,'sources':sorted(own),'deleted':deleted,'part_changes':relevant_parts,'expected':expected,'existing':key=='boot' or key in manifest['packs']}
+        if key=='moskovskaya' and previous:
+            # Reuse prepared geometry byte-for-byte only for a policy-only delta.
+            # Later architecture edits still take the ordinary import/compiler path.
+            exclusion_path='metro2/modules/stations/moskovskaya/pack_exclusions.json'
+            packaging_only=set(source_delta.decode().splitlines())=={exclusion_path}
+            modules[key]['packaging_only']=packaging_only
+            if packaging_only:
+                modules[key]['build_dependencies']=[]
     omitted_static=static_modules-set(modules)
     if omitted_static:
         raise RuntimeError('Required static-resource migration was omitted from the build plan: '+','.join(sorted(omitted_static)))
@@ -479,10 +494,33 @@ def refresh_embedded_image_imports(stage,copied):
             if artifact.is_file():artifact.unlink()
         print('Refreshing embedded image import: '+image.relative_to(stage).as_posix(),flush=True)
 
+def moskovskaya_exclusions(key):
+    if key!='moskovskaya':return []
+    root=PurePosixPath('modules/stations/moskovskaya')
+    config=ROOT/root/'pack_exclusions.json'
+    if not config.is_file():return []
+    data=json.loads(config.read_text())
+    names=data.get('sources',[])
+    if data.get('schema')!=1 or data.get('module')!=key or len(names)!=33 or len(set(names))!=33:
+        raise RuntimeError('Invalid TZ78.1 Moskovskaya exclusion list')
+    result=[]
+    for name in names:
+        relative=PurePosixPath(name)
+        if relative.is_absolute() or '..' in relative.parts or (relative.parts[:1]!=('art',) and name!='REFERENCES.md'):
+            raise RuntimeError('Exclusion must stay inside Moskovskaya: '+name)
+        if not (ROOT/root/relative).is_file():
+            raise RuntimeError('Excluded source must remain in Git: '+name)
+        result.append('res://'+str(root/relative))
+    return result
+
+
 def build(key):
     p=json.loads(PLAN.read_text());spec=p['modules'][key];stage=CI/'stage'/key;stage.mkdir(parents=True,exist_ok=True)
     ref=p['pages_base'];manifest=published(ref,'module-packs.json');own=[];foreign=set()
+    packaging_only=key=='moskovskaya' and bool(spec.get('packaging_only',False))
+    excluded_sources=moskovskaya_exclusions(key)
     pack_ids=['boot']+spec['dependencies']+spec.get('build_dependencies',[])+([key] if key!='boot' and spec['existing'] else [])
+    if packaging_only:pack_ids=[key]
     for dep in dict.fromkeys(pack_ids):
         name=p['boot_file'] if dep=='boot' else manifest['packs'][dep]['file']
         # Old publications can be chunked; combine them only for the needed native resource pack.
@@ -497,55 +535,65 @@ def build(key):
         paths=json.loads(listing.read_text())
         if dep==key:own=paths
         else:foreign.update(paths)
-    # Seeds use current sources only after the publication ancestry/version guard.
     copied=[]
-    for name in spec['sources']:
-        source=ROOT/name
-        if not source.is_file() or ignored(name):continue
-        target=stage/name;target.parent.mkdir(parents=True,exist_ok=True)
-        for suffix in ['.remap']:
-            Path(str(target)+suffix).unlink(missing_ok=True)
-        if target.suffix=='.gd':target.with_suffix('.gdc').unlink(missing_ok=True)
-        shutil.copy2(source,target);copied.append(name)
-    copied+=restore_parts(spec,stage)
-    for name in spec['deleted']:
-        (stage/name).unlink(missing_ok=True);Path(str(stage/name)+'.remap').unlink(missing_ok=True)
-        if name.endswith('.gd'):(stage/name).with_suffix('.gdc').unlink(missing_ok=True)
-    from static_world.prepare import source_files
     route_ids=json.loads((ROOT/'modules/line/route_layout.json').read_text())['station_module_ids']
-    if key=='full_line' or key in route_ids:
-        for name in source_files(ROOT,key):
-            target=stage/name;target.parent.mkdir(parents=True,exist_ok=True)
-            shutil.copy2(ROOT/name,target)
-            Path(str(target)+'.remap').unlink(missing_ok=True)
-            target.with_suffix('.gdc').unlink(missing_ok=True)
-            if name not in copied:copied.append(name)
-    (stage/'project.godot').write_text('config_version=5\n[rendering]\nrenderer/rendering_method="gl_compatibility"\ntextures/vram_compression/import_s3tc_bptc=true\n[importer_defaults]\ntexture={"mipmaps/generate": true}\n')
-    # Set import options before the sole mandatory editor import, including new media.
-    for name in copied:
-        path=stage/name
-        if path.suffix.lower() in {'.png','.jpg','.jpeg','.webp','.svg'}:
-            side=Path(str(path)+'.import')
-            if side.exists():side.write_text(side.read_text().replace('mipmaps/generate=false','mipmaps/generate=true'))
-    from static_world.prepare import prepare_speech, compile_world, prepare_benches
-    if key in route_ids: prepare_benches(stage)
-    prepare_speech(ROOT,stage,key,copied)
-    refresh_embedded_image_imports(stage,copied)
-    driver({'mode':'prepare'},stage,key+'-prepare-saved-models')
-    native(['--editor','--path',str(stage),'--import'],CI/'logs'/(key+'-import.log'))
     bundle=CI/'bundles'/key;bundle.mkdir(parents=True,exist_ok=True)
-    compile_world(ROOT,CI,stage,bundle,spec,p,copied,native)
-    if key in route_ids:
-        archive_prefix=f'res://modules/stations/{key}/prebuilt/archives/'
-        live_archives={'res://'+name for name in copied if ('res://'+name).startswith(archive_prefix)}
-        # Old embedded generations stay in Git history, not in the new PCK.
-        own=[name for name in own if not name.startswith(archive_prefix) or name in live_archives]
-    # Recompilation replaces the tunnel base resource graph in full. Old
-    # hash-addressed meshes are retained in Git, not accumulated in the new PCK.
-    if key=='full_line':
-        live_base={'res://'+name for name in copied if name.startswith('modules/line/prebuilt/base/')}
-        own=[name for name in own if not name.startswith('res://modules/line/prebuilt/base/') or name in live_base]
+    if packaging_only:
+        # No source overlays, editor import or geometry compilation. Retain the
+        # published index, all 78 archives and remaining imported assets exactly.
+        (stage/'project.godot').write_text('config_version=5\n')
+    else:
+        # Seeds use current sources only after the publication ancestry/version guard.
+        for name in spec['sources']:
+            if key=='moskovskaya' and name=='modules/stations/moskovskaya/pack_exclusions.json':continue
+            source=ROOT/name
+            if not source.is_file() or ignored(name):continue
+            target=stage/name;target.parent.mkdir(parents=True,exist_ok=True)
+            for suffix in ['.remap']:
+                Path(str(target)+suffix).unlink(missing_ok=True)
+            if target.suffix=='.gd':target.with_suffix('.gdc').unlink(missing_ok=True)
+            shutil.copy2(source,target);copied.append(name)
+        copied+=restore_parts(spec,stage)
+        for name in spec['deleted']:
+            (stage/name).unlink(missing_ok=True);Path(str(stage/name)+'.remap').unlink(missing_ok=True)
+            if name.endswith('.gd'):(stage/name).with_suffix('.gdc').unlink(missing_ok=True)
+        from static_world.prepare import source_files
+        if key=='full_line' or key in route_ids:
+            for name in source_files(ROOT,key):
+                target=stage/name;target.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(ROOT/name,target)
+                Path(str(target)+'.remap').unlink(missing_ok=True)
+                target.with_suffix('.gdc').unlink(missing_ok=True)
+                if name not in copied:copied.append(name)
+        (stage/'project.godot').write_text('config_version=5\n[rendering]\nrenderer/rendering_method="gl_compatibility"\ntextures/vram_compression/import_s3tc_bptc=true\n[importer_defaults]\ntexture={"mipmaps/generate": true}\n')
+        # Set import options before the sole mandatory editor import, including new media.
+        for name in copied:
+            path=stage/name
+            if path.suffix.lower() in {'.png','.jpg','.jpeg','.webp','.svg'}:
+                side=Path(str(path)+'.import')
+                if side.exists():side.write_text(side.read_text().replace('mipmaps/generate=false','mipmaps/generate=true'))
+        from static_world.prepare import prepare_speech, compile_world, prepare_benches
+        if key in route_ids: prepare_benches(stage)
+        prepare_speech(ROOT,stage,key,copied)
+        refresh_embedded_image_imports(stage,copied)
+        driver({'mode':'prepare'},stage,key+'-prepare-saved-models')
+        native(['--editor','--path',str(stage),'--import'],CI/'logs'/(key+'-import.log'))
+        compile_world(ROOT,CI,stage,bundle,spec,p,copied,native)
+        if key in route_ids:
+            archive_prefix=f'res://modules/stations/{key}/prebuilt/archives/'
+            live_archives={'res://'+name for name in copied if ('res://'+name).startswith(archive_prefix)}
+            # Old embedded generations stay in Git history, not in the new PCK.
+            own=[name for name in own if not name.startswith(archive_prefix) or name in live_archives]
+        # Recompilation replaces the tunnel base resource graph in full. Old
+        # hash-addressed meshes are retained in Git, not accumulated in the new PCK.
+        if key=='full_line':
+            live_base={'res://'+name for name in copied if name.startswith('modules/line/prebuilt/base/')}
+            own=[name for name in own if not name.startswith('res://modules/line/prebuilt/base/') or name in live_base]
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
+    if excluded_sources:
+        control['excluded_module']='moskovskaya'
+        control['excluded_sources']=excluded_sources
+    if packaging_only:control['packaging_only']=True
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
         'tools/automated_deploy/static_world/prebuild.gd','modules/line/line_tunnel_generator.gd'}]

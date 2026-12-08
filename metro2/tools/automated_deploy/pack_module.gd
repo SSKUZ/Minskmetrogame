@@ -150,7 +150,12 @@ func _unpack() -> void:
     quit(0)
 
 func _pack() -> void:
-    if not _prepare_imported_scenes(): return
+    var cleanup_only: bool=bool(control.get("packaging_only",false))
+    if cleanup_only:
+        if str(control.get("excluded_module",""))!="moskovskaya" or not control.sources.is_empty() or not control.deleted.is_empty():
+            _fail("Policy-only repack requires unchanged Moskovskaya sources")
+            return
+    elif not _prepare_imported_scenes(): return
     for item in control.base_files:owned[str(item)]=true
     for item in control.foreign_files:foreign[str(item)]=true
     var removed: Dictionary={}
@@ -174,6 +179,18 @@ func _pack() -> void:
     # Unchanged dependencies stay in their existing required pack.
     for path in files.keys():
         if foreign.has(path) and not owned.has(path):files.erase(path)
+    # TZ78.1: exact source paths own their import hash namespace. Apply after
+    # both inherited base_files and newly expanded sources, including old variants.
+    if str(control.get("excluded_module",""))=="moskovskaya":
+        for item in control.get("excluded_sources",[]):
+            var source := str(item)
+            if not source.begins_with("res://modules/stations/moskovskaya/"):
+                _fail("Exclusion outside Moskovskaya")
+                return
+            var imported_prefix := "res://.godot/imported/"+source.get_file()+"-"+source.md5_text()+"."
+            for path in files.keys():
+                if path==source or path==source+".import" or path==source+".remap" or str(path).begins_with(imported_prefix):
+                    files.erase(path)
     var packer := PCKPacker.new()
     if packer.pck_start(str(control.output))!=OK:
         _fail("Cannot create module pack")
