@@ -571,6 +571,19 @@ def build(key):
     driver(control,stage,key+'-pack')
     pack=bundle/'module.pck';digest=hashlib.sha256(pack.read_bytes()).hexdigest();size=pack.stat().st_size;name=key+'-'+digest[:20]+'.pck'
     resources=json.loads((bundle/'resources.json').read_text())
+    # TZ77: fail the normal CI packaging job if an opted-out asset or any
+    # Godot-imported derivative survived. No local build or runtime test.
+    if excluded_sources:
+        packed=set(resources)
+        for source in excluded_sources:
+            filename=source.rsplit('/',1)[-1]
+            imported_prefix='res://.godot/imported/'+filename+'-'
+            leftovers=sorted(path for path in packed if
+                path in {source,source+'.import',source+'.remap'} or
+                (path.startswith(imported_prefix) and
+                 path[len(imported_prefix):].split('.',1)[0].isalnum()))
+            if leftovers:
+                raise RuntimeError('TZ77 excluded asset still packaged: '+source+' => '+', '.join(leftovers))
     if key in {'full_line','v106'}:
         # Required audio must be exported by this package or a runtime dependency;
         # build-only station packs and lone .import settings do not satisfy it.
