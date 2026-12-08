@@ -549,6 +549,22 @@ def build(key):
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
         'tools/automated_deploy/static_world/prebuild.gd','modules/line/line_tunnel_generator.gd'}]
+    if key=='yakuba_kolasa':
+        control['excluded_sources']=[
+            'res://modules/stations/yakuba_kolasa/art/developer_sticker_source.jpg',
+            'res://modules/stations/yakuba_kolasa/art/relief_01.jpg',
+            'res://modules/stations/yakuba_kolasa/art/relief_01_normal.png',
+            'res://modules/stations/yakuba_kolasa/art/relief_13.jpg',
+            'res://modules/stations/yakuba_kolasa/art/relief_13_normal.png',
+            'res://modules/stations/yakuba_kolasa/art/stair_granite.jpg',
+            'res://modules/stations/yakuba_kolasa/art/wall_marble.jpg',
+            'res://modules/stations/yakuba_kolasa/art/wall_marble_alt.jpg',
+            'res://modules/stations/yakuba_kolasa/art/station_letters.ttf',
+            'res://modules/stations/yakuba_kolasa/art/build_photo_letters.py',
+            'res://modules/stations/yakuba_kolasa/art/owner_sources.json',
+            'res://modules/stations/yakuba_kolasa/art/motif_pairs.json',
+            'res://modules/stations/yakuba_kolasa/REFERENCES.md',
+        ]
     driver(control,stage,key+'-pack')
     pack=bundle/'module.pck';digest=hashlib.sha256(pack.read_bytes()).hexdigest();size=pack.stat().st_size;name=key+'-'+digest[:20]+'.pck'
     resources=json.loads((bundle/'resources.json').read_text())
