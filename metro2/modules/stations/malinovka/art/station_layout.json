@@ -324,5 +324,26 @@
     "sign_centre_y_m": 5.1,
     "stair_header": "Square tiled fascia between cheek walls, flush mounted exit artwork; small inset vent inside transverse milk soffit. Floating centre slab ends before the two stair headers.",
     "dimensions": "Photo-proportioned finish; retained Station Base, stair run/rise/width and connector datums."
+  },
+  "cream_slat_revision": {
+    "material_source": "malinovka.gd::cream; column_enamel and wall_panel reference the same StandardMaterial3D",
+    "colour_srgb": "#f0e2c9",
+    "curved_slats": {
+      "source": "malinovka.gd::_cream_return_slats",
+      "pitch_m": 0.16,
+      "joint_width_m": 0.014,
+      "face_drop_m": 0.012,
+      "recess_drop_m": 0.002,
+      "profile_segments": 32,
+      "construction": "Shared closed native ArrayMesh prototype with two material surfaces in a MultiMesh per side; existing backing and roof collisions retained."
+    },
+    "flat_slats": {
+      "source": "malinovka.gd::_flat_cream_slats",
+      "pitch_m": 0.12,
+      "joint_width_m": 0.012,
+      "recess_m": 0.008,
+      "perimeter": "Cream backing and unbroken cream outer edges; only internal joints use dark warm recess material."
+    },
+    "cove_lip": "Cream face extends 20 mm below soffit and overlaps the first slat edge, closing the former longitudinal slot. Existing central suspended ceiling retained."
   }
 }

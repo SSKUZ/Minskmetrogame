@@ -26,7 +26,8 @@ var truss_paint: StandardMaterial3D
 var amber: StandardMaterial3D
 var name_mesh: ArrayMesh
 var rounds: Dictionary={}
-var wall_panel: ShaderMaterial
+var wall_panel: StandardMaterial3D
+var slat_recess: StandardMaterial3D
 var wall_band: StandardMaterial3D
 var parapet_glass: StandardMaterial3D
 
@@ -60,11 +61,12 @@ func _ready() -> void:
     parapet_glass=_material(Color(0.36,0.42,0.41,0.27),0.05,0.11)
     parapet_glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
     parapet_glass.cull_mode=BaseMaterial3D.CULL_DISABLED
-    column_enamel=_material(Color("#f0e2c9"),.04,.19)
-    column_enamel.emission_enabled=true;column_enamel.emission=Color("#f0e2c9");column_enamel.emission_energy_multiplier=.13
+    # All requested cream faces use the exact column material, including colour space.
+    column_enamel=cream
+    slat_recess=_material(Color("#52473b"),.0,.72)
     green=_material(Color("#50673c"),0.12,0.24)
     wall_band=_material(Color("#50673c"),0.0,0.46)
-    wall_panel=_wall_panel_material()
+    wall_panel=column_enamel
     pale_green=_material(Color("#a1b5a3"),0.08,0.48)
     burgundy=_material(Color("#57313a"),0.15,0.40)
     yellow=_material(Color("#dfb62d"),0.0,0.58)
@@ -159,12 +161,6 @@ func _photo_return(side: float,t: float) -> Vector2:
     var inner: float=float(p.flat_wing_outer_x_m)
     return Vector2(CX+side*(inner+(float(p.edge_light_x_m)-inner)*cos(t)),float(p.edge_light_y_m)+(float(layout.soffit_y_m)-float(p.edge_light_y_m))*sin(t))
 
-func _cladding(axis: float,pitch: float) -> ShaderMaterial:
-    var mat:=ShaderMaterial.new();mat.shader=preload("res://modules/stations/malinovka/owner_cladding.gdshader")
-    mat.set_shader_parameter("axis_x",axis);mat.set_shader_parameter("pitch_m",pitch)
-    mat.set_shader_parameter("milk",Color("#f0e2c9"))
-    return mat
-
 func _roof() -> void:
     var p: Dictionary=layout.photo_finish
     var soffit: float=float(layout.soffit_y_m);var central: float=float(layout.central_ceiling_y_m)
@@ -178,10 +174,9 @@ func _roof() -> void:
     _solid(Vector3(half*2,.16,slab_end-slab_start),Vector3(CX,central+.08,(slab_end+slab_start)*.5),ceiling)
     # Continuous transverse slatted soffit around the end of the floating centre.
     for ends in [Vector2(ZA,slab_start),Vector2(slab_end,ZB)]:
-        box(Vector3(half*2,.09,ends.y-ends.x),Vector3(CX,soffit+.045,(ends.x+ends.y)*.5),_cladding(1.0,float(p.flat_plank_pitch_m)))
+        _flat_cream_slats(CX-half,CX+half,ends.x,ends.y)
     for end_z in [slab_start,slab_end]:
         box(Vector3(half*2,central-soffit,.07),Vector3(CX,(central+soffit)*.5,float(end_z)),cream)
-    var curved_finish:=_cladding(0.0,float(p.return_plank_pitch_m))
 
     for side in [-1.0,1.0]:
         for j in range(32):
@@ -189,17 +184,14 @@ func _roof() -> void:
             var a: Vector2=_photo_hood(side,t0);var b: Vector2=_photo_hood(side,t1)
             _tz_roof_strip(Vector3(a.x,a.y,ZA),Vector3(b.x,b.y,ZA),Vector3(b.x,b.y,ZB),Vector3(a.x,a.y,ZB),hood_green,Vector3(0,.06,0),Vector3(-side,-1,0))
             a=_photo_return(side,t0);b=_photo_return(side,t1)
-            _tz_roof_strip(Vector3(a.x,a.y,ZA),Vector3(b.x,b.y,ZA),Vector3(b.x,b.y,ZB),Vector3(a.x,a.y,ZB),curved_finish,Vector3(0,.045,0),Vector3(-side,-1,0))
+            _tz_roof_strip(Vector3(a.x,a.y,ZA),Vector3(b.x,b.y,ZA),Vector3(b.x,b.y,ZB),Vector3(a.x,a.y,ZB),column_enamel,Vector3(0,.045,0),Vector3(-side,-1,0))
         _green_rib_bank(side)
-        # Native slat faces with 9 mm open recesses and a dark backing 25 mm above.
-        box(Vector3(outer-half,.065,105),Vector3(CX+side*(outer+half)*.5,soffit+.0575,MID),black)
-        var slat_count: int=ceili((outer-half)/float(p.flat_plank_pitch_m))
-        var slat_pitch: float=(outer-half)/float(slat_count)
-        for slat in range(slat_count):
-            box(Vector3(slat_pitch-.009,.025,105),Vector3(CX+side*(half+(float(slat)+.5)*slat_pitch),soffit+.0125,MID),cream)
+        _cream_return_slats(side)
+        _flat_cream_slats(CX+half if side>0.0 else CX-outer,CX+outer if side>0.0 else CX-half,ZA,ZB)
         # A closed milk cove shell overlaps the slab and the wing. The only
         # opening faces the hall; no oblique sightline reaches world background.
-        box(Vector3(.10,.21,105),Vector3(CX+side*(half+.05),soffit+.175,MID),cream)
+        # Cream return overlaps the slat edge; no continuous dark slit under the lip.
+        box(Vector3(.10,.26,105),Vector3(CX+side*(half+.05),soffit+.11,MID),cream)
         var pocket_top: float=central+.16
         var pocket_bottom: float=soffit+.20
         box(Vector3(.06,pocket_top-pocket_bottom,105),Vector3(CX+side*(half+.38),(pocket_top+pocket_bottom)*.5,MID),cream)
@@ -225,6 +217,50 @@ func _roof() -> void:
         for z in layout.column_z_m:
             cylinder(.065,.008,Vector3(CX+side*3.92,soffit-.012,float(z)+1.8),black)
             annulus(Vector3(CX+side*3.92,0,float(z)+1.8),.065,.079,soffit-.02,soffit-.02,metal,32)
+
+func _flat_cream_slats(x0: float,x1: float,z0: float,z1: float) -> void:
+    var soffit: float=float(layout.soffit_y_m)
+    var width: float=x1-x0
+    var count: int=ceili(width/float(layout.photo_finish.flat_plank_pitch_m))
+    var pitch: float=width/float(count)
+    # Cream structural backing, flush painted perimeter, dark joints only BETWEEN slats.
+    box(Vector3(width,.065,z1-z0),Vector3((x0+x1)*.5,soffit+.0575,(z0+z1)*.5),cream)
+    for i in range(count):
+        var lo: float=x0+float(i)*pitch+(.006 if i>0 else 0.0)
+        var hi: float=x0+float(i+1)*pitch-(.006 if i<count-1 else 0.0)
+        box(Vector3(hi-lo,.025,z1-z0),Vector3((lo+hi)*.5,soffit+.0125,(z0+z1)*.5),column_enamel)
+        if i>0:
+            box(Vector3(.012,.006,z1-z0),Vector3(x0+float(i)*pitch,soffit+.011,(z0+z1)*.5),slat_recess)
+
+func _cream_return_slats(side: float) -> void:
+    # One native closed slat prototype, shared along Z. No shader/angle-based fading.
+    var count: int=ceili((ZB-ZA)/float(layout.photo_finish.return_plank_pitch_m))
+    var pitch: float=(ZB-ZA)/float(count)
+    var half_face: float=(pitch-.014)*.5
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var grooves:=SurfaceTool.new();grooves.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for j in range(32):
+        var p0: Vector2=_photo_return(side,float(j)*PI/64.0)
+        var p1: Vector2=_photo_return(side,float(j+1)*PI/64.0)
+        var a:=Vector3(p0.x-CX,p0.y-.012,-half_face)
+        var b:=Vector3(p1.x-CX,p1.y-.012,-half_face)
+        var c:=Vector3(p1.x-CX,p1.y-.012,half_face)
+        var d:=Vector3(p0.x-CX,p0.y-.012,half_face)
+        var n:=Vector3(-side*absf(p1.y-p0.y),-absf(p1.x-p0.x),0).normalized()
+        var up:=Vector3(0,.022,0)
+        _rib_quad(st,a,b,c,d,n)
+        _rib_quad(st,a+up,d+up,c+up,b+up,-n)
+        _rib_quad(st,a,a+up,b+up,b,Vector3.FORWARD)
+        _rib_quad(st,d,c,c+up,d+up,Vector3.BACK)
+        if j==0:_rib_quad(st,a,d,d+up,a+up,Vector3(side,0,0))
+        if j==31:_rib_quad(st,b,b+up,c+up,c,Vector3(-side,0,0))
+        for span in [Vector2(-pitch*.5,-half_face),Vector2(half_face,pitch*.5)]:
+            _rib_quad(grooves,Vector3(p0.x-CX,p0.y-.002,span.x),Vector3(p1.x-CX,p1.y-.002,span.x),Vector3(p1.x-CX,p1.y-.002,span.y),Vector3(p0.x-CX,p0.y-.002,span.y),n)
+    var mesh: ArrayMesh=st.commit();mesh.surface_set_material(0,column_enamel)
+    grooves.commit(mesh);mesh.surface_set_material(1,slat_recess)
+    var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=mesh;mm.instance_count=count
+    for i in range(count):mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(CX,0,ZA+(float(i)+.5)*pitch)))
+    var node:=MultiMeshInstance3D.new();node.name="CreamCurvedSlats";node.multimesh=mm;add_child(node)
 
 func _rib_quad(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,n: Vector3) -> void:
     st.set_normal(n)
@@ -709,10 +745,6 @@ func _portal_closure(direction: float) -> void:
             _solid(Vector3(1.202,top+0.42,0.20),Vector3(CX+side*3.821,(top-0.42)*0.5,z+0.05),wall_stone)
 
     _solid(Vector3(4.32,0.92,0.20),Vector3(CX,6.11,z+direction*0.05),cream)
-
-func _wall_panel_material() -> ShaderMaterial:
-    # Blank bays and decorated bays use exactly the same milk enamel shader.
-    return _panel_art_material(Vector2(0,1),false,false,0.8334,true)
 
 func _panel_art_material(crop: Vector2,central: bool,flipped: bool,_width: float,plain: bool=false) -> ShaderMaterial:
     var material=ShaderMaterial.new()

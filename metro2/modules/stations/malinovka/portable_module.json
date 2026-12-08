@@ -1156,5 +1156,11 @@
       "owner_floor.gdshader"
     ],
     "limitations": "Square tile and curved slat shader joints require baking/adaptation for Roblox; flat slat recesses are native geometry. Photo-proportioned dimensions; no engine run, export or visual verification."
+  },
+  "cream_slat_revision": {
+    "parameters": "art/station_layout.json::cream_slat_revision",
+    "geometry": "Native ArrayMesh/MultiMesh curved slats and native box flat slats with physical joints; no cladding shader required for requested cream faces. Existing roof collision geometry retained.",
+    "materials": "Wall backing, curved slat faces, flat slat faces and smooth columns share the same StandardMaterial3D. Decorative photographic overlays retain their original cutout shader.",
+    "limits": "Source-only modification; no engine run, visual verification or Roblox export. Removed shader sources remain saved. TZ76.1 pack exclusions retained."
   }
 }
