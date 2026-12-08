@@ -549,6 +549,22 @@ def build(key):
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
         'tools/automated_deploy/static_world/prebuild.gd','modules/line/line_tunnel_generator.gd'}]
+    if key=='ploshchad_lenina':
+        control['excluded_sources']=[
+            'res://modules/stations/ploshchad_lenina/art/exit_north.svg',
+            'res://modules/stations/ploshchad_lenina/art/exit_south.svg',
+            'res://modules/stations/ploshchad_lenina/art/lenin_relief.jpg',
+            'res://modules/stations/ploshchad_lenina/art/no_smoking.svg',
+            'res://modules/stations/ploshchad_lenina/art/order_face.jpg',
+            'res://modules/stations/ploshchad_lenina/art/platform_track1.svg',
+            'res://modules/stations/ploshchad_lenina/art/platform_track2.svg',
+            'res://modules/stations/ploshchad_lenina/art/sos_info.svg',
+            'res://modules/stations/ploshchad_lenina/art/stair_granite.jpg',
+            'res://modules/stations/ploshchad_lenina/art/station_letters.ttf',
+            'res://modules/stations/ploshchad_lenina/art/build_owner_signs.py',
+            'res://modules/stations/ploshchad_lenina/art/owner_sources.json',
+            'res://modules/stations/ploshchad_lenina/REFERENCES.md',
+        ]
     driver(control,stage,key+'-pack')
     pack=bundle/'module.pck';digest=hashlib.sha256(pack.read_bytes()).hexdigest();size=pack.stat().st_size;name=key+'-'+digest[:20]+'.pck'
     resources=json.loads((bundle/'resources.json').read_text())
