@@ -1511,9 +1511,9 @@
       "world_files": []
     },
     "petrovshchina": {
-      "file": "petrovshchina-e35335d61ba7244deef9.pck",
-      "sha256": "e35335d61ba7244deef90d28989c9a1708ef8470e04d72669a7c10e10f79d7e9",
-      "bytes": 7616096,
+      "file": "petrovshchina-13d110807d8c6eef23c8.pck",
+      "sha256": "13d110807d8c6eef23c821ce49d3b6524d762ff159698541050f92ecfcba70a3",
+      "bytes": 7617408,
       "warmup": [
         "res://modules/stations/petrovshchina/art/black_granite.jpg",
         "res://modules/stations/petrovshchina/art/dark_clean.png",
