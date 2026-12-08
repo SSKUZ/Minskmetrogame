@@ -577,11 +577,13 @@ def build(key):
         packed=set(resources)
         for source in excluded_sources:
             filename=source.rsplit('/',1)[-1]
-            imported_prefix='res://.godot/imported/'+filename+'-'
+            # Godot 4.3 imported filename is keyed by the full resource path.
+            # Do not mistake another module's same-named texture for this one.
+            imported_prefix=('res://.godot/imported/'+filename+'-'+
+                             hashlib.md5(source.encode('utf-8')).hexdigest()+'.')
             leftovers=sorted(path for path in packed if
                 path in {source,source+'.import',source+'.remap'} or
-                (path.startswith(imported_prefix) and
-                 path[len(imported_prefix):].split('.',1)[0].isalnum()))
+                path.startswith(imported_prefix))
             if leftovers:
                 raise RuntimeError('TZ77 excluded asset still packaged: '+source+' => '+', '.join(leftovers))
     if key in {'full_line','v106'}:
