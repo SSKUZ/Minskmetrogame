@@ -549,6 +549,16 @@ def build(key):
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
         'tools/automated_deploy/static_world/prebuild.gd','modules/line/line_tunnel_generator.gd'}]
+    if key=='oktyabrskaya':
+        control['excluded_sources']=[
+            'res://modules/stations/oktyabrskaya/art/exit_escalators.svg',
+            'res://modules/stations/oktyabrskaya/art/floor_grey_normal.png',
+            'res://modules/stations/oktyabrskaya/art/name_be.png',
+            'res://modules/stations/oktyabrskaya/art/name_ru.png',
+            'res://modules/stations/oktyabrskaya/art/station_letters.ttf',
+            'res://modules/stations/oktyabrskaya/art/owner_sources.json',
+            'res://modules/stations/oktyabrskaya/REFERENCES.md',
+        ]
     driver(control,stage,key+'-pack')
     pack=bundle/'module.pck';digest=hashlib.sha256(pack.read_bytes()).hexdigest();size=pack.stat().st_size;name=key+'-'+digest[:20]+'.pck'
     resources=json.loads((bundle/'resources.json').read_text())
