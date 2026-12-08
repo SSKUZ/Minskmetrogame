@@ -15,7 +15,7 @@ func _ready() -> void:
     _material=StandardMaterial3D.new()
     _material.albedo_color=Color("#657e91")
     _material.metallic=.35;_material.roughness=.17
-    material_override=_material
+    set_surface_override_material(0,_material) # Preserve the second, dark joint surface.
 
 func _process(delta: float) -> void:
     _elapsed+=delta

@@ -30,15 +30,15 @@
     {
       "track": 1,
       "direction_z": -1,
-      "nose_z": -10.788,
-      "tail_z": 69.94075107237697,
-      "train_root_stop_z": -0.732999694824219,
+      "nose_z": -6.688000000000001,
+      "tail_z": 74.04075107237696,
+      "train_root_stop_z": 3.3670003051757806,
       "occupied_z": [
-        -10.788,
-        69.94075107237697
+        -6.688000000000001,
+        74.04075107237696
       ],
-      "head_margin_m": 1.6999999999999993,
-      "tail_margin_m": 21.771248927623034,
+      "head_margin_m": 5.799999999999999,
+      "tail_margin_m": 17.67124892762304,
       "portal_z": -12.888,
       "clock_node": "Track1Portal1Clock",
       "clock_position_m": [
@@ -56,41 +56,42 @@
       "mirror_position_m": [
         -0.67,
         3.0005,
-        -11.888
+        -7.188000000000001
       ],
       "mirror_size_m": [
         0.5,
         2.64
       ],
       "mirror_normal": [
-        0.23242641822697457,
-        -0.06600616506569555,
-        0.9703716536891932
+        0.5850235232875141,
+        -0.5915615856631032,
+        0.554799393986708
       ],
       "active_cab_eye_m": [
         0.642,
         2.65,
-        -9.332999694824219
+        -5.232999694824219
       ],
-      "far_platform_target_m": [
-        -0.9199999999999999,
-        2.2805,
-        91.712
+      "wall_stop_x": 2.8600000000000003,
+      "stop_line_target_m": [
+        0.992,
+        -0.158,
+        -6.688000000000001
       ],
-      "wall_stop_x": 2.8600000000000003
+      "guard_approach_z_m": -7.638
     },
     {
       "track": 2,
       "direction_z": 1,
-      "nose_z": 90.012,
-      "tail_z": 9.283248927623035,
-      "train_root_stop_z": 79.95699969482422,
+      "nose_z": 86.512,
+      "tail_z": 5.783248927623035,
+      "train_root_stop_z": 76.45699969482422,
       "occupied_z": [
-        9.283248927623035,
-        90.012
+        5.783248927623035,
+        86.512
       ],
-      "head_margin_m": 1.7000000000000028,
-      "tail_margin_m": 21.771248927623034,
+      "head_margin_m": 5.200000000000003,
+      "tail_margin_m": 18.271248927623034,
       "portal_z": 92.112,
       "clock_node": "Track2Portal2Clock",
       "clock_position_m": [
@@ -108,31 +109,32 @@
       "mirror_position_m": [
         -10.07,
         3.0005,
-        91.112
+        87.012
       ],
       "mirror_size_m": [
         0.5,
         2.64
       ],
       "mirror_normal": [
-        -0.2324264182269745,
-        -0.06600616506569557,
-        -0.9703716536891932
+        -0.5850235232875134,
+        -0.5915615856631032,
+        -0.5547993939867086
       ],
       "active_cab_eye_m": [
         -11.382,
         2.65,
-        88.55699969482421
+        85.05699969482421
       ],
-      "far_platform_target_m": [
-        -9.82,
-        2.2805,
-        -12.488
+      "wall_stop_x": -13.600000000000001,
+      "stop_line_target_m": [
+        -11.732,
+        -0.158,
+        86.512
       ],
-      "wall_stop_x": -13.600000000000001
+      "guard_approach_z_m": 87.46199999999999
     }
   ],
-  "mirror_alignment_source": "Existing CAB_EYE (-0.35,2.65,-8.6), rotated by travel direction. Normal bisects the rays to the active eye and opposite boarding edge, including the last car. Existing planar reflector/frustum implementation retained.",
+  "mirror_alignment_source": "Normal bisects directions to active CAB_EYE at relocated nose stop and rail stop-line centre. Mirror placed .45m hall-side of guard approach; rail and wall marks share nose_z. Source formulas: petrovshchina.gd::_head_mirror_z/_tz_stop_z/_tz_aim_mirror.",
   "door_containment": "All unchanged passenger door transforms lie inside the full four-car envelope; the entire conservative envelope is opposite the boarding platform.",
   "collision_source": "structural_geometry.json",
   "limitations": [

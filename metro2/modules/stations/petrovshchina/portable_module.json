@@ -471,13 +471,13 @@
         0,
         0.992,
         0,
-        -0.732999694824219,
+        3.3670003051757806,
         1
       ],
       "node_path": "PassengerAnchors/V106StopTrack1",
       "properties": {
-        "train_root_stop_z": -0.732999694824219,
-        "nose_stop_z": -10.788,
+        "train_root_stop_z": 3.3670003051757806,
+        "nose_stop_z": -6.688000000000001,
         "direction_z": -1
       }
     },
@@ -499,13 +499,13 @@
         0,
         -11.732,
         0,
-        79.95699969482422,
+        76.45699969482422,
         1
       ],
       "node_path": "PassengerAnchors/V106StopTrack2",
       "properties": {
-        "train_root_stop_z": 79.95699969482422,
-        "nose_stop_z": 90.012,
+        "train_root_stop_z": 76.45699969482422,
+        "nose_stop_z": 86.512,
         "direction_z": 1
       }
     },
@@ -514,42 +514,42 @@
       "role": "waypoint",
       "node_path": "MalinovkaHeadDriverMirror",
       "transform": [
-        0.9724924504671765,
+        0.6881149019242184,
+        0.0,
+        -0.725601737697632,
         0,
-        -0.2329343980273118,
+        0.4292381145123143,
+        0.8062598156721907,
+        0.40706234250070145,
         0,
-        0.015375106325669172,
-        0.9978192151754344,
-        0.06419049721067921,
-        0,
-        0.23242641822697457,
-        -0.06600616506569555,
-        0.9703716536891932,
+        0.5850235232875141,
+        -0.5915615856631032,
+        0.554799393986708,
         0,
         -0.67,
         3.0005,
-        -11.888,
+        -7.188000000000001,
         1
       ],
       "properties": {
         "active_cab_eye_m": [
           0.642,
           2.65,
-          -9.332999694824219
-        ],
-        "far_platform_target_m": [
-          -0.9199999999999999,
-          2.2805,
-          91.712
+          -5.232999694824219
         ],
         "surface_size_m": [
           0.5,
           2.64
         ],
         "normal": [
-          0.23242641822697457,
-          -0.06600616506569555,
-          0.9703716536891932
+          0.5850235232875141,
+          -0.5915615856631032,
+          0.554799393986708
+        ],
+        "stop_line_target_m": [
+          0.992,
+          -0.158,
+          -6.688000000000001
         ]
       }
     },
@@ -604,42 +604,42 @@
       "role": "waypoint",
       "node_path": "UruchyeHeadDriverMirror",
       "transform": [
-        -0.9724924504671765,
+        -0.6881149019242193,
+        0.0,
+        0.7256017376976313,
         0,
-        0.23293439802731172,
+        -0.42923811451231386,
+        0.8062598156721907,
+        -0.40706234250070195,
         0,
-        -0.01537510632566917,
-        0.9978192151754344,
-        -0.06419049721067922,
-        0,
-        -0.2324264182269745,
-        -0.06600616506569557,
-        -0.9703716536891932,
+        -0.5850235232875134,
+        -0.5915615856631032,
+        -0.5547993939867086,
         0,
         -10.07,
         3.0005,
-        91.112,
+        87.012,
         1
       ],
       "properties": {
         "active_cab_eye_m": [
           -11.382,
           2.65,
-          88.55699969482421
-        ],
-        "far_platform_target_m": [
-          -9.82,
-          2.2805,
-          -12.488
+          85.05699969482421
         ],
         "surface_size_m": [
           0.5,
           2.64
         ],
         "normal": [
-          -0.2324264182269745,
-          -0.06600616506569557,
-          -0.9703716536891932
+          -0.5850235232875134,
+          -0.5915615856631032,
+          -0.5547993939867086
+        ],
+        "stop_line_target_m": [
+          -11.732,
+          -0.158,
+          86.512
         ]
       }
     },
@@ -662,21 +662,21 @@
         0,
         0.992,
         0,
-        -10.788,
+        -6.688000000000001,
         1
       ],
       "properties": {
         "track": 1,
         "direction_z": -1,
-        "nose_z": -10.788,
-        "tail_z": 69.94075107237697,
-        "train_root_stop_z": -0.732999694824219,
+        "nose_z": -6.688000000000001,
+        "tail_z": 74.04075107237696,
+        "train_root_stop_z": 3.3670003051757806,
         "occupied_z": [
-          -10.788,
-          69.94075107237697
+          -6.688000000000001,
+          74.04075107237696
         ],
-        "head_margin_m": 1.6999999999999993,
-        "tail_margin_m": 21.771248927623034,
+        "head_margin_m": 5.799999999999999,
+        "tail_margin_m": 17.67124892762304,
         "portal_z": -12.888,
         "clock_node": "Track1Portal1Clock",
         "clock_position_m": [
@@ -694,28 +694,29 @@
         "mirror_position_m": [
           -0.67,
           3.0005,
-          -11.888
+          -7.188000000000001
         ],
         "mirror_size_m": [
           0.5,
           2.64
         ],
         "mirror_normal": [
-          0.23242641822697457,
-          -0.06600616506569555,
-          0.9703716536891932
+          0.5850235232875141,
+          -0.5915615856631032,
+          0.554799393986708
         ],
         "active_cab_eye_m": [
           0.642,
           2.65,
-          -9.332999694824219
+          -5.232999694824219
         ],
-        "far_platform_target_m": [
-          -0.9199999999999999,
-          2.2805,
-          91.712
+        "wall_stop_x": 2.8600000000000003,
+        "stop_line_target_m": [
+          0.992,
+          -0.158,
+          -6.688000000000001
         ],
-        "wall_stop_x": 2.8600000000000003
+        "guard_approach_z_m": -7.638
       }
     },
     {
@@ -737,21 +738,21 @@
         0,
         -11.732,
         0,
-        90.012,
+        86.512,
         1
       ],
       "properties": {
         "track": 2,
         "direction_z": 1,
-        "nose_z": 90.012,
-        "tail_z": 9.283248927623035,
-        "train_root_stop_z": 79.95699969482422,
+        "nose_z": 86.512,
+        "tail_z": 5.783248927623035,
+        "train_root_stop_z": 76.45699969482422,
         "occupied_z": [
-          9.283248927623035,
-          90.012
+          5.783248927623035,
+          86.512
         ],
-        "head_margin_m": 1.7000000000000028,
-        "tail_margin_m": 21.771248927623034,
+        "head_margin_m": 5.200000000000003,
+        "tail_margin_m": 18.271248927623034,
         "portal_z": 92.112,
         "clock_node": "Track2Portal2Clock",
         "clock_position_m": [
@@ -769,28 +770,29 @@
         "mirror_position_m": [
           -10.07,
           3.0005,
-          91.112
+          87.012
         ],
         "mirror_size_m": [
           0.5,
           2.64
         ],
         "mirror_normal": [
-          -0.2324264182269745,
-          -0.06600616506569557,
-          -0.9703716536891932
+          -0.5850235232875134,
+          -0.5915615856631032,
+          -0.5547993939867086
         ],
         "active_cab_eye_m": [
           -11.382,
           2.65,
-          88.55699969482421
+          85.05699969482421
         ],
-        "far_platform_target_m": [
-          -9.82,
-          2.2805,
-          -12.488
+        "wall_stop_x": -13.600000000000001,
+        "stop_line_target_m": [
+          -11.732,
+          -0.158,
+          86.512
         ],
-        "wall_stop_x": -13.600000000000001
+        "guard_approach_z_m": 87.46199999999999
       }
     },
     {
@@ -979,5 +981,11 @@
     "functional_anchor": "PassengerAnchors/SecretLiftCabin",
     "reflection": "end_reflection.gd; one planar SubViewport 480x50, at most 2Hz and only near/in front of end. Native fan/slat UVs remain available; reflection requires Roblox adaptation.",
     "limits": "Source-only implementation. No game/scene/visual checks, local export or Roblox export. New cabin dimensions and finishes proportional, not surveyed."
+  },
+  "final_owner_details": {
+    "parameters": "art/station_layout.json::final_owner_details",
+    "operational_positions": "operational_markers.json",
+    "native_geometry": "Stronger two-material ribbed end faces; blue stair cladding extended to treads/landings. Mirror frames use existing geometry and reflection; supports remain vertical. No running rail, sleeper, train geometry or clock relocation.",
+    "aim_limit": "Analytically aimed at stop stripe from retained cab-eye coordinates. No visual or gameplay verification. Future line integration must consume relocated stop markers."
   }
 }

@@ -296,11 +296,11 @@ func _stairs(data: Dictionary) -> void:
             rod(a,b,0.025,metal);rod(b,c,0.025,metal);rod(c,d,0.025,metal)
             rod(d,d+Vector3(0,0,direction*3.4),0.025,metal)
             for p in [a,b,c,d]:rod(p,p+Vector3(side*0.10,-0.08,0),0.012,metal)
-        # Continuous sky-blue band just above the upper handrail, across both flights.
+        # Sky-blue cladding from each tread/landing to the existing top above the handrail.
         var band=[Vector2(start-direction*.25,FY),Vector2(start+direction*14.5*run,FY+15.0*rise),Vector2(start+direction*(14.5*run+landing),FY+15.0*rise),Vector2(finish,upper),Vector2(finish+direction*3.4,upper)]
         for j in range(band.size()-1):
             var a: Vector2=band[j];var b: Vector2=band[j+1]
-            quad(Vector3(x-side*.185,a.y+1.06,a.x),Vector3(x-side*.185,b.y+1.06,b.x),Vector3(x-side*.185,b.y+1.30,b.x),Vector3(x-side*.185,a.y+1.30,a.x),blue,Vector3(-side,0,0))
+            quad(Vector3(x-side*.185,a.y,a.x),Vector3(x-side*.185,b.y,b.x),Vector3(x-side*.185,b.y+1.30,b.x),Vector3(x-side*.185,a.y+1.30,a.x),blue,Vector3(-side,0,0))
         var sign_z=start-direction*0.2
         picture("no_smoking.svg",Vector2(0.22,0.22),Vector3(x-side*0.18,FY+2.45,sign_z),-side*PI/2.0)
         picture("free_wifi.svg",Vector2(0.29,0.16),Vector3(x-side*0.18,FY+1.7,sign_z),-side*PI/2.0)
@@ -448,23 +448,26 @@ func _ribbed_end(end: float,lift_end: bool) -> void:
     var direction: float=1.0 if lift_end else -1.0
     var finish: StandardMaterial3D=end_gloss if lift_end else end_ivory
     var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var recess:=SurfaceTool.new();recess.begin(Mesh.PRIMITIVE_TRIANGLES)
     for i in range(48):
         var x0: float=-8.6+float(i)*17.2/48.0;var x1: float=-8.6+float(i+1)*17.2/48.0
-        _end_quad(st,Vector3(x0,5.48,0),Vector3(x1,5.48,0),Vector3(x1,_vault_y(x1),0),Vector3(x0,_vault_y(x0),0),Vector3(0,0,direction))
+        _end_quad(recess,Vector3(x0,5.48,0),Vector3(x1,5.48,0),Vector3(x1,_vault_y(x1),0),Vector3(x0,_vault_y(x0),0),Vector3(0,0,direction))
     # Native raised slats and recessed joints share one continuous reflection UV map.
     for i in range(24):
-        var lo: float=5.48+float(i)*.075;var hi: float=minf(7.25,lo+.067)
+        var lo: float=5.48+float(i)*.075;var hi: float=minf(7.25,lo+.061)
         if hi<=lo:continue
         var half: float=8.6*sqrt(maxf(0.0,(7.25-hi)/1.45))
-        var a:=Vector3(-half,lo,direction*.020);var b:=Vector3(half,lo,direction*.020)
-        var c:=Vector3(half,hi,direction*.020);var d:=Vector3(-half,hi,direction*.020)
-        var back:=Vector3(0,0,-direction*.020)
+        var a:=Vector3(-half,lo,direction*.035);var b:=Vector3(half,lo,direction*.035)
+        var c:=Vector3(half,hi,direction*.035);var d:=Vector3(-half,hi,direction*.035)
+        var back:=Vector3(0,0,-direction*.035)
         _end_quad(st,a,b,c,d,Vector3(0,0,direction))
         _end_quad(st,a,a+back,b+back,b,Vector3.DOWN)
         _end_quad(st,d,c,c+back,d+back,Vector3.UP)
         _end_quad(st,a,d,d+back,a+back,Vector3.LEFT)
         _end_quad(st,b,b+back,c+back,c,Vector3.RIGHT)
     var mesh: ArrayMesh=st.commit();mesh.surface_set_material(0,finish)
+    recess.commit(mesh)
+    mesh.surface_set_material(1,_material(Color("#253a50") if lift_end else Color("#78766b"),.0,.62))
     var node:=MeshInstance3D.new();node.name="BlueRibbedLiftEnd" if lift_end else "IvoryRibbedOppositeEnd"
     node.mesh=mesh;node.position=Vector3(CX,6.365,end)
     if lift_end:
@@ -517,7 +520,7 @@ func _driver_mirror(data: Dictionary) -> void:
     var root=Node3D.new();root.name=str(data.name)
     root.position=Vector3(float(data.x_m),FY+1.82,float(data.z_m))
     var side: float=1.0 if int(data.engine_track)==1 else -1.0
-    root.position.z=ZA+1.0 if side>0.0 else ZB-1.0
+    root.position.z=_head_mirror_z(side)
     _tz_aim_mirror(root,side)
     root.set_meta("engine_track",int(data.engine_track));root.set_meta("departure_axis",str(data.departure_axis))
     add_child(root)
@@ -535,9 +538,13 @@ func _driver_mirror(data: Dictionary) -> void:
             var a=float(corner)*PI/2.0+float(i)*PI/16.0
             outline.append(Vector3(centre.x+0.06*cos(a),centre.y+0.06*sin(a),0.039))
     for i in range(outline.size()):rod(outline[i],outline[(i+1)%outline.size()],0.013,metal)
-    cylinder(0.065,0.48,Vector3(0,-1.58,0),metal)
-    cylinder(0.16,0.035,Vector3(0,-1.8025,0),metal)
     construction_transform=previous
+    # Stand stays vertical when the reflecting frame is tilted towards the stop line.
+    var bottom: Vector3=root.position+root.basis*Vector3(0,-1.36,0)
+    var stand_height: float=maxf(.20,bottom.y-FY)
+    cylinder(.045,stand_height,Vector3(root.position.x,FY+stand_height*.5,root.position.z),metal)
+    cylinder(.16,.035,Vector3(root.position.x,FY+.0175,root.position.z),metal)
+    rod(Vector3(root.position.x,bottom.y,root.position.z),bottom,.035,metal)
 func _portal_closure(direction: float) -> void:
     var end=ZA if direction<0.0 else ZB
     var z=end+direction*0.035;var top=5.37
@@ -622,19 +629,25 @@ const TZ_PORTAL_HALF := 1.94
 const TZ_PORTAL_TOP := 4.45
 var _tz_boxes: Array[Dictionary]=[]
 
+func _head_mirror_z(side: float) -> float:
+    var front: float=float(layout.malinovka_head.corridor_front_z_m) if side>0.0 else float(layout.stairs[1].start_z_m)
+    # The rail approaches 1.65m into the hall. Mirror is another .45m before it.
+    return front+side*(1.65+.45)
+
 func _tz_stop_z(side: float) -> float:
-    return ZA+2.10 if side>0.0 else ZB-2.10
+    return _head_mirror_z(side)+side*.50
 
 func _tz_aim_mirror(root: Node3D,side: float) -> void:
     var direction: float=-side
     var stop: float=_tz_stop_z(side)
     var train_root: float=stop+direction*TZ_NOSE_LOCAL_Z
     var eye:=Vector3((0.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
-    var target:=Vector3(CX+side*4.45,FY+1.10,ZB-.40 if side>0.0 else ZA+.40)
+    var target:=Vector3(.992 if side>0.0 else -11.732,-.158,stop)
     var normal: Vector3=((eye-root.position).normalized()+(target-root.position).normalized()).normalized()
     root.basis=Basis.looking_at(-normal,Vector3.UP)
     root.set_meta("active_cab_eye_m",eye)
-    root.set_meta("platform_far_target_m",target)
+    root.set_meta("stop_line_target_m",target)
+    root.set_meta("wall_stop_target_m",Vector3(CX+side*TZ_STOP_WALL_X,1.41,stop))
 
 func _tz_collision(label: String,size: Vector3,p: Vector3) -> void:
     var body:=StaticBody3D.new();body.name=label;body.position=p
