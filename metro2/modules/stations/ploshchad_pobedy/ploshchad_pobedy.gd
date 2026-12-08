@@ -486,11 +486,11 @@ func _ceilings() -> void:
         box(Vector3(0.008,0.004,SOUTH-NORTH if central else 105.0),Vector3(x,6.203,(SOUTH+NORTH)*0.5 if central else MID),seam)
     for side in [-1.0,1.0]:
         if not await _line_checkpoint(): return
-        box(Vector3(0.44,0.30,SOUTH-NORTH),Vector3(CX+side*COL_X,6.12,(SOUTH+NORTH)*0.5),white)
+        box(Vector3(0.44,0.30,SOUTH-NORTH),Vector3(CX+side*COL_X,6.12,(SOUTH+NORTH)*0.5),ceiling_light)
     for i in range(18):
         if not await _line_checkpoint(): return
         var z: float=-1.2+float(i)*PITCH
-        box(Vector3(17.9,0.30,0.44),Vector3(CX,6.12,z),white)
+        box(Vector3(17.9,0.30,0.44),Vector3(CX,6.12,z),ceiling_light)
     # Remove the six broad inherited fills: they washed out every ceiling bay equally.
     for child in get_children():
         if not await _line_checkpoint(): return

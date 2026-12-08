@@ -219,6 +219,14 @@ def plan():
     completed=state.get('boot',{}).get('source_commit','')
     if completed and not ancestor(completed,head):completed=''
     baseline=completed or POLICY['integration_base_commit']
+    # Use this module's published snapshot on a new module branch, as in the
+    # current Petrovshchina deployment. Preserve all ancestry/publication guards.
+    branch=os.environ['GITHUB_REF_NAME']
+    scoped=branch.removeprefix(POLICY['branch_prefix']).split('/')[0]
+    scoped=POLICY.get('branch_scope_aliases',{}).get(scoped,scoped)
+    module_base=state.get('modules',{}).get(scoped,{}).get('source_commit','')
+    if branch.startswith(POLICY['branch_prefix']) and scoped not in {'integration','boot'} and module_base and ancestor(module_base,head):
+        baseline=module_base
     if not before or set(before)=={'0'}:before=baseline
     git('fetch','--filter=blob:none','--depth=1','origin',before)
     changed=git('diff','--name-only',before,head).decode().splitlines()
