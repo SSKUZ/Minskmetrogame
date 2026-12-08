@@ -1,3 +1,4 @@
+# TZ79.1: module-scoped source revision for automatic PCK repack; runtime unchanged.
 extends "res://modules/stations/yakuba_kolasa/station_builder.gd"
 
 # TZ75.4: conservative V106 bounds, inherited train stop and track frames retained.
