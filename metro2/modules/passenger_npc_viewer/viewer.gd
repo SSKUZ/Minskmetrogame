@@ -44,6 +44,10 @@ var _load_last_progress: int = 0
 var _load_stage: String = ""
 var _updating_display: bool = false
 var _old_pan: bool
+# Keep only the most recently used imported model between preview worlds.
+# The entire NPC scene is never retained, preventing duplicate actor trees.
+var _cached_model_path: String = ""
+var _cached_model: PackedScene
 
 func _button(parent: Node, title: String, callback: Callable) -> Button:
     var button: Button = Button.new()
@@ -255,8 +259,13 @@ func _filter() -> void:
         for button in _buttons.values(): button.disabled=true
         status.text="В этой категории нет зарегистрированных NPC"
         return
+    var previous_id: String = str(selected.get("id",""))
     selected = filtered[0]
-    call_deferred("_reload")
+    # Changing a list filter must not rebuild the same already displayed NPC.
+    if is_instance_valid(world) and not busy and previous_id==str(selected.get("id","")):
+        _report()
+    else:
+        call_deferred("_reload")
 
 func _reload() -> void:
     if selected.is_empty() or packs==null: return
@@ -273,13 +282,17 @@ func _reload() -> void:
         world=null
         await get_tree().process_frame
     if not is_inside_tree() or token!=serial: return
-    packs.release_module_resources("v106")
+    # V106 is already mounted and warmed for this viewer session. Do not
+    # discard its warmup references on every actor/category selection.
     _progress("Создание среды просмотра…")
     world = World.new()
     if world==null:
         _load_failed("Не удалось создать среду просмотра",token)
         return
     world.load_progress.connect(_world_progress.bind(token))
+    var model_path: String = str(selected.get("resource",""))
+    if _cached_model!=null and model_path==_cached_model_path:
+        world.spawner.cache[model_path]=_cached_model
     add_child(world)
     if not world.is_node_ready(): await world.ready
     if token!=serial or not is_inside_tree(): return
@@ -298,6 +311,11 @@ func _reload() -> void:
     if world.primary()==null:
         _load_failed("Модель не создала игрового NPC",token)
         return
+    # One retained PackedScene accelerates switching back to the same actor;
+    # replacing it releases the previous strong reference.
+    if world.spawner.cache.has(model_path):
+        _cached_model_path=model_path
+        _cached_model=world.spawner.cache[model_path] as PackedScene
     _progress("Подготовка списка анимаций…")
     await get_tree().process_frame
     if token!=serial or not is_inside_tree(): return
