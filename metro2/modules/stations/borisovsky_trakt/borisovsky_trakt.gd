@@ -1,6 +1,7 @@
 extends "res://modules/stations/borisovsky_trakt/station_base.gd"
 ## Owner photographs 6715–6732. +Z west/Vostok; -Z east/Uruchye.
 ## StationBase dimensions are retained as estimates, not a measured survey.
+# TZ77.1: module-scoped source marker requests CI repack; no runtime behaviour changed.
 const DIR := "res://modules/stations/borisovsky_trakt/textures/"
 const ART := "res://modules/stations/borisovsky_trakt/art_v69/"
 const CX := -5.37
