@@ -549,6 +549,13 @@ def build(key):
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
         'tools/automated_deploy/static_world/prebuild.gd','modules/line/line_tunnel_generator.gd'}]
+    if key=='ploshchad_pobedy':
+        control['excluded_sources']=[
+            'res://modules/stations/ploshchad_pobedy/art/developer_sticker_source.jpg',
+            'res://modules/stations/ploshchad_pobedy/art/station_letters.ttf',
+            'res://modules/stations/ploshchad_pobedy/art/owner_sources.json',
+            'res://modules/stations/ploshchad_pobedy/REFERENCES.md',
+        ]
     driver(control,stage,key+'-pack')
     pack=bundle/'module.pck';digest=hashlib.sha256(pack.read_bytes()).hexdigest();size=pack.stat().st_size;name=key+'-'+digest[:20]+'.pck'
     resources=json.loads((bundle/'resources.json').read_text())
