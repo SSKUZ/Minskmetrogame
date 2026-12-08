@@ -562,6 +562,9 @@ def build(key):
             'res://modules/stations/borisovsky_trakt/REFERENCES.md',
             'res://modules/stations/borisovsky_trakt/REFINEMENT_V69.md',
             'res://modules/stations/borisovsky_trakt/art_v69/reference_sources.json',
+            # Orphaned shader exists in inherited PCK, not in current Git sources.
+            # Current graffiti uses StandardMaterial3D (borisovsky_trakt.gd::_creator_graffiti).
+            'res://modules/stations/borisovsky_trakt/graffiti_paint.gdshader',
         ]
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
     if excluded_sources:control['excluded_sources']=excluded_sources
