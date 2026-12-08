@@ -54,7 +54,9 @@ func _process(delta: float) -> void:
 func _create_reflection(viewer: Camera3D) -> void:
     _view=SubViewport.new()
     _view.name="NearestMirrorReflection"
-    _view.size=Vector2i(192,512)
+    var size: Vector2=get_meta("mirror_size",Vector2(0.50,2.64))
+    # Match the physical frame so the reflected platform is not squeezed sideways.
+    _view.size=Vector2i(maxi(64,roundi(512.0*size.x/size.y)),512)
     _view.world_3d=get_viewport().world_3d
     _view.handle_input_locally=false
     _view.render_target_update_mode=SubViewport.UPDATE_DISABLED

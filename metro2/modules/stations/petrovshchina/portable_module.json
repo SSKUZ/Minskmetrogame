@@ -514,17 +514,17 @@
       "role": "waypoint",
       "node_path": "MalinovkaHeadDriverMirror",
       "transform": [
-        0.6881149019242184,
-        0.0,
-        -0.725601737697632,
+        0.9591314737916203,
         0,
-        0.4292381145123143,
-        0.8062598156721907,
-        0.40706234250070145,
+        -0.2829608029079546,
         0,
-        0.5850235232875141,
-        -0.5915615856631032,
-        0.554799393986708,
+        0,
+        1,
+        0,
+        0,
+        0.2829608029079546,
+        0,
+        0.9591314737916203,
         0,
         -0.67,
         3.0005,
@@ -542,14 +542,19 @@
           2.64
         ],
         "normal": [
-          0.5850235232875141,
-          -0.5915615856631032,
-          0.554799393986708
+          0.2829608029079546,
+          0,
+          0.9591314737916203
         ],
         "stop_line_target_m": [
           0.992,
           -0.158,
           -6.688000000000001
+        ],
+        "platform_target_m": [
+          -1.12,
+          2.65,
+          18.811999999999998
         ]
       }
     },
@@ -604,17 +609,17 @@
       "role": "waypoint",
       "node_path": "UruchyeHeadDriverMirror",
       "transform": [
-        -0.6881149019242193,
-        0.0,
-        0.7256017376976313,
+        -0.9591314737916206,
         0,
-        -0.42923811451231386,
-        0.8062598156721907,
-        -0.40706234250070195,
+        0.2829608029079539,
         0,
-        -0.5850235232875134,
-        -0.5915615856631032,
-        -0.5547993939867086,
+        0,
+        1,
+        0,
+        0,
+        -0.2829608029079539,
+        0,
+        -0.9591314737916206,
         0,
         -10.07,
         3.0005,
@@ -632,14 +637,19 @@
           2.64
         ],
         "normal": [
-          -0.5850235232875134,
-          -0.5915615856631032,
-          -0.5547993939867086
+          -0.2829608029079539,
+          0,
+          -0.9591314737916206
         ],
         "stop_line_target_m": [
           -11.732,
           -0.158,
           86.512
+        ],
+        "platform_target_m": [
+          -9.620000000000001,
+          2.65,
+          61.012
         ]
       }
     },
@@ -701,9 +711,9 @@
           2.64
         ],
         "mirror_normal": [
-          0.5850235232875141,
-          -0.5915615856631032,
-          0.554799393986708
+          0.2829608029079546,
+          0,
+          0.9591314737916203
         ],
         "active_cab_eye_m": [
           0.642,
@@ -716,7 +726,12 @@
           -0.158,
           -6.688000000000001
         ],
-        "guard_approach_z_m": -7.638
+        "guard_approach_z_m": -7.638,
+        "platform_target_m": [
+          -1.12,
+          2.65,
+          18.811999999999998
+        ]
       }
     },
     {
@@ -777,9 +792,9 @@
           2.64
         ],
         "mirror_normal": [
-          -0.5850235232875134,
-          -0.5915615856631032,
-          -0.5547993939867086
+          -0.2829608029079539,
+          0,
+          -0.9591314737916206
         ],
         "active_cab_eye_m": [
           -11.382,
@@ -792,7 +807,12 @@
           -0.158,
           86.512
         ],
-        "guard_approach_z_m": 87.46199999999999
+        "guard_approach_z_m": 87.46199999999999,
+        "platform_target_m": [
+          -9.620000000000001,
+          2.65,
+          61.012
+        ]
       }
     },
     {
@@ -985,7 +1005,7 @@
   "final_owner_details": {
     "parameters": "art/station_layout.json::final_owner_details",
     "operational_positions": "operational_markers.json",
-    "native_geometry": "Stronger two-material ribbed end faces; blue stair cladding extended to treads/landings. Mirror frames use existing geometry and reflection; supports remain vertical. No running rail, sleeper, train geometry or clock relocation.",
-    "aim_limit": "Analytically aimed at stop stripe from retained cab-eye coordinates. No visual or gameplay verification. Future line integration must consume relocated stop markers."
+    "native_geometry": "Stronger two-material ribbed end faces; blue stair cladding extended to treads/landings. Mirror frames use existing geometry and reflection; frames and supports remain vertical. No running rail, sleeper, train geometry or clock relocation.",
+    "aim_limit": "Vertical frame (zero pitch and roll); horizontal surface normal bisects directions to active cab eye at the unchanged stop and the boarding platform 26 m into the hall. Rail stop-line coordinates are retained as markers, not mirror aim targets. Source-only calculation; no game or visual verification."
   }
 }

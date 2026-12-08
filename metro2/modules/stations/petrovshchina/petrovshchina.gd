@@ -539,12 +539,11 @@ func _driver_mirror(data: Dictionary) -> void:
             outline.append(Vector3(centre.x+0.06*cos(a),centre.y+0.06*sin(a),0.039))
     for i in range(outline.size()):rod(outline[i],outline[(i+1)%outline.size()],0.013,metal)
     construction_transform=previous
-    # Stand stays vertical when the reflecting frame is tilted towards the stop line.
+    # Upright frame joins the vertical post directly, with no sloping support.
     var bottom: Vector3=root.position+root.basis*Vector3(0,-1.36,0)
     var stand_height: float=maxf(.20,bottom.y-FY)
     cylinder(.045,stand_height,Vector3(root.position.x,FY+stand_height*.5,root.position.z),metal)
     cylinder(.16,.035,Vector3(root.position.x,FY+.0175,root.position.z),metal)
-    rod(Vector3(root.position.x,bottom.y,root.position.z),bottom,.035,metal)
 func _portal_closure(direction: float) -> void:
     var end=ZA if direction<0.0 else ZB
     var z=end+direction*0.035;var top=5.37
@@ -642,11 +641,16 @@ func _tz_aim_mirror(root: Node3D,side: float) -> void:
     var stop: float=_tz_stop_z(side)
     var train_root: float=stop+direction*TZ_NOSE_LOCAL_Z
     var eye:=Vector3((0.992 if side>0.0 else -11.732)-side*.35,2.65,train_root+direction*8.6)
-    var target:=Vector3(.992 if side>0.0 else -11.732,-.158,stop)
-    var normal: Vector3=((eye-root.position).normalized()+(target-root.position).normalized()).normalized()
+    # Keep the tall frame plumb. Aim across the boarding edge, not down at rail paint.
+    var target:=Vector3(CX+side*4.25,eye.y,root.position.z+side*26.0)
+    var to_eye: Vector3=eye-root.position
+    var to_platform: Vector3=target-root.position
+    to_eye.y=0.0;to_platform.y=0.0
+    var normal: Vector3=(to_eye.normalized()+to_platform.normalized()).normalized()
     root.basis=Basis.looking_at(-normal,Vector3.UP)
     root.set_meta("active_cab_eye_m",eye)
-    root.set_meta("stop_line_target_m",target)
+    root.set_meta("platform_target_m",target)
+    root.set_meta("stop_line_target_m",Vector3(.992 if side>0.0 else -11.732,-.158,stop))
     root.set_meta("wall_stop_target_m",Vector3(CX+side*TZ_STOP_WALL_X,1.41,stop))
 
 func _tz_collision(label: String,size: Vector3,p: Vector3) -> void:
