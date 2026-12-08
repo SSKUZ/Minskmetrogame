@@ -1508,9 +1508,9 @@
       "world_files": []
     },
     "petrovshchina": {
-      "file": "petrovshchina-b5065df2a1ad0f79b5e4.pck",
-      "sha256": "b5065df2a1ad0f79b5e47a4051bc2733721bae579084211dfc752a694374b081",
-      "bytes": 6684448,
+      "file": "petrovshchina-39f491078d9916ac038d.pck",
+      "sha256": "39f491078d9916ac038db95ebe2592e30a0b7df40e2e69edc0dddd97874ca81c",
+      "bytes": 7394112,
       "warmup": [
         "res://modules/stations/petrovshchina/art/black_granite.jpg",
         "res://modules/stations/petrovshchina/art/dark_clean.png",
@@ -1525,6 +1525,7 @@
         "res://modules/stations/petrovshchina/art/head_exit.svg",
         "res://modules/stations/petrovshchina/art/head_lift.svg",
         "res://modules/stations/petrovshchina/art/lift.svg",
+        "res://modules/stations/petrovshchina/art/lift_graffiti_03.png",
         "res://modules/stations/petrovshchina/art/nameplate.png",
         "res://modules/stations/petrovshchina/art/no_smoking.svg",
         "res://modules/stations/petrovshchina/art/oak_clean.png",

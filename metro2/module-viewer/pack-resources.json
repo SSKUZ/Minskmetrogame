@@ -34534,6 +34534,7 @@
       "res://.godot/imported/head_exit.svg-4c1dddda276d1255ab0d54872a83f57e.ctex",
       "res://.godot/imported/head_lift.svg-58f4cb45c3cafbfc38685d1397904a4d.ctex",
       "res://.godot/imported/lift.svg-7ef8587b97bd4d600707ee3b2794f733.ctex",
+      "res://.godot/imported/lift_graffiti_03.png-cb18336f386ee51fefaec47e4ba919b0.ctex",
       "res://.godot/imported/nameplate.png-587ec9d842040e0663de946481a4c4f3.ctex",
       "res://.godot/imported/no_smoking.svg-067f8a4016086e884f4dc342e738f67c.ctex",
       "res://.godot/imported/oak_clean.png-d6fdca9c8feff546faac8217f2607d2b.ctex",
@@ -34582,6 +34583,8 @@
       "res://modules/stations/petrovshchina/art/head_wayfinding.json",
       "res://modules/stations/petrovshchina/art/lift.svg.import",
       "res://modules/stations/petrovshchina/art/lift.svg.remap",
+      "res://modules/stations/petrovshchina/art/lift_graffiti_03.png.import",
+      "res://modules/stations/petrovshchina/art/lift_graffiti_03.png.remap",
       "res://modules/stations/petrovshchina/art/name_relief.json",
       "res://modules/stations/petrovshchina/art/nameplate.png.import",
       "res://modules/stations/petrovshchina/art/nameplate.png.remap",
@@ -34621,6 +34624,8 @@
       "res://modules/stations/petrovshchina/art/wall_uruchye.svg.remap",
       "res://modules/stations/petrovshchina/connector_trackwork.gd",
       "res://modules/stations/petrovshchina/driver_mirrors.gd",
+      "res://modules/stations/petrovshchina/end_reflection.gd",
+      "res://modules/stations/petrovshchina/natural_oak.gdshader",
       "res://modules/stations/petrovshchina/operational_markers.json",
       "res://modules/stations/petrovshchina/petrovshchina.gd",
       "res://modules/stations/petrovshchina/petrovshchina.tscn",
@@ -34631,7 +34636,8 @@
       "res://modules/stations/petrovshchina/structural_geometry.json",
       "res://modules/stations/petrovshchina/track_detail.gd",
       "res://modules/stations/petrovshchina/track_path.gd",
-      "res://modules/stations/petrovshchina/tunnel_connections.json"
+      "res://modules/stations/petrovshchina/tunnel_connections.json",
+      "res://modules/stations/petrovshchina/worn_floor.gdshader"
     ],
     "malinovka": [
       "res://.godot/imported/bark_stone.jpg-bdb858a99ef7ac5ddd30945280d7d69c.ctex",
