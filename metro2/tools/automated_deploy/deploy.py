@@ -545,7 +545,26 @@ def build(key):
     if key=='full_line':
         live_base={'res://'+name for name in copied if name.startswith('modules/line/prebuilt/base/')}
         own=[name for name in own if not name.startswith('res://modules/line/prebuilt/base/') or name in live_base]
+    # TZ77: Borisovsky Trakt only. Legacy texture set and offline-only inputs
+    # remain in Git/staging for provenance, but must not ship in the PCK.
+    excluded_sources=[]
+    if key=='borisovsky_trakt':
+        excluded_sources=[
+            'res://modules/stations/borisovsky_trakt/textures/direction_1.jpg',
+            'res://modules/stations/borisovsky_trakt/textures/direction_2.jpg',
+            'res://modules/stations/borisovsky_trakt/textures/exit.jpg',
+            'res://modules/stations/borisovsky_trakt/textures/floor.jpg',
+            'res://modules/stations/borisovsky_trakt/textures/granite.jpg',
+            'res://modules/stations/borisovsky_trakt/textures/marble.jpg',
+            'res://modules/stations/borisovsky_trakt/textures/name.png',
+            'res://modules/stations/borisovsky_trakt/textures/wall_map.jpg',
+            'res://modules/stations/borisovsky_trakt/build_textures.py',
+            'res://modules/stations/borisovsky_trakt/REFERENCES.md',
+            'res://modules/stations/borisovsky_trakt/REFINEMENT_V69.md',
+            'res://modules/stations/borisovsky_trakt/art_v69/reference_sources.json',
+        ]
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
+    if excluded_sources:control['excluded_sources']=excluded_sources
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
         'tools/automated_deploy/static_world/prebuild.gd','modules/line/line_tunnel_generator.gd'}]
