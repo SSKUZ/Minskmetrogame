@@ -171,7 +171,7 @@ func complete(agents: Array) -> bool:
     for d in layout.doors:
         if d.active!=null or not d.enter.is_empty() or not d.exit.is_empty(): return false
     for a in agents:
-        if a.state in ["boarding","alighting","queueing","queued","settling","sittingDown","standingUp","exitQueued"]: return false
+        if a.state in ["boarding","alighting","queueing","queued","settling","aligningSeat","sittingDown","standingUp","exitQueued"]: return false
     return true
 
 func refresh_waiting_bays() -> void:

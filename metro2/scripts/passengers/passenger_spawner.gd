@@ -23,6 +23,8 @@ func spawn_one(parent: Node3D,i: int,count: int,navigation: RefCounted,available
     var a=Agent.new()
     a.name="Passenger%02d"%i
     parent.add_child(a)
+    a.set_meta("passenger_model",filename)
+    a.set_meta("passenger_child",filename.begins_with("boy-") or filename.begins_with("girl-"))
     a.setup(cache[filename],stable_id if stable_id>=0 else i)
     # Adjacent companions share a door and remain together in one car.
     a.group_id=int(i/2) if i%6<2 else -1

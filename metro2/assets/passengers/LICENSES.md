@@ -10,3 +10,11 @@ Character bodies, skin, hair and clothing derive from the MakeHuman core CC0 dat
 - Far atlases are rendered directly from these same textured character models, without external runtime requests.
 
 The local Three.js GLTFLoader, SkeletonUtils and BufferGeometryUtils addons are r161, MIT, covered by `js/vendor/THREE-LICENSE.txt`.
+
+## Station duty officer derivative
+
+`station_duty_officer/station_duty_officer.glb` is a project derivative of the
+CC0 `woman-skirt.glb` body, rig, hair and motion clips listed above. Its uniform,
+pilotka, signal disc and closed signal grip are generated project geometry; the
+owner-supplied uniform photograph is retained only as a local visual reference.
+The original passenger model is not modified.
