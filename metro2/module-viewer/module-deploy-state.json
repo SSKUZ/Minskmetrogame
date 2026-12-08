@@ -72,8 +72,8 @@
       "dependencies": []
     },
     "grushevka": {
-      "source_commit": "d7fdc5eb3340585a4cf0dca0f6ecf4bb928fbfb1",
-      "pack_sha256": "7e35732c6e445f9d4e49bf8bf6c21b15ed00fbd9b57a6ba9756e47dcacbdb480",
+      "source_commit": "10f499f93cc9c706c18034f904f35df60a95c9ca",
+      "pack_sha256": "5812b4306e46d8eef74070a3c07a1569b4b0492782cf571e4c14526a9ee91c94",
       "category": "station",
       "scene": "modules/stations/grushevka/grushevka.tscn",
       "dependencies": []
