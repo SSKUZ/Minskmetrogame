@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "station": "petrovshchina",
+  "exclude": [
+    "modules/stations/petrovshchina/art/black_granite.jpg",
+    "modules/stations/petrovshchina/art/exit.svg",
+    "modules/stations/petrovshchina/art/exit_north.jpg",
+    "modules/stations/petrovshchina/art/exit_south.jpg",
+    "modules/stations/petrovshchina/art/floor_granite.jpg",
+    "modules/stations/petrovshchina/art/lift.svg",
+    "modules/stations/petrovshchina/art/seat_wood.jpg",
+    "modules/stations/petrovshchina/art/side_exit.jpg",
+    "modules/stations/petrovshchina/art/stair_clean.png",
+    "modules/stations/petrovshchina/art/stair_granite.jpg",
+    "modules/stations/petrovshchina/art/wall_route.png",
+    "modules/stations/petrovshchina/art/wall_stone.jpg",
+    "modules/stations/petrovshchina/art/build_detail_signs.py",
+    "modules/stations/petrovshchina/art/build_finish_maps.py",
+    "modules/stations/petrovshchina/art/build_head_signs.py",
+    "modules/stations/petrovshchina/art/owner_sources.json"
+  ]
+}
