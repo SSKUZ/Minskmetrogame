@@ -555,9 +555,9 @@
       "embedded_station_archives": 1
     },
     "ploshchad_pobedy": {
-      "file": "ploshchad_pobedy-d0a3fe1effc9abf1ab88.pck",
-      "sha256": "d0a3fe1effc9abf1ab88342f540825fee585dc2e8f11c5372a582eefc2bf2edf",
-      "bytes": 21218656,
+      "file": "ploshchad_pobedy-4ae742aa21830cf8004b.pck",
+      "sha256": "4ae742aa21830cf8004b9b4172771623f2a1cece4f3f25254d81b28017c47286",
+      "bytes": 20357824,
       "warmup": [
         "res://modules/stations/ploshchad_pobedy/art/bench_oak.jpg",
         "res://modules/stations/ploshchad_pobedy/art/burger_ad.jpg",
@@ -568,7 +568,6 @@
         "res://modules/stations/ploshchad_pobedy/art/column_marble_alt.jpg",
         "res://modules/stations/ploshchad_pobedy/art/control_booth.svg",
         "res://modules/stations/ploshchad_pobedy/art/developer_sticker.jpg",
-        "res://modules/stations/ploshchad_pobedy/art/developer_sticker_source.jpg",
         "res://modules/stations/ploshchad_pobedy/art/escalator_oak.jpg",
         "res://modules/stations/ploshchad_pobedy/art/escalator_warning.svg",
         "res://modules/stations/ploshchad_pobedy/art/exit_escalators.svg",
