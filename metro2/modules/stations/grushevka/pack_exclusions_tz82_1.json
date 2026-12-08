@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "station": "grushevka",
+  "exclude": [
+    "modules/stations/grushevka/art/seat_wood.jpg",
+    "modules/stations/grushevka/art/service_stone.jpg",
+    "modules/stations/grushevka/art/wall_route.svg",
+    "modules/stations/grushevka/art/build_owner_routes.py",
+    "modules/stations/grushevka/art/owner_sources.json"
+  ]
+}
