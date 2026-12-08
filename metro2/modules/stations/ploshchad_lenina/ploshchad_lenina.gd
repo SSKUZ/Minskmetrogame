@@ -1,3 +1,4 @@
+# TZ81.1: module-specific source revision for automatic PCK repack; runtime unchanged.
 extends "res://modules/stations/ploshchad_lenina/station_builder.gd"
 
 # TZ75.5: portable head-stop envelope; original Station Base frames remain intact.
