@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "station": "vostok",
+  "exclude": [
+    "modules/stations/vostok/art/direction_north.svg",
+    "modules/stations/vostok/art/direction_south.svg",
+    "modules/stations/vostok/art/exit.svg",
+    "modules/stations/vostok/art/grey_granite.jpg",
+    "modules/stations/vostok/art/line.svg",
+    "modules/stations/vostok/art/name_be.svg",
+    "modules/stations/vostok/art/name_ru.svg",
+    "modules/stations/vostok/art/network.svg",
+    "modules/stations/vostok/art/photo_assets.json",
+    "modules/stations/vostok/REFERENCES.md"
+  ]
+}
