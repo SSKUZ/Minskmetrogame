@@ -442,14 +442,19 @@ func _valid_manifest(data: Dictionary) -> bool:
         if total!=int(info.bytes): return false
     return true
 
-func prepare_model_resource(path: String, consumer: Node) -> PackedScene:
+func prepare_model_resource(path: String, consumer: Node, current: Callable = Callable()) -> PackedScene:
     # Keep Godot's typed texture workaround but restrict it to one requested
     # model. PackedScene then owns its dependencies; no session-wide warm cache.
     var pending: Array[String]=[path]
     var visited: Dictionary={}
     var warmed: Array[Resource]=[]
+    error_message=""
+    var consumer_ref: WeakRef=weakref(consumer)
+    if not ResourceLoader.exists(path):
+        _fail("Модель отсутствует в подключённом пакете: "+path,false)
+        return null
     while not pending.is_empty():
-        if not is_instance_valid(consumer) or not consumer.is_inside_tree(): return null
+        if not _consumer_alive(consumer_ref) or (current.is_valid() and not current.call()): return null
         var resource_path: String=pending.pop_back()
         if visited.has(resource_path): continue
         visited[resource_path]=true
@@ -459,9 +464,19 @@ func prepare_model_resource(path: String, consumer: Node) -> PackedScene:
                 if field.begins_with("res://"): dependency=field
             if not visited.has(dependency): pending.append(dependency)
         if resource_path.get_extension().to_lower() in ["png","jpg","jpeg","webp","svg","ctex"] and not _import_settings_only(resource_path):
-            var texture := ResourceLoader.load(resource_path,"Texture2D",ResourceLoader.CACHE_MODE_REUSE)
-            if texture==null: return null
+            progress.emit("Подготовка текстуры NPC: "+resource_path.get_file())
+            # Match the existing V106/imported-texture workaround: resolve the
+            # native CompressedTexture2D without forcing the generic type hint.
+            var texture := ResourceLoader.load(resource_path,"",ResourceLoader.CACHE_MODE_REUSE) as Texture2D
+            if texture==null:
+                _fail("Не удалось прочитать текстуру выбранного NPC: "+resource_path,false)
+                return null
             warmed.append(texture)
         await get_tree().process_frame
-    if not is_instance_valid(consumer) or not consumer.is_inside_tree(): return null
-    return ResourceLoader.load(path,"PackedScene",ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+    if not _consumer_alive(consumer_ref) or (current.is_valid() and not current.call()): return null
+    progress.emit("Чтение сцены NPC: "+path.get_file())
+    var scene := ResourceLoader.load(path,"PackedScene",ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+    if scene==null or not scene.can_instantiate():
+        _fail("Не удалось создать PackedScene выбранного NPC: "+path,false)
+        return null
+    return scene

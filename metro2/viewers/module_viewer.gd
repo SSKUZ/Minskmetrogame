@@ -223,13 +223,8 @@ func open_module(key: String) -> void:
         _set_status("Ошибка загрузки модуля: " + key + ". Можно повторить выбор.")
         busy = false
         return
-    if key=="passenger_npc_viewer" and not _attach_npc_memory_lifecycle(active_module):
-        active_module.free()
-        active_module=null
-        _set_status("Не удалось подготовить безопасную загрузку NPC")
-        busy=false
-        _menu.show()
-        return
+    # The optional NPC controller owns actor selection and cancellation. Do not
+    # replace its script with a host subclass that navigates the whole page.
     active_key = key
     if key=="full_line": active_module.set("pack_loader",_pack_loader)
     if key=="startup_main_menu":
@@ -594,66 +589,3 @@ func _discard_tunnel_connections() -> void:
     _connection_preview = null
     _pack_loader.release_module_resources("tunnel_connector")
     _pack_loader.release_module_resources("tunnel_16m")
-
-# Compile this small host subclass only AFTER the optional published NPC PCK is
-# mounted. A static extends/preload here would pull the entire NPC dependency
-# graph into boot or overwrite newer independently published actor scripts.
-# The mounted scene/controller remains the authoritative base implementation.
-func _attach_npc_memory_lifecycle(module: Node3D) -> bool:
-    var base := module.get_script() as Script
-    if base==null or base.resource_path.is_empty(): return false
-    var adapter := GDScript.new()
-    adapter.source_code = "extends "+JSON.stringify(base.resource_path)+"\n"+NPC_MEMORY_LIFECYCLE
-    if adapter.reload()!=OK: return false
-    module.set_script(adapter)
-    return true
-
-const NPC_MEMORY_LIFECYCLE := """
-var _memory_preview_started := false
-var _memory_initial_pending := false
-
-func configure_viewer(camera_rig: Node3D, pack_loader: Node, scene_environment: Environment, light: DirectionalLight3D) -> void:
-    super.configure_viewer(camera_rig,pack_loader,scene_environment,light)
-    var saved: Dictionary=packs.resume_state("passenger_npc_viewer")
-    if saved.is_empty(): return
-    categories.select(clampi(int(saved.get("category",0)),0,categories.item_count-1))
-    category=categories.get_item_text(categories.selected)
-    genders.select(clampi(int(saved.get("gender",0)),0,genders.item_count-1))
-    # The base queued its initial load. Rebuild only the list synchronously;
-    # its deferred reload is coalesced by the guard below before actor creation.
-    _filter()
-    for i in range(filtered.size()):
-        if str(filtered[i].id)==str(saved.get("actor","")):
-            actors.select(i)
-            selected=filtered[i]
-            break
-    zones.select(clampi(int(saved.get("zone",0)),0,zones.item_count-1))
-    group_count.select(clampi(int(saved.get("count",0)),0,group_count.item_count-1))
-    comparison.select(clampi(int(saved.get("comparison",0)),0,comparison.item_count-1))
-
-func _reload() -> void:
-    if selected.is_empty() or packs==null: return
-    if _memory_initial_pending: return
-    if _memory_preview_started and OS.has_feature("web"):
-        var saved := {"category":categories.selected,"gender":genders.selected,"actor":selected.get("id",""),"zone":zones.selected,"count":group_count.selected,"comparison":comparison.selected}
-        packs.restart_viewer("passenger_npc_viewer",saved)
-        return
-    _memory_initial_pending=true
-    # Both configure/list restoration may have queued an initial reload. Give
-    # them one frame to coalesce before starting the actual actor initializer.
-    await get_tree().process_frame
-    _memory_initial_pending=false
-    _memory_preview_started=true
-    _progress("Подготовка ресурсов выбранного NPC…")
-    var requested: Array=[selected]
-    if comparison.selected>0 and zones.get_item_text(zones.selected) in ["Площадка","Ходьба","Телефон"]:
-        requested.append(filtered[comparison.selected-1])
-    var models: Array[PackedScene]=[]
-    for entry in requested:
-        var scene: PackedScene=await packs.prepare_model_resource(str(entry.get("resource","")),self)
-        if scene==null:
-            status.text="Не удалось подготовить ресурс выбранного NPC"
-            return
-        models.append(scene)
-    await super._reload()
-"""

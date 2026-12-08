@@ -221,6 +221,7 @@ func _progress(message: String) -> void:
     _load_stage=message
     _load_last_progress=Time.get_ticks_msec()
     status.text=message
+    print("NPC_STAGE ",serial," ",selected.get("id","")," ",message)
 
 func _pack_progress(message: String) -> void:
     if busy: _progress(message)
@@ -232,12 +233,17 @@ func _load_failed(message: String, token: int) -> void:
     if token!=serial: return
     busy=false
     raw_play=false
+    if is_instance_valid(world):
+        world.load_token+=1
+        world.queue_free()
+    world=null
     status.text=message+" · Выберите NPC или нажмите «Сброс» для повторной загрузки."
-    _refresh_buttons()
+    for button in _buttons.values(): button.disabled=true
 
 
 func _filter() -> void:
     if actors==null: return
+    var had_comparison: bool=comparison.selected>0
     filtered.clear()
     actors.clear()
     comparison.clear()
@@ -261,8 +267,13 @@ func _filter() -> void:
         return
     var previous_id: String = str(selected.get("id",""))
     selected = filtered[0]
+    for i in filtered.size():
+        if str(filtered[i].get("id",""))==previous_id:
+            actors.select(i)
+            selected=filtered[i]
+            break
     # Changing a list filter must not rebuild the same already displayed NPC.
-    if is_instance_valid(world) and not busy and previous_id==str(selected.get("id","")):
+    if is_instance_valid(world) and not busy and not had_comparison and previous_id==str(selected.get("id","")):
         _report()
     else:
         call_deferred("_reload")
@@ -276,34 +287,43 @@ func _reload() -> void:
     _progress("Подготовка выбранной среды…")
     for button in _buttons.values(): button.disabled=true
     _buttons["Стоп"].disabled=false
-    if is_instance_valid(world):
-        world.load_token += 1
+    var zone: String = zones.get_item_text(zones.selected)
+    var model_path: String = str(selected.get("resource",""))
+    var reuse_environment: bool=is_instance_valid(world) and world.environment_ready and world.zone==zone and zone!="Дежурная"
+    if _cached_model_path!=model_path:
+        _cached_model=null
+        _cached_model_path=""
+    if is_instance_valid(world): world.load_token+=1
+    if is_instance_valid(world) and not reuse_environment:
         world.queue_free()
         world=null
         await get_tree().process_frame
     if not is_inside_tree() or token!=serial: return
     # V106 is already mounted and warmed for this viewer session. Do not
     # discard its warmup references on every actor/category selection.
-    _progress("Создание среды просмотра…")
-    world = World.new()
-    if world==null:
-        _load_failed("Не удалось создать среду просмотра",token)
-        return
+    _progress("Подготовка среды просмотра…")
+    if not reuse_environment:
+        world = World.new()
+        if world==null:
+            _load_failed("Не удалось создать среду просмотра",token)
+            return
+        add_child(world)
+    for connection in world.load_progress.get_connections():
+        world.load_progress.disconnect(connection.callable)
     world.load_progress.connect(_world_progress.bind(token))
-    var model_path: String = str(selected.get("resource",""))
     if _cached_model!=null and model_path==_cached_model_path:
         world.spawner.cache[model_path]=_cached_model
-    add_child(world)
     if not world.is_node_ready(): await world.ready
     if token!=serial or not is_inside_tree(): return
-    var zone: String = zones.get_item_text(zones.selected)
     if zone=="Дежурная":
         if str(selected.get("role",""))!="officer":
             _load_failed("Для этой среды выберите дежурную по станции",token)
             return
     var count: int = [1,3,5,10,20][group_count.selected]
     _progress("Подготовка «%s»: %s" % [zone,selected.get("name","")])
-    var ready: bool = await world.setup_zone(zone,selected,count,packs)
+    var ready: bool
+    if reuse_environment: ready=await world.replace_actors(selected,count)
+    else: ready=await world.setup_zone(zone,selected,count,packs)
     if not is_inside_tree() or token!=serial: return
     if not ready:
         _load_failed(world.error_message,token)

@@ -33,6 +33,8 @@ var _debug_node: MeshInstance3D
 var marker_root: Node3D
 var diagnostic_markers: bool = false
 var diagnostic_skeleton: bool = false
+var preview_pack_loader: Node
+var environment_ready: bool = false
 
 func _ready() -> void:
     initialize_preview()
@@ -88,6 +90,17 @@ func spawn_actor(entry: Dictionary, point: Vector3, number: int = 0) -> Node3D:
         error_message = "Ресурс отсутствует: "+path
         return null
     var actor: Node3D
+    var scene: PackedScene = spawner.cache.get(path) as PackedScene
+    if scene==null:
+        if not is_instance_valid(preview_pack_loader):
+            error_message="Загрузчик ресурсов NPC не подключён"
+            return null
+        scene=await preview_pack_loader.prepare_model_resource(path,self,func(): return token==load_token)
+        if token!=load_token or not is_inside_tree(): return null
+        if scene==null:
+            error_message=preview_pack_loader.error_message
+            return null
+        spawner.cache[path]=scene
     if str(entry.get("role",""))=="officer":
         if not await _spawn_checkpoint("Создание служебного NPC: "+title,token): return null
         actor = Officer.new()
@@ -96,10 +109,6 @@ func spawn_actor(entry: Dictionary, point: Vector3, number: int = 0) -> Node3D:
     else:
         # Keep the actual imported PackedScene and reuse it for a group instead
         # of repeatedly resolving the same model and dependencies.
-        var scene: PackedScene = spawner.cache.get(path) as PackedScene
-        if scene==null:
-            scene = ResourceLoader.load(path,"PackedScene",ResourceLoader.CACHE_MODE_REUSE) as PackedScene
-            if scene!=null: spawner.cache[path] = scene
         if scene==null or not scene.can_instantiate():
             error_message = "Не удалось загрузить модель: "+path
             return null
@@ -142,6 +151,12 @@ func _box(size: Vector3, point: Vector3, color: Color) -> MeshInstance3D:
     return node
 
 func clear_actors() -> void:
+    # Reusing the environment must not retain every previously inspected
+    # actor's animation resources through this temporary loop-state map.
+    for entry in _original_animation_loops.values():
+        var animation: Animation=entry.animation
+        if is_instance_valid(animation): animation.loop_mode=entry.mode
+    _original_animation_loops.clear()
     for actor in agents:
         if is_instance_valid(actor): actor.queue_free()
     agents.clear()
@@ -191,7 +206,16 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
     initialize_preview()
     load_progress.emit("Создание площадки…")
     zone = name
+    preview_pack_loader=pack_loader
     selected = entry
+    if zone=="Дежурная":
+        var path: String=str(entry.get("resource",""))
+        var model: PackedScene=await pack_loader.prepare_model_resource(path,self,func(): return token==load_token)
+        if token!=load_token or not is_inside_tree(): return false
+        if model==null:
+            error_message=pack_loader.error_message
+            return false
+        spawner.cache[path]=model
     _box(Vector3(18,.12,22),Vector3(0,-.06,0),Color("72777b"))
     if zone in ["Салон","Платформа","Дежурная"]:
         error_message = "Загрузка исходных ресурсов V106…"
@@ -247,10 +271,31 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
         boarding.layout = layout
         boarding.navigation = navigation
         boarding.platform_root = self
-        if zone=="Дежурная": return _setup_duty()
+        if zone=="Дежурная":
+            environment_ready=true
+            return _setup_duty()
     if zone=="Ходьба":
         navigation.obstacles = [Rect2(.35,-1.2,1.2,2.4)]
         _box(Vector3(1.2,1,2.4),Vector3(.95,.5,0),Color("54616a"))
+    environment_ready=true
+    return await replace_actors(entry,count)
+
+func replace_actors(entry: Dictionary, count: int) -> bool:
+    var token: int=load_token
+    selected=entry
+    clip_mode=false
+    scenario="Ожидание"
+    _path_leg=0
+    _hold=0
+    error_message=""
+    _walk_route.clear()
+    for actor in agents:
+        if is_instance_valid(actor) and not actor.slot.is_empty(): layout.release(actor.slot)
+    clear_actors()
+    for path in spawner.cache.keys():
+        if str(path)!=str(entry.get("resource","")): spawner.cache.erase(path)
+    await get_tree().process_frame
+    if token!=load_token or not is_inside_tree(): return false
     for i in count:
         load_progress.emit("Подготовка NPC %d/%d…" % [i+1,count])
         await get_tree().process_frame
@@ -338,11 +383,16 @@ func action(name: String) -> bool:
             if behaviour==null: error_message = "Контроллер телефона NPC отсутствует";return false
             person.path.clear()
             if person.state!="seated": person.state = "waiting" if person.space=="platform" else "riding"
-            if int(behaviour._forced_activity)==1:
-                behaviour.activity=0
-                behaviour.release_activity()
+            if behaviour.has_method("request_activity") and behaviour.has_method("release_activity"):
+                if int(behaviour.get("_forced_activity"))==1:
+                    behaviour.activity=0
+                    behaviour.release_activity()
+                else: behaviour.request_activity(1)
             else:
-                behaviour.request_activity(1)
+                # The currently published common controller exposes activity,
+                # age and _next_activity, not the TZ73 request/release methods.
+                behaviour.activity=0 if int(behaviour.activity)==1 else 1
+                behaviour._next_activity=INF if int(behaviour.activity)==1 else float(behaviour.age)+7.0
         elif name in ["Сидеть","Поручень"]:
             var car: Node3D = layout.cars[0]
             if not person.slot.is_empty(): layout.release(person.slot)
