@@ -219,6 +219,16 @@ def plan():
     completed=state.get('boot',{}).get('source_commit','')
     if completed and not ancestor(completed,head):completed=''
     baseline=completed or POLICY['integration_base_commit']
+    # A module branch starts from that module's published source snapshot.
+    # Comparing it with an unrelated boot snapshot replays historical foreign
+    # module differences and can select stale packs that this task never edited.
+    # Keep every ancestry/version guard and the cross-module scope check below.
+    branch=os.environ['GITHUB_REF_NAME']
+    scoped=branch.removeprefix(POLICY['branch_prefix']).split('/')[0]
+    scoped=POLICY.get('branch_scope_aliases',{}).get(scoped,scoped)
+    module_base=state.get('modules',{}).get(scoped,{}).get('source_commit','')
+    if branch.startswith(POLICY['branch_prefix']) and scoped not in {'integration','boot'} and module_base and ancestor(module_base,head):
+        baseline=module_base
     if not before or set(before)=={'0'}:before=baseline
     git('fetch','--filter=blob:none','--depth=1','origin',before)
     changed=git('diff','--name-only',before,head).decode().splitlines()
