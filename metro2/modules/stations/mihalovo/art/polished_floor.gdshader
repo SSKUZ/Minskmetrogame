@@ -3,6 +3,9 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 // Native mesh geometry and a repeatable stone map remain independently exportable.
 uniform sampler2D grain_map : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform vec4 stone_tint : source_color = vec4(1.0);
+uniform float slab_variation = 0.0;
+uniform float cloud_strength = 0.0;
 uniform float stone_roughness = 0.13;
 uniform float floor_y = 1.1805;
 uniform mat4 module_inverse;
@@ -17,11 +20,22 @@ void vertex() {
     station_normal = normalize(mat3(module_inverse) * MODEL_NORMAL_MATRIX * NORMAL);
 }
 
+float stone_hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
+}
+float stone_cloud(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
+    return mix(mix(stone_hash(i),stone_hash(i+vec2(1.0,0.0)),f.x),
+        mix(stone_hash(i+vec2(0.0,1.0)),stone_hash(i+vec2(1.0)),f.x),f.y);
+}
 void fragment() {
     vec3 n = abs(normalize(station_normal));
     vec2 uv = n.y > max(n.x, n.z) ? station_position.xz :
         (n.x > n.z ? station_position.zy : station_position.xy);
     vec3 stone = texture(grain_map, uv / 0.6).rgb;
+    float slab = (stone_hash(floor(uv / 0.6)) - 0.5) * slab_variation;
+    float cloud = (stone_cloud(uv * 2.7) - 0.5) * cloud_strength;
+    stone = clamp(stone * stone_tint.rgb + vec3(slab + cloud), vec3(0.0), vec3(1.0));
     ALBEDO = stone;
     ROUGHNESS = stone_roughness;
     SPECULAR = 0.80;

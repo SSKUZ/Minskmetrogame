@@ -434,5 +434,42 @@
     "legacy_station_base_stop_z_m": 9.603,
     "clocks": "Two driver clocks only, mounted to actual rectangular portal lintels with visible standoffs.",
     "mirror_orientation": "Physical surface normal bisects directions to active cab and opposite boarding edge; original planar reflection implementation retained."
+  },
+  "owner_video_north": {
+    "references": [
+      "9078.mp4",
+      "11874.jpg",
+      "11870.jpg",
+      "11872.jpg"
+    ],
+    "video_duration_s": 7.584,
+    "decoded_reference_frames": 455,
+    "scope": "north_plant front, forecourt and north staircase through upper landing; second staircase and south terminal unchanged",
+    "start_z_m": -12.888,
+    "end_z_m": 35.7,
+    "plant_front_z_m": 10.4,
+    "plant_stone_height_m": 3.0,
+    "square_field_end_z_m": 13.0,
+    "floor_triangle_bays": [
+      [
+        13.3,
+        17.1
+      ],
+      [
+        17.55,
+        21.0
+      ],
+      [
+        21.3,
+        23.04
+      ]
+    ],
+    "column_color": "#eee5d0",
+    "ceiling_color": "#e3dfd1",
+    "apron_bottom_y_m": 5.0,
+    "ceiling": "Light flat recessed centre, paired longitudinal fluorescent rows on a narrow spine, edge rows and ribbed curved returns. Existing north rectangular frames replaced, not covered.",
+    "glazing": "Smoked point-fixed front apron below ceiling and upper glazing of rounded stair-side apertures; not coloured opaque panels.",
+    "stairs": "Dark bands on every tread and riser, across intermediate landing and 0.9 m into the upper landing.",
+    "measurement_status": "Dimensions and colours estimated from owner video/photo, not survey or calibrated colour samples."
   }
 }

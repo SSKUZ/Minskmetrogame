@@ -74,7 +74,8 @@
         "material_partition_key": "material_partitions",
         "driver_equipment_key": "driver_equipment",
         "surface_finish_key": "surface_finish",
-        "stone_texture_generator": "res://modules/stations/mihalovo/art/build_stone_textures.py"
+        "stone_texture_generator": "res://modules/stations/mihalovo/art/build_stone_textures.py",
+        "owner_video_north_key": "owner_video_north"
       }
     },
     {
@@ -1113,6 +1114,10 @@
     {
       "code": "tz75_6_source_only",
       "detail": "Original station architecture retained. New native mesh and collision parameters remain portable; Godot mirror viewports require Roblox adaptation. No export or gameplay/visual verification."
+    },
+    {
+      "code": "north_owner_video_finish",
+      "detail": "Owner 9078.mp4 and 11874: only north technical front, forecourt and stair to z=35.7 updated. Native ceiling recess/coves, lamp endpoints, inlays, glass panes and stone tint parameters retained in mihalovo.gd/station_layout.json. Texture sources unchanged. Analytic polish and triplanar textures require later Roblox adaptation; no export or runtime verification."
     }
   ]
 }
