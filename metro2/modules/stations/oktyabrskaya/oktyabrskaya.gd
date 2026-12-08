@@ -1,3 +1,4 @@
+# TZ80.1: module-specific source revision to schedule automatic PCK repack; runtime unchanged.
 extends "res://modules/stations/oktyabrskaya/station_builder.gd"
 
 # TZ75.4: conservative V106 bounds, inherited train stop and track frames retained.
