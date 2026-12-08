@@ -108,7 +108,10 @@ func spawn_actor(entry: Dictionary, point: Vector3, number: int = 0) -> Node3D:
         add_child(actor)
         actor.set_process(false)
         # Reuse the game's complete setup: skeleton, animator and behaviour.
+        actor.set_meta("passenger_model",path.get_file())
+        actor.set_meta("passenger_child",path.get_file().begins_with("boy-") or path.get_file().begins_with("girl-"))
         actor.setup(scene,number)
+        actor.group_id=int(number/2) if number%6<2 else -1
     if not is_instance_valid(actor.visual):
         actor.queue_free()
         error_message = "Модель не создала визуальный узел: "+path
@@ -184,6 +187,7 @@ func seek(seconds: float) -> void:
         actor._process(0)
 
 func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) -> bool:
+    var token: int = load_token
     initialize_preview()
     load_progress.emit("Создание площадки…")
     zone = name
@@ -193,7 +197,7 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
         error_message = "Загрузка исходных ресурсов V106…"
         load_progress.emit(error_message)
         if not await pack_loader.ensure_module("v106",self): error_message = "Пакет V106 недоступен";return false
-        if not is_inside_tree(): return false
+        if not is_inside_tree() or token!=load_token: return false
         train_root = Node3D.new()
         train_root.name = "OriginalDemoConsist"
         environment_root.add_child(train_root)
@@ -207,7 +211,7 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
             # original model, without waiting on a threaded dependency graph.
             await get_tree().process_frame
             await get_tree().process_frame
-            if not is_inside_tree(): return false
+            if not is_inside_tree() or token!=load_token: return false
             var resource: PackedScene = ResourceLoader.load(path,"PackedScene") as PackedScene
             if resource==null: error_message = "Ресурс вагона не загружен";return false
             var car: Node3D = resource.instantiate() as Node3D
@@ -250,9 +254,10 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
     for i in count:
         load_progress.emit("Подготовка NPC %d/%d…" % [i+1,count])
         await get_tree().process_frame
-        if not is_inside_tree(): return false
+        if not is_inside_tree() or token!=load_token: return false
         var point: Vector3 = navigation.free_point(Vector3(-2-float(i%4)*.6,navigation.height,-4+float(i/4)*1.0))
         var actor: Node3D = await spawn_actor(entry,point,i)
+        if not is_inside_tree() or token!=load_token: return false
         if actor==null: return false
         if zone=="Салон":
             var car: Node3D = layout.cars[0]
@@ -262,6 +267,7 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
             actor.aisle = layout.aisle_bounds(car)
             actor.position = Vector3(0,1.033,actor.aisle.position.y+.8+float(i)*.65)
             actor.state = "riding"
+    spawner.finish_groups(agents)
     error_message = ""
     return true
 
@@ -332,8 +338,11 @@ func action(name: String) -> bool:
             if behaviour==null: error_message = "Контроллер телефона NPC отсутствует";return false
             person.path.clear()
             if person.state!="seated": person.state = "waiting" if person.space=="platform" else "riding"
-            behaviour.activity = 1
-            behaviour._next_activity = 1000000000
+            if int(behaviour._forced_activity)==1:
+                behaviour.activity=0
+                behaviour.release_activity()
+            else:
+                behaviour.request_activity(1)
         elif name in ["Сидеть","Поручень"]:
             var car: Node3D = layout.cars[0]
             if not person.slot.is_empty(): layout.release(person.slot)
@@ -404,10 +413,19 @@ func _duty_action(name: String) -> bool:
         occupied = true
     elif name=="Пассажир вышел":
         _evict({})
-    elif name=="Подать сигнал":
+    elif name=="Ожидание":
+        actor.set_duty_state("IDLE")
+        _duty_cycle = false
+    elif name=="Осмотр":
+        actor.set_duty_state("INSPECT_CAR")
+        _duty_cycle = false
+    elif name=="Подготовить сигнал":
         actor.set_duty_state("RAISE_SIGNAL")
         _duty_cycle = false
-    elif name=="Опустить сигнал":
+    elif name=="Подать сигнал":
+        actor.set_duty_state("HOLD_SIGNAL")
+        _duty_cycle = false
+    elif name=="Вернуть диск":
         actor.set_duty_state("LOWER_SIGNAL")
         _duty_cycle = false
     else: actor.set_duty_state("IDLE");_duty_cycle = false
