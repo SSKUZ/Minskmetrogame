@@ -545,7 +545,23 @@ def build(key):
     if key=='full_line':
         live_base={'res://'+name for name in copied if name.startswith('modules/line/prebuilt/base/')}
         own=[name for name in own if not name.startswith('res://modules/line/prebuilt/base/') or name in live_base]
+    # Uruchye TZ76.2: remove only obsolete, module-owned imported image entries.
+    # Original source assets and every other module remain untouched.
+    excluded_sources=[]
+    if key=='uruchye':
+        excluded_sources=[
+            'res://assets/station/photo_reference/ad_city.png',
+            'res://assets/station/photo_reference/ad_theatre.png',
+            'res://assets/station/photo_reference/ad_travel.png',
+            'res://assets/station/photo_reference/route.png',
+            'res://assets/signage_v54/uruchye_name.svg',
+        ]
+        # Do not suppress a resource that is still explicitly staged as a source.
+        for source in excluded_sources:
+            if source.removeprefix('res://') in copied:
+                raise RuntimeError('Uruchye obsolete image is still an active build source: '+source)
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
+    if excluded_sources:control['excluded_sources']=excluded_sources
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
         'tools/automated_deploy/static_world/prebuild.gd','modules/line/line_tunnel_generator.gd'}]
