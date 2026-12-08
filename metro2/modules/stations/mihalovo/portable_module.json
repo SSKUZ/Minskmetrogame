@@ -1118,6 +1118,10 @@
     {
       "code": "north_owner_video_finish",
       "detail": "Owner 9078.mp4 and 11874: only north technical front, forecourt and stair to z=35.7 updated. Native ceiling recess/coves, lamp endpoints, inlays, glass panes and stone tint parameters retained in mihalovo.gd/station_layout.json. Texture sources unchanged. Analytic polish and triplanar textures require later Roblox adaptation; no export or runtime verification."
+    },
+    {
+      "code": "north_photo_corrections",
+      "detail": "North-only finish: exactly one rectangular and two triangular dark floor fields; grey stone tint, one bench, round non-stair supports, convex slatted inner return and fitted shaft heads, stair edge bands to cheeks, sign 2 m farther from glass with paired ceiling rods. Parameters in owner_video_north; dimensions remain photo estimates. North reflection selection clips to actual north fixtures and preserves lens phase; full-scene reflection/baking is not provided. Malinovka cream constants copied without dependency or modification of that station."
     }
   ]
 }

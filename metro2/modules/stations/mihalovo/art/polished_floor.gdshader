@@ -6,12 +6,16 @@ uniform sampler2D grain_map : source_color, repeat_enable, filter_linear_mipmap_
 uniform vec4 stone_tint : source_color = vec4(1.0);
 uniform float slab_variation = 0.0;
 uniform float cloud_strength = 0.0;
+uniform bool north_reflections = false;
+uniform float specular_level = 0.80;
+uniform float reflection_strength = 1.0;
 uniform float stone_roughness = 0.13;
 uniform float floor_y = 1.1805;
 uniform mat4 module_inverse;
 uniform int lamp_count = 0;
 uniform vec4 lamp_a[12]; // xyz endpoint, w luminous width in metres
 uniform vec4 lamp_b[12]; // xyz endpoint, w tube pitch in metres
+uniform vec4 lamp_pattern[12]; // phase offset and actual half-gap of the fluorescent lens
 varying vec3 station_position;
 varying vec3 station_normal;
 
@@ -38,7 +42,7 @@ void fragment() {
     stone = clamp(stone * stone_tint.rgb + vec3(slab + cloud), vec3(0.0), vec3(1.0));
     ALBEDO = stone;
     ROUGHNESS = stone_roughness;
-    SPECULAR = 0.80;
+    SPECULAR = specular_level;
     METALLIC = 0.0;
     EMISSION = vec3(0.0);
     // Floor polish: virtual light intersection with the reflected viewing ray.
@@ -60,15 +64,15 @@ void fragment() {
             float half_width = lamp_a[i].w * 0.5;
             float softness = 0.035 + stone_roughness * 0.10 + fwidth(distance_to_light);
             float glow = 1.0 - smoothstep(half_width, half_width + softness, distance_to_light);
-            float along = u * segment_length;
+            float along = u * segment_length + (north_reflections ? lamp_pattern[i].x : 0.0);
             float pitch = max(lamp_b[i].w, 0.2);
             float tube_edge = min(mod(along, pitch), pitch - mod(along, pitch));
-            float coupler = smoothstep(0.04, 0.12, tube_edge);
+            float coupler = north_reflections ? smoothstep(lamp_pattern[i].y - 0.01, lamp_pattern[i].y + 0.02, tube_edge) : smoothstep(0.04, 0.12, tube_edge);
             shine = max(shine, glow * coupler);
         }
         float grazing = 1.0 - clamp(eye_height / max(length(eye - station_position), 0.01), 0.0, 1.0);
         float fresnel = 0.17 + 0.65 * pow(grazing, 5.0);
         float grain = clamp(dot(stone, vec3(0.3333)) * 0.25 + 0.84, 0.84, 1.0);
-        EMISSION = vec3(1.0, 0.97, 0.88) * shine * fresnel * grain;
+        EMISSION = vec3(1.0, 0.97, 0.88) * shine * fresnel * grain * reflection_strength;
     }
 }

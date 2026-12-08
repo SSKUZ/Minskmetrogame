@@ -36,7 +36,6 @@
   },
   "benches_z_m": [
     15.4,
-    19.8,
     64.2,
     70.6
   ],
@@ -215,17 +214,17 @@
       "offset_x_m": 2.94
     },
     {
-      "kind": "oval",
+      "kind": "round",
       "z_m": 18.2,
-      "width_m": 0.74,
-      "length_m": 1.16,
+      "width_m": 1,
+      "length_m": 1,
       "offset_x_m": -2.94
     },
     {
-      "kind": "oval",
+      "kind": "round",
       "z_m": 18.2,
-      "width_m": 0.74,
-      "length_m": 1.16,
+      "width_m": 1,
+      "length_m": 1,
       "offset_x_m": 2.94
     },
     {
@@ -319,7 +318,8 @@
     "inferred": "Support dimensions and metric spacing are proportional estimates within Station Base, not surveyed values.",
     "side_walkway_inner_offset_m": 3.5,
     "side_walkway_outer_offset_m": 4.4,
-    "nominal_minimum_width_m": 0.9
+    "nominal_minimum_width_m": 0.9,
+    "north_owner_correction": "North round shafts at z=11.8 and 18.2, elongated piers only at z=23.2 stairs. All south supports unchanged. Profile-fitted heads meet convex ribbed lip; no suspended flat caps."
   },
   "bench_geometry": {
     "long_axis": "+Z",
@@ -450,26 +450,93 @@
     "plant_front_z_m": 10.4,
     "plant_stone_height_m": 3.0,
     "square_field_end_z_m": 13.0,
-    "floor_triangle_bays": [
-      [
-        13.3,
-        17.1
-      ],
-      [
-        17.55,
-        21.0
-      ],
-      [
-        21.3,
-        23.04
-      ]
-    ],
-    "column_color": "#eee5d0",
+    "column_color": "#f0e2c9",
     "ceiling_color": "#e3dfd1",
     "apron_bottom_y_m": 5.0,
-    "ceiling": "Light flat recessed centre, paired longitudinal fluorescent rows on a narrow spine, edge rows and ribbed curved returns. Existing north rectangular frames replaced, not covered.",
-    "glazing": "Smoked point-fixed front apron below ceiling and upper glazing of rounded stair-side apertures; not coloured opaque panels.",
+    "ceiling": "Convex quarter-round lip projects towards central recess, joins flat side soffit horizontally; columns are fitted inside it. Two centre tube rows and edge rows retained.",
+    "glazing": "North apron pane heads and metal trim follow the convex ceiling profile; existing smoked glass and point fixings retained.",
     "stairs": "Dark bands on every tread and riser, across intermediate landing and 0.9 m into the upper landing.",
-    "measurement_status": "Dimensions and colours estimated from owner video/photo, not survey or calibrated colour samples."
+    "measurement_status": "Dimensions and colours estimated from owner video/photo, not survey or calibrated colour samples.",
+    "floor_triangles": [
+      {
+        "id": "large_towards_north_stair",
+        "dark_xz_m": [
+          [
+            -3.28,
+            13.3
+          ],
+          [
+            3.28,
+            13.3
+          ],
+          [
+            0,
+            20.85
+          ]
+        ],
+        "light_xz_m": [
+          [
+            -1.4,
+            14.4
+          ],
+          [
+            1.4,
+            14.4
+          ],
+          [
+            0,
+            18.55
+          ]
+        ]
+      },
+      {
+        "id": "full_stair_width",
+        "dark_xz_m": [
+          [
+            -2.725,
+            23.04
+          ],
+          [
+            2.725,
+            23.04
+          ],
+          [
+            0,
+            21.15
+          ]
+        ],
+        "light_xz_m": [
+          [
+            -0.65,
+            22.72
+          ],
+          [
+            0.65,
+            22.72
+          ],
+          [
+            0,
+            21.95
+          ]
+        ]
+      }
+    ],
+    "column_material_source": "Published Malinovka 7da95421: exact cream albedo/emission #f0e2c9, metallic .04, roughness .19, emission .13; copied parameters only, no runtime dependency.",
+    "stair_edge_width_m": 0.83,
+    "sign_setback_extra_m": 2.0,
+    "floor_pattern": "Exactly one dark rectangular field before plant, one large triangle pointing to stair and one stair-width triangle, each triangle with one light inset. Grey square-tile base; one bench at z=15.4.",
+    "reference_corrections": [
+      "11880.jpg",
+      "11884.jpg",
+      "11886.jpg",
+      "11888.jpg",
+      "11890.jpg",
+      "11892.jpg",
+      "11894.jpg",
+      "11896.jpg",
+      "11898.jpg",
+      "11876.jpg"
+    ],
+    "reflection": "North stone materials select only actual fluorescent strips intersecting z<35.7, clipped to that range; original lens pitch/phase retained. No opposite-half rectangular frames in north analytical reflections. Point-light specular disabled for north fill lights to avoid round blobs; no full-scene reflections."
   }
 }
