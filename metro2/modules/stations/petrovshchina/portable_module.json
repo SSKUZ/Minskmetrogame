@@ -963,5 +963,21 @@
       "code": "tz75_6_source_only",
       "detail": "Original station architecture retained. New native mesh and collision parameters remain portable; Godot mirror viewports require Roblox adaptation. No export or gameplay/visual verification."
     }
-  ]
+  ],
+  "owner_lighting_finish_revision": {
+    "parameters": "art/station_layout.json::owner_finish",
+    "native_geometry": "Existing Station Base, tracks, portals and stopping points retained. Wider native trusses; discrete lamp panels; native ribbed ends; doorway jambs/header and new static cabin. Floor collision remains unchanged while render batches split along width and length.",
+    "materials": [
+      "worn_floor.gdshader",
+      "natural_oak.gdshader",
+      "Original floor_clean.png/oak_clean.png; existing blue material reused for stair bands"
+    ],
+    "graffiti_source": {
+      "path": "res://modules/stations/petrovshchina/art/lift_graffiti_03.png",
+      "origin": "Existing owner-approved Borisovsky Trakt graffiti 03; station-local copy, no cross-module dependency."
+    },
+    "functional_anchor": "PassengerAnchors/SecretLiftCabin",
+    "reflection": "end_reflection.gd; one planar SubViewport 480x50, at most 2Hz and only near/in front of end. Native fan/slat UVs remain available; reflection requires Roblox adaptation.",
+    "limits": "Source-only implementation. No game/scene/visual checks, local export or Roblox export. New cabin dimensions and finishes proportional, not surveyed."
+  }
 }

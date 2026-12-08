@@ -37,6 +37,10 @@ func box(size: Vector3,p: Vector3,mat: Material,basis: Basis=Basis.IDENTITY) -> 
     # Split long floor/cladding instances without changing their bounds or collision.
     # World-triplanar UVs remain continuous across these lighting sections.
     var sector=float(mat.get_meta("light_sector_length_m",0.0))
+    if sector>0.0 and size.x>5.0 and basis==Basis.IDENTITY:
+        for side in [-1.0,1.0]:
+            box(Vector3(size.x*.5,size.y,size.z),p+Vector3(side*size.x*.25,0,0),mat,basis)
+        return
     if sector>0.0 and size.z>sector and basis==Basis.IDENTITY:
         var count=maxi(1,int(ceilf(size.z/sector)))
         var length=size.z/float(count)
@@ -56,7 +60,7 @@ func batch(kind: String,mat: Material,pose: Transform3D) -> void:
     pose=construction_transform*pose
     var key := kind+str(mat.get_instance_id())
     var sector=float(mat.get_meta("light_sector_length_m",0.0))
-    if sector>0.0:key+="_LightSector%d" % int(floor((pose.origin.z-ZA)/sector))
+    if sector>0.0:key+="_LightSector%d_Side%d" % [int(floor((pose.origin.z-ZA)/sector)),int(floor((pose.origin.x-CX)/5.0))]
     if not batches.has(key):batches[key]={"kind":kind,"mat":mat,"poses":[]}
     batches[key].poses.append(pose)
 

@@ -3,11 +3,11 @@ extends "res://modules/stations/petrovshchina/station_builder.gd"
 ## Independent native meshes/MultiMeshes; V106 Station Base rail/platform datum.
 const ART := "res://modules/stations/petrovshchina/art/"
 var layout: Dictionary
-var floor_stone: StandardMaterial3D
+var floor_stone: ShaderMaterial
 var dark_stone: StandardMaterial3D
 var wall_stone: StandardMaterial3D
 var stair_stone: StandardMaterial3D
-var seat_wood: StandardMaterial3D
+var seat_wood: ShaderMaterial
 var cream: StandardMaterial3D
 var blue: StandardMaterial3D
 var roof_blue: StandardMaterial3D
@@ -19,6 +19,9 @@ var star_blue: StandardMaterial3D
 var name_mesh: ArrayMesh
 var wall_panel: StandardMaterial3D
 var parapet_glass: StandardMaterial3D
+var stair_seam: StandardMaterial3D
+var end_ivory: StandardMaterial3D
+var end_gloss: StandardMaterial3D
 
 func _ready() -> void:
     super._ready()
@@ -26,13 +29,19 @@ func _ready() -> void:
     layout=JSON.parse_string(FileAccess.get_file_as_string(ART+"station_layout.json"))
     for child in get_children():
         if child is OmniLight3D:child.queue_free()
-    floor_stone=_photo("floor_clean.png",Vector2(0.60,0.60),0.20)
+    floor_stone=ShaderMaterial.new();floor_stone.shader=preload("res://modules/stations/petrovshchina/worn_floor.gdshader")
+    floor_stone.set_shader_parameter("stone",load(ART+"floor_clean.png"))
     dark_stone=_photo("dark_clean.png",Vector2(0.60,0.60),0.25)
-    wall_stone=_photo("wall_clean.png",Vector2(0.9,0.9),0.27)
-    stair_stone=_photo("stair_clean.png",Vector2(0.60,0.60),0.29)
-    seat_wood=_photo("oak_clean.png",Vector2(0.9,0.54),0.26)
+    wall_stone=_photo("wall_clean.png",Vector2(0.45,0.45),0.34)
+    wall_stone.emission_enabled=true;wall_stone.emission=Color("#ece7d9");wall_stone.emission_energy_multiplier=.10
+    stair_stone=_photo("floor_clean.png",Vector2(0.60,0.60),0.36)
+    stair_stone.emission_enabled=true;stair_stone.emission=Color("#e9e4d7");stair_stone.emission_energy_multiplier=.08
+    seat_wood=ShaderMaterial.new();seat_wood.shader=preload("res://modules/stations/petrovshchina/natural_oak.gdshader")
+    seat_wood.set_shader_parameter("wood",load(ART+"oak_clean.png"))
     cream=_material(Color("#e0ded1"),0.12,0.32)
-    floor_stone.metallic_specular=0.78
+    end_ivory=_material(Color("#e0ded1"),.30,.28)
+    end_gloss=_material(Color("#657e91"),.35,.17)
+    stair_seam=_material(Color("#d0cec5"),.0,.62)
     # Keep nearby fluorescent lights available to each floor section in Web Compatibility.
     floor_stone.set_meta("light_sector_length_m",float(layout.platform_lighting.render_sector_length_m))
     dark_stone.set_meta("light_sector_length_m",float(layout.platform_lighting.render_sector_length_m))
@@ -89,12 +98,12 @@ func _platform() -> void:
     var half_length=3.45
     for value in layout.bench_z_m:
         var z=float(value)
-        box(Vector3(0.18,0.012,z-half_length-previous),Vector3(CX,FY+0.024,(previous+z-half_length)*0.5),dark_stone)
+        box(Vector3(0.36,0.012,z-half_length-previous),Vector3(CX,FY+0.024,(previous+z-half_length)*0.5),dark_stone)
         for side in [-1.0,1.0]:
-            box(Vector3(2.26,0.012,0.16),Vector3(CX,FY+0.024,z+side*half_length),dark_stone)
-            box(Vector3(0.16,0.012,half_length*2),Vector3(CX+side*1.05,FY+0.024,z),dark_stone)
+            box(Vector3(2.42,0.012,0.32),Vector3(CX,FY+0.024,z+side*half_length),dark_stone)
+            box(Vector3(0.32,0.012,half_length*2),Vector3(CX+side*1.05,FY+0.024,z),dark_stone)
         previous=z+half_length
-    box(Vector3(0.18,0.012,ZB-previous),Vector3(CX,FY+0.024,(previous+ZB)*0.5),dark_stone)
+    box(Vector3(0.36,0.012,ZB-previous),Vector3(CX,FY+0.024,(previous+ZB)*0.5),dark_stone)
 
 func _walls() -> void:
     for side in [-1.0,1.0]:
@@ -102,11 +111,11 @@ func _walls() -> void:
         _solid(Vector3(0.25,5.75,105),Vector3(x,2.875,MID),roof_blue)
         for i in range(126):
             var z=ZA+(float(i)+0.5)*105.0/126.0
-            box(Vector3(0.10,1.80,0.829),Vector3(x-side*0.16,0.95,z),dark_stone)
-            box(Vector3(0.12,1.60,0.825),Vector3(x-side*0.17,2.65,z),wall_panel)
+            box(Vector3(0.10,1.20,0.829),Vector3(x-side*0.16,0.65,z),dark_stone)
+            box(Vector3(0.12,2.20,0.825),Vector3(x-side*0.17,2.35,z),wall_panel)
             box(Vector3(0.12,0.58,0.825),Vector3(x-side*0.17,3.74,z),blue)
-            box(Vector3(0.025,2.18,0.014),Vector3(x-side*0.24,2.94,z-0.4167),seam)
-        for h in [0.55,1.15]:box(Vector3(0.012,0.004,105),Vector3(x-side*0.215,float(h),MID),black)
+            box(Vector3(0.025,2.78,0.014),Vector3(x-side*0.24,2.64,z-0.4167),seam)
+        for h in [0.65]:box(Vector3(0.012,0.004,105),Vector3(x-side*0.215,float(h),MID),black)
         box(Vector3(0.022,0.026,105),Vector3(x-side*0.25,4.05,MID),seam)
         # Thin service conduits above the cladding, as seen in 165939.
         for h in [4.21,4.28]:rod(Vector3(x-side*0.24,float(h),ZA),Vector3(x-side*0.24,float(h),ZB),0.014,black)
@@ -133,18 +142,12 @@ func _vault() -> void:
     for i in range(int(layout.star_count)):
         var x=random.randf_range(-7.9,7.9);var z=random.randf_range(ZA+0.35,ZB-0.35)
         var p=Vector3(CX+x,_vault_y(x)-0.035,z)
-        var cobalt=random.randf()<0.36;var r=random.randf_range(0.009,0.019)
+        var cobalt=random.randf()<float(layout.owner_finish.blue_star_fraction);var r=random.randf_range(0.009,0.019)
         sphere(Vector3(r*2,0.013,r*2),p,star_blue if cobalt else star_white)
         cylinder(r*1.8,0.006,p+Vector3(0,0.01,0),metal)
-    # Ribbed blue fan-shaped end returns; ivory soffit below them.
+    # Different photographed finishes at the two ends: lift=-Z blue, opposite ivory.
     for end in [ZA+2.6,ZB-2.6]:
-        for i in range(48):
-            var x0=-8.6+float(i)*17.2/48.0;var x1=-8.6+float(i+1)*17.2/48.0
-            quad(Vector3(CX+x0,5.48,float(end)),Vector3(CX+x1,5.48,float(end)),Vector3(CX+x1,_vault_y(x1),float(end)),Vector3(CX+x0,_vault_y(x0),float(end)),blue)
-        for i in range(23):
-            var y=5.51+float(i)*0.075
-            var half=8.6*sqrt(maxf(0.0,(7.25-y)/1.45))
-            box(Vector3(half*2,0.022,0.045),Vector3(CX,y,float(end)-0.025),roof_blue)
+        _ribbed_end(float(end),float(end)<MID)
         var z=float(end)+(-1.9 if float(end)<MID else 1.9)
         box(Vector3(17.2,0.15,3.8),Vector3(CX,5.43,z),cream)
         for j in range(64):box(Vector3(17.15,0.007,0.007),Vector3(CX,5.348,z-1.88+float(j)*0.06),seam)
@@ -184,28 +187,38 @@ func _trusses() -> void:
     var count=int(ceilf((z1-z0)/pitch));pitch=(z1-z0)/float(count)
     for offset in layout.truss_centres_relative_x_m:
         var x=CX+float(offset);var y0=float(layout.truss_bottom_y_m);var y1=float(layout.truss_top_y_m)
-        for dx in [-0.60,0.60]:
+        for dx in [-0.78,0.78]:
             for h in [y0,y1]:rod(Vector3(x+float(dx),float(h),z0),Vector3(x+float(dx),float(h),z1),0.023,truss_paint)
-            _strip(Vector3(x+float(dx)*0.73,y0-0.12,z0),Vector3(x+float(dx)*0.73,y0-0.12,z1),0.16)
+        var side: float=signf(float(offset))
+        # Original inside light row: same fixtures, location and small joints.
+        _strip(Vector3(x-side*.438,y0-.12,z0),Vector3(x-side*.438,y0-.12,z1),.16)
+        # Intermediate row is sparse clusters, not another continuous line.
+        for group in range(6):
+            var centre_z: float=lerpf(z0+4.0,z1-4.0,float(group)/5.0)
+            var panels: int=2 if group in [0,5] else 3
+            for panel in range(panels):
+                _light_panel(Vector3(x+side*.438,y0-.12,centre_z+(float(panel)-float(panels-1)*.5)*1.45),1.20,.16)
         for i in range(count+1):
             var z=z0+float(i)*pitch
-            for h in [y0,y1]:rod(Vector3(x-0.60,float(h),z),Vector3(x+0.60,float(h),z),0.019,truss_paint)
-            for dx in [-0.60,0.60]:
+            for h in [y0,y1]:rod(Vector3(x-0.78,float(h),z),Vector3(x+0.78,float(h),z),0.019,truss_paint)
+            for dx in [-0.78,0.78]:
                 rod(Vector3(x+float(dx),y0,z),Vector3(x+float(dx),y1,z),0.018,truss_paint)
                 sphere(Vector3(0.092,0.092,0.092),Vector3(x+float(dx),y0,z),truss_paint)
                 if i<count:
                     rod(Vector3(x+float(dx),y0,z),Vector3(x+float(dx),y1,z+pitch),0.016,truss_paint)
                     rod(Vector3(x+float(dx),y1,z),Vector3(x+float(dx),y0,z+pitch),0.016,truss_paint)
             if i<count:
-                rod(Vector3(x-0.60,y1,z),Vector3(x+0.60,y1,z+pitch),0.014,truss_paint)
-                rod(Vector3(x+0.60,y0,z),Vector3(x-0.60,y0,z+pitch),0.014,truss_paint)
+                rod(Vector3(x-0.78,y1,z),Vector3(x+0.78,y1,z+pitch),0.014,truss_paint)
+                rod(Vector3(x+0.78,y0,z),Vector3(x-0.78,y0,z+pitch),0.014,truss_paint)
             if i%4==0:
-                for dx in [-0.60,0.60]:rod(Vector3(x+float(dx),y1,z),Vector3(x+float(dx),_vault_y(float(offset)+float(dx)),z),0.013,metal)
+                for dx in [-0.78,0.78]:rod(Vector3(x+float(dx),y1,z),Vector3(x+float(dx),_vault_y(float(offset)+float(dx)),z),0.013,metal)
         # Ribbed blue fascia below the outer chord carries real bilingual exit boards.
-        var outer=x+signf(float(offset))*0.67
+        var outer=x+signf(float(offset))*0.85
         box(Vector3(0.15,0.43,z1-z0),Vector3(outer,5.19,(z0+z1)*0.5),blue)
         for h in [5.01,5.10,5.19,5.28,5.37]:box(Vector3(0.17,0.009,z1-z0),Vector3(outer,float(h),(z0+z1)*0.5),roof_blue)
-        _strip(Vector3(outer,4.94,z0),Vector3(outer,4.94,z1),0.085)
+        # Fascia row: 1.2m lenses separated by .6m dark gaps (half a lens).
+        for panel in range(floori((z1-z0)/1.8)):
+            _light_panel(Vector3(outer,4.94,z0+.6+float(panel)*1.8),1.20,.085)
         # Alternate street exits and route directions; each physical track has its own diagram.
         for z in layout.name_z_m:
             var route_file="fascia_malinovka.svg" if float(offset)>0.0 else "fascia_uruchye.svg"
@@ -218,12 +231,12 @@ func _trusses() -> void:
             _fascia_board(file,Vector2(4.60,0.57),Vector3(outer-signf(float(offset))*0.13,5.20,float(z)),-signf(float(offset))*PI/2.0)
         for i in range(10):
             var light_z=lerpf(z0+1.0,z1-1.0,float(i)/9.0)
-            _platform_downlight(Vector3(x-signf(float(offset))*0.4,4.95,light_z))
+            _platform_downlight(Vector3(CX+signf(float(offset))*3.25,4.95,light_z))
 
 func _bench(z: float) -> void:
     # Long axis is station Z. Ten 0.54 m oak sections on a continuous rolled steel plinth.
     var length=float(layout.bench_seats)*0.54
-    var stainless=_material(Color("#b9bfbe"),0.88,0.18)
+    var stainless=_material(Color("#cbd0d0"),.72,.24)
     var profile=PackedVector2Array([Vector2(CX-0.53,FY+0.035),Vector2(CX+0.53,FY+0.035),Vector2(CX+0.53,FY+0.085),Vector2(CX+0.46,FY+0.13),Vector2(CX+0.43,FY+0.20),Vector2(CX+0.47,FY+0.41),Vector2(CX-0.47,FY+0.41),Vector2(CX-0.43,FY+0.20),Vector2(CX-0.46,FY+0.13),Vector2(CX-0.53,FY+0.085)])
     extrusion(profile,z-length*0.5+0.025,z+length*0.5-0.025,stainless)
     for i in range(int(layout.bench_seats)):
@@ -269,8 +282,8 @@ func _stairs(data: Dictionary) -> void:
     for side in [-1.0,1.0]:
         var x=centre+side*(width*0.5+0.16)
         _solid(Vector3(0.32,7.3,14.5),Vector3(x,FY+3.65,start+direction*6.3),wall_stone)
-        for j in range(24):box(Vector3(0.014,7.1,0.007),Vector3(x-side*0.17,FY+3.55,start-direction*0.8+direction*float(j)*0.6),seam)
-        for j in range(11):box(Vector3(0.014,0.005,14.4),Vector3(x-side*0.17,FY+float(j)*0.6,start+direction*6.3),seam)
+        for j in range(32):box(Vector3(.014,7.1,.002),Vector3(x-side*.17,FY+3.55,start-direction*.8+direction*float(j)*.45),stair_seam)
+        for j in range(16):box(Vector3(.014,.002,14.4),Vector3(x-side*.17,FY+float(j)*.45,start+direction*6.3),stair_seam)
         # Dark triangular stair skirting follows the actual flights and level landing.
         var points=[Vector2(start-direction*0.25,FY),Vector2(start-direction*0.25,FY+0.22),Vector2(start+direction*14.5*run,FY+15.0*rise+0.22),Vector2(start+direction*(14.5*run+landing),FY+15.0*rise+0.22),Vector2(finish,upper+0.22),Vector2(finish+direction*4.0,upper+0.22),Vector2(finish+direction*4.0,FY)]
         for i in range(1,points.size()-1):triangle(Vector3(x-side*0.18,points[0].y,points[0].x),Vector3(x-side*0.18,points[i].y,points[i].x),Vector3(x-side*0.18,points[i+1].y,points[i+1].x),dark_stone,Vector3(-side,0,0))
@@ -283,6 +296,11 @@ func _stairs(data: Dictionary) -> void:
             rod(a,b,0.025,metal);rod(b,c,0.025,metal);rod(c,d,0.025,metal)
             rod(d,d+Vector3(0,0,direction*3.4),0.025,metal)
             for p in [a,b,c,d]:rod(p,p+Vector3(side*0.10,-0.08,0),0.012,metal)
+        # Continuous sky-blue band just above the upper handrail, across both flights.
+        var band=[Vector2(start-direction*.25,FY),Vector2(start+direction*14.5*run,FY+15.0*rise),Vector2(start+direction*(14.5*run+landing),FY+15.0*rise),Vector2(finish,upper),Vector2(finish+direction*3.4,upper)]
+        for j in range(band.size()-1):
+            var a: Vector2=band[j];var b: Vector2=band[j+1]
+            quad(Vector3(x-side*.185,a.y+1.06,a.x),Vector3(x-side*.185,b.y+1.06,b.x),Vector3(x-side*.185,b.y+1.30,b.x),Vector3(x-side*.185,a.y+1.30,a.x),blue,Vector3(-side,0,0))
         var sign_z=start-direction*0.2
         picture("no_smoking.svg",Vector2(0.22,0.22),Vector3(x-side*0.18,FY+2.45,sign_z),-side*PI/2.0)
         picture("free_wifi.svg",Vector2(0.29,0.16),Vector3(x-side*0.18,FY+1.7,sign_z),-side*PI/2.0)
@@ -374,7 +392,9 @@ func _north_lift_corridor() -> void:
     _solid(Vector3(1.30,0.20,length+0.12),Vector3(x+0.01,FY-0.10,middle),floor_stone)
     _solid(Vector3(0.10,height,length),Vector3(CX+4.37,FY+height*0.5,middle),ribbed)
     _solid(Vector3(1.30,0.16,length+0.12),Vector3(x+0.01,FY+height+0.08,middle),cream)
-    _solid(Vector3(1.30,height,0.18),Vector3(x+0.01,FY+height*0.5,back-0.09),wall_stone)
+    for side in [-1.0,1.0]:
+        _solid(Vector3(.15,height,.18),Vector3(x+.01+side*.575,FY+height*.5,back-.09),wall_stone)
+    _solid(Vector3(1.0,height-2.38,.18),Vector3(x+.01,FY+(height+2.38)*.5,back-.09),wall_stone)
     box(Vector3(0.012,height,length),Vector3(CX+3.128,FY+height*0.5,middle),ribbed)
     for i in range(int(ceilf(length/0.055))+1):
         var z=back+float(i)*0.055
@@ -410,6 +430,61 @@ func _north_lift_corridor() -> void:
     _lamp(Vector3(x,FY+height-0.25,middle),0.65,4.8)
     _point("MalinovkaHeadLiftEntry",Vector3(x,FY,front+0.4),"waypoint")
     _point("MalinovkaHeadLiftDoor",Vector3(x,FY,back+0.65),"waypoint")
+    _lift_cabin(x,back)
+
+func _light_panel(p: Vector3,length: float,width: float) -> void:
+    box(Vector3(width+.045,.06,length),p+Vector3(0,.045,0),truss_paint)
+    box(Vector3(width,.025,length-.025),p,glow)
+
+func _end_quad(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,hint: Vector3) -> void:
+    var normal: Vector3=(b-a).cross(c-a).normalized()
+    var reverse: bool=normal.dot(hint)<0.0
+    if reverse:normal=-normal
+    for v in ([a,b,c,a,c,d] if reverse else [a,c,b,a,d,c]):
+        st.set_normal(normal);st.set_uv(Vector2((v.x+8.6)/17.2,(7.25-v.y)/1.77))
+        st.add_vertex(v-Vector3(0,6.365,0))
+
+func _ribbed_end(end: float,lift_end: bool) -> void:
+    var direction: float=1.0 if lift_end else -1.0
+    var finish: StandardMaterial3D=end_gloss if lift_end else end_ivory
+    var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(48):
+        var x0: float=-8.6+float(i)*17.2/48.0;var x1: float=-8.6+float(i+1)*17.2/48.0
+        _end_quad(st,Vector3(x0,5.48,0),Vector3(x1,5.48,0),Vector3(x1,_vault_y(x1),0),Vector3(x0,_vault_y(x0),0),Vector3(0,0,direction))
+    # Native raised slats and recessed joints share one continuous reflection UV map.
+    for i in range(24):
+        var lo: float=5.48+float(i)*.075;var hi: float=minf(7.25,lo+.067)
+        if hi<=lo:continue
+        var half: float=8.6*sqrt(maxf(0.0,(7.25-hi)/1.45))
+        var a:=Vector3(-half,lo,direction*.020);var b:=Vector3(half,lo,direction*.020)
+        var c:=Vector3(half,hi,direction*.020);var d:=Vector3(-half,hi,direction*.020)
+        var back:=Vector3(0,0,-direction*.020)
+        _end_quad(st,a,b,c,d,Vector3(0,0,direction))
+        _end_quad(st,a,a+back,b+back,b,Vector3.DOWN)
+        _end_quad(st,d,c,c+back,d+back,Vector3.UP)
+        _end_quad(st,a,d,d+back,a+back,Vector3.LEFT)
+        _end_quad(st,b,b+back,c+back,c,Vector3.RIGHT)
+    var mesh: ArrayMesh=st.commit();mesh.surface_set_material(0,finish)
+    var node:=MeshInstance3D.new();node.name="BlueRibbedLiftEnd" if lift_end else "IvoryRibbedOppositeEnd"
+    node.mesh=mesh;node.position=Vector3(CX,6.365,end)
+    if lift_end:
+        node.set_script(preload("res://modules/stations/petrovshchina/end_reflection.gd"))
+        node.set_meta("mirror_size",Vector2(17.2,1.77))
+    add_child(node)
+
+func _lift_cabin(x: float,front: float) -> void:
+    var depth: float=2.15;var width: float=1.20;var height: float=2.45
+    var back: float=front-depth;var mid: float=(front+back)*.5
+    _solid(Vector3(width,.16,depth),Vector3(x,FY-.08,mid),floor_stone)
+    _solid(Vector3(width,.10,depth),Vector3(x,FY+height+.05,mid),cream)
+    for side in [-1.0,1.0]:
+        _solid(Vector3(.08,height,depth),Vector3(x+side*(width*.5-.04),FY+height*.5,mid),cream)
+        rod(Vector3(x+side*.49,FY+.95,front-.22),Vector3(x+side*.49,FY+.95,back+.20),.025,metal)
+    _solid(Vector3(width,height,.10),Vector3(x,FY+height*.5,back-.05),cream)
+    picture("lift_graffiti_03.png",Vector2(1.0,.84),Vector3(x,FY+1.45,back+.012),0,true)
+    box(Vector3(.68,.025,1.20),Vector3(x,FY+height-.035,mid),glow)
+    _lamp(Vector3(x,FY+height-.20,mid),.85,2.6)
+    _point("SecretLiftCabin",Vector3(x,FY,mid),"waypoint")
 
 func _exit_board(file: String,start: float,centre: float,direction: float) -> void:
     var z=start-direction*0.80
@@ -677,7 +752,7 @@ func _tz_integrity() -> void:
         for i in range(48):
             var x0: float=-8.6+float(i)*17.2/48.0
             var x1: float=-8.6+float(i+1)*17.2/48.0
-            _tz_roof_strip(Vector3(CX+x0,5.505,end),Vector3(CX+x1,5.505,end),Vector3(CX+x1,_vault_y(x1),end),Vector3(CX+x0,_vault_y(x0),end),blue,Vector3(0,0,direction*.16),Vector3(0,0,-direction))
+            _tz_roof_strip(Vector3(CX+x0,5.505,end),Vector3(CX+x1,5.505,end),Vector3(CX+x1,_vault_y(x1),end),Vector3(CX+x0,_vault_y(x0),end),end_gloss if direction<0.0 else end_ivory,Vector3(0,0,direction*.16),Vector3(0,0,-direction))
 
     var corridor: Dictionary=layout.malinovka_head
     var back: float=float(corridor.corridor_back_z_m)-.06
