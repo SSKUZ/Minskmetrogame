@@ -698,9 +698,9 @@
       "embedded_station_archives": 1
     },
     "oktyabrskaya": {
-      "file": "oktyabrskaya-d02ada076585ba4875cb.pck",
-      "sha256": "d02ada076585ba4875cb33959ef82c109929d9492f95768addbab74e30f474d5",
-      "bytes": 26205440,
+      "file": "oktyabrskaya-c9d540c858a6d90ff666.pck",
+      "sha256": "c9d540c858a6d90ff666a2a9d69ff2b048d6ce89546291f8a1fea1289a2ab9c7",
+      "bytes": 24806240,
       "warmup": [
         "res://modules/stations/oktyabrskaya/art/amber_glass.jpg",
         "res://modules/stations/oktyabrskaya/art/bench_oak.jpg",
@@ -711,10 +711,8 @@
         "res://modules/stations/oktyabrskaya/art/column_marble_normal.png",
         "res://modules/stations/oktyabrskaya/art/developer_sticker.jpg",
         "res://modules/stations/oktyabrskaya/art/escalator_warning.svg",
-        "res://modules/stations/oktyabrskaya/art/exit_escalators.svg",
         "res://modules/stations/oktyabrskaya/art/exit_escalators_owner.svg",
         "res://modules/stations/oktyabrskaya/art/floor_grey.jpg",
-        "res://modules/stations/oktyabrskaya/art/floor_grey_normal.png",
         "res://modules/stations/oktyabrskaya/art/floor_red.jpg",
         "res://modules/stations/oktyabrskaya/art/floor_red_normal.png",
         "res://modules/stations/oktyabrskaya/art/frieze_north_center.jpg",
@@ -724,8 +722,6 @@
         "res://modules/stations/oktyabrskaya/art/frieze_south_left.jpg",
         "res://modules/stations/oktyabrskaya/art/frieze_south_right.jpg",
         "res://modules/stations/oktyabrskaya/art/monitor_ad.jpg",
-        "res://modules/stations/oktyabrskaya/art/name_be.png",
-        "res://modules/stations/oktyabrskaya/art/name_ru.png",
         "res://modules/stations/oktyabrskaya/art/no_smoking.svg",
         "res://modules/stations/oktyabrskaya/art/platform_cctv.jpg",
         "res://modules/stations/oktyabrskaya/art/platform_track1.svg",
