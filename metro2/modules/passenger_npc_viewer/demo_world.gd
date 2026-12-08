@@ -187,6 +187,7 @@ func seek(seconds: float) -> void:
         actor._process(0)
 
 func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) -> bool:
+    var token: int = load_token
     initialize_preview()
     load_progress.emit("Создание площадки…")
     zone = name
@@ -196,7 +197,7 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
         error_message = "Загрузка исходных ресурсов V106…"
         load_progress.emit(error_message)
         if not await pack_loader.ensure_module("v106",self): error_message = "Пакет V106 недоступен";return false
-        if not is_inside_tree(): return false
+        if not is_inside_tree() or token!=load_token: return false
         train_root = Node3D.new()
         train_root.name = "OriginalDemoConsist"
         environment_root.add_child(train_root)
@@ -210,7 +211,7 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
             # original model, without waiting on a threaded dependency graph.
             await get_tree().process_frame
             await get_tree().process_frame
-            if not is_inside_tree(): return false
+            if not is_inside_tree() or token!=load_token: return false
             var resource: PackedScene = ResourceLoader.load(path,"PackedScene") as PackedScene
             if resource==null: error_message = "Ресурс вагона не загружен";return false
             var car: Node3D = resource.instantiate() as Node3D
@@ -253,9 +254,10 @@ func setup_zone(name: String, entry: Dictionary, count: int, pack_loader: Node) 
     for i in count:
         load_progress.emit("Подготовка NPC %d/%d…" % [i+1,count])
         await get_tree().process_frame
-        if not is_inside_tree(): return false
+        if not is_inside_tree() or token!=load_token: return false
         var point: Vector3 = navigation.free_point(Vector3(-2-float(i%4)*.6,navigation.height,-4+float(i/4)*1.0))
         var actor: Node3D = await spawn_actor(entry,point,i)
+        if not is_inside_tree() or token!=load_token: return false
         if actor==null: return false
         if zone=="Салон":
             var car: Node3D = layout.cars[0]
