@@ -114,9 +114,9 @@
   },
   "packs": {
     "depot": {
-      "file": "depot-556f0eed1ac71b1ef82a.pck",
-      "sha256": "556f0eed1ac71b1ef82a3a89ebf7cd13bd6214e2c42034c6194ee3e7061c1611",
-      "bytes": 14182304,
+      "file": "depot-e229d2682c69e89c2cbe.pck",
+      "sha256": "e229d2682c69e89c2cbe6ac17203be40f41ed990212ac169800edb58279e521d",
+      "bytes": 14185664,
       "warmup": [
         "res://assets/depot/hazard_wrap.svg",
         "res://assets/passengers/textures/0033a27e6e9498d0.png",

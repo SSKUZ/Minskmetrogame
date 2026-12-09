@@ -98,6 +98,7 @@
       "res://scripts/depot/depot_track.gd",
       "res://scripts/depot/depot_workers.gd",
       "res://scripts/depot/depot_yard.gd",
+      "res://scripts/depot/worker_crew.json",
       "res://scripts/passengers/passenger_animation.gd",
       "res://scripts/passengers/passenger_behaviour.gd"
     ],

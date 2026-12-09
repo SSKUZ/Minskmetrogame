@@ -79,8 +79,8 @@
       "dependencies": []
     },
     "depot": {
-      "source_commit": "958cbc068c2bf95f3eff9ae95e67a62a7c6444b2",
-      "pack_sha256": "556f0eed1ac71b1ef82a3a89ebf7cd13bd6214e2c42034c6194ee3e7061c1611",
+      "source_commit": "6f42b49b7d47fca0e1b0027e60c99823c60b9b4f",
+      "pack_sha256": "e229d2682c69e89c2cbe6ac17203be40f41ed990212ac169800edb58279e521d",
       "category": "module",
       "scene": "modules/depot/depot.tscn",
       "dependencies": [
