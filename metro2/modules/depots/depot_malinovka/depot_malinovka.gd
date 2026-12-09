@@ -22,7 +22,7 @@ func _ready() -> void:
     _services()
     _turnouts()
     _stone_finishes()
-    _structural_shadows()
+    # No extra structural shadow projectors: fixture glow is sufficient on WebGL.
     _wall_joints()
     _ceiling_detail()
     for data in layout.parked_consists:
@@ -432,15 +432,9 @@ func _wall_lantern(z: float) -> void:
         _instance("sphere",Vector3(0.028,0.028,0.028),Vector3(-3.88,2.66,z+float(dz)),"bolt")
     var origin=p+Vector3(0.10,-0.17,0)
     var target=Vector3(-2.10,-0.07,z)
-    var light=SpotLight3D.new();light.name="CagedLanternDownlight"
-    light.position=origin;light.basis=Basis.looking_at(target-origin)
-    light.light_color=Color(1.0,0.74,0.44);light.light_energy=1.65
-    light.spot_angle=43.0;light.spot_range=5.1;light.spot_attenuation=1.1
-    # Static lantern shafts and emissive glass provide the visual detail;
-    # per-lantern realtime shadow maps are disproportionately costly on WebGL.
-    light.shadow_enabled=false;light.shadow_bias=0.035
-    add_child(light)
-    # Avoid a second omni light competing with the lantern spotlight.
+    # Warm emissive wall fixture with a cheap, shadow-free local light.
+    # Keep the authored lantern and its shaft; remove its realtime spotlight.
+    _light(p+Vector3(0.16,-0.15,0),0.48,4.0,true)
     _light_shaft(origin,target,1.10)
 
 func _light_shaft(a: Vector3,b: Vector3,radius: float) -> void:
@@ -555,24 +549,6 @@ func _column_shell(x: float,z: float) -> void:
     node.mesh=mesh;node.position=Vector3(x,0,z)
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     add_child(node)
-
-func _structural_shadows() -> void:
-    # Broad ceiling luminaires cast directional column/beam shadows across the aisles.
-    for i in range(4):
-        var z=20.0+float(i)*32.0
-        var left=i%2==0
-        var p=Vector3(6.6 if left else 17.8,6.78,z)
-        if i%2==1:
-            _box(Vector3(0.55,0.10,1.55),Vector3(p.x,6.99,z),"fixture")
-            _box(Vector3(0.46,0.025,1.42),Vector3(p.x,6.925,z),"white_light")
-        var target=Vector3(16.2 if left else 4.0,0.15,z+2.2)
-        var lamp=SpotLight3D.new();lamp.name="CeilingStructuralShadowLight"
-        lamp.position=p;lamp.basis=Basis.looking_at(target-p)
-        lamp.light_color=Color(1.0,0.96,0.87);lamp.light_energy=3.6
-        lamp.spot_angle=57.0;lamp.spot_range=15.0;lamp.spot_attenuation=0.85
-        lamp.shadow_enabled=true;lamp.shadow_bias=0.025;lamp.shadow_normal_bias=0.12
-        lamp.shadow_blur=0.6
-        add_child(lamp)
 
 func _wall_joints() -> void:
     # Cool cast wall panels contrast with the warmer fine-aggregate columns.
