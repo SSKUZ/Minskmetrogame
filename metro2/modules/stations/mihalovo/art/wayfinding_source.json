@@ -201,11 +201,13 @@
     "count": 2,
     "alignment": "parallel_to_Z",
     "centre_x_m": -5.37,
-    "height_y_m": 4.2,
+    "height_y_m": 5.8425,
     "width_m": 2.35,
     "height_m": 0.76,
     "lower_tread_offset_m": 1.8,
-    "faces": "normal +X / -X; text unmirrored; opposite arrows on opposite faces, both towards the same stair"
+    "faces": "normal +X / -X; text unmirrored; opposite arrows on opposite faces, both towards the same stair",
+    "suspension_m": 0.15,
+    "mount_y_m": 6.4125000000000005
   },
   "transfers": [
     {

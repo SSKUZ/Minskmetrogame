@@ -82,8 +82,14 @@
         "column_ceiling_recess_depth_m": 0.24,
         "photo_details_key": "photo_details",
         "city_panel_relief_resource": "res://modules/stations/mihalovo/art/city_panel_relief.json",
-        "passenger_upper_landing_travel_m": 1.65,
-        "secret_room_entry": "PassengerAnchors/SecretTechnicalRoomDoor"
+        "secret_room_entry": "PassengerAnchors/SecretTechnicalRoomDoor",
+        "upper_landing_access": "through_route_around_static_lift",
+        "sign_suspension_m": 0.15,
+        "lift_door_normal": [
+          1,
+          0,
+          0
+        ]
       }
     },
     {
@@ -570,12 +576,16 @@
         0,
         1,
         0,
-        -5.37,
+        -3.245,
         1.1805,
-        38.3,
+        40.7,
         1
       ],
-      "node_path": "PassengerAnchors/LiftApproach"
+      "node_path": "PassengerAnchors/LiftApproach",
+      "properties": {
+        "passenger_accessible": true,
+        "door_faces": "+X"
+      }
     },
     {
       "id": "LiftUpperApproach",
@@ -593,14 +603,15 @@
         0,
         1,
         0,
-        -5.37,
+        -3.245,
         6.6525,
-        38.434,
+        40.7,
         1
       ],
       "node_path": "PassengerAnchors/LiftUpperApproach",
       "properties": {
-        "passenger_accessible": false
+        "passenger_accessible": true,
+        "door_faces": "+X"
       }
     },
     {
@@ -1101,58 +1112,6 @@
       "properties": {
         "entry_only_through": "SecretTechnicalRoomDoor"
       }
-    },
-    {
-      "id": "StairNorthPassengerLimit",
-      "role": "waypoint",
-      "transform": [
-        1,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        -5.37,
-        6.6525,
-        34.7,
-        1
-      ],
-      "node_path": "PassengerAnchors/StairNorthPassengerLimit",
-      "properties": {
-        "beyond_limit_accessible": false
-      }
-    },
-    {
-      "id": "StairSouthPassengerLimit",
-      "role": "waypoint",
-      "transform": [
-        1,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        -5.37,
-        6.6525,
-        46.7,
-        1
-      ],
-      "node_path": "PassengerAnchors/StairSouthPassengerLimit",
-      "properties": {
-        "beyond_limit_accessible": false
-      }
     }
   ],
   "zones": [],
@@ -1231,11 +1190,11 @@
     },
     {
       "code": "upper_circulation",
-      "detail": "Native opaque walls replace upper gallery glass. At both stairs passenger movement ends 1.65 m after the final tread with side closures; the player can turn to see the artwork. Upper lift remains visible to free-flight but inaccessible to a walking passenger. No global movement/camera changes."
+      "detail": "Both staircases and the common upper landing are connected around the closed static lift. The prior two transverse stop walls and their side wings are no longer generated. Solid sides and stair-void guards remain; lift approaches face +X on both levels. Free-flight and walking controls unchanged."
     },
     {
       "code": "static_equipment",
-      "detail": "Both lift landings share aubergine cladding, cream-beige doors, steel joints, accessibility icons and railings. Lift doors remain closed static geometry. Exactly one technical door is deliberately pass-through without animation; the room shell stays solid. Service cabinets/pipes/console are invented static game scenery."
+      "detail": "Lift shaft and cream door assemblies remain static. Both landing doors, accessibility signs and controls face +X towards the track-side platform. Wraparound railings leave a 1.8 m opening on that side. The selected technical-room door remains pass-through; all other existing doors and room shell remain solid."
     },
     {
       "code": "material_reconstruction",
@@ -1263,7 +1222,7 @@
     },
     {
       "code": "glass_end_junctions",
-      "detail": "Lower point-fixed stair aprons and curved stair windows retained. Upper gallery glazing is no longer instantiated; full-height opaque native walls and collision boxes replace it. Grey returns and full-thickness stair-back walls replace exposed thin end skins."
+      "detail": "Both complete stair cheek walls are now closed opaque native stone boxes, with no side-window alpha skins or one-sided wall polygons. Upper galleries retain solid walls; only the transverse glass below the two artwork panels remains. Metric layout and native colliders retained."
     },
     {
       "code": "driver_mirrors",
@@ -1279,7 +1238,7 @@
     },
     {
       "code": "north_owner_video_finish",
-      "detail": "White convex forecourts and the retained floor motifs remain on both halves. The lift-bay centre ceiling and upper ceiling are black with rectangular segmented lights: 2 luminous lenses per short edge, 3 per long edge, white non-emitting couplers. Updated fixtures alone feed the analytic floor reflections."
+      "detail": "Lift-bay black ceiling is the single underside of the common upper slab; its previous coincident white bottom and separate black overlay have been replaced. Grey top, black bottom, opaque vertical edge faces and one native box collider. Lower light frames have 1 m casing-edge clearance from lift, stair-back walls and ribbed ceiling edges. Upper ceiling uses the photographed three segmented longitudinal rows with end crossbars; actual lower fixture endpoints feed analytic floor reflections."
     },
     {
       "code": "north_photo_corrections",
@@ -1288,6 +1247,10 @@
     {
       "code": "secret_room_access",
       "detail": "North technical block contains an approximately 4.71 x 7.58 m usable room, ceiling 3.25 m above platform, with one 1.18 x 2.24 m wall opening. Only that closed-looking door has no leaf collider. Back/sides/front/ceiling and equipment have native colliders; graffiti is a local copy of existing project resource 03. No gameplay or collision tests run."
+    },
+    {
+      "code": "short_sign_hangers",
+      "detail": "Both existing double-sided directional signs retain their physical positions in X/Z and readable arrows. New case-centre height 5.8425 m follows 6.4125 m anchor height, 0.15 m hanger length and existing 0.76 m sign height plus 0.08 m frame. No gameplay or visual tests performed."
     }
   ]
 }

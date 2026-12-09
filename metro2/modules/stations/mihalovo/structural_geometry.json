@@ -2,7 +2,7 @@
   "schema": 1,
   "module_id": "mihalovo",
   "units": "metres",
-  "source_commit": "166df4c1e2865449ba5e8aa0710419c2f6eb5687",
+  "source_commit": "f9f507d9aa622fe8695a3541ef35fba18b45109d",
   "station_base_unchanged": true,
   "collision_layer": 1,
   "platform_foundation": {
@@ -69,10 +69,10 @@
     "upper_exit_clear_height_m": null,
     "roof_end_extensions_m": null,
     "intentional_openings": [
-      "Original lower curved stair-cheek windows",
-      "Both stairs up to their final passenger landings",
+      "Both stairs and common upper landing around lift",
       "Lower cross-passages around the centred lift",
-      "Exactly one secret-room doorway in the north terminal technical block"
+      "Exactly one secret-room doorway in the north terminal technical block",
+      "Transverse glass below original artwork; no staircase side windows"
     ],
     "common_landing_z_m": [
       33.2,
@@ -82,18 +82,25 @@
       20.4,
       61.0
     ],
-    "upper_access_limits": {
-      "north_stop_wall_z_m": 34.85,
-      "south_stop_wall_z_m": 46.55,
-      "side_wall_offsets_x_m": [
-        -2.825,
-        2.825
+    "upper_access": {
+      "blocked": false,
+      "route": "Both stairs joined by the common upper landing around the static lift. Side walls and original outer boundaries remain closed.",
+      "lift_door_normal": [
+        1,
+        0,
+        0
+      ]
+    },
+    "side_walls": {
+      "opaque": true,
+      "alpha_glass_removed": true,
+      "width_m": 0.17,
+      "length_m": 13.0,
+      "y_m": [
+        1.1805,
+        9.53
       ],
-      "floor_y_m": 6.6525,
-      "wall_top_y_m": 9.65,
-      "upper_gallery_glass_removed": true,
-      "native_layer": 1,
-      "free_flight_unchanged": true
+      "source": "_stair_cheek; closed native BoxMesh/BoxShape3D, both interior and exterior faces."
     }
   },
   "roof": {
@@ -108,7 +115,41 @@
       "Inner and outer portal jamb junctions"
     ],
     "profile_source": "station_layout.json::track_vault; copied native Grushevka hood/return functions, adapted to Mihalovo wall width; no external station resources.",
-    "lift_bay_finish": "Black centre field only; white convex perimeter retained. Upper hall black; rectangular luminous/non-emitting panel geometry and lower reflection emitters share exact endpoints."
+    "lift_bay_finish": "One black underside at y=6.4325; grey walking surface at y=6.6525 and closed side faces. No white slab bottom or separate coincident black layer. Native box collision retained.",
+    "lower_light_frames": {
+      "width_m": 2.215,
+      "z_m": [
+        [
+          34.9,
+          38.16
+        ],
+        [
+          43.24,
+          46.5
+        ]
+      ],
+      "casing_edge_clearance_m": 1.0,
+      "reference": "Clear distance from OUTSIDE of 0.18 m white casing to lift end faces, rear stair walls and inner edges of the white ribbed ceiling. Rectangles are on opposite longitudinal sides of shaft; none crosses the lift footprint."
+    },
+    "upper_lighting": {
+      "row_offsets_x_m": [
+        -1.45,
+        0.0,
+        1.45
+      ],
+      "longitudinal_spans_z_m": [
+        [
+          21.4,
+          38.16
+        ],
+        [
+          43.24,
+          60.0
+        ]
+      ],
+      "nominal_panel_pitch_m": 1.6,
+      "pattern": "Three parallel segmented rows, connected at each end, form two adjacent elongated rectangles in each stair/landing bay, as in 11995/11983. White non-emitting joints alternate with lenses. No fixtures overlap the shaft."
+    }
   },
   "materials": "Original station finishes reused locally; original signage, lamps, decorated columns and artwork retained.",
   "limitations": [
@@ -193,5 +234,10 @@
         1.6
       ]
     }
-  ]
+  ],
+  "sign_hangers": {
+    "length_m": 0.15,
+    "mount_y_m": 6.4125000000000005,
+    "case_centre_y_m": 5.8425
+  }
 }

@@ -159,7 +159,8 @@
     "stair_holes": "Stairs z=20.7 / 60.7 ascend inward to z=33.2 / 48.2; shared landing enlarged by 5 m. Side galleries, roof, wall returns and collisions follow the revised limits.",
     "extent_status": "Compact upper circulation above the central stair complex; no full-length upper hall and no terminal stairs. Topology confirmed by owner. Metric placement and concealed ticket/street passage geometry are not surveyed.",
     "z_min_m": 20.4,
-    "z_max_m": 61.0
+    "z_max_m": 61.0,
+    "passenger_access": "Both stairs, common landing around the lift and galleries connected. No terminal passenger barriers."
   },
   "stair_side_openings": {
     "shape": "Small closed D-shaped cutout with flat upper glazing run and rounded rear return; substantial tiled wall below, above and towards upper flight",
@@ -428,7 +429,7 @@
     "ceiling_color": "#eeece5",
     "apron_bottom_y_m": 5.0,
     "ceiling": "White convex ribbed forecourts retained. Only the lift bay between stair backs has a black centre ceiling with segmented rectangular light frames. Upper hall ceiling black.",
-    "glazing": "Upper gallery glass removed and replaced with opaque solid walls. Photographed lower stair-front apron and lower curved stair windows retained.",
+    "glazing": "Stair side walls and upper galleries opaque and closed on both faces. Only the transverse photographed glass apron below each artwork remains.",
     "stairs": "Dark bands on every tread and riser, across intermediate landing and 0.9 m into the upper landing.",
     "measurement_status": "Dimensions and colours estimated from owner video/photo, not survey or calibrated colour samples.",
     "floor_triangles": [
@@ -598,33 +599,16 @@
     "black_ceiling_color": "#101215",
     "lower_rectangles_z_m": [
       [
-        33.55,
-        39.65
+        34.9,
+        38.16
       ],
       [
-        41.75,
-        47.85
+        43.24,
+        46.5
       ]
     ],
-    "upper_rectangles_z_m": [
-      [
-        22.0,
-        30.4
-      ],
-      [
-        33.5,
-        39.9
-      ],
-      [
-        41.5,
-        47.9
-      ],
-      [
-        51.0,
-        59.4
-      ]
-    ],
-    "light_frame_width_m": 4.08,
+    "upper_rectangles_z_m": [],
+    "light_frame_width_m": 2.215,
     "short_edge_lamps": 2,
     "long_edge_lamps": 3,
     "unlit_white_panel_gap_m": 0.18,
@@ -647,8 +631,7 @@
         ]
       }
     ],
-    "upper_stop_distance_after_last_tread_m": 1.65,
-    "upper_gallery_access": "Blocked by opaque native walls/colliders; passenger can reach final stair landing and turn to inspect art. Free-flight controls unchanged.",
+    "upper_gallery_access": "Open between both staircases, around the lift, with solid side walls and no transverse stop walls. Lift itself remains static and closed; walking player can approach its upper door.",
     "secret_room": {
       "parent_room": "north_plant",
       "entry_side": 1,
@@ -701,6 +684,41 @@
         72
       ],
       "method": "Original owner-provided photo retained unchanged. Native mesh UVs isolate the actual navy city-and-small-bird panel; sampled luminance supplies shallow relief. No invented replacement skyline or bird composition."
-    }
+    },
+    "lower_frame_clearance_m": 1.0,
+    "lower_frame_clearance_reference": "Clear distance from OUTSIDE of 0.18 m white casing to lift end faces, rear stair walls and inner edges of the white ribbed ceiling. Rectangles are on opposite longitudinal sides of shaft; none crosses the lift footprint.",
+    "upper_lighting": {
+      "row_offsets_x_m": [
+        -1.45,
+        0.0,
+        1.45
+      ],
+      "longitudinal_spans_z_m": [
+        [
+          21.4,
+          38.16
+        ],
+        [
+          43.24,
+          60.0
+        ]
+      ],
+      "nominal_panel_pitch_m": 1.6,
+      "pattern": "Three parallel segmented rows, connected at each end, form two adjacent elongated rectangles in each stair/landing bay, as in 11995/11983. White non-emitting joints alternate with lenses. No fixtures overlap the shaft."
+    },
+    "lift_door_facing": {
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "track_side": "+X",
+      "local_yaw_rad": -1.5707963267948966,
+      "both_levels": true,
+      "rail_opening_width_m": 1.8
+    },
+    "ceiling_overlap_fix": "Common upper slab has one black underside and a separate grey walking top. No white underside and no coincident black overlay are generated in the lift bay.",
+    "stair_side_walls": "Curved side windows and glass removed from BOTH staircase cheeks; closed opaque stone boxes and layer-1 collisions replace all side skins. Lower transverse apron below each art panel is retained.",
+    "sign_suspension_m": 0.15
   }
 }

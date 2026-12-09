@@ -78,7 +78,7 @@ func _ready() -> void:
             _oval_column(data)
     for z in layout.benches_z_m:_bench(float(z))
     for stair in layout.stairs:_stair_node(stair)
-    _lift();_service_core();_mezzanine();_lift_bay_service_walls();_upper_access_limits();_railway();_equipment();_driver_mirrors();_anchors()
+    _lift();_service_core();_mezzanine();_lift_bay_service_walls();_railway();_equipment();_driver_mirrors();_anchors()
     _tz_integrity();_tz_clocks_and_stops()
     _finish_roof_collision()
     flush()
@@ -274,7 +274,9 @@ func _north_ceiling(z0: float,z1: float) -> void:
     var radius = CENTRAL_ROOF-SOFFIT
     var half_flat = 2.98-radius
     var black_bay = z0>_first_stair_start() and z1<float(layout.stairs[1].start_z_m)
-    box(Vector3(half_flat*2.0,0.12,z1-z0),Vector3(CX,CENTRAL_ROOF+0.06,(z0+z1)*0.5),roof_black if black_bay else north_ceiling)
+    # The common upper slab owns the single black underside; do not overlay it.
+    if not black_bay:
+        box(Vector3(half_flat*2.0,0.12,z1-z0),Vector3(CX,CENTRAL_ROOF+0.06,(z0+z1)*0.5),north_ceiling)
     if black_bay:
         for rectangle in layout.photo_details.lower_rectangles_z_m:
             _panel_light_rectangle(float(rectangle[0]),float(rectangle[1]),CENTRAL_ROOF-0.095)
@@ -694,73 +696,17 @@ func _north_glass_apron(z: float) -> void:
         _solid(Vector3(outer-half_span,UPPER-SOFFIT,0.20),Vector3(CX+side*(outer+half_span)*0.5,(UPPER+SOFFIT)*0.5,z),north_marble)
 
 func _stair_cheek(side: float,direction: float,start: float,width: float) -> void:
-    var finish = north_marble
-    var glazing = north_glass
     var x = CX+side*(width*0.5+0.105)
-    var opening: Dictionary=layout.stair_side_openings
-    var total = float(opening.cheek_length_m)
-    var straight = float(opening.flat_run_m)
-    var return_run = float(opening.rounded_return_run_m)
-    var opening_start = float(opening.start_offset_m)
-    var radius = opening_start+straight+return_run
-    var cy = FY+float(opening.centre_height_above_platform_m)
-    var ry = float(opening.vertical_radius_m)
-    var segments = 130
-    var wall_top = UPPER_ROOF-0.12
-    # Straight platform-facing glazing blends into the rounded stair-side return, not a full oval.
-    for i in range(segments):
-        var t0 = float(i)*total/float(segments)
-        var t1 = float(i+1)*total/float(segments)
-        var inside = (t0+t1)*0.5>=opening_start and (t0+t1)*0.5<radius
-        var q0 = clampf((t0-opening_start-straight)/return_run,0.0,1.0)
-        var q1 = clampf((t1-opening_start-straight)/return_run,0.0,1.0)
-        var root0 = sqrt(maxf(0.0,1.0-q0*q0))
-        var root1 = sqrt(maxf(0.0,1.0-q1*q1))
-        var lo0 = cy-ry*root0;var lo1 = cy-ry*root1
-        var hi0 = cy+ry*root0;var hi1 = cy+ry*root1
-        var z0 = start+direction*t0;var z1 = start+direction*t1
-        for skin in [-1.0,1.0]:
-            var xx = x+skin*0.085
-            if inside:
-                quad(Vector3(xx,FY,z0),Vector3(xx,lo0,z0),Vector3(xx,lo1,z1),Vector3(xx,FY,z1),finish,Vector3(side,0,0))
-                quad(Vector3(xx,hi0,z0),Vector3(xx,wall_top,z0),Vector3(xx,wall_top,z1),Vector3(xx,hi1,z1),finish,Vector3(side,0,0))
-            else:
-                quad(Vector3(xx,FY,z0),Vector3(xx,wall_top,z0),Vector3(xx,wall_top,z1),Vector3(xx,FY,z1),finish,Vector3(side,0,0))
-        if inside:
-            for upper in [false,true]:
-                var ya = hi0 if upper else lo0;var yb = hi1 if upper else lo1
-                quad(Vector3(x-0.085,ya,z0),Vector3(x+0.085,ya,z0),Vector3(x+0.085,yb,z1),Vector3(x-0.085,yb,z1),metal)
-                rod(Vector3(x+side*0.095,ya,z0),Vector3(x+side*0.095,yb,z1),0.018,metal)
-            # Upper part of the curved aperture is smoked glass; below it the stair is visible.
-            var glass_bottom = FY+float(opening.smoked_glass_bottom_above_platform_m)
-            if minf(hi0,hi1)>maxf(glass_bottom,maxf(lo0,lo1))+0.06:
-                var bottom0 = maxf(glass_bottom,lo0+0.03)
-                var bottom1 = maxf(glass_bottom,lo1+0.03)
-                quad(Vector3(x,bottom0,z0),Vector3(x,hi0-0.03,z0),Vector3(x,hi1-0.03,z1),Vector3(x,bottom1,z1),glazing,Vector3(side,0,0))
-                rod(Vector3(x,bottom0,z0),Vector3(x,bottom1,z1),0.018,metal)
-                if i%12==0:
-                    rod(Vector3(x,bottom0,z0),Vector3(x,hi0-0.04,z0),0.004,joint)
-                    for y in [bottom0+0.12,hi0-0.16]:
-                        rod(Vector3(x-0.035,float(y),z0),Vector3(x+0.035,float(y),z0),0.025,metal)
-        if i%6==0:
-            var spans: Array = [[FY,lo0],[hi0,wall_top]] if inside else [[FY,wall_top]]
-            for limits in spans:
-                var height = maxf(0.002,float(limits[1])-float(limits[0]))
-                box(Vector3(0.004,height,0.004),Vector3(x+side*0.088,(float(limits[0])+float(limits[1]))*0.5,z0),joint)
-        for row in range(1,15):
-            var y = FY+float(row)*0.60
-            if inside and y>minf(lo0,lo1) and y<maxf(hi0,hi1):continue
-            box(Vector3(0.004,0.003,t1-t0),Vector3(x+side*0.088,y,(z0+z1)*0.5),joint)
-        # Collisions follow the solid parts, rather than sealing the photographic opening.
-        if i%5==0:
-            var bottom = maxf(0.01,lo0-FY) if inside else wall_top-FY
-            _collision_box(Vector3(0.18,bottom,0.50),Vector3(x,FY+bottom*0.5,z0+direction*0.20))
-            if inside:
-                _collision_box(Vector3(0.18,wall_top-hi0,0.50),Vector3(x,(wall_top+hi0)*0.5,z0+direction*0.20))
-    # Steel return closes the platform-facing edge of the smaller cutout.
-    var front_z = start+direction*opening_start
-    quad(Vector3(x-0.085,cy-ry,front_z),Vector3(x+0.085,cy-ry,front_z),Vector3(x+0.085,cy+ry,front_z),Vector3(x-0.085,cy+ry,front_z),metal)
-    rod(Vector3(x+side*0.095,cy-ry,front_z),Vector3(x+side*0.095,cy+ry,front_z),0.018,metal)
+    var length = float(layout.stair_side_openings.cheek_length_m)
+    var top = UPPER_ROOF-0.12
+    _solid(Vector3(0.17,top-FY,length),Vector3(x,(FY+top)*0.5,start+direction*length*0.5),north_marble)
+    # Native box faces are opaque from inside and outside, with no glass or orphan clamps.
+    for skin in [-1.0,1.0]:
+        var xx = x+skin*0.087
+        for i in range(1,int(length/0.6)+1):
+            box(Vector3(0.004,top-FY,0.004),Vector3(xx,(FY+top)*0.5,start+direction*float(i)*0.6),joint)
+        for i in range(1,int((top-FY)/0.6)+1):
+            box(Vector3(0.004,0.003,length),Vector3(xx,FY+float(i)*0.6,start+direction*length*0.5),joint)
 
 func _collision_box(size: Vector3,p: Vector3) -> void:
     var body = StaticBody3D.new();body.position=p
@@ -798,7 +744,7 @@ func _lift() -> void:
             box(Vector3(0.012,UPPER_ROOF-FY,0.012),Vector3(CX+float(offset)*w,(UPPER_ROOF+FY)*0.5,z+side*(length*0.5+0.009)),metal)
     for level in [FY,UPPER]:
         box(Vector3(w+0.04,0.10,length+0.04),Vector3(CX,float(level)+0.05,z),metal)
-        if level==FY:_lift_landing_door(float(level),z-length*0.5-0.016)
+        if level==FY:_lift_landing_door(float(level))
     # The upper door is emitted by _mezzanine at the same authored level.
     _lamp(Vector3(CX-1.9,5.9,z-1.1),0.55,5.0,true)
 
@@ -861,7 +807,7 @@ func _mezzanine() -> void:
     var second: Dictionary=layout.stairs[1]
     var north_top = _stair_top(first)
     var south_top = _stair_top(second)
-    _solid(Vector3(5.96,0.22,south_top-north_top),Vector3(CX,UPPER-0.11,(north_top+south_top)*0.5),floor_light)
+    _upper_landing_slab(north_top,south_top)
     var hall: Dictionary=layout.upper_hall
     var z0 = float(hall.z_min_m);var z1 = float(hall.z_max_m)
     var length = z1-z0;var centre_z = (z0+z1)*0.5
@@ -880,8 +826,7 @@ func _mezzanine() -> void:
             var high = maxf(float(stair.start_z_m),_stair_top(stair))
             _solid(Vector3(0.20,UPPER_ROOF-UPPER,high-low),Vector3(CX+side*2.99,(UPPER_ROOF+UPPER)*0.5,(low+high)*0.5),north_marble)
     _solid(Vector3(9.4,0.20,length),Vector3(CX,UPPER_ROOF+0.1,centre_z),roof_black)
-    for rectangle in layout.photo_details.upper_rectangles_z_m:
-        _panel_light_rectangle(float(rectangle[0]),float(rectangle[1]),UPPER_ROOF-0.16)
+    _upper_photo_lighting()
     for end_z in [z0,z1]:
         # The central artwork already closes the middle; seal only the gallery returns here.
         for side in [-1.0,1.0]:
@@ -893,11 +838,10 @@ func _mezzanine() -> void:
         point.position=Vector3(CX,UPPER,end+direction*0.9);get_node("PassengerAnchors").add_child(point)
     for light_z in [float(first.start_z_m)+3.0,centre_z,float(second.start_z_m)-3.0]:
         _lamp(Vector3(CX,UPPER_ROOF-0.45,float(light_z)),0.7,9.5)
-    var lift_z = float(layout.lift.centre_z_m)-float(layout.lift.length_m)*0.5-0.016
-    _lift_landing_door(UPPER,lift_z)
+    _lift_landing_door(UPPER)
     var lift_marker = Marker3D.new();lift_marker.name="LiftUpperApproach"
-    lift_marker.position=Vector3(CX,UPPER,lift_z-0.8)
-    lift_marker.set_meta("passenger_accessible",false)
+    lift_marker.position=Vector3(CX+float(layout.lift.width_m)*0.5+0.8,UPPER,float(layout.lift.centre_z_m))
+    lift_marker.set_meta("passenger_accessible",true)
     get_node("PassengerAnchors").add_child(lift_marker)
     _terminal_walls()
 
@@ -976,26 +920,19 @@ func _railway() -> void:
                 for i in range(12):box(Vector3(0.025,0.55,0.06),Vector3(float(tx)+side*1.84,1.65,end+direction*(float(i)+0.5)*0.8),metal)
 
 func _exit_sign(stair: Dictionary) -> void:
-    # Exactly one board before this stair, long edge parallel to tracks, readable from both sides.
     var data: Dictionary=navigation.exit_signs
     var direction = float(stair.direction)
-    var p = Vector3(CX,float(data.height_y_m),float(stair.start_z_m)-direction*float(data.lower_tread_offset_m))
-    var local_north = true
-    if local_north:p.z-=direction*float(north_finish.sign_setback_extra_m)
     var width = float(data.width_m);var height = float(data.height_m)
+    var mount_y = float(data.mount_y_m)
+    var stem = float(data.suspension_m)
+    var p = Vector3(CX,mount_y-stem-(height+0.08)*0.5,float(stair.start_z_m)-direction*(float(data.lower_tread_offset_m)+float(north_finish.sign_setback_extra_m)))
     box(Vector3(0.12,height+0.08,width+0.08),p,metal)
-    if local_north:
-        var lower = p.y+(height+0.08)*0.5
-        var upper = CENTRAL_ROOF-0.06
-        for offset in [-0.35,0.35]:
-            var z = p.z+float(offset)*width
-            rod(Vector3(p.x,lower,z),Vector3(p.x,upper,z),0.018,metal)
-            box(Vector3(0.12,0.04,0.12),Vector3(p.x,upper,z),metal)
-    else:
-        var stem = SOFFIT-(p.y+(height+0.08)*0.5)
-        box(Vector3(0.10,stem,0.24),Vector3(p.x,SOFFIT-stem*0.5,p.z),black)
+    var lower = p.y+(height+0.08)*0.5
+    for offset in [-0.35,0.35]:
+        var z = p.z+float(offset)*width
+        rod(Vector3(p.x,lower,z),Vector3(p.x,mount_y,z),0.018,metal)
+        box(Vector3(0.12,0.04,0.12),Vector3(p.x,mount_y+0.02,z),metal)
     for face in [-1.0,1.0]:
-        # At normal +X, image-right points -Z; at normal -X it points +Z.
         var file = str(navigation.exit_files.right if direction*face<0.0 else navigation.exit_files.left)
         picture(file,Vector2(width,height),p+Vector3(face*0.067,0,0),face*PI/2.0)
 
@@ -1059,7 +996,7 @@ func _anchors() -> void:
         for side in [-1.0,1.0]:
             var bypass = Marker3D.new();bypass.name=marker.name+("LeftBypass" if side<0.0 else "RightBypass")
             bypass.position=Vector3(CX+side*4.05,FY,float(stair.start_z_m)+float(stair.direction)*4.0);anchors.add_child(bypass)
-    var lift_point = Marker3D.new();lift_point.name="LiftApproach";lift_point.position=Vector3(CX,FY,float(layout.lift.centre_z_m)-2.4);anchors.add_child(lift_point)
+    var lift_point = Marker3D.new();lift_point.name="LiftApproach";lift_point.position=Vector3(CX+float(layout.lift.width_m)*0.5+0.8,FY,float(layout.lift.centre_z_m));anchors.add_child(lift_point)
     for data in [{"id":"LowerCrossPassageNorth","z":float(layout.lift.centre_z_m)-3.0},{"id":"LowerCrossPassageSouth","z":float(layout.lift.centre_z_m)+3.0}]:
         var point = Marker3D.new();point.name=str(data.id)
         point.position=Vector3(CX,FY,float(data.z));anchors.add_child(point)
@@ -1231,8 +1168,13 @@ func _framed_light_edge(a: Vector3,b: Vector3,count: int) -> void:
     if maxf(a.y,b.y)<UPPER:
         _floor_emitters.append({"a":a,"b":b,"origin":a,"width":0.12,"pitch":pitch,"half_gap":gap*0.5})
 
-func _lift_landing_door(level: float,front: float) -> void:
-    # Same cream-beige landing surround and two door leaves on both levels.
+func _lift_landing_door(level: float) -> void:
+    var pivot = Vector3(CX,0,float(layout.lift.centre_z_m))
+    var previous = construction_transform
+    var rotation = Basis(Vector3.UP,-PI*0.5)
+    construction_transform=previous*Transform3D(rotation,pivot-rotation*pivot)
+    var front = float(layout.lift.centre_z_m)-float(layout.lift.width_m)*0.5-0.016
+    # Local -Z becomes +X: both cream landing doors face the track-side platform.
     for side in [-1.0,1.0]:
         box(Vector3(0.15,2.45,0.16),Vector3(CX+side*0.78,level+1.225,front-0.045),lift_beige)
         box(Vector3(0.691,2.23,0.032),Vector3(CX+side*0.351,level+1.13,front-0.132),lift_beige)
@@ -1253,18 +1195,23 @@ func _lift_landing_door(level: float,front: float) -> void:
     var indicator = _material(Color("#e05248"),0.0,0.4)
     indicator.emission_enabled=true;indicator.emission=Color("#e05248");indicator.emission_energy_multiplier=0.25
     for i in range(3):box(Vector3(0.012,0.055,0.008),Vector3(CX-0.035+float(i)*0.035,level+2.78,front-0.045),indicator)
+    construction_transform=previous
     _lift_railings(level)
 
 func _lift_railings(level: float) -> void:
     var z = float(layout.lift.centre_z_m)
     var width = float(layout.lift.width_m);var length = float(layout.lift.length_m)
+    var left = CX-width*0.5-0.14;var right = CX+width*0.5+0.14
+    var near = z-length*0.5-0.08;var far = z+length*0.5+0.08
+    for h in [0.72,0.91]:
+        var y = level+float(h)
+        rod(Vector3(left,y,near),Vector3(left,y,far),0.030,metal)
+        for zz in [near,far]:rod(Vector3(left,y,float(zz)),Vector3(right,y,float(zz)),0.030,metal)
+        # Leave the actual +X doorway clear; do not retain the old longitudinal opening.
+        rod(Vector3(right,y,near),Vector3(right,y,z-0.90),0.030,metal)
+        rod(Vector3(right,y,z+0.90),Vector3(right,y,far),0.030,metal)
     for side in [-1.0,1.0]:
-        for h in [0.72,0.91]:
-            var x = CX+side*(width*0.5+0.14)
-            rod(Vector3(x,level+float(h),z-length*0.5),Vector3(x,level+float(h),z+length*0.5),0.030,metal)
-            rod(Vector3(CX+side*0.90,level+float(h),z-length*0.5-0.08),Vector3(x,level+float(h),z-length*0.5-0.08),0.030,metal)
-            rod(Vector3(CX,level+float(h),z+length*0.5+0.08),Vector3(x,level+float(h),z+length*0.5+0.08),0.030,metal)
-        for dz in [-0.95,0.95]:
+        for dz in [-1.10,1.10]:
             rod(Vector3(CX+side*(width*0.5+0.02),level+0.72,z+float(dz)),Vector3(CX+side*(width*0.5+0.14),level+0.72,z+float(dz)),0.016,metal)
 
 func _two_tone_box(size: Vector3,p: Vector3) -> void:
@@ -1370,19 +1317,30 @@ func _lift_bay_service_walls() -> void:
             # Above door heads only; no joint line is drawn over a door leaf.
             box(Vector3(0.004,CENTRAL_ROOF-FY-2.32,0.005),Vector3(x,(CENTRAL_ROOF+FY+2.32)*0.5,z+direction*0.115),joint)
 
-func _upper_access_limits() -> void:
-    var distance = float(layout.photo_details.upper_stop_distance_after_last_tread_m)
-    for stair in layout.stairs:
-        var direction = float(stair.direction)
-        var top = _stair_top(stair)
-        var gate_z = top+direction*distance
-        _solid(Vector3(9.4,UPPER_ROOF-UPPER,0.20),Vector3(CX,(UPPER_ROOF+UPPER)*0.5,gate_z),north_marble)
-        var a = top-direction*0.25;var b = gate_z
-        for side in [-1.0,1.0]:
-            _solid(Vector3(0.20,UPPER_ROOF-UPPER,absf(b-a)),Vector3(CX+side*2.825,(UPPER_ROOF+UPPER)*0.5,(a+b)*0.5),north_marble)
-        var marker = Marker3D.new()
-        marker.name="StairNorthPassengerLimit" if direction>0.0 else "StairSouthPassengerLimit"
-        marker.position=Vector3(CX,UPPER,gate_z-direction*0.15)
-        marker.set_meta("passenger_accessible",true)
-        marker.set_meta("beyond_limit_accessible",false)
-        get_node("PassengerAnchors").add_child(marker)
+
+
+
+func _upper_landing_slab(z0: float,z1: float) -> void:
+    var left = CX-2.98;var right = CX+2.98
+    var bottom = UPPER-0.22
+    var a = Vector3(left,bottom,z0);var b = Vector3(right,bottom,z0)
+    var c = Vector3(right,bottom,z1);var d = Vector3(left,bottom,z1)
+    var rise = Vector3(0,0.22,0)
+    quad(a,b,c,d,roof_black,Vector3.DOWN)
+    quad(a+rise,d+rise,c+rise,b+rise,floor_light,Vector3.UP)
+    for edge in [[a,b],[b,c],[c,d],[d,a]]:
+        quad(edge[0],edge[1],edge[1]+rise,edge[0]+rise,north_marble)
+    _collision_box(Vector3(5.96,0.22,z1-z0),Vector3(CX,UPPER-0.11,(z0+z1)*0.5))
+
+func _upper_photo_lighting() -> void:
+    var data: Dictionary=layout.photo_details.upper_lighting
+    var y = UPPER_ROOF-0.16
+    for span in data.longitudinal_spans_z_m:
+        var z0 = float(span[0]);var z1 = float(span[1])
+        var count = maxi(1,int(ceilf((z1-z0)/float(data.nominal_panel_pitch_m))))
+        # Three rows form two adjoining narrow rectangles, as seen looking up the stairs.
+        for x in data.row_offsets_x_m:
+            _framed_light_edge(Vector3(CX+float(x),y,z0),Vector3(CX+float(x),y,z1),count)
+        for z in [z0,z1]:
+            for i in range(2):
+                _framed_light_edge(Vector3(CX+float(data.row_offsets_x_m[i]),y,float(z)),Vector3(CX+float(data.row_offsets_x_m[i+1]),y,float(z)),1)
