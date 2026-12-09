@@ -119,6 +119,27 @@ def configuration(base, manifest, report, config, files, prefix, ci, git):
                 prefix+'*.pck', prefix+'*.bin']
     excluded += ['metro2/'+name for name in sorted(metro_dirs-{
         'module-viewer', 'runtime', 'audio-library', 'audio'})]
+    # Older previews left byte-identical engine copies beside the active
+    # content-addressed runtime. Keep their Git history, but publish only the
+    # executable selected by this shell. Compare all three native runtime
+    # files by blob ID; never suppress a different engine or a partial match.
+    active = prefix+config['executable']
+    runtime_suffixes = ('.wasm', '.js', '.audio.worklet.js')
+    def blob_id(path):
+        return git('rev-parse', base+':'+path).decode().strip()
+    if all(active+suffix in paths and active+suffix not in files
+           for suffix in runtime_suffixes):
+        active_ids = tuple(blob_id(active+suffix) for suffix in runtime_suffixes)
+        candidates = sorted(path[:-5] for path in paths if path.endswith('.wasm')
+                            and path != active+'.wasm'
+                            and not any(path == item or path.startswith(item+'/')
+                                        for item in excluded if '*' not in item))
+        for stem in candidates:
+            copies = [stem+suffix for suffix in runtime_suffixes]
+            if (all(path in paths and path not in files for path in copies)
+                    and tuple(blob_id(path) for path in copies) == active_ids):
+                excluded.extend(copies)
+                print('Pages excluded duplicate engine: '+stem, flush=True)
     # Count the retained runtime, shell and audio as well. Only these small
     # ancillary files are inspected; never hydrate 90,000 historical binaries.
     extra = 0
