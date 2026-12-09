@@ -5,6 +5,9 @@ const RECIPE := "res://modules/trains/v106/visual_finish.json"
 static func apply(train: Node3D,doors: Node) -> void:
     var helper = load("res://modules/trains/v106/saloon_finish.gd").new()
     var recipe: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(RECIPE))
+    var reference = train.get_node_or_null("OriginalV106Car02") as Node3D
+    var lining = helper._reference_paint(reference,[0.679542,0.637597,0.520996],"MatchedPassengerDoorInterior")
+    var ceiling = helper._reference_paint(reference,[0.783538,0.730461,0.584078],"MatchedSaloonCeiling")
     for id in recipe.head_cars:
         var car = train.get_node_or_null(str(id)) as Node3D
         if car==null or car.has_meta("clean_saloon_finish"):continue
@@ -12,8 +15,8 @@ static func apply(train: Node3D,doors: Node) -> void:
         if fascia==null:continue
         var frame = fascia.get_parent() as Node3D
         helper._remove_parts(car,frame,recipe.removed_parts)
-        helper._white_leaves(car,doors.get("leaves"),Color(str(recipe.white_door_srgb)))
-        helper._light_ceiling(car,frame)
+        helper._white_leaves(car,doors.get("leaves"),lining)
+        helper._light_ceiling(car,frame,ceiling)
         car.set_meta("clean_saloon_finish",true)
         car.set_meta("portable_visual_recipe",RECIPE)
 
@@ -23,6 +26,29 @@ func _base_color(material: Material) -> Color:
         var value: Variant=(material as ShaderMaterial).get_shader_parameter("base_color")
         if value is Color:return value
     return Color(-10,-10,-10)
+
+func _reference_paint(reference: Node3D,linear: Array,label: String) -> StandardMaterial3D:
+    var paint: StandardMaterial3D
+    if reference!=null:
+        for node in reference.find_children("*","MeshInstance3D",true,false):
+            var source = node as MeshInstance3D
+            if source.mesh==null or not source.is_visible_in_tree():continue
+            for surface in range(source.mesh.get_surface_count()):
+                var original = source.get_active_material(surface)
+                if original is StandardMaterial3D and _same_color(_base_color(original),linear):
+                    paint=original.duplicate() as StandardMaterial3D
+                    break
+            if paint!=null:break
+    if paint==null:
+        paint=StandardMaterial3D.new()
+        paint.albedo_color=Color(float(linear[0]),float(linear[1]),float(linear[2])).linear_to_srgb()
+        paint.roughness=0.72
+        paint.metallic=0.025
+    paint.resource_name=label
+    # Authored GLB lining is double-sided. Default back-face culling exposed
+    # the blue outer skin through the ceiling and the reversed door planes.
+    paint.cull_mode=BaseMaterial3D.CULL_DISABLED
+    return paint
 
 func _same_color(color: Color,linear: Array) -> bool:
     var target = Vector3(float(linear[0]),float(linear[1]),float(linear[2]))
@@ -83,10 +109,7 @@ func _remove_parts(car: Node3D,frame: Node3D,records: Array) -> void:
             for surface in range(replacement.get_surface_count()):source.set_surface_override_material(surface,null)
             if replacement.get_surface_count()==0:source.hide()
 
-func _white_leaves(car: Node3D,leaves: Array,color: Color) -> void:
-    var white = StandardMaterial3D.new()
-    white.resource_name="CleanWhitePassengerDoorInterior"
-    white.albedo_color=color;white.roughness=0.56;white.metallic=0.02
+func _white_leaves(car: Node3D,leaves: Array,white: StandardMaterial3D) -> void:
     for leaf in leaves:
         var original = leaf.parts[0].node as Node3D
         if not car.is_ancestor_of(original):continue
@@ -104,10 +127,7 @@ func _white_leaves(car: Node3D,leaves: Array,color: Color) -> void:
                     if _same_color(_base_color(mat),[0.679542,0.637597,0.520996]):
                         mesh.set_surface_override_material(surface,white)
 
-func _light_ceiling(car: Node3D,frame: Node3D) -> void:
-    var paint = StandardMaterial3D.new()
-    paint.resource_name="PlainLightSaloonCeiling"
-    paint.albedo_color=Color("#eeeee8");paint.roughness=0.78
+func _light_ceiling(car: Node3D,frame: Node3D,paint: StandardMaterial3D) -> void:
     for child in car.find_children("*","MeshInstance3D",true,false):
         var source = child as MeshInstance3D
         if source.mesh==null or not source.is_visible_in_tree():continue

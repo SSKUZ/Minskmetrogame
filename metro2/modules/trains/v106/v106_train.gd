@@ -2,6 +2,7 @@ extends "res://scripts/v106_four_cars_preview.gd"
 ## Owns one existing controller/door system. No station, depot, tunnel or world.
 signal consist_ready
 @export var spawn_z := 430.0
+var destination_signs: Node
 var passenger_equipment: Node3D
 var route_information: Callable
 var _pose_cache: Dictionary = {}
@@ -26,6 +27,15 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
         push_error("V47: incomplete consist")
         return
     preload("res://modules/trains/v106/saloon_finish.gd").apply(train,door_system)
+    # Some viewer/line decorators omit the legacy restoration. Install it once
+    # here so the same saved caution signs accompany every modular consist.
+    var head_car = train.get_node("OriginalV106Car01") as Node3D
+    if not head_car.has_node("FixedBodyWarningSigns"):
+        preload("res://scripts/v106_warning_stickers.gd").restore(train,door_system)
+    destination_signs=preload("res://modules/trains/v106/destination_signs.gd").new()
+    destination_signs.name="TrainDestinationSigns"
+    add_child(destination_signs)
+    destination_signs.call("initialize",self,train)
     passenger_equipment = preload("res://scripts/depot/saloon_equipment.gd").new()
     passenger_equipment.name = "PassengerSaloonEquipment"
     add_child(passenger_equipment)

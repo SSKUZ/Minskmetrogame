@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "module": "v106",
+  "units": "metres",
+  "terminals": {
+    "uruchye": "УРУЧЧА",
+    "malinovka": "МАЛІНАЎКА"
+  },
+  "positive_cab_direction": "malinovka",
+  "negative_cab_direction": "uruchye",
+  "head_cars": [
+    "OriginalV106Car01",
+    "OriginalV106Car04"
+  ],
+  "authored_frame": "Parent of original fascia; Car04 already has the reversed imported transform",
+  "original_board": {
+    "center": [
+      0,
+      2.205,
+      -9.793
+    ],
+    "size": [
+      0.94,
+      0.145,
+      0
+    ],
+    "tolerance_m": 0.012
+  },
+  "texture_size_px": [
+    640,
+    96
+  ],
+  "text_srgb": "#ffba49",
+  "background_srgb": "#080603",
+  "direction_policy": "Use existing cab direction (+1 away from Uruchye, -1 towards Uruchye); retain last nonzero direction in neutral and at stops. Opposite end displays the opposite terminal. No velocity sign inference or new train control.",
+  "source_geometry": "Existing blank front route board (head GLB mesh 190, node 208); replace only its UVs/material on each instance.",
+  "portability": "Native mesh, source text, dimensions and colours retained; bake or rebuild the Godot SubViewport lettering in Roblox."
+}

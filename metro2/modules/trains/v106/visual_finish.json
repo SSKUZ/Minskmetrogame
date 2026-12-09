@@ -6606,7 +6606,7 @@
     "cab controls and physics",
     "advertisements"
   ],
-  "white_door_srgb": "#eeeee8",
+  "white_door_srgb": "#d7d1bf",
   "cab_livery": "Sample real exterior body paint at projected Y/Z point on the opaque blue shell; clone material. Waist stripe copies existing long body stripe; lower window edge clears its top by 0.06 m.",
   "information_boards": {
     "OriginalV106Car01": [
@@ -6662,6 +6662,8 @@
     "Source-based placement without game or scene tests.",
     "Native geometry/material recipe retained for later export; live viewport lettering requires Roblox adaptation."
   ],
-  "ceiling_srgb": "#eeeee8",
-  "ventilation_policy": "Retain original grille slats AND their 0.18 x 0.012 x 0.20 m backing plates; remove only identified decorative ceiling rails/marks/cross-bars."
+  "ceiling_srgb": "#e5dec9",
+  "ventilation_policy": "Retain original grille slats AND their 0.18 x 0.012 x 0.20 m backing plates; remove only identified decorative ceiling rails/marks/cross-bars.",
+  "interior_finish_reference": "Clone matching original StandardMaterial3D surfaces from OriginalV106Car02 at initialization, retaining double-sided lining, colours, roughness and metallic. GLB source linear RGB: lining [0.679542,0.637597,0.520996], ceiling [0.783538,0.730461,0.584078].",
+  "finish_rendering_policy": "CULL_DISABLED, matching doubleSided:true in the original GLBs; prevents blue exterior skin showing through reverse-facing interior planes."
 }
