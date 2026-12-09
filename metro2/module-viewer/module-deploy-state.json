@@ -87,18 +87,6 @@
         "shared"
       ]
     },
-    "full_line": {
-      "source_commit": "958cbc068c2bf95f3eff9ae95e67a62a7c6444b2",
-      "pack_sha256": "e37f9882ff81c44707f6fef5b37fd3cf24f2ac3b54922f736b63ea4ebf050502",
-      "category": "module",
-      "scene": "modules/line/full_line.tscn",
-      "dependencies": [
-        "shared",
-        "v106",
-        "depot",
-        "tunnel_16m"
-      ]
-    },
     "v106": {
       "source_commit": "983487f24364bf9675cdf27adc47323b9050986c",
       "pack_sha256": "4826bcdf35ff3a2d8a0efc439af3c23e3ba19f45558e0aee3bf2c128097d9d60",
@@ -191,8 +179,8 @@
     }
   },
   "boot": {
-    "source_commit": "5133e68d69c869e03cea535a665c749e9879c694",
-    "file": "boot-ffb2470a62690ef49b5a.pck",
-    "bytes": 266112
+    "source_commit": "0a815a724f9a7c8b349e4db0d3d27585b08796ee",
+    "file": "boot-00758aa0a95b55995dab.pck",
+    "bytes": 311712
   }
 }
