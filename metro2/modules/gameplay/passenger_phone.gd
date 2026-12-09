@@ -14,7 +14,45 @@ var route_label: Label
 var route_page: Label
 var news: Label
 var clock_label: Label
-var tabs: Array[Button]=[]
+const ICON_TEXTURES := [
+    preload("res://modules/props/passenger_phone/art/app_history.svg"),
+    preload("res://modules/props/passenger_phone/art/app_music.svg"),
+    preload("res://modules/props/passenger_phone/art/app_mail.svg"),
+    preload("res://modules/props/passenger_phone/art/app_search.svg"),
+    preload("res://modules/props/passenger_phone/art/app_messages.svg"),
+    preload("res://modules/props/passenger_phone/art/app_x.svg"),
+    preload("res://modules/props/passenger_phone/art/app_gallery.svg"),
+    preload("res://modules/props/passenger_phone/art/app_weather.svg"),
+    preload("res://modules/props/passenger_phone/art/app_calendar.svg")
+]
+const GALLERY_TEXTURES := [
+    preload("res://modules/props/passenger_phone/art/gallery_0.jpg"),
+    preload("res://modules/props/passenger_phone/art/gallery_1.jpg"),
+    preload("res://modules/props/passenger_phone/art/gallery_2.jpg"),
+    preload("res://modules/props/passenger_phone/art/gallery_3.jpg"),
+    preload("res://modules/props/passenger_phone/art/gallery_4.jpg"),
+    preload("res://modules/props/passenger_phone/art/gallery_5.jpg")
+]
+var calendar_day: Label
+const MONTHS := ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"]
+const APP_NAMES := ["История","Музыка","Почта","Поиск","Сообщения","X · Новости","Галерея","Погода","Календарь"]
+const APP_PAGES := [-2,-2,-2,-2,1,2,3,0,4]
+var home: VBoxContainer
+var app_grid: GridContainer
+var app_buttons: Array[TextureButton]=[]
+var app_captions: Array[Label]=[]
+var home_date: Label
+var page_title: Label
+var refresh_button: Button
+var home_button: Button
+var gallery: VBoxContainer
+var calendar: VBoxContainer
+var calendar_title: Label
+var calendar_grid: GridContainer
+var calendar_year := 0
+var calendar_month := 0
+var _date_key := ""
+var _today: Dictionary={}
 var weather_request: HTTPRequest
 var weather_updated := 0
 var opened := false
@@ -28,8 +66,9 @@ var _look_touch := -1
 var _mouse_look := false
 var _last_route_text := ""
 var _screen_rect := Rect2()
-var _selected_tab := 0
+var _selected_tab := -1
 var _ui_font := 0
+var _ui_size := Vector2.ZERO
 
 func initialize(owner_service: Node,parent: Control) -> void:
     service=owner_service;process_priority=100
@@ -40,28 +79,54 @@ func initialize(owner_service: Node,parent: Control) -> void:
     opener.offset_left=-168;opener.offset_right=-12;opener.offset_top=58;opener.offset_bottom=104
     opener.pressed.connect(toggle);add_child(opener)
     panel=PanelContainer.new();panel.mouse_filter=Control.MOUSE_FILTER_STOP
-    var style=StyleBoxFlat.new();style.bg_color=Color("#101f2b");style.set_corner_radius_all(9);style.set_content_margin_all(9)
+    var style=StyleBoxFlat.new();style.bg_color=Color("#03263b");style.set_corner_radius_all(9);style.set_content_margin_all(6)
     panel.add_theme_stylebox_override("panel",style);panel.theme=Theme.new();panel.theme.default_font_size=18;add_child(panel)
     var column=VBoxContainer.new();column.add_theme_constant_override("separation",4);panel.add_child(column)
     var bar=HBoxContainer.new();column.add_child(bar)
     clock_label=Label.new();clock_label.text="МИНСК";clock_label.clip_text=true;clock_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.add_child(clock_label)
-    var refresh=Button.new();refresh.text="↻";refresh.tooltip_text="Обновить погоду";refresh.custom_minimum_size=Vector2(36,34);refresh.pressed.connect(func():_refresh(true));bar.add_child(refresh)
-    var close=Button.new();close.text="✕";close.custom_minimum_size=Vector2(40,34);close.pressed.connect(close_phone);bar.add_child(close)
+    refresh_button=Button.new();refresh_button.text="↻";refresh_button.tooltip_text="Обновить погоду";refresh_button.custom_minimum_size=Vector2(32,28);refresh_button.pressed.connect(func():_refresh(true));bar.add_child(refresh_button)
+    var close=Button.new();close.text="✕";close.custom_minimum_size=Vector2(32,28);close.pressed.connect(close_phone);bar.add_child(close)
     route_label=Label.new();route_label.text="МЕТРО";route_label.clip_text=true;route_label.add_theme_font_size_override("font_size",15);route_label.add_theme_color_override("font_color",Color("#9bded5"));column.add_child(route_label)
     scroll=ScrollContainer.new();scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.mouse_filter=Control.MOUSE_FILTER_STOP;column.add_child(scroll)
     feed=VBoxContainer.new();feed.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(feed)
-    weather=_page("ПОГОДА В МИНСКЕ\nПолучение текущей погоды…");weather.add_theme_font_size_override("font_size",20)
+    home=VBoxContainer.new();home.size_flags_horizontal=Control.SIZE_EXPAND_FILL;feed.add_child(home)
+    home_date=Label.new();home_date.clip_text=true;home_date.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;home.add_child(home_date)
+    app_grid=GridContainer.new();app_grid.columns=3;app_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;home.add_child(app_grid)
+    for i in range(APP_NAMES.size()):
+        var cell=VBoxContainer.new();cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL;cell.add_theme_constant_override("separation",2);app_grid.add_child(cell)
+        var button=TextureButton.new();button.texture_normal=ICON_TEXTURES[i];button.ignore_texture_size=true;button.stretch_mode=TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+        button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.tooltip_text=APP_NAMES[i];button.disabled=APP_PAGES[i]==-2
+        if not button.disabled:button.pressed.connect(_select_tab.bind(APP_PAGES[i]))
+        cell.add_child(button);app_buttons.append(button)
+        if i==8:
+            calendar_day=Label.new();calendar_day.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;calendar_day.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;calendar_day.mouse_filter=Control.MOUSE_FILTER_IGNORE
+            button.add_child(calendar_day);calendar_day.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);calendar_day.anchor_top=0.28;calendar_day.anchor_bottom=0.9
+            calendar_day.add_theme_color_override("font_color",Color("#555555"))
+        var caption=Label.new();caption.text=APP_NAMES[i];caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;caption.clip_text=true;caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        cell.add_child(caption);app_captions.append(caption)
+    page_title=_page("")
+    weather=_page("ПОГОДА В МИНСКЕ\nПолучение текущей погоды…")
     route_page=_page("МЕТРО · Поездка")
-    news=_page("НОВОСТИ МИНСКА\nЛента пока недоступна.")
-    var navigation=HBoxContainer.new();navigation.add_theme_constant_override("separation",4);column.add_child(navigation)
-    for i in range(3):
-        var button=Button.new();button.text=["Погода","Поездка","Новости"][i];button.toggle_mode=true;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.custom_minimum_size.y=40
-        button.pressed.connect(_select_tab.bind(i));navigation.add_child(button);tabs.append(button)
+    news=_page("Новости Минска\nЛента появится позже.")
+    gallery=VBoxContainer.new();gallery.size_flags_horizontal=Control.SIZE_EXPAND_FILL;feed.add_child(gallery)
+    var photos=GridContainer.new();photos.columns=3;photos.size_flags_horizontal=Control.SIZE_EXPAND_FILL;gallery.add_child(photos)
+    for i in range(6):
+        var photo=TextureRect.new();photo.texture=GALLERY_TEXTURES[i];photo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;photo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+        photo.custom_minimum_size=Vector2(40,60);photo.size_flags_horizontal=Control.SIZE_EXPAND_FILL;photo.mouse_filter=Control.MOUSE_FILTER_IGNORE;photos.add_child(photo)
+    var gallery_note=Label.new();gallery_note.text="6 фото · миниатюры";gallery_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;gallery.add_child(gallery_note)
+    calendar=VBoxContainer.new();calendar.size_flags_horizontal=Control.SIZE_EXPAND_FILL;feed.add_child(calendar)
+    var month_bar=HBoxContainer.new();calendar.add_child(month_bar)
+    var previous=Button.new();previous.text="‹";previous.tooltip_text="Предыдущий месяц";previous.pressed.connect(_change_month.bind(-1));month_bar.add_child(previous)
+    calendar_title=Label.new();calendar_title.clip_text=true;calendar_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;calendar_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;month_bar.add_child(calendar_title)
+    var next=Button.new();next.text="›";next.tooltip_text="Следующий месяц";next.pressed.connect(_change_month.bind(1));month_bar.add_child(next)
+    calendar_grid=GridContainer.new();calendar_grid.columns=7;calendar_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;calendar.add_child(calendar_grid)
+    var today=Button.new();today.text="Сегодня";today.pressed.connect(_current_month);calendar.add_child(today)
+    home_button=Button.new();home_button.text="⌂  Домой";home_button.custom_minimum_size.y=30;home_button.pressed.connect(_select_tab.bind(-1));column.add_child(home_button)
     weather_request=HTTPRequest.new();weather_request.timeout=12;weather_request.body_size_limit=262144;add_child(weather_request);weather_request.request_completed.connect(_weather_received)
     _loader=PackLoader.new();add_child(_loader)
     _loader.progress.connect(func(message: String):
         if _loading:opener.text=message)
-    _select_tab(0);panel.hide()
+    _select_tab(-1);panel.hide()
     get_viewport().size_changed.connect(_layout_phone)
     _layout_phone()
 
@@ -70,9 +135,48 @@ func _page(text: String) -> Label:
 
 func _select_tab(index: int) -> void:
     _selected_tab=index
-    weather.visible=index==0;route_page.visible=index==1;news.visible=index==2
-    for i in range(tabs.size()):tabs[i].set_pressed_no_signal(i==index)
+    home.visible=index==-1;weather.visible=index==0;route_page.visible=index==1;news.visible=index==2;gallery.visible=index==3;calendar.visible=index==4
+    page_title.visible=index>=0
+    if index>=0:page_title.text=["Погода","Моя поездка","Новости","Галерея","Календарь"][index]
+    refresh_button.visible=index==0;home_button.visible=index!=-1;route_label.visible=index==1
+    if index==0:_refresh()
+    if index==4:_current_month()
     scroll.scroll_vertical=0
+
+func _current_month() -> void:
+    var date=Time.get_datetime_dict_from_unix_time(int(Time.get_unix_time_from_system())+10800)
+    calendar_year=int(date.year);calendar_month=int(date.month);_build_calendar()
+
+func _change_month(step: int) -> void:
+    calendar_month+=step
+    if calendar_month<1:calendar_month=12;calendar_year-=1
+    elif calendar_month>12:calendar_month=1;calendar_year+=1
+    _build_calendar()
+
+func _build_calendar() -> void:
+    for child in calendar_grid.get_children():
+        calendar_grid.remove_child(child);child.queue_free()
+    calendar_title.text="%s %d" % [MONTHS[calendar_month-1],calendar_year]
+    for weekday in ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"]:_calendar_cell(weekday,false,true)
+    var first=Time.get_unix_time_from_datetime_dict({"year":calendar_year,"month":calendar_month,"day":1,"hour":0,"minute":0,"second":0})
+    var date=Time.get_datetime_dict_from_unix_time(first)
+    var offset=(int(date.weekday)+6)%7
+    var next_month=calendar_month+1;var next_year=calendar_year
+    if next_month>12:next_month=1;next_year+=1
+    var end=Time.get_unix_time_from_datetime_dict({"year":next_year,"month":next_month,"day":1,"hour":0,"minute":0,"second":0})
+    var days=int((end-first)/86400)
+    for i in range(42):
+        var day=i-offset+1
+        var current=day==int(_today.get("day",0)) and calendar_month==int(_today.get("month",0)) and calendar_year==int(_today.get("year",0))
+        _calendar_cell(str(day) if day>=1 and day<=days else "",current,false)
+
+func _calendar_cell(text: String,current: bool,heading: bool) -> void:
+    var cell=Label.new();cell.text=text;cell.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;cell.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    cell.add_theme_font_size_override("font_size",maxi(10,_ui_font-2));cell.custom_minimum_size.y=maxf(20.0,float(_ui_font)*1.6)
+    if heading:cell.add_theme_color_override("font_color",Color("#8fb5cc"))
+    if current:
+        var highlight=StyleBoxFlat.new();highlight.bg_color=Color("#147aa3");highlight.set_corner_radius_all(7);cell.add_theme_stylebox_override("normal",highlight)
+    calendar_grid.add_child(cell)
 
 func available() -> bool:
     return is_instance_valid(service) and service.running and service.role=="passenger" and is_instance_valid(service.player) and service.player.active and service.train.camera_mode=="walk"
@@ -84,7 +188,7 @@ func toggle() -> void:
 func open_phone() -> void:
     if not available() or _loading:return
     opened=true;_clear_gestures();_hold_still()
-    _last_second=-1;_update_status();_refresh()
+    _last_second=-1;_update_status();_select_tab(-1)
     if not is_instance_valid(_phone_visual):
         _loading=true;opener.text="Подготовка телефона…";opener.show();opener.disabled=true
         var ready: bool=await _loader.ensure_module("passenger_phone",self)
@@ -97,9 +201,6 @@ func open_phone() -> void:
         _phone_visual=Catalog.create_module("passenger_phone")
         get_viewport().get_camera_3d().add_child(_phone_visual)
         _phone_visual.name="PassengerOwnerHandPhone"
-        var base=str(Catalog.SCENES["passenger_phone"]).get_base_dir()+"/art/"
-        for i in range(tabs.size()):
-            tabs[i].icon=load(base+["weather.svg","route.svg","news.svg"][i]);tabs[i].expand_icon=true;tabs[i].add_theme_constant_override("icon_max_width",25)
     elif _phone_visual.get_parent()!=get_viewport().get_camera_3d():
         _phone_visual.reparent(get_viewport().get_camera_3d(),false)
     opener.tooltip_text=""
@@ -139,19 +240,20 @@ func _sync_panel() -> void:
     var top=inverse*_screen_rect.position;var end=inverse*_screen_rect.end
     panel.position=top;panel.size=end-top
     var font_size=clampi(int(round(minf(panel.size.y/18.0,panel.size.x/14.0))),12,30)
-    if font_size==_ui_font:return
+    if font_size==_ui_font and panel.size.is_equal_approx(_ui_size):return
+    _ui_size=panel.size
     _ui_font=font_size
     panel.theme.default_font_size=font_size
     weather.add_theme_font_size_override("font_size",font_size+2)
     route_label.add_theme_font_size_override("font_size",maxi(12,font_size-3))
-    # Upright handset: compact icon tabs keep the screen within the actual glass.
-    # Page headings retain the selected section's name above its scrollable content.
-    for i in range(tabs.size()):
-        var button: Button=tabs[i]
-        button.text=["Погода","Поездка","Новости"][i] if panel.size.x>=420.0 else ""
-        button.tooltip_text=["Погода Минска","Моя поездка","Новости Минска"][i]
-        button.custom_minimum_size.y=maxf(40.0,float(font_size)*2.05)
-        button.add_theme_constant_override("icon_max_width",maxi(24,int(font_size*1.30)))
+    var icon_size=clampf((panel.size.x-32.0)/3.0,36.0,100.0)
+    app_grid.add_theme_constant_override("h_separation",6);app_grid.add_theme_constant_override("v_separation",maxi(8,int(panel.size.y*0.035)))
+    for i in range(app_buttons.size()):
+        app_buttons[i].custom_minimum_size=Vector2(0,icon_size)
+        app_captions[i].add_theme_font_size_override("font_size",clampi(int(panel.size.x/20.0),9,15))
+    home_date.add_theme_font_size_override("font_size",font_size)
+    calendar_day.add_theme_font_size_override("font_size",int(icon_size*0.43))
+    if calendar_month>0:_build_calendar()
 
 func _layout_phone() -> void:
     if opener==null:return
@@ -165,6 +267,12 @@ func _update_status() -> void:
     if now==_last_second:return
     _last_second=now
     var date=Time.get_datetime_dict_from_unix_time(now+10800)
+    var date_key="%04d-%02d-%02d" % [int(date.year),int(date.month),int(date.day)]
+    if date_key!=_date_key:
+        _date_key=date_key;_today=date
+        home_date.text="%d · %s · %d" % [int(date.day),MONTHS[int(date.month)-1],int(date.year)]
+        calendar_day.text=str(int(date.day))
+        if _selected_tab==4:_current_month()
     clock_label.text=("%02d:%02d" if panel.size.x<200.0 else "МИНСК  %02d:%02d") % [int(date.hour),int(date.minute)]
     var text="Станция не определена"
     if service.has_meta("phone_preview"):
