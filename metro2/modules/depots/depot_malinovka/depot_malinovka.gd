@@ -172,9 +172,11 @@ func _hall() -> void:
                 _box(Vector3(0.52,0.08,0.055),Vector3(x,6.94,float(z)+float(dz)),"fixture")
                 for dx in [-0.20,0.20]:_instance("cylinder",Vector3(0.018,0.008,0.018),Vector3(x+float(dx),6.895,float(z)+float(dz)),"bolt")
             for dz in [-1.25,1.25]:_rod(Vector3(x,7.04,float(z)+dz),Vector3(x,7.60,float(z)+dz),0.012,"steel")
-    # Neutral ceiling pools overlap gently; warm wall lanterns remain distinct.
-    for z in range(8,140,8):
-        for x in layout.tracks:_light(Vector3(float(x),6.68,float(z)),1.35,8.5)
+    # Limit overlapping local lights: mobile Forward+/Compatibility selects a small
+    # per-object light set, and dense competing lights cause visible switching.
+    # Emissive fixtures remain at every authored location; broad pools are staggered.
+    for z in range(12,140,16):
+        for x in [3.8,15.0]:_light(Vector3(x,6.68,float(z)),1.7,12.0)
     for x in [0.992,6.6,12.2,17.8]:
         _box(Vector3(3.55,4.4,0.12),Vector3(float(x),2.12,143.94),"steel")
         for y in range(15):_box(Vector3(3.48,0.012,0.018),Vector3(float(x),0.20+float(y)*0.27,143.865),"pit")
@@ -434,9 +436,11 @@ func _wall_lantern(z: float) -> void:
     light.position=origin;light.basis=Basis.looking_at(target-origin)
     light.light_color=Color(1.0,0.74,0.44);light.light_energy=1.65
     light.spot_angle=43.0;light.spot_range=5.1;light.spot_attenuation=1.1
-    light.shadow_enabled=int(z)%24==4;light.shadow_bias=0.035
+    # Static lantern shafts and emissive glass provide the visual detail;
+    # per-lantern realtime shadow maps are disproportionately costly on WebGL.
+    light.shadow_enabled=false;light.shadow_bias=0.035
     add_child(light)
-    _light(p+Vector3(0.16,0,0),0.38,4.0,true)
+    # Avoid a second omni light competing with the lantern spotlight.
     _light_shaft(origin,target,1.10)
 
 func _light_shaft(a: Vector3,b: Vector3,radius: float) -> void:
@@ -554,8 +558,8 @@ func _column_shell(x: float,z: float) -> void:
 
 func _structural_shadows() -> void:
     # Broad ceiling luminaires cast directional column/beam shadows across the aisles.
-    for i in range(12):
-        var z=8.0+float(i)*12.0
+    for i in range(4):
+        var z=20.0+float(i)*32.0
         var left=i%2==0
         var p=Vector3(6.6 if left else 17.8,6.78,z)
         if i%2==1:
@@ -567,6 +571,7 @@ func _structural_shadows() -> void:
         lamp.light_color=Color(1.0,0.96,0.87);lamp.light_energy=3.6
         lamp.spot_angle=57.0;lamp.spot_range=15.0;lamp.spot_attenuation=0.85
         lamp.shadow_enabled=true;lamp.shadow_bias=0.025;lamp.shadow_normal_bias=0.12
+        lamp.shadow_blur=0.6
         add_child(lamp)
 
 func _wall_joints() -> void:
