@@ -1470,9 +1470,9 @@
       "chunk_bytes": 8388608
     },
     "mihalovo": {
-      "file": "mihalovo-8a54523d77f1b86f3d00.pck",
-      "sha256": "8a54523d77f1b86f3d002c0255198dbec03a220f8fab87afe7509f747e0595e3",
-      "bytes": 3550016,
+      "file": "mihalovo-2b20800b3f988cfa11de.pck",
+      "sha256": "2b20800b3f988cfa11dedf49454a409ca01e88813660a3cd8eae7baa7d3c0c6e",
+      "bytes": 3556800,
       "warmup": [
         "res://modules/stations/mihalovo/art/birds_panorama.jpg",
         "res://modules/stations/mihalovo/art/exit.svg",

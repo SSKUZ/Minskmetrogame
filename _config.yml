@@ -34,7 +34,7 @@
     "grushevka-5812b4306e46d8eef740.pck",
     "institut_kultury-0fee10abfa083348b892.pck",
     "malinovka-1dce1eabfd38e3edb001.pck",
-    "mihalovo-8a54523d77f1b86f3d00.pck",
+    "mihalovo-2b20800b3f988cfa11de.pck",
     "moskovskaya-e303ecc11f91e0bb49c7.pck",
     "oktyabrskaya-c9d540c858a6d90ff666.pck",
     "park_chelyuskintsev-0c03cf15bc69d7768248.pck",
@@ -292,7 +292,10 @@
     "metro2/v106-two-cars",
     "metro2/module-viewer/index.js",
     "metro2/module-viewer/index.wasm",
-    "metro2/module-viewer/index.audio.worklet.js"
+    "metro2/module-viewer/index.audio.worklet.js",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.js",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.wasm",
+    "metro2/runtime/godot-4.3-ea719c20bf372d61/index.audio.worklet.js"
   ],
   "plugins": [],
   "keep_files": []
