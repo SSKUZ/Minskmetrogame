@@ -319,8 +319,8 @@
     "infill_cover_m": 0.01
   },
   "material_partitions": {
-    "technical_wall_height_m": 4.28,
-    "rule": "Grey marble wall ends at FY+4.28. Navy frieze starts at that height and ends at CENTRAL_ROOF; no shared front surface area."
+    "technical_wall_height_m": 3.0,
+    "rule": "Grey stone from platform to FY+3.0; cream beige above to central roof. Same height wraps front, both sides and portal returns at both ends."
   },
   "driver_equipment": {
     "stop_z_m": 9.603,
@@ -427,8 +427,8 @@
     "column_color": "#f0e2c9",
     "ceiling_color": "#eeece5",
     "apron_bottom_y_m": 5.0,
-    "ceiling": "Convex quarter-round lip projects towards central recess, joins flat side soffit horizontally; columns are fitted inside it. Two centre tube rows and edge rows retained.",
-    "glazing": "North apron pane heads and metal trim follow the convex ceiling profile; existing smoked glass and point fixings retained.",
+    "ceiling": "White convex ribbed forecourts retained. Only the lift bay between stair backs has a black centre ceiling with segmented rectangular light frames. Upper hall ceiling black.",
+    "glazing": "Upper gallery glass removed and replaced with opaque solid walls. Photographed lower stair-front apron and lower curved stair windows retained.",
     "stairs": "Dark bands on every tread and riser, across intermediate landing and 0.9 m into the upper landing.",
     "measurement_status": "Dimensions and colours estimated from owner video/photo, not survey or calibrated colour samples.",
     "floor_triangles": [
@@ -568,5 +568,139 @@
     ],
     "finish": "Native glossy charcoal vault; narrow cream rolled return blends to Mihalovo white slatted soffit. Full-length lenses use the exact published Grushevka cadence, clipped only at station ends.",
     "clock_y_m": 4.15
+  },
+  "photo_details": {
+    "references": [
+      "11979.jpg",
+      "11981.jpg",
+      "11973.jpg",
+      "11975.jpg",
+      "11967.jpg",
+      "11969.jpg",
+      "11959.jpg",
+      "11963.jpg",
+      "11955.jpg",
+      "11957.jpg",
+      "11988.jpg",
+      "11987.jpg",
+      "11977.jpg",
+      "11949.jpg",
+      "11947.jpg",
+      "11935.jpg",
+      "11937.jpg"
+    ],
+    "plant_lower_height_m": 3.0,
+    "plant_upper_color": "#f0e2c9",
+    "lift_color": "#3c253d",
+    "lift_door_color": "#f0e2c9",
+    "lift_panel_pitch_y_m": 1.12,
+    "lift_trim_width_m": 0.012,
+    "black_ceiling_color": "#101215",
+    "lower_rectangles_z_m": [
+      [
+        33.55,
+        39.65
+      ],
+      [
+        41.75,
+        47.85
+      ]
+    ],
+    "upper_rectangles_z_m": [
+      [
+        22.0,
+        30.4
+      ],
+      [
+        33.5,
+        39.9
+      ],
+      [
+        41.5,
+        47.9
+      ],
+      [
+        51.0,
+        59.4
+      ]
+    ],
+    "light_frame_width_m": 4.08,
+    "short_edge_lamps": 2,
+    "long_edge_lamps": 3,
+    "unlit_white_panel_gap_m": 0.18,
+    "lower_bay_walls": [
+      {
+        "stair": "north",
+        "direction": 1,
+        "z_m": 33.7,
+        "doors_x_m": [
+          -1.6,
+          1.6
+        ]
+      },
+      {
+        "stair": "south",
+        "direction": -1,
+        "z_m": 47.7,
+        "doors_x_m": [
+          1.6
+        ]
+      }
+    ],
+    "upper_stop_distance_after_last_tread_m": 1.65,
+    "upper_gallery_access": "Blocked by opaque native walls/colliders; passenger can reach final stair landing and turn to inspect art. Free-flight controls unchanged.",
+    "secret_room": {
+      "parent_room": "north_plant",
+      "entry_side": 1,
+      "entry_z_m": 5.9,
+      "back_z_m": 0.1,
+      "front_z_m": 7.9,
+      "interior_ceiling_above_platform_m": 3.25,
+      "clear_door_width_m": 1.18,
+      "clear_door_height_m": 2.24,
+      "door_leaf_collision": false,
+      "walls_collision": true,
+      "floor_y_m": 1.1805,
+      "graffiti": "service_room_graffiti_03.png",
+      "equipment": [
+        "electrical cabinets",
+        "instrument console",
+        "cable tray",
+        "two insulated service pipes",
+        "ventilation grille",
+        "fluorescent lights"
+      ],
+      "status": "Static game scenery, not a reconstruction of actual subway utilities."
+    },
+    "city_panel": {
+      "source": "city_birds_owner_11987.jpg",
+      "source_original": "11987.jpg",
+      "uv_corners_px": [
+        [
+          215,
+          280
+        ],
+        [
+          1390,
+          285
+        ],
+        [
+          1402,
+          896
+        ],
+        [
+          209,
+          895
+        ]
+      ],
+      "width_m": 5.55,
+      "height_m": 2.84,
+      "relief_height_m": 0.035,
+      "grid": [
+        128,
+        72
+      ],
+      "method": "Original owner-provided photo retained unchanged. Native mesh UVs isolate the actual navy city-and-small-bird panel; sampled luminance supplies shallow relief. No invented replacement skyline or bird composition."
+    }
   }
 }

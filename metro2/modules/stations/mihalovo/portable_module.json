@@ -79,7 +79,11 @@
         "central_bay_revision_key": "central_bay_revision",
         "track_vault_key": "track_vault",
         "column_ceiling_clearance_m": 0.22,
-        "column_ceiling_recess_depth_m": 0.24
+        "column_ceiling_recess_depth_m": 0.24,
+        "photo_details_key": "photo_details",
+        "city_panel_relief_resource": "res://modules/stations/mihalovo/art/city_panel_relief.json",
+        "passenger_upper_landing_travel_m": 1.65,
+        "secret_room_entry": "PassengerAnchors/SecretTechnicalRoomDoor"
       }
     },
     {
@@ -146,7 +150,12 @@
     {
       "id": "burgundy_lift",
       "source_class": "StandardMaterial3D",
-      "source_path": "res://modules/stations/mihalovo/mihalovo.gd"
+      "source_path": "res://modules/stations/mihalovo/mihalovo.gd",
+      "parameters": {
+        "albedo_srgb": "#3c253d",
+        "door_srgb": "#f0e2c9",
+        "panel_pitch_y_m": 1.12
+      }
     },
     {
       "id": "stainless_steel",
@@ -197,6 +206,16 @@
       "id": "dark_track_vault",
       "source_class": "StandardMaterial3D",
       "source_path": "res://modules/stations/mihalovo/mihalovo.gd"
+    },
+    {
+      "id": "lift_bay_black_ceiling",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/mihalovo/mihalovo.gd",
+      "parameters": {
+        "albedo_srgb": "#101215",
+        "roughness": 0.82,
+        "metallic": 0
+      }
     }
   ],
   "textures": [
@@ -306,6 +325,24 @@
       "id": "exit_right",
       "source": "file",
       "path": "res://modules/stations/mihalovo/art/exit_right.svg",
+      "usage": "albedo"
+    },
+    {
+      "id": "city_birds_owner_11987",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/city_birds_owner_11987.jpg",
+      "usage": "albedo"
+    },
+    {
+      "id": "service_room_graffiti_03",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/service_room_graffiti_03.png",
+      "usage": "albedo"
+    },
+    {
+      "id": "lift_accessibility",
+      "source": "file",
+      "path": "res://modules/stations/mihalovo/art/lift_accessibility.svg",
       "usage": "albedo"
     }
   ],
@@ -558,10 +595,13 @@
         0,
         -5.37,
         6.6525,
-        38.33,
+        38.434,
         1
       ],
-      "node_path": "PassengerAnchors/LiftUpperApproach"
+      "node_path": "PassengerAnchors/LiftUpperApproach",
+      "properties": {
+        "passenger_accessible": false
+      }
     },
     {
       "id": "LowerCrossPassageNorth",
@@ -1006,6 +1046,113 @@
         "mount_gap_m": 0.015,
         "head_only": true
       }
+    },
+    {
+      "id": "SecretTechnicalRoomDoor",
+      "role": "waypoint",
+      "transform": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        -2.734,
+        1.1805,
+        5.9,
+        1
+      ],
+      "node_path": "PassengerAnchors/SecretTechnicalRoomDoor",
+      "properties": {
+        "pass_through_leaf": true,
+        "clear_width_m": 1.18,
+        "clear_height_m": 2.24,
+        "room": "NorthTechnicalRoom"
+      }
+    },
+    {
+      "id": "NorthTechnicalRoomInterior",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -4.67,
+        1.1805,
+        5.9,
+        1
+      ],
+      "node_path": "PassengerAnchors/NorthTechnicalRoomInterior",
+      "properties": {
+        "entry_only_through": "SecretTechnicalRoomDoor"
+      }
+    },
+    {
+      "id": "StairNorthPassengerLimit",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        6.6525,
+        34.7,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairNorthPassengerLimit",
+      "properties": {
+        "beyond_limit_accessible": false
+      }
+    },
+    {
+      "id": "StairSouthPassengerLimit",
+      "role": "waypoint",
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -5.37,
+        6.6525,
+        46.7,
+        1
+      ],
+      "node_path": "PassengerAnchors/StairSouthPassengerLimit",
+      "properties": {
+        "beyond_limit_accessible": false
+      }
     }
   ],
   "zones": [],
@@ -1021,6 +1168,12 @@
         "id": "directional_wayfinding",
         "purpose": "other",
         "path": "res://modules/stations/mihalovo/art/wayfinding_source.json",
+        "format": "json"
+      },
+      {
+        "id": "city_panel_native_relief",
+        "purpose": "other",
+        "path": "res://modules/stations/mihalovo/art/city_panel_relief.json",
         "format": "json"
       }
     ],
@@ -1074,15 +1227,15 @@
     },
     {
       "code": "opposite_artwork",
-      "detail": "Village/stork composition retains the photographed relief. The opposite city/pigeon composition is separate native outline geometry based on the supplied technical description; exact unphotographed artwork details are not verified."
+      "detail": "Opposite skyline and small birds now use the actual supplied 11987 photo, stored unchanged with projective UV corners and native shallow relief samples. The original big-bird artwork is retained. Photo perspective, lighting and shallow relief are approximations, not a measured sculpture scan."
     },
     {
       "code": "upper_circulation",
-      "detail": "Owner-confirmed topology: two central staircases ascend inward, north +Z and south -Z, into the same upper landing. Upper floor, roof and galleries are restricted to the central complex. End technical premises and longitudinal side aisles stay on platform level. Exact offsets, concealed room depths and street/ticketing connections remain inferred."
+      "detail": "Native opaque walls replace upper gallery glass. At both stairs passenger movement ends 1.65 m after the final tread with side closures; the player can turn to see the artwork. Upper lift remains visible to free-flight but inaccessible to a walking passenger. No global movement/camera changes."
     },
     {
       "code": "static_equipment",
-      "detail": "Lift shaft and two pairs of landing doors are static geometry; no lift simulation was requested. Technical doors are static."
+      "detail": "Both lift landings share aubergine cladding, cream-beige doors, steel joints, accessibility icons and railings. Lift doors remain closed static geometry. Exactly one technical door is deliberately pass-through without animation; the room shell stays solid. Service cabinets/pipes/console are invented static game scenery."
     },
     {
       "code": "material_reconstruction",
@@ -1110,7 +1263,7 @@
     },
     {
       "code": "glass_end_junctions",
-      "detail": "Four apron end junctions derive glass span from the matching elongated pier body and head outline; 30 mm glass gap, steel end profiles and opaque shoulder/soffit infills retained as native meshes and layout parameters. Stair-side pane starts beyond the pier footprint. No game or visual tests."
+      "detail": "Lower point-fixed stair aprons and curved stair windows retained. Upper gallery glazing is no longer instantiated; full-height opaque native walls and collision boxes replace it. Grey returns and full-thickness stair-back walls replace exposed thin end skins."
     },
     {
       "code": "driver_mirrors",
@@ -1126,11 +1279,15 @@
     },
     {
       "code": "north_owner_video_finish",
-      "detail": "Approved north finish reused on both forecourts and staircases. White convex ceiling, grey floor with rectangular field and two inset triangles per half, one bench per half, readable sign directions. Both halves reflect actual current fixture positions. No game/visual/export checks."
+      "detail": "White convex forecourts and the retained floor motifs remain on both halves. The lift-bay centre ceiling and upper ceiling are black with rectangular segmented lights: 2 luminous lenses per short edge, 3 per long edge, white non-emitting couplers. Updated fixtures alone feed the analytic floor reflections."
     },
     {
       "code": "north_photo_corrections",
-      "detail": "Owner 11945/11943/11941/11939 corrections: technical rooms shortened by 2.5 m at each inner front; stairs and associated forecourt/columns moved outward by 2.5 m. Enlarged shared upper landing z=33.2..48.2; lift centred at z=40.7. 0.22 m ceiling clearance and recessed capsule rims around columns. Source dimensions other than the requested 2.5 m deltas remain photographic estimates."
+      "detail": "Prior exact 2.5 m technical-room/stair shifts, centred lift, one bench per half and recessed column heads retained. Technical facades and sides now share a grey bottom 3.0 m high and a cream-beige upper band. Metric heights remain photographic estimates except owner-specified shifts."
+    },
+    {
+      "code": "secret_room_access",
+      "detail": "North technical block contains an approximately 4.71 x 7.58 m usable room, ceiling 3.25 m above platform, with one 1.18 x 2.24 m wall opening. Only that closed-looking door has no leaf collider. Back/sides/front/ceiling and equipment have native colliders; graffiti is a local copy of existing project resource 03. No gameplay or collision tests run."
     }
   ]
 }

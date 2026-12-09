@@ -34,6 +34,8 @@ var _floor_emitters: Array[Dictionary]=[]
 var track_panel: StandardMaterial3D
 var track_foundation: StandardMaterial3D
 var track_header: StandardMaterial3D
+var roof_black: StandardMaterial3D
+var lift_beige: StandardMaterial3D
 var _roof_collision_faces := PackedVector3Array()
 
 func _ready() -> void:
@@ -55,7 +57,8 @@ func _ready() -> void:
     track_foundation=_material(Color("#59564d"),0.0,0.72)
     track_header=_material(Color("#23242a"),0.0,0.42)
     navy=_material(Color("#1e2537"),0.12,0.64)
-    burgundy=_material(Color("#302231"),0.28,0.25)
+    burgundy=_material(Color(str(layout.photo_details.lift_color)),0.22,0.23)
+    roof_black=_material(Color(str(layout.photo_details.black_ceiling_color)),0.0,0.82)
     yellow=_material(Color("#dfba39"),0.0,0.65)
     joint=_material(Color("#87877e"),0.15,0.65)
     lamp_case=_material(Color("#deddd1"),0.18,0.40)
@@ -64,6 +67,8 @@ func _ready() -> void:
     glass.cull_mode=BaseMaterial3D.CULL_DISABLED
     glass.metallic_specular=0.85
     _north_materials()
+    lift_beige=north_cream.duplicate()
+    lift_beige.emission_enabled=false
     _platform();_track_walls();_roof()
     # Explicit supports, rather than columns continuing through the terminal side passages.
     for data in layout.columns:
@@ -73,7 +78,7 @@ func _ready() -> void:
             _oval_column(data)
     for z in layout.benches_z_m:_bench(float(z))
     for stair in layout.stairs:_stair_node(stair)
-    _lift();_service_core();_mezzanine();_railway();_equipment();_driver_mirrors();_anchors()
+    _lift();_service_core();_mezzanine();_lift_bay_service_walls();_upper_access_limits();_railway();_equipment();_driver_mirrors();_anchors()
     _tz_integrity();_tz_clocks_and_stops()
     _finish_roof_collision()
     flush()
@@ -268,14 +273,19 @@ func _first_stair_start() -> float:
 func _north_ceiling(z0: float,z1: float) -> void:
     var radius = CENTRAL_ROOF-SOFFIT
     var half_flat = 2.98-radius
-    box(Vector3(half_flat*2.0,0.12,z1-z0),Vector3(CX,CENTRAL_ROOF+0.06,(z0+z1)*0.5),north_ceiling)
-    box(Vector3(0.36,0.07,z1-z0),Vector3(CX,CENTRAL_ROOF-0.035,(z0+z1)*0.5),north_cream)
-    for offset in [-0.11,0.0,0.11]:
-        box(Vector3(0.005,0.007,z1-z0),Vector3(CX+float(offset),CENTRAL_ROOF-0.074,(z0+z1)*0.5),north_joint)
+    var black_bay = z0>_first_stair_start() and z1<float(layout.stairs[1].start_z_m)
+    box(Vector3(half_flat*2.0,0.12,z1-z0),Vector3(CX,CENTRAL_ROOF+0.06,(z0+z1)*0.5),roof_black if black_bay else north_ceiling)
+    if black_bay:
+        for rectangle in layout.photo_details.lower_rectangles_z_m:
+            _panel_light_rectangle(float(rectangle[0]),float(rectangle[1]),CENTRAL_ROOF-0.095)
+    else:
+        box(Vector3(0.36,0.07,z1-z0),Vector3(CX,CENTRAL_ROOF-0.035,(z0+z1)*0.5),north_cream)
+        for offset in [-0.11,0.0,0.11]:
+            box(Vector3(0.005,0.007,z1-z0),Vector3(CX+float(offset),CENTRAL_ROOF-0.074,(z0+z1)*0.5),north_joint)
     var lo = maxf(z0,float(layout.service_rooms[0].z_max_m)+0.10)
     var hi = minf(z1,float(layout.service_rooms[1].z_min_m)-0.10)
     for side in [-1.0,1.0]:
-        if hi>lo:
+        if hi>lo and not black_bay:
             _light_strip(Vector3(CX+side*0.25,CENTRAL_ROOF-0.105,lo),Vector3(CX+side*0.25,CENTRAL_ROOF-0.105,hi),0.12)
             _light_strip(Vector3(CX+side*(half_flat-0.08),CENTRAL_ROOF-0.095,lo),Vector3(CX+side*(half_flat-0.08),CENTRAL_ROOF-0.095,hi),0.12)
         for j in range(24):
@@ -642,7 +652,7 @@ func _stair_node(stair: Dictionary) -> void:
     _lamp(Vector3(CX,UPPER+1.6,start+direction*6.0),1.0,8.0)
     # Panels hang OVER the lower stair mouth, facing the upper landing; they do not block the landing.
     var art_z = start-direction*0.25
-    box(Vector3(5.96,UPPER_ROOF-UPPER,0.15),Vector3(CX,(UPPER_ROOF+UPPER)*0.5,art_z),north_ceiling if local_north else navy)
+    box(Vector3(5.96,UPPER_ROOF-UPPER,0.15),Vector3(CX,(UPPER_ROOF+UPPER)*0.5,art_z),navy)
     box(Vector3(5.96,0.12,0.17),Vector3(CX,UPPER-0.02,art_z),metal)
     if str(stair.id)=="north":
         _relief("birds",Vector2(5.25,2.12),Vector3(CX,UPPER+1.48,art_z+direction*0.086),0.0 if direction>0.0 else PI)
@@ -681,7 +691,7 @@ func _north_glass_apron(z: float) -> void:
     for side in [-1.0,1.0]:
         # Opaque gallery returns start OUTSIDE the clear glazing span.
         var outer = float(layout.stair_glass_junctions.outer_return_x_m)
-        box(Vector3(outer-half_span,UPPER-SOFFIT,0.20),Vector3(CX+side*(outer+half_span)*0.5,(UPPER+SOFFIT)*0.5,z),north_cream)
+        _solid(Vector3(outer-half_span,UPPER-SOFFIT,0.20),Vector3(CX+side*(outer+half_span)*0.5,(UPPER+SOFFIT)*0.5,z),north_marble)
 
 func _stair_cheek(side: float,direction: float,start: float,width: float) -> void:
     var finish = north_marble
@@ -775,79 +785,55 @@ func _lift() -> void:
     var data: Dictionary=layout.lift
     var z = float(data.centre_z_m);var w = float(data.width_m);var length = float(data.length_m)
     _solid(Vector3(w,UPPER_ROOF-FY,length),Vector3(CX,(UPPER_ROOF+FY)*0.5,z),burgundy)
-    box(Vector3(w+0.04,0.12,length+0.04),Vector3(CX,FY+0.06,z),metal)
-    # Lift faces back towards the adjacent stair; other three sides remain closed.
-    var front = z-length*0.5-0.016
+    # Aubergine cladding wraps both levels; narrow steel joints follow real panel edges.
+    var pitch = float(layout.photo_details.lift_panel_pitch_y_m)
+    for i in range(1,int(ceilf((UPPER_ROOF-FY)/pitch))):
+        var y = FY+float(i)*pitch
+        for side in [-1.0,1.0]:
+            box(Vector3(w+0.014,0.009,0.012),Vector3(CX,y,z+side*(length*0.5+0.008)),metal)
+            box(Vector3(0.012,0.009,length+0.014),Vector3(CX+side*(w*0.5+0.008),y,z),metal)
     for side in [-1.0,1.0]:
-        box(Vector3(0.14,2.40,0.12),Vector3(CX+side*0.76,FY+1.20,front-0.03),metal)
-        box(Vector3(0.69,2.24,0.025),Vector3(CX+side*0.35,FY+1.13,front-0.102),metal)
-    box(Vector3(0.014,2.22,0.014),Vector3(CX,FY+1.13,front-0.12),black)
-    box(Vector3(1.48,0.012,0.22),Vector3(CX,FY+0.016,front-0.13),metal)
-    box(Vector3(1.40,0.014,0.025),Vector3(CX,FY+0.025,front-0.235),yellow)
-    box(Vector3(1.67,0.24,0.12),Vector3(CX,FY+2.42,front-0.035),metal)
-    picture("lift.svg",Vector2(0.95,0.15),Vector3(CX,FY+2.43,front-0.102),PI)
-    box(Vector3(0.10,0.28,0.035),Vector3(CX-0.99,FY+1.18,front-0.03),metal)
-    for h in [1.1,1.25]:sphere(Vector3(0.025,0.025,0.01),Vector3(CX-0.99,FY+float(h),front-0.053),black)
-    box(Vector3(0.17,0.095,0.02),Vector3(CX,FY+2.49,front-0.13),black)
-    for i in range(3):box(Vector3(0.008,0.06,0.005),Vector3(CX-0.02+float(i)*0.018,FY+2.49,front-0.144),_material(Color("#d8404b")))
-    for side in [-1.0,1.0]:
-        for t in [-0.5,0.0,0.5]:
-            box(Vector3(0.014,UPPER_ROOF-FY,0.018),Vector3(CX+side*(w*0.5+0.01),(UPPER_ROOF+FY)*0.5,z+float(t)*length),metal)
-            box(Vector3(0.018,UPPER_ROOF-FY,0.014),Vector3(CX+float(t)*w,(UPPER_ROOF+FY)*0.5,z+side*(length*0.5+0.01)),metal)
-        for h in [0.67,0.89]:
-            rod(Vector3(CX+side*(w*0.5+0.13),FY+float(h),z-length*0.5),Vector3(CX+side*(w*0.5+0.13),FY+float(h),z+length*0.5),0.027,metal)
-            for dz in [-length*0.5,length*0.5]:rod(Vector3(CX+side*0.86,FY+float(h),z+float(dz)),Vector3(CX+side*(w*0.5+0.13),FY+float(h),z+float(dz)),0.027,metal)
-    _lamp(Vector3(CX-2.1,5.9,z-1.1),0.55,5.0,true)
-    for side in [-1.0,1.0]:
-        for h in [2.62,4.12]:
-            box(Vector3(w,0.012,0.012),Vector3(CX,FY+float(h),z+side*(length*0.5+0.014)),metal)
-            box(Vector3(0.012,0.012,length),Vector3(CX+side*(w*0.5+0.014),FY+float(h),z),metal)
+        for offset in [-0.5,0.0,0.5]:
+            box(Vector3(0.012,UPPER_ROOF-FY,0.012),Vector3(CX+side*(w*0.5+0.009),(UPPER_ROOF+FY)*0.5,z+float(offset)*length),metal)
+            box(Vector3(0.012,UPPER_ROOF-FY,0.012),Vector3(CX+float(offset)*w,(UPPER_ROOF+FY)*0.5,z+side*(length*0.5+0.009)),metal)
+    for level in [FY,UPPER]:
+        box(Vector3(w+0.04,0.10,length+0.04),Vector3(CX,float(level)+0.05,z),metal)
+        if level==FY:_lift_landing_door(float(level),z-length*0.5-0.016)
+    # The upper door is emitted by _mezzanine at the same authored level.
+    _lamp(Vector3(CX-1.9,5.9,z-1.1),0.55,5.0,true)
 
 func _service_core() -> void:
-    # Two distinct terminal service volumes, not a detached obstacle in the stair forecourt.
     for room in layout.service_rooms:
-        var local_north = true
-        var stone_finish = north_marble if local_north else wall_marble
-        var upper_finish = north_marble if local_north else navy
         var z0 = float(room.z_min_m);var z1 = float(room.z_max_m)
         var w = float(room.width_m);var length = z1-z0
         var direction = float(room.passenger_face)
         var front = z1 if direction>0.0 else z0
-        # Marble and dark frieze occupy separate vertical ranges; never overlay coplanar faces.
-        var wall_height = float(north_finish.plant_stone_height_m) if local_north else float(layout.material_partitions.technical_wall_height_m)
-        _solid(Vector3(w,wall_height,length),Vector3(CX,FY+wall_height*0.5,(z0+z1)*0.5),stone_finish)
-        _solid(Vector3(w+0.02,CENTRAL_ROOF-FY-wall_height,length),Vector3(CX,(CENTRAL_ROOF+FY+wall_height)*0.5,(z0+z1)*0.5),upper_finish)
+        var secret = str(room.id)==str(layout.photo_details.secret_room.parent_room)
+        if secret:
+            _hollow_technical_room(room)
+        else:
+            _two_tone_box(Vector3(w,CENTRAL_ROOF-FY,length),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,(z0+z1)*0.5))
+        var grey_height = float(layout.photo_details.plant_lower_height_m)
         for side in [-1.0,1.0]:
-            var x = CX+side*(w*0.5+0.012)
-            box(Vector3(0.025,0.28,length),Vector3(x,FY+0.14,(z0+z1)*0.5),stair_stone)
+            var x = CX+side*(w*0.5+0.016)
             for i in range(int(length/0.6)+1):
-                box(Vector3(0.005,wall_height,0.005),Vector3(x,FY+wall_height*0.5,z0+float(i)*0.6),joint)
-            for row in range(1,int(wall_height/0.6)+1):
-                box(Vector3(0.005,0.003,length),Vector3(x,FY+float(row)*0.6,(z0+z1)*0.5),joint)
-            # Doors face the side passages; no column or furniture is placed in their approach.
+                # Do not draw leftover wall seams across the accessible door leaf.
+                var zz = z0+float(i)*0.6
+                if absf(zz-(front-direction*2.0))<0.61:continue
+                box(Vector3(0.005,grey_height,0.005),Vector3(x,FY+grey_height*0.5,zz),joint)
+            for row in range(1,int(grey_height/0.6)+1):
+                # Cut horizontal joints at BOTH visible side doors as well.
+                var dz = front-direction*2.0
+                for span in [[z0,dz-0.61],[dz+0.61,z1]]:
+                    if float(span[1])>float(span[0]):box(Vector3(0.005,0.003,float(span[1])-float(span[0])),Vector3(x,FY+float(row)*0.6,(float(span[0])+float(span[1]))*0.5),joint)
             var door_z = front-direction*2.0
-            box(Vector3(0.04,2.12,0.96),Vector3(x+side*0.018,FY+1.06,door_z),metal)
-            rod(Vector3(x+side*0.05,FY+0.95,door_z+0.31),Vector3(x+side*0.05,FY+1.10,door_z+0.31),0.013,black)
+            _service_door(Vector3(x+side*0.045,FY,door_z),side*PI/2.0,lift_beige,secret and side>0.0)
             picture("no_smoking.svg",Vector2(0.16,0.16),Vector3(x+side*0.035,FY+2.44,door_z),side*PI/2.0,true)
         var face_z = front+direction*0.016
-        box(Vector3(w,0.30,0.025),Vector3(CX,FY+0.15,face_z),stair_stone)
-        if local_north:
-            _north_plant_front(w,face_z,direction)
-            continue
-        for i in range(1,int(w/0.6)+1):
-            box(Vector3(0.004,4.28,0.009),Vector3(CX-w*0.5+float(i)*0.6,FY+2.14,face_z),joint)
-        for row in range(1,8):
-            box(Vector3(w,0.003,0.009),Vector3(CX,FY+float(row)*0.6,face_z),joint)
-        # Photo 170321: three vent banks above the route panel on the terminal front.
-        for offset in [-1.45,0.0,1.45]:
-            var centre = Vector3(CX+float(offset),FY+3.95,face_z+direction*0.012)
-            box(Vector3(1.28,0.44,0.025),centre,black)
-            for j in range(8):
-                box(Vector3(1.26,0.014,0.03),centre+Vector3(0,-0.18+float(j)*0.05,direction*0.017),metal)
-        # A populated, framed route board, mirrored by physical view from each staircase.
-        var file = str(navigation.platform_routes.north.file if direction>0.0 else navigation.platform_routes.south.file)
-        box(Vector3(w-0.12,0.70,0.06),Vector3(CX,FY+3.33,face_z+direction*0.035),metal)
-        picture(file,Vector2(w-0.18,0.62),Vector3(CX,FY+3.33,face_z+direction*0.072),0.0 if direction>0.0 else PI)
+        _north_plant_front(w,face_z,direction)
+        # Cream upper band continues without a change of height around both side walls.
+        for side in [-1.0,1.0]:
+            box(Vector3(0.014,0.014,length),Vector3(CX+side*(w*0.5+0.014),FY+grey_height,(z0+z1)*0.5),joint)
 
 func _north_plant_front(w: float,z: float,direction: float) -> void:
     var height = float(north_finish.plant_stone_height_m)
@@ -887,80 +873,72 @@ func _mezzanine() -> void:
             box(Vector3(0.006,UPPER_ROOF-UPPER,0.006),Vector3(CX+side*4.511,(UPPER_ROOF+UPPER)*0.5,z0+float(i)*0.6),joint)
         for row in range(1,5):
             box(Vector3(0.006,0.004,length),Vector3(CX+side*4.511,UPPER+float(row)*0.6,centre_z),joint)
-        _light_strip(Vector3(CX+side*3.75,UPPER_ROOF-0.16,z0),Vector3(CX+side*3.75,UPPER_ROOF-0.16,z1),0.12)
-        # Guard the inner gallery edges where they overlook a stair void.
+        # Lighting is now the owner-photo segmented rectangular frames.
+        # Full-height opaque walls close the upper sides of both stair apertures.
         for stair in layout.stairs:
             var low = minf(float(stair.start_z_m),_stair_top(stair))
             var high = maxf(float(stair.start_z_m),_stair_top(stair))
-            var count = maxi(1,int(ceilf((high-low)/1.4)))
-            var pitch = (high-low)/float(count)
-            for i in range(count):
-                _glass_panel(Vector3(CX+side*2.99,UPPER+0.65,low+(float(i)+0.5)*pitch),Vector2(pitch-0.02,1.25),PI/2.0)
-            rod(Vector3(CX+side*2.99,UPPER+1.30,low),Vector3(CX+side*2.99,UPPER+1.30,high),0.025,metal)
-    _finish_box(Vector3(9.4,0.20,length),Vector3(CX,UPPER_ROOF+0.1,centre_z),north_ceiling,north_ceiling)
+            _solid(Vector3(0.20,UPPER_ROOF-UPPER,high-low),Vector3(CX+side*2.99,(UPPER_ROOF+UPPER)*0.5,(low+high)*0.5),north_marble)
+    _solid(Vector3(9.4,0.20,length),Vector3(CX,UPPER_ROOF+0.1,centre_z),roof_black)
+    for rectangle in layout.photo_details.upper_rectangles_z_m:
+        _panel_light_rectangle(float(rectangle[0]),float(rectangle[1]),UPPER_ROOF-0.16)
     for end_z in [z0,z1]:
         # The central artwork already closes the middle; seal only the gallery returns here.
         for side in [-1.0,1.0]:
             _solid(Vector3(1.56,UPPER_ROOF-UPPER,0.16),Vector3(CX+side*3.75,(UPPER_ROOF+UPPER)*0.5,float(end_z)),north_marble)
     for stair in layout.stairs:
         var start = float(stair.start_z_m);var end = _stair_top(stair)
-        for side in [-1.0,1.0]:
-            _light_strip(Vector3(CX+side*2.32,UPPER_ROOF-0.16,start),Vector3(CX+side*2.32,UPPER_ROOF-0.16,end),0.11)
         var direction = float(stair.direction)
         var point = Marker3D.new();point.name="UpperLandingNorth" if str(stair.id)=="north" else "UpperLandingSouth"
         point.position=Vector3(CX,UPPER,end+direction*0.9);get_node("PassengerAnchors").add_child(point)
     for light_z in [float(first.start_z_m)+3.0,centre_z,float(second.start_z_m)-3.0]:
         _lamp(Vector3(CX,UPPER_ROOF-0.45,float(light_z)),0.7,9.5)
-    # The single lift opens on the common upper landing, outside both staircase holes.
-    var lift_z = float(layout.lift.centre_z_m)-float(layout.lift.length_m)*0.5-0.12
-    for side in [-1.0,1.0]:
-        box(Vector3(0.69,2.24,0.025),Vector3(CX+side*0.35,UPPER+1.13,lift_z),metal)
-        box(Vector3(0.14,2.40,0.12),Vector3(CX+side*0.76,UPPER+1.20,lift_z+0.07),metal)
-    box(Vector3(0.014,2.22,0.014),Vector3(CX,UPPER+1.13,lift_z-0.02),black)
-    picture("lift.svg",Vector2(0.95,0.15),Vector3(CX,UPPER+2.43,lift_z-0.02),PI)
+    var lift_z = float(layout.lift.centre_z_m)-float(layout.lift.length_m)*0.5-0.016
+    _lift_landing_door(UPPER,lift_z)
     var lift_marker = Marker3D.new();lift_marker.name="LiftUpperApproach"
-    lift_marker.position=Vector3(CX,UPPER,lift_z-0.8);get_node("PassengerAnchors").add_child(lift_marker)
+    lift_marker.position=Vector3(CX,UPPER,lift_z-0.8)
+    lift_marker.set_meta("passenger_accessible",false)
+    get_node("PassengerAnchors").add_child(lift_marker)
     _terminal_walls()
 
 func _terminal_walls() -> void:
-    # Continuous concrete portal wall, with four actual track apertures; no daylight between slabs.
     var concrete = _material(Color("#858783"),0.0,0.86)
     for z in [ZA,ZB]:
         for tx in [0.992,-11.732]:
             box(Vector3(4.20,CENTRAL_ROOF-TZ_PORTAL_TOP,0.32),Vector3(float(tx),(CENTRAL_ROOF+TZ_PORTAL_TOP)*0.5,float(z)),concrete)
             for side in [-1.0,1.0]:
-                box(Vector3(0.25,TZ_PORTAL_TOP+.55,0.32),Vector3(float(tx)+side*(TZ_PORTAL_HALF+.125),(TZ_PORTAL_TOP-.55)*.5,float(z)),concrete)
-        _solid(Vector3(8.374,CENTRAL_ROOF-FY,0.30),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,float(z)),north_marble)
+                box(Vector3(0.25,TZ_PORTAL_TOP+.55,0.32),Vector3(float(tx)+side*(TZ_PORTAL_HALF+.125),(TZ_PORTAL_TOP-.55)*0.5,float(z)),concrete)
+        _two_tone_box(Vector3(8.374,CENTRAL_ROOF-FY,0.30),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,float(z)))
         for side in [-1.0,1.0]:
             var x = CX+side*3.45
-            box(Vector3(0.86,2.12,0.035),Vector3(x,FY+1.06,float(z)+(0.17 if float(z)==ZA else -0.17)),metal)
+            _service_door(Vector3(x,FY,float(z)+(0.18 if float(z)==ZA else -0.18)),0.0 if float(z)==ZA else PI,north_marble,false)
 
 func _city_composition(p: Vector3,yaw: float) -> void:
-    var previous = construction_transform
-    var rotation = Basis(Vector3.UP,yaw)
-    construction_transform=Transform3D(rotation,p-rotation*p)
-    # Documented opposite composition: city and pigeons. Outline detail is an explicit reconstruction.
-    # Independent native geometry is retained; the village photograph is never duplicated as a city panel.
-    for building in [[-2.30,0.62,0.43],[-1.77,0.95,0.36],[-1.30,0.74,0.44],[-0.75,1.18,0.40],[-0.22,0.85,0.38],[0.29,1.04,0.46],[0.88,0.66,0.40],[1.38,1.12,0.38],[1.90,0.79,0.40]]:
-        var x = p.x+float(building[0]);var h = float(building[1]);var w = float(building[2])
-        var y = p.y-0.93
-        var a = Vector3(x,y,p.z+0.03);var b = a+Vector3(0,h,0);var c = b+Vector3(w,0,0);var d = a+Vector3(w,0,0)
-        rod(a,b,0.012,metal);rod(b,c,0.012,metal);rod(c,d,0.012,metal)
-        for row in range(int(h/0.18)):
-            for col in range(2):
-                var centre = a+Vector3(0.10+float(col)*0.18,0.13+float(row)*0.18,0.006)
-                box(Vector3(0.065,0.075,0.012),centre,metal)
-    rod(p+Vector3(-2.45,-0.93,0.03),p+Vector3(2.45,-0.93,0.03),0.014,metal)
-    # Two swept-wing pigeon silhouettes, separated from the skyline and with feathered trailing edges.
-    for bird in [[-1.05,0.50,1.0],[0.95,0.72,-1.0]]:
-        var centre = Vector2(p.x+float(bird[0]),p.y+float(bird[1]))
-        var flip = float(bird[2])
-        var outline = PackedVector2Array()
-        for v in [Vector2(-0.60,0.05),Vector2(-0.87,0.43),Vector2(-0.68,0.37),Vector2(-0.74,0.53),Vector2(-0.51,0.38),Vector2(-0.46,0.47),Vector2(-0.18,0.20),Vector2(0.03,0.13),Vector2(0.25,0.18),Vector2(0.64,0.47),Vector2(0.72,0.40),Vector2(0.43,0.08),Vector2(0.20,-0.02),Vector2(0.13,-0.10),Vector2(0.02,-0.11),Vector2(-0.06,-0.05),Vector2(-0.31,-0.13),Vector2(-0.62,-0.17),Vector2(-0.41,-0.01)]:
-            outline.append(centre+Vector2(v.x*flip,v.y))
-        extrusion(outline,p.z+0.05,p.z+0.09,metal)
-
-    construction_transform=previous
+    var data: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(ART+"city_panel_relief.json"))
+    var nx = int(data.width);var ny = int(data.height)
+    var corners: Array=data.uv_corners_px
+    var image_size = Vector2(float(data.source_image_size[0]),float(data.source_image_size[1]))
+    var st = SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for row in range(ny-1):
+        for col in range(nx-1):
+            for sample in [Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]:
+                var ix = col+sample.x;var iy = row+sample.y
+                var u = float(ix)/float(nx-1);var v = float(iy)/float(ny-1)
+                var tl = Vector2(float(corners[0][0]),float(corners[0][1]))
+                var tr = Vector2(float(corners[1][0]),float(corners[1][1]))
+                var br = Vector2(float(corners[2][0]),float(corners[2][1]))
+                var bl = Vector2(float(corners[3][0]),float(corners[3][1]))
+                st.set_uv(tl.lerp(tr,u).lerp(bl.lerp(br,u),v)/image_size)
+                st.add_vertex(Vector3((u-0.5)*float(data.width_m),(0.5-v)*float(data.height_m),float(data.values[iy*nx+ix])+0.015))
+    st.generate_normals()
+    var mesh = st.commit()
+    var material = StandardMaterial3D.new()
+    material.albedo_texture=load(ART+"city_birds_owner_11987.jpg")
+    material.roughness=0.52;material.metallic=0.10
+    material.cull_mode=BaseMaterial3D.CULL_DISABLED
+    mesh.surface_set_material(0,material)
+    var node = MeshInstance3D.new();node.name="ActualCityAndSmallBirdPanel"
+    node.mesh=mesh;node.position=p;node.rotation.y=yaw;add_child(node)
 
 func _relief(kind: String,size: Vector2,p: Vector3,yaw: float) -> void:
     if not relief_meshes.has(kind):
@@ -1223,11 +1201,188 @@ func _tz_integrity() -> void:
         for side in [-1.0,1.0]:
             var x: float=CX+side*(width*.5+.105)
             _tz_solid("StairCheekHead",Vector3(.17,.12,length),Vector3(x,UPPER_ROOF-.06,start+direction*length*.5),north_marble)
-            for depth in [0.0,length]:
-                quad(Vector3(x-.085,FY,start+direction*float(depth)),Vector3(x+.085,FY,start+direction*float(depth)),Vector3(x+.085,wall_top,start+direction*float(depth)),Vector3(x-.085,wall_top,start+direction*float(depth)),north_marble)
+            var face_z = start
+            quad(Vector3(x-.085,FY,face_z),Vector3(x+.085,FY,face_z),Vector3(x+.085,wall_top,face_z),Vector3(x-.085,wall_top,face_z),north_marble)
 
     for end in [ZA,ZB]:
         for side in [-1.0,1.0]:
             _tz_solid("PortalOuterReturn",Vector3(.158,CENTRAL_ROOF+.55,.32),Vector3(CX+side*8.541,(CENTRAL_ROOF-.55)*.5,float(end)),north_marble)
-            _tz_solid("PortalInnerReturn",Vector3(.075,CENTRAL_ROOF-FY,.32),Vector3(CX+side*4.2245,(CENTRAL_ROOF+FY)*.5,float(end)),north_marble)
+            _two_tone_box(Vector3(.075,CENTRAL_ROOF-FY,.32),Vector3(CX+side*4.2245,(CENTRAL_ROOF+FY)*.5,float(end)))
 
+
+func _panel_light_rectangle(z0: float,z1: float,y: float) -> void:
+    var half = float(layout.photo_details.light_frame_width_m)*0.5
+    for side in [-1.0,1.0]:
+        _framed_light_edge(Vector3(CX+side*half,y,z0),Vector3(CX+side*half,y,z1),int(layout.photo_details.long_edge_lamps))
+    for z in [z0,z1]:
+        _framed_light_edge(Vector3(CX-half,y,float(z)),Vector3(CX+half,y,float(z)),int(layout.photo_details.short_edge_lamps))
+
+func _framed_light_edge(a: Vector3,b: Vector3,count: int) -> void:
+    var delta = b-a
+    var length = delta.length()
+    var pitch = length/float(count)
+    var gap = float(layout.photo_details.unlit_white_panel_gap_m)
+    var basis = Basis(Vector3.UP,atan2(delta.x,delta.z))
+    # Continuous white casing includes genuinely non-emitting white couplers/corners.
+    box(Vector3(0.18,0.07,length),a.lerp(b,0.5)+Vector3(0,0.025,0),lamp_case,basis)
+    for i in range(count):
+        var centre = a+delta.normalized()*((float(i)+0.5)*pitch)
+        box(Vector3(0.12,0.025,pitch-gap),centre,glow,basis)
+    if maxf(a.y,b.y)<UPPER:
+        _floor_emitters.append({"a":a,"b":b,"origin":a,"width":0.12,"pitch":pitch,"half_gap":gap*0.5})
+
+func _lift_landing_door(level: float,front: float) -> void:
+    # Same cream-beige landing surround and two door leaves on both levels.
+    for side in [-1.0,1.0]:
+        box(Vector3(0.15,2.45,0.16),Vector3(CX+side*0.78,level+1.225,front-0.045),lift_beige)
+        box(Vector3(0.691,2.23,0.032),Vector3(CX+side*0.351,level+1.13,front-0.132),lift_beige)
+        box(Vector3(0.012,2.23,0.007),Vector3(CX+side*0.702,level+1.13,front-0.153),metal)
+    box(Vector3(1.70,0.28,0.17),Vector3(CX,level+2.45,front-0.05),lift_beige)
+    box(Vector3(0.010,2.22,0.008),Vector3(CX,level+1.13,front-0.155),black)
+    box(Vector3(1.55,0.025,0.24),Vector3(CX,level+0.013,front-0.13),metal)
+    for dx in [-0.06,0.0,0.06]:
+        box(Vector3(1.42,0.006,0.007),Vector3(CX,level+0.029,front-0.13+float(dx)),joint)
+    box(Vector3(1.44,0.012,0.025),Vector3(CX,level+0.032,front-0.25),yellow)
+    picture("lift_accessibility.svg",Vector2(0.89,0.16),Vector3(CX,level+2.46,front-0.143),PI)
+    box(Vector3(0.15,0.37,0.040),Vector3(CX+1.01,level+1.12,front-0.035),metal)
+    for h in [1.03,1.18]:
+        sphere(Vector3(0.030,0.030,0.012),Vector3(CX+1.01,level+float(h),front-0.062),black)
+        sphere(Vector3(0.015,0.015,0.006),Vector3(CX+1.01,level+float(h),front-0.071),glow)
+    picture("lift_accessibility.svg",Vector2(0.22,0.065),Vector3(CX+1.01,level+1.46,front-0.06),PI)
+    box(Vector3(0.23,0.11,0.016),Vector3(CX,level+2.78,front-0.032),black)
+    var indicator = _material(Color("#e05248"),0.0,0.4)
+    indicator.emission_enabled=true;indicator.emission=Color("#e05248");indicator.emission_energy_multiplier=0.25
+    for i in range(3):box(Vector3(0.012,0.055,0.008),Vector3(CX-0.035+float(i)*0.035,level+2.78,front-0.045),indicator)
+    _lift_railings(level)
+
+func _lift_railings(level: float) -> void:
+    var z = float(layout.lift.centre_z_m)
+    var width = float(layout.lift.width_m);var length = float(layout.lift.length_m)
+    for side in [-1.0,1.0]:
+        for h in [0.72,0.91]:
+            var x = CX+side*(width*0.5+0.14)
+            rod(Vector3(x,level+float(h),z-length*0.5),Vector3(x,level+float(h),z+length*0.5),0.030,metal)
+            rod(Vector3(CX+side*0.90,level+float(h),z-length*0.5-0.08),Vector3(x,level+float(h),z-length*0.5-0.08),0.030,metal)
+            rod(Vector3(CX,level+float(h),z+length*0.5+0.08),Vector3(x,level+float(h),z+length*0.5+0.08),0.030,metal)
+        for dz in [-0.95,0.95]:
+            rod(Vector3(CX+side*(width*0.5+0.02),level+0.72,z+float(dz)),Vector3(CX+side*(width*0.5+0.14),level+0.72,z+float(dz)),0.016,metal)
+
+func _two_tone_box(size: Vector3,p: Vector3) -> void:
+    var lo = p.y-size.y*0.5;var hi = p.y+size.y*0.5
+    var boundary = FY+float(layout.photo_details.plant_lower_height_m)
+    var lower_top = minf(hi,boundary)
+    if lower_top>lo:_solid(Vector3(size.x,lower_top-lo,size.z),Vector3(p.x,(lo+lower_top)*0.5,p.z),north_marble)
+    var upper_bottom = maxf(lo,boundary)
+    if hi>upper_bottom:_solid(Vector3(size.x,hi-upper_bottom,size.z),Vector3(p.x,(upper_bottom+hi)*0.5,p.z),north_cream)
+
+func _service_door(foot: Vector3,yaw: float,finish: Material,passable: bool) -> void:
+    var basis = Basis(Vector3.UP,yaw)
+    # A recessed leaf, full jambs, visible hinges, lever, lock and threshold.
+    box(Vector3(1.15,2.22,0.035),foot+basis*Vector3(0,1.11,0),black,basis)
+    box(Vector3(1.035,2.12,0.045),foot+basis*Vector3(0,1.075,0.028),finish,basis)
+    box(Vector3(0.93,1.95,0.012),foot+basis*Vector3(0,1.075,0.058),finish,basis)
+    for side in [-1.0,1.0]:
+        box(Vector3(0.065,2.24,0.10),foot+basis*Vector3(side*0.57,1.12,0.02),finish,basis)
+    box(Vector3(1.205,0.065,0.10),foot+basis*Vector3(0,2.24,0.02),finish,basis)
+    box(Vector3(1.17,0.018,0.16),foot+basis*Vector3(0,0.014,0.02),metal,basis)
+    for h in [0.39,1.75]:
+        cylinder(0.017,0.11,foot+basis*Vector3(-0.49,float(h),0.070),metal)
+    var lever = foot+basis*Vector3(0.38,1.03,0.10)
+    box(Vector3(0.05,0.15,0.018),foot+basis*Vector3(0.40,1.00,0.065),metal,basis)
+    rod(lever,lever+basis*Vector3(-0.13,0,0),0.017,metal)
+    sphere(Vector3(0.018,0.018,0.009),foot+basis*Vector3(0.40,0.94,0.080),black)
+    if passable:
+        var marker = Marker3D.new();marker.name="SecretTechnicalRoomDoor"
+        marker.transform=Transform3D(basis,foot)
+        marker.set_meta("pass_through_leaf",true)
+        marker.set_meta("clear_width_m",float(layout.photo_details.secret_room.clear_door_width_m))
+        marker.set_meta("room","NorthTechnicalRoom")
+        get_node("PassengerAnchors").add_child(marker)
+
+func _hollow_technical_room(room: Dictionary) -> void:
+    var data: Dictionary=layout.photo_details.secret_room
+    var w = float(room.width_m);var back = float(data.back_z_m);var front = float(room.z_max_m)
+    var z0 = float(room.z_min_m);var door_z = float(data.entry_z_m)
+    var half_gap = float(data.clear_door_width_m)*0.5
+    var door_height = float(data.clear_door_height_m)
+    # Original rear volume retained; only one real front chamber is made hollow.
+    _two_tone_box(Vector3(w,CENTRAL_ROOF-FY,back-z0),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,(back+z0)*0.5))
+    _two_tone_box(Vector3(w,CENTRAL_ROOF-FY,0.22),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,front-0.11))
+    _two_tone_box(Vector3(0.22,CENTRAL_ROOF-FY,front-back),Vector3(CX-w*0.5+0.11,(CENTRAL_ROOF+FY)*0.5,(front+back)*0.5))
+    var x = CX+w*0.5-0.11
+    for span in [[back,door_z-half_gap],[door_z+half_gap,front]]:
+        _two_tone_box(Vector3(0.22,CENTRAL_ROOF-FY,float(span[1])-float(span[0])),Vector3(x,(CENTRAL_ROOF+FY)*0.5,(float(span[0])+float(span[1]))*0.5))
+    _two_tone_box(Vector3(0.22,CENTRAL_ROOF-FY-door_height,half_gap*2.0),Vector3(x,(CENTRAL_ROOF+FY+door_height)*0.5,door_z))
+    var ceiling_y = FY+float(data.interior_ceiling_above_platform_m)
+    _solid(Vector3(w-0.42,0.14,front-back-0.2),Vector3(CX,ceiling_y+0.07,(front+back)*0.5),north_ceiling)
+    box(Vector3(w-0.44,0.012,front-back-0.23),Vector3(CX,FY+0.012,(front+back)*0.5),north_floor)
+    # Independent static switchgear, meters, service pipes and a cable tray.
+    var paint = _material(Color("#6b7478"),0.28,0.48)
+    var meter = _material(Color("#20332b"),0.12,0.3)
+    for i in range(3):
+        var zz = back+1.4+float(i)*1.1
+        var xx = CX-w*0.5+0.53
+        _solid(Vector3(0.53,2.13,0.84),Vector3(xx,FY+1.065,zz),paint)
+        box(Vector3(0.025,1.94,0.73),Vector3(xx+0.28,FY+1.09,zz),metal)
+        box(Vector3(0.018,0.24,0.44),Vector3(xx+0.30,FY+1.60,zz),meter)
+        for k in range(4):
+            sphere(Vector3(0.016,0.025,0.025),Vector3(xx+0.32,FY+1.24,zz-0.24+float(k)*0.16),yellow if k==0 else black)
+        rod(Vector3(xx+0.32,FY+0.83,zz+0.22),Vector3(xx+0.32,FY+1.03,zz+0.22),0.012,metal)
+        for k in range(6):box(Vector3(0.012,0.009,0.42),Vector3(xx+0.31,FY+0.27+float(k)*0.05,zz),black)
+    for dx in [-0.60,0.0]:
+        var xpipe = CX+float(dx)
+        rod(Vector3(xpipe,ceiling_y-0.23,back+0.35),Vector3(xpipe,ceiling_y-0.23,front-0.35),0.055,paint)
+        for zz in [back+1.0,back+3.0,back+5.0,front-0.5]:
+            rod(Vector3(xpipe,ceiling_y-0.23,float(zz)),Vector3(xpipe,ceiling_y,float(zz)),0.014,metal)
+    var console = Vector3(CX+1.15,FY+0.76,back+1.45)
+    _solid(Vector3(0.90,1.30,0.66),console-Vector3(0,0.11,0),paint)
+    var console_basis = Basis(Vector3.RIGHT,-0.22)
+    box(Vector3(0.98,0.10,0.76),console+Vector3(0,0.62,0),metal,console_basis)
+    box(Vector3(0.45,0.012,0.27),console+Vector3(-0.15,0.69,0),meter,console_basis)
+    for i in range(3):sphere(Vector3(0.038,0.018,0.038),console+Vector3(0.30,0.68,-0.18+float(i)*0.16),yellow if i==0 else black)
+    box(Vector3(1.05,0.32,0.022),Vector3(CX,FY+2.82,front-0.122),black)
+    for i in range(6):box(Vector3(1.02,0.015,0.028),Vector3(CX,FY+2.69+float(i)*0.05,front-0.141),metal)
+    box(Vector3(0.40,0.055,front-back-0.6),Vector3(CX+1.22,ceiling_y-0.16,(front+back)*0.5),metal)
+    for zz in [back+2.1,back+5.6]:
+        box(Vector3(1.5,0.08,0.22),Vector3(CX+0.35,ceiling_y-0.09,float(zz)),lamp_case)
+        box(Vector3(1.38,0.025,0.15),Vector3(CX+0.35,ceiling_y-0.145,float(zz)),glow)
+        _lamp(Vector3(CX+0.45,ceiling_y-0.30,float(zz)),0.95,4.8)
+    # Large retained project graffiti, copied locally so this PCK stays independent.
+    picture(str(data.graffiti),Vector2(3.2,2.13),Vector3(CX,FY+1.65,back+0.016),0.0)
+    var room_marker = Marker3D.new();room_marker.name="NorthTechnicalRoomInterior"
+    room_marker.position=Vector3(CX+0.7,FY,door_z);get_node("PassengerAnchors").add_child(room_marker)
+
+func _lift_bay_service_walls() -> void:
+    var width = float(layout.stair_geometry.width_m)+0.38
+    for data in layout.photo_details.lower_bay_walls:
+        var z = float(data.z_m);var direction = float(data.direction)
+        # Full-thickness stone closes the old end skin and removes dangling tile strips.
+        _solid(Vector3(width,CENTRAL_ROOF-FY,0.22),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,z),north_marble)
+        var yaw = 0.0 if direction>0.0 else PI
+        for x in data.doors_x_m:
+            _service_door(Vector3(CX+float(x),FY,z+direction*0.13),yaw,lift_beige,false)
+        for x in [-1.45,1.45]:
+            var centre = Vector3(CX+float(x),FY+4.04,z+direction*0.132)
+            box(Vector3(1.28,0.34,0.025),centre,black)
+            for i in range(7):box(Vector3(1.25,0.014,0.035),centre+Vector3(0,-0.14+float(i)*0.045,direction*0.018),metal)
+        for i in range(1,int(width/0.6)+1):
+            var x = CX-width*0.5+float(i)*0.6
+            # Above door heads only; no joint line is drawn over a door leaf.
+            box(Vector3(0.004,CENTRAL_ROOF-FY-2.32,0.005),Vector3(x,(CENTRAL_ROOF+FY+2.32)*0.5,z+direction*0.115),joint)
+
+func _upper_access_limits() -> void:
+    var distance = float(layout.photo_details.upper_stop_distance_after_last_tread_m)
+    for stair in layout.stairs:
+        var direction = float(stair.direction)
+        var top = _stair_top(stair)
+        var gate_z = top+direction*distance
+        _solid(Vector3(9.4,UPPER_ROOF-UPPER,0.20),Vector3(CX,(UPPER_ROOF+UPPER)*0.5,gate_z),north_marble)
+        var a = top-direction*0.25;var b = gate_z
+        for side in [-1.0,1.0]:
+            _solid(Vector3(0.20,UPPER_ROOF-UPPER,absf(b-a)),Vector3(CX+side*2.825,(UPPER_ROOF+UPPER)*0.5,(a+b)*0.5),north_marble)
+        var marker = Marker3D.new()
+        marker.name="StairNorthPassengerLimit" if direction>0.0 else "StairSouthPassengerLimit"
+        marker.position=Vector3(CX,UPPER,gate_z-direction*0.15)
+        marker.set_meta("passenger_accessible",true)
+        marker.set_meta("beyond_limit_accessible",false)
+        get_node("PassengerAnchors").add_child(marker)

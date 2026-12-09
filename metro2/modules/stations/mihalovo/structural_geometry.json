@@ -2,7 +2,7 @@
   "schema": 1,
   "module_id": "mihalovo",
   "units": "metres",
-  "source_commit": "4b836d92cf4c9c538443056b3ae93807c923fc27",
+  "source_commit": "166df4c1e2865449ba5e8aa0710419c2f6eb5687",
   "station_base_unchanged": true,
   "collision_layer": 1,
   "platform_foundation": {
@@ -69,9 +69,10 @@
     "upper_exit_clear_height_m": null,
     "roof_end_extensions_m": null,
     "intentional_openings": [
-      "Original curved stair-cheek windows",
-      "Two inward stairs and their shared upper hall",
-      "Both lower cross-passages beneath the shared hall"
+      "Original lower curved stair-cheek windows",
+      "Both stairs up to their final passenger landings",
+      "Lower cross-passages around the centred lift",
+      "Exactly one secret-room doorway in the north terminal technical block"
     ],
     "common_landing_z_m": [
       33.2,
@@ -80,7 +81,20 @@
     "upper_gallery_extent_z_m": [
       20.4,
       61.0
-    ]
+    ],
+    "upper_access_limits": {
+      "north_stop_wall_z_m": 34.85,
+      "south_stop_wall_z_m": 46.55,
+      "side_wall_offsets_x_m": [
+        -2.825,
+        2.825
+      ],
+      "floor_y_m": 6.6525,
+      "wall_top_y_m": 9.65,
+      "upper_gallery_glass_removed": true,
+      "native_layer": 1,
+      "free_flight_unchanged": true
+    }
   },
   "roof": {
     "source_profile_preserved": false,
@@ -93,7 +107,8 @@
       "Stair cheek heads and end caps",
       "Inner and outer portal jamb junctions"
     ],
-    "profile_source": "station_layout.json::track_vault; copied native Grushevka hood/return functions, adapted to Mihalovo wall width; no external station resources."
+    "profile_source": "station_layout.json::track_vault; copied native Grushevka hood/return functions, adapted to Mihalovo wall width; no external station resources.",
+    "lift_bay_finish": "Black centre field only; white convex perimeter retained. Upper hall black; rectangular luminous/non-emitting panel geometry and lower reflection emitters share exact endpoints."
   },
   "materials": "Original station finishes reused locally; original signage, lamps, decorated columns and artwork retained.",
   "limitations": [
@@ -126,5 +141,57 @@
       "11939.jpg"
     ],
     "method": "Keep rooms end-anchored. Move complete stairs and their adjacent forecourts outward. Extend central upper landing/galleries by 5 m, centre lift on staircase midpoint. Mirror architecture and inlays using explicit coordinates, never negative-scale sign text."
-  }
+  },
+  "technical_rooms": {
+    "lower_cladding_height_m": 3.0,
+    "upper_cladding_srgb": "#f0e2c9",
+    "wraps": [
+      "front",
+      "left",
+      "right",
+      "portal_returns"
+    ],
+    "secret_room": {
+      "parent_room": "north_plant",
+      "entry_side": 1,
+      "entry_z_m": 5.9,
+      "back_z_m": 0.1,
+      "front_z_m": 7.9,
+      "interior_ceiling_above_platform_m": 3.25,
+      "clear_door_width_m": 1.18,
+      "clear_door_height_m": 2.24,
+      "door_leaf_collision": false,
+      "walls_collision": true,
+      "floor_y_m": 1.1805,
+      "graffiti": "service_room_graffiti_03.png",
+      "equipment": [
+        "electrical cabinets",
+        "instrument console",
+        "cable tray",
+        "two insulated service pipes",
+        "ventilation grille",
+        "fluorescent lights"
+      ],
+      "status": "Static game scenery, not a reconstruction of actual subway utilities."
+    }
+  },
+  "lift_bay_service_walls": [
+    {
+      "stair": "north",
+      "direction": 1,
+      "z_m": 33.7,
+      "doors_x_m": [
+        -1.6,
+        1.6
+      ]
+    },
+    {
+      "stair": "south",
+      "direction": -1,
+      "z_m": 47.7,
+      "doors_x_m": [
+        1.6
+      ]
+    }
+  ]
 }
