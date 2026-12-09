@@ -119,7 +119,7 @@ func _build_ui() -> void:
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _menu_scroll.add_child(list)
     for group in [
-        ["ИГРА",[["Депо — Площадь Ленина","full_line"]]],
+        # Retired legacy full_line preview; individual modules remain available.
         ["ПАССАЖИРЫ И NPC",[["Пассажиры и NPC","passenger_npc_viewer"]]],
         ["ИНТЕРАКТИВНЫЕ МОДУЛИ",[["Игровая логика · ТЗ №67 (без линии)","core_gameplay"],["Главное меню · ТЗ №66","startup_main_menu"],["Смартфон пассажира · предпросмотр","passenger_phone"]]],
         ["ПОЕЗДА",[["Состав V106 · 4 вагона","v106"],["Вагон №1","car1"],["Вагон №2","car2"],["Вагон №3","car3"],["Вагон №4","car4"]]],
