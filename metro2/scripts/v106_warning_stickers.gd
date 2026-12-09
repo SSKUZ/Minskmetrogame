@@ -12,6 +12,11 @@ static func restore(train: Node3D, door_system: Node) -> void:
     var material := StandardMaterial3D.new()
     material.albedo_texture = WARNING
     material.albedo_color = Color.WHITE
+    # Saved PNG uses bottom-up artwork. QuadMesh expects top-down texture V.
+    # Flip V once for both outward-facing side quads; U remains readable.
+    material.uv1_scale = Vector3(1,-1,1)
+    material.uv1_offset = Vector3(0,1,0)
+    material.texture_repeat = false
     material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
     material.alpha_scissor_threshold = 0.025

@@ -32,6 +32,7 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
     var head_car = train.get_node("OriginalV106Car01") as Node3D
     if not head_car.has_node("FixedBodyWarningSigns"):
         preload("res://scripts/v106_warning_stickers.gd").restore(train,door_system)
+    preload("res://modules/trains/v106/cab_door_badge.gd").apply(train)
     destination_signs=preload("res://modules/trains/v106/destination_signs.gd").new()
     destination_signs.name="TrainDestinationSigns"
     add_child(destination_signs)
