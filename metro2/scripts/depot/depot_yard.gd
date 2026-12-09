@@ -19,7 +19,7 @@ func _ready() -> void:
     grass = EnvironmentUpgrade.ground_material()
     asphalt = b.mat("WornAsphalt",Color("#505451"),0.97,0.0,3.0)
     concrete = b.mat("YardConcrete",Color("#96978b"),0.96,0.0,4.0)
-    brick = b.mat("BelarusIndustrialBrick",Color("#a49b83"),0.95,0.0,1.0)
+    brick = b.mat("BelarusIndustrialBrick",Color("#9a5142"),0.95,0.0,1.0)
     blue = b.mat("UtilityPaint",Color("#677f85"),0.75,0.2,2.0)
     roof = b.mat("UtilityRoof",Color("#686c65"),0.8,0.25,2.0)
     window = b.mat("DaytimeWindows",Color("#435d69"),0.26,0.5)
@@ -62,7 +62,6 @@ func _ready() -> void:
     _fence(Vector3(99,5.7,300),Vector3(99,5.7,600),2.3)
     for x in [-4.5,4.5,73.0,81.0]: b.box(steel,Vector3(Route.CENTER_X+x,7.0,300),Vector3(0.24,2.6,0.24))
     for x in [-7.7,7.7]: b.box(steel,Vector3(Route.CENTER_X+x,6.9,300),Vector3(5.8,1.9,0.12))
-    b.label("ЭЛЕКТРОДЕПО • СЛУЖЕБНАЯ ТЕРРИТОРИЯ",Vector3(Route.CENTER_X+77,9.0,300),0.006,PI)
     # Storage containers, drums, wheelset stand and modest outdoor equipment.
     for z in [335.0,351.0,542.0]:
         var x := Route.CENTER_X-27.0
