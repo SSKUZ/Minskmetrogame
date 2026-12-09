@@ -1065,6 +1065,8 @@
       "res://audio/sound_bank.gd",
       "res://modules/stations/uruchye/art/movie-ad-2027.jpg.import",
       "res://modules/stations/uruchye/art/movie-ad-2027.jpg.remap",
+      "res://modules/trains/v106/destination_signs.gd",
+      "res://modules/trains/v106/destination_signs.json",
       "res://modules/trains/v106/saloon_finish.gd",
       "res://modules/trains/v106/v106_train.gd",
       "res://modules/trains/v106/v106_train.tscn",
