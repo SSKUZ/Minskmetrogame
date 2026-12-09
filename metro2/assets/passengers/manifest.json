@@ -596,7 +596,7 @@
     },
     {
       "file": "woman-suit-low.glb",
-      "bytes": 950020,
+      "bytes": 1064128,
       "triangles": 17312,
       "vertices": 10418,
       "bounds": [
@@ -623,7 +623,7 @@
     },
     {
       "file": "woman-suit.glb",
-      "bytes": 1436024,
+      "bytes": 1670396,
       "triangles": 31036,
       "vertices": 17623,
       "bounds": [

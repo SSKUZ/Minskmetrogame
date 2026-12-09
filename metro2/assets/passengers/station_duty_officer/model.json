@@ -1,9 +1,9 @@
 {
   "source": "res://assets/passengers/woman-skirt.glb",
   "source_sha256": "9807802c26fe93a4dfd4f5aa23cc65549b887598a000db4226d4f436fbfa37bd",
-  "model_sha256": "3503067e59fcec906da2c80056e55550968fe02189295e50c00e35bacbdc8912",
+  "model_sha256": "2e48f11fd5cd839621ccbe86e7aa43fcf7c0c9739b0a958bd8cd0b2bc8d28c1e",
   "height_m": 1.665,
-  "uniform": "Replacement of source Outfit surface; shared body skin/rig, original unchanged. Fitted source garment, split cotton insert, new tie/collar, brass, pilotka and right-hand signal disc.",
+  "uniform": "Continuous skinned leg extensions, closed-vamp pumps, integrated shirt opening with garment weights, forehead-fitted folded pilotka.",
   "animations": [
     "Idle",
     "Walk",
@@ -276,5 +276,26 @@
   },
   "stride_note": "Measured from planted-foot backward velocity in the source mocap. Runtime stance locking and two-bone foot correction; final fit requires owner observation.",
   "roblox_export": false,
-  "visual_validation": "Not performed (ZERO TESTING)."
+  "visual_validation": "Not performed (ZERO TESTING).",
+  "tz73_refinement": {
+    "lower_legs": "All original shoe/stocking triangles retained; upper surface uses the source skin material.",
+    "shirt_and_trim": "Rigid torso/shoulder weighting prevents detached spikes during animation.",
+    "pilotka": "Reduced, lowered and attached to Head.",
+    "signal_grip": "Right-hand derivative vertices close around the existing 18 mm handle; no fake finger bones.",
+    "source_passenger_unchanged": true,
+    "visual_validation": "Owner review required; ZERO TESTING."
+  },
+  "tz73_2": {
+    "bind_space": "inverseBindMatrices",
+    "leg_skin": "Dedicated continuous untextured skin, no shoe UV reuse",
+    "footwear": "Fitted pump shell, thin sole, 43 mm stable heel",
+    "grip": "Source fingers curled around transverse hand-bound handle",
+    "validation": "Owner visual review required; no runtime testing"
+  },
+  "tz73_3": {
+    "hand_axes": "palm YZ; normal -X; four finger centres along Z",
+    "leg_seams": "Exact source boundary positions and weights retained at all four leg openings",
+    "shirt": "Clipped directly into original garment triangles, no intersecting white underlay",
+    "validation": "Owner review pending; ZERO TESTING"
+  }
 }

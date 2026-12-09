@@ -35,6 +35,7 @@ func initialize_duty(terminal_id: String) -> void:
         return
     visual = scene.instantiate()
     add_child(visual)
+    _refine_materials()
     animation.setup(visual, 68)
     animation._pace = 1.0
     for node in visual.find_children("*", "Skeleton3D", true, false):
@@ -155,6 +156,7 @@ func animate(dt: float, looking: Vector3 = Vector3.ZERO, look: bool = false) -> 
     _rotate_add("head", Quaternion(Vector3.UP, gaze_yaw))
     _rotate_add("neck", Quaternion(Vector3.UP, gaze_yaw*0.18))
     if signal_blend > 0.001: _signal_pose()
+    _disc_wrist()
     if not walk:
         _rotate_add("spine", Quaternion(Vector3.FORWARD, sin(clock*.47)*.009))
         if duty_state == "TURN" or (velocity_mps < .12 and _turn_phase > 0):
@@ -171,6 +173,20 @@ func _rotate_add(key: String, delta: Quaternion) -> void:
         skeleton.set_bone_global_pose_override(bone, pose, 1.0, true)
         skeleton.force_update_all_bone_transforms()
 
+func _disc_wrist() -> void:
+    var bone: int=int(_bones.get("righthand",-1))
+    if bone<0: return
+    var pose: Transform3D=skeleton.get_bone_global_pose(bone)
+    # Handle crosses the native YZ palm along Z. At rest it points down;
+    # in the existing signal state it points up. Finger geometry and prop
+    # remain in one hand space through the entire transition.
+    var lowered: Basis=Basis(Vector3(0,0,1),Vector3(-1,0,0),Vector3.DOWN)
+    var raised: Basis=Basis(Vector3(0,0,1),Vector3(1,0,0),Vector3.UP)
+    var rotation: Quaternion=lowered.get_rotation_quaternion().slerp(raised.get_rotation_quaternion(),signal_blend)
+    pose.basis=skeleton.global_basis.inverse()*global_basis*Basis(rotation)
+    skeleton.set_bone_global_pose_override(bone,pose,1.0,true)
+    skeleton.force_update_all_bone_transforms()
+
 func _signal_pose() -> void:
     # Solve shoulder/elbow in world space so the hand stays above shoulder height.
     var shoulder: int = int(_bones.get("rightarm", -1))
@@ -183,14 +199,17 @@ func _signal_pose() -> void:
     var c: Vector3 = pose*skeleton.get_bone_global_pose(hand).origin
     var forward: Vector3 = global_basis.z.normalized()
     var right: Vector3 = -global_basis.x.normalized()
-    var elbow_target: Vector3 = a+right*.18+Vector3.UP*.15+forward*.07
-    var hand_target: Vector3 = a+right*.15+Vector3.UP*.39+forward*.12
+    var elbow_target: Vector3 = a+right*.20+Vector3.UP*.13+forward*.08
+    var hand_target: Vector3 = a+right*.13+Vector3.UP*.42+forward*.11
     _aim(shoulder, b-a, (elbow_target-a).normalized(), signal_blend)
     b = pose*skeleton.get_bone_global_pose(elbow).origin
     c = pose*skeleton.get_bone_global_pose(hand).origin
     _aim(elbow, c-b, (hand_target-b).normalized(), signal_blend)
-    # Keep the round face approximately toward the cab, with a neutral wrist.
-    _rotate_add("righthand", Quaternion(Vector3.UP, -0.2*signal_blend))
+    # Keep the enamel face visible to the cab while the pre-shaped derivative
+    # hand remains wrapped around the handle.  Wrist motion is deliberately
+    # small so shoulder and elbow retain an anatomical line.
+    _rotate_add("righthand", Quaternion(Vector3.UP, -.16*signal_blend))
+    _rotate_add("righthand", Quaternion(Vector3.FORWARD, .08*signal_blend))
 
 func _aim(bone: int, from: Vector3, direction: Vector3, blend: float = 1.0) -> void:
     if from.length_squared() < .00001 or direction.length_squared() < .00001: return
