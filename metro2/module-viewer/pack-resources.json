@@ -3676,6 +3676,8 @@
       "res://modules/passenger_npc_viewer/demo_world.gd",
       "res://modules/passenger_npc_viewer/npc_catalog.gd",
       "res://modules/passenger_npc_viewer/npc_registry.json",
+      "res://modules/passenger_npc_viewer/pilotka.gd",
+      "res://modules/passenger_npc_viewer/pilotka_mesh.json",
       "res://modules/passenger_npc_viewer/viewer.gd",
       "res://modules/passenger_npc_viewer/viewer.tscn",
       "res://modules/passengers/v106_seats.json",
