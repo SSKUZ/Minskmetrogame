@@ -182,7 +182,7 @@ def plan():
     names={key:title for title,key in re.findall(r'\[\s*"([^\"]+)"\s*,\s*"([a-z0-9_]+)"\s*\]',(ROOT/'viewers/module_viewer.gd').read_text())}
     entries={**report.get('entries',{}),**catalog}
     if 'v106' in report.get('entries',{}):entries['v106']=report['entries']['v106']
-    owners={};sources={};roots={}
+    owners={};sources={};roots={};physical_owners={}
     for key in set(manifest['packs'])|{k for k in catalog if k in names}:
         if not re.fullmatch(r'[a-z0-9_]+',key):raise RuntimeError('Invalid registered module ID')
         entry=entries.get(key)
@@ -192,7 +192,18 @@ def plan():
         if entry:seeds.add(entry)
         if roots[key]:seeds.update(str(p.relative_to(ROOT)) for p in (ROOT/roots[key]).rglob('*') if p.is_file())
         sources[key]=closure(seeds)
+        for name in seeds:physical_owners.setdefault(name,set()).add(key)
         for name in seeds|sources[key]:owners.setdefault(name,set()).add(key)
+    # A consumer's recursive source closure also traverses separately published
+    # dependency packs. That traversal does not make the consumer a second owner.
+    # Preserve every physical owner (including intentional duplicates), and
+    # prune only inferred ownership already supplied by a declared dependency.
+    for name,consumers in owners.items():
+        physical=physical_owners.get(name,set())
+        owners[name]={key for key in consumers
+                      if key in physical or not physical.intersection(
+                          (set(manifest.get('modules',{}).get(key,[])) |
+                           set(POLICY.get('module_dependencies',{}).get(key,[])))-{key})}
     chosen=set();unknown=[];direct=set()
     boot_sources=static_boot_sources()
     for name in runtime:
