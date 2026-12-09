@@ -205,6 +205,14 @@ def plan():
     completed=state.get('boot',{}).get('source_commit','')
     if completed and not ancestor(completed,head):completed=''
     baseline=completed or POLICY['integration_base_commit']
+    # Independent package branches resume their own published source snapshot.
+    # A newer unrelated boot need not be an ancestor of an NPC-only change.
+    scoped_branch=os.environ['GITHUB_REF_NAME']
+    scoped=scoped_branch.removeprefix(POLICY['branch_prefix']).split('/')[0]
+    scoped=POLICY.get('branch_scope_aliases',{}).get(scoped,scoped)
+    module_base=state.get('modules',{}).get(scoped,{}).get('source_commit','')
+    if scoped_branch.startswith(POLICY['branch_prefix']) and scoped not in {'integration','boot'} and module_base and ancestor(module_base,head):
+        baseline=module_base
     if not before or set(before)=={'0'}:before=baseline
     git('fetch','--filter=blob:none','--depth=1','origin',before)
     changed=git('diff','--name-only',before,head).decode().splitlines()
@@ -241,6 +249,9 @@ def plan():
     if 'v106' in report.get('entries',{}):entries['v106']=report['entries']['v106']
     owners={};sources={};roots={}
     for key in set(manifest['packs'])|{k for k in catalog if k in names}:
+        # The owner retired this route from the permanent viewer. An older
+        # package source catalog must not rediscover it as a new dependency.
+        if key=='full_line' and key not in manifest['packs']:continue
         if not re.fullmatch(r'[a-z0-9_]+',key):raise RuntimeError('Invalid registered module ID')
         entry=entries.get(key)
         root=str(PurePosixPath(catalog.get(key,entry or '')).parent)

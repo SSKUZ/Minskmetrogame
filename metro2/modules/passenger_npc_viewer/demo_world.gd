@@ -106,6 +106,7 @@ func spawn_actor(entry: Dictionary, point: Vector3, number: int = 0) -> Node3D:
         actor = Officer.new()
         add_child(actor)
         actor.initialize_duty("uruchye")
+        preload("res://modules/passenger_npc_viewer/pilotka.gd").apply(actor.visual)
     else:
         # Keep the actual imported PackedScene and reuse it for a group instead
         # of repeatedly resolving the same model and dependencies.
@@ -340,7 +341,9 @@ func _setup_duty() -> bool:
     station_root.add_child(point)
     # Compact stand with a waiting marker; never load/replace a whole terminal.
     duty.add_platform({"module_id":"malinovka","index":0},station_root,navigation)
-    if duty.terminals.has("malinovka"): _local_animations(primary())
+    if duty.terminals.has("malinovka"):
+        preload("res://modules/passenger_npc_viewer/pilotka.gd").apply(primary().visual)
+        _local_animations(primary())
     error_message = "Стенд дежурной · исходный скелет и ТЗ67/68. Озвучка предупреждения отсутствует."
     return duty.terminals.has("malinovka")
 
