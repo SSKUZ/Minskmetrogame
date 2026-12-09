@@ -15,7 +15,7 @@ func _process(delta: float) -> void:
     var module := get_parent() as Node3D
     var inverse := module.global_transform.affine_inverse()
     var eye := inverse*viewer.global_position
-    # Old and corrected halves use separate fixture selections; shared stone defaults stay intact.
+    # Both halves reflect the same current authored light list; no legacy ceiling-frame highlights.
     var original = _lamp_uniforms(eye,false)
     var north = _lamp_uniforms(eye,true)
     for material in materials:
@@ -56,5 +56,6 @@ func _lamp_uniforms(eye: Vector3,north_only: bool) -> Dictionary:
         var origin: Vector3=emitter.get("origin",a)
         starts[index]=Vector4(a.x,a.y,a.z,float(emitter.width))
         ends[index]=Vector4(b.x,b.y,b.z,float(emitter.pitch))
-        patterns[index]=Vector4(a.distance_to(origin),0.095,0,0)
+        patterns[index]=Vector4(a.distance_to(origin),float(emitter.get("half_gap",0.095)),0,0)
     return {"starts":starts,"ends":ends,"patterns":patterns,"count":count}
+

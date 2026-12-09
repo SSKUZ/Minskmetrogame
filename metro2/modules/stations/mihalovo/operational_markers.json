@@ -43,7 +43,7 @@
       "clock_node": "Track1Portal1Clock",
       "clock_position_m": [
         0.992,
-        5.05,
+        4.15,
         -12.638
       ],
       "clock_case_m": [
@@ -95,7 +95,7 @@
       "clock_node": "Track2Portal2Clock",
       "clock_position_m": [
         -11.732,
-        5.05,
+        4.15,
         91.862
       ],
       "clock_case_m": [
@@ -138,5 +138,6 @@
   "limitations": [
     "Module functional points only: later line integration must consume the per-track train_root_stop_z. No global train/game logic altered.",
     "Maximum mirror sight lines and gameplay collision behaviour require owner device review; no game, scene, visual test or export performed."
-  ]
+  ],
+  "clock_mount": "Head-only clocks hang below the copied track hood at y=4.15 m; existing X/Z positions, nose stops, mirror rays and connections retained."
 }

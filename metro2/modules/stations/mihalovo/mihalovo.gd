@@ -34,6 +34,7 @@ var _floor_emitters: Array[Dictionary]=[]
 var track_panel: StandardMaterial3D
 var track_foundation: StandardMaterial3D
 var track_header: StandardMaterial3D
+var _roof_collision_faces := PackedVector3Array()
 
 func _ready() -> void:
     super._ready()
@@ -74,10 +75,11 @@ func _ready() -> void:
     for stair in layout.stairs:_stair_node(stair)
     _lift();_service_core();_mezzanine();_railway();_equipment();_driver_mirrors();_anchors()
     _tz_integrity();_tz_clocks_and_stops()
+    _finish_roof_collision()
     flush()
     _start_floor_reflections()
 
-# Owner 9078.mp4 (455 decoded frames) and 11874: only the north terminal/stair bay.
+# Owner north reference finish is now reused on both halves; signs retain their physical directions.
 # Coordinates are proportional estimates in the retained Station Base frame.
 func _north_materials() -> void:
     north_finish=layout.owner_video_north
@@ -112,19 +114,12 @@ func _north_materials() -> void:
         material.set_shader_parameter("specular_level",0.52)
         material.set_shader_parameter("reflection_strength",0.85)
 
-func _is_north(z: float) -> bool:
-    return z<float(north_finish.end_z_m)
+func _is_north(_z: float) -> bool:
+    # Historical finish helper: the owner-approved finish now applies to both halves.
+    return true
 
-# Split long visible finishes at the authored boundary; no second-half material mutation.
-func _finish_box(size: Vector3,p: Vector3,original: Material,replacement: Material) -> void:
-    var boundary = float(north_finish.end_z_m)
-    var lo = p.z-size.z*0.5;var hi = p.z+size.z*0.5
-    if lo<boundary:
-        var end = minf(hi,boundary)
-        box(Vector3(size.x,size.y,end-lo),Vector3(p.x,p.y,(lo+end)*0.5),replacement)
-    if hi>boundary:
-        var start = maxf(lo,boundary)
-        box(Vector3(size.x,size.y,hi-start),Vector3(p.x,p.y,(start+hi)*0.5),original)
+func _finish_box(size: Vector3,p: Vector3,_original: Material,replacement: Material) -> void:
+    box(size,p,replacement)
 
 func _polished_granite(file: String,roughness: float) -> ShaderMaterial:
     var material := ShaderMaterial.new()
@@ -133,6 +128,7 @@ func _polished_granite(file: String,roughness: float) -> ShaderMaterial:
     material.set_shader_parameter("stone_roughness",roughness)
     material.set_shader_parameter("floor_y",FY)
     material.set_shader_parameter("module_inverse",global_transform.affine_inverse())
+    material.set_shader_parameter("north_reflections",true)
     return material
 
 func _start_floor_reflections() -> void:
@@ -152,7 +148,7 @@ func _start_floor_reflections() -> void:
     reflection.name="PolishedGraniteLightReflections"
     reflection.set("materials",materials)
     reflection.set("emitters",_floor_emitters)
-    reflection.set("north_end_z",float(north_finish.end_z_m))
+    reflection.set("north_end_z",ZB+1.0)
     add_child(reflection)
 
 func _photo(file: String,metres: Vector2,roughness: float) -> StandardMaterial3D:
@@ -175,12 +171,6 @@ func _platform() -> void:
     for row in range(175):
         for col in range(16):
             _finish_box(Vector3(0.5993,0.009,0.5993),Vector3(CX-4.8+(float(col)+0.5)*0.6,FY+0.008,ZA+(float(row)+0.5)*0.6),floor_light,north_floor)
-    # Broad triangular grey-granite fields are geometry; the material contains only stone grain.
-    for z in layout.benches_z_m:
-        if _is_north(float(z)):continue
-        var y = FY+0.023
-        triangle(Vector3(CX-2.85,y,float(z)-2.6),Vector3(CX+2.85,y,float(z)-2.6),Vector3(CX+2.85,y,float(z)+2.6),floor_dark,Vector3.UP)
-        triangle(Vector3(CX-2.0,y+0.003,float(z)-1.9),Vector3(CX+0.4,y+0.003,float(z)-1.9),Vector3(CX+0.4,y+0.003,float(z)+0.15),floor_light,Vector3.UP)
     _north_floor_pattern()
     for data in [layout.lift]:
         var w = float(data.width_m)+0.75
@@ -202,19 +192,24 @@ func _platform() -> void:
 
 func _north_floor_pattern() -> void:
     var y = FY+0.023
-    var front = float(north_finish.plant_front_z_m)
-    var field_end = float(north_finish.square_field_end_z_m)
-    box(Vector3(6.90,0.012,field_end-front),Vector3(CX,y,(front+field_end)*0.5),north_dark)
-    for x in [-2.10,-0.72,0.72,2.10]:
-        box(Vector3(0.56,0.014,0.56),Vector3(CX+float(x),y+0.004,front+1.12),north_floor)
-    for i in range(5):
-        box(Vector3(0.065,0.016,0.22),Vector3(CX,y+0.006,front+0.18+float(i)*0.47),north_floor)
-    # Exactly two separate dark triangles. Coordinates are explicit, not bench-derived.
-    for field in north_finish.floor_triangles:
-        var points: Array=field.dark_xz_m
-        var inset: Array=field.light_xz_m
-        triangle(Vector3(CX+float(points[0][0]),y,float(points[0][1])),Vector3(CX+float(points[1][0]),y,float(points[1][1])),Vector3(CX+float(points[2][0]),y,float(points[2][1])),north_dark,Vector3.UP)
-        triangle(Vector3(CX+float(inset[0][0]),y+0.003,float(inset[0][1])),Vector3(CX+float(inset[1][0]),y+0.003,float(inset[1][1])),Vector3(CX+float(inset[2][0]),y+0.003,float(inset[2][1])),north_floor,Vector3.UP)
+    var axis = float(layout.central_bay_revision.centre_z_m)
+    for direction in [1.0,-1.0]:
+        var front = float(north_finish.plant_front_z_m) if direction>0.0 else float(layout.service_rooms[1].z_min_m)
+        var field_length = float(north_finish.square_field_end_z_m)-float(north_finish.plant_front_z_m)
+        var field_end = front+direction*field_length
+        box(Vector3(6.90,0.012,absf(field_end-front)),Vector3(CX,y,(front+field_end)*0.5),north_dark)
+        for x in [-2.10,-0.72,0.72,2.10]:
+            box(Vector3(0.56,0.014,0.56),Vector3(CX+float(x),y+0.004,front+direction*1.12),north_floor)
+        for i in range(5):
+            box(Vector3(0.065,0.016,0.22),Vector3(CX,y+0.006,front+direction*(0.18+float(i)*0.47)),north_floor)
+        for field in north_finish.floor_triangles:
+            var dark: Array[Vector3]=[];var light: Array[Vector3]=[]
+            for q in field.dark_xz_m:
+                dark.append(Vector3(CX+float(q[0]),y,float(q[1]) if direction>0.0 else 2.0*axis-float(q[1])))
+            for q in field.light_xz_m:
+                light.append(Vector3(CX+float(q[0]),y+0.003,float(q[1]) if direction>0.0 else 2.0*axis-float(q[1])))
+            triangle(dark[0],dark[1],dark[2],north_dark,Vector3.UP)
+            triangle(light[0],light[1],light[2],north_floor,Vector3.UP)
 
 func _track_walls() -> void:
     for side in [-1.0,1.0]:
@@ -229,57 +224,43 @@ func _track_walls() -> void:
                 var y0 = 1.50+float(j)*0.28875;var y1 = y0+0.28875
                 var x0 = x-side*0.075*pow(float(j)/8.0,2.0)
                 var x1 = x-side*0.075*pow(float(j+1)/8.0,2.0)
-                for span in [[z-0.416,minf(z+0.416,float(north_finish.end_z_m)),north_cream],[maxf(z-0.416,float(north_finish.end_z_m)),z+0.416,track_panel]]:
+                for span in [[z-0.416,z+0.416,north_cream]]:
                     if float(span[1])<=float(span[0]):continue
                     quad(Vector3(x0,y0,float(span[0])),Vector3(x1,y1,float(span[0])),Vector3(x1,y1,float(span[1])),Vector3(x0,y0,float(span[1])),span[2],Vector3(-side,0,0))
             box(Vector3(0.025,2.31,0.008),Vector3(x-side*0.09,2.655,z-0.417),joint)
-        box(Vector3(0.26,0.60,105),Vector3(x-side*0.08,4.11,MID),track_header)
+        box(Vector3(0.26,0.12,105),Vector3(x-side*0.08,3.80,MID),track_header)
         for z in [-3.0,16.0,35.0,54.0,73.0,88.0]:
             _relief("name",Vector2(3.35,0.53),Vector3(x-side*0.15,2.78,float(z)),-side*PI/2.0)
         for z in [6.5,25.5,44.5,63.5,82.5]:
             picture(str(navigation.wall_routes.positive_x.file if side>0.0 else navigation.wall_routes.negative_x.file),Vector2(3.85,0.79),Vector3(x-side*0.17,2.86,float(z)),-side*PI/2.0,true)
-        # Bright uninterrupted wall light; short opaque end caps separate tubes.
-        _light_strip(Vector3(x-side*0.22,4.46,ZA),Vector3(x-side*0.22,4.46,ZB),0.14)
-        for z in range(66):box(Vector3(0.23,0.10,0.08),Vector3(x-side*0.22,4.46,ZA+float(z)*1.60),metal)
-        for j in range(24):
-            var a = float(j)*PI/48.0;var b = float(j+1)*PI/48.0
-            var xa = CX+side*(7.35+1.20*sin(a));var xb = CX+side*(7.35+1.20*sin(b))
-            var ya = 4.45+1.20*cos(a);var yb = 4.45+1.20*cos(b)
-            for span in [[ZA,float(north_finish.end_z_m),north_cream],[float(north_finish.end_z_m),ZB,cream]]:
-                _tz_roof_strip(Vector3(xa,ya,float(span[0])),Vector3(xb,yb,float(span[0])),Vector3(xb,yb,float(span[1])),Vector3(xa,ya,float(span[1])),span[2],Vector3(side*.12,.04,0),Vector3(-side,-1,0))
-        for i in range(1051):
-            var z = ZA+float(i)*0.10
-            for j in range(12):
-                var a = float(j)*PI/24.0;var b = float(j+1)*PI/24.0
-                rod(Vector3(CX+side*(7.35+1.196*sin(a)),4.45+1.196*cos(a),z),Vector3(CX+side*(7.35+1.196*sin(b)),4.45+1.196*cos(b),z),0.0035,black)
+        _track_vault(side)
+
 
 func _roof() -> void:
+    # Continuous white slatted side soffits with REAL clearance around each shaft.
+    var vault: Dictionary=layout.track_vault
+    var outer = float(vault.inner_x_m)+(float(vault.edge_x_m)-float(vault.inner_x_m))*cos(float(vault.pale_end_rad))
+    var outer_y = float(vault.edge_y_m)+(float(vault.return_y_m)-float(vault.edge_y_m))*sin(float(vault.pale_end_rad))
+    var end_slope = -(float(vault.return_y_m)-float(vault.edge_y_m))*cos(float(vault.pale_end_rad))/((float(vault.edge_x_m)-float(vault.inner_x_m))*sin(float(vault.pale_end_rad)))
     for side in [-1.0,1.0]:
-        _finish_box(Vector3(4.35,0.18,105),Vector3(CX+side*5.175,SOFFIT+0.09,MID),cream,north_cream)
-        for i in range(1051):box(Vector3(4.34,0.008,0.006),Vector3(CX+side*5.175,SOFFIT-0.006,ZA+float(i)*0.1),north_joint if _is_north(ZA+float(i)*0.1) else black)
-        _light_strip(Vector3(CX+side*2.98,SOFFIT-0.11,ZA),Vector3(CX+side*2.98,SOFFIT-0.11,ZB),0.12,_first_stair_start())
-    # End ceilings stay closed; only the two INWARD central stair holes interrupt the slab.
+        for j in range(12):
+            var t0 = float(j)/12.0;var t1 = float(j+1)/12.0
+            var x0 = lerpf(2.98,outer,t0);var x1 = lerpf(2.98,outer,t1)
+            var y0 = lerpf(SOFFIT,outer_y,t0*t0*(3.0-2.0*t0))+(t0*t0*t0-t0*t0)*end_slope*(outer-2.98)
+            var y1 = lerpf(SOFFIT,outer_y,t1*t1*(3.0-2.0*t1))+(t1*t1*t1-t1*t1)*end_slope*(outer-2.98)
+            _slatted_span(CX+side*x0,y0,CX+side*x1,y1,ZA,ZB)
     var first: Dictionary=layout.stairs[0]
     var second: Dictionary=layout.stairs[1]
-    var tread = float(layout.stair_geometry.run_m)
-    for interval in [[ZA,float(first.start_z_m)-tread*0.5],[_stair_top(first),_stair_top(second)],[float(second.start_z_m)+tread*0.5,ZB]]:
-        var z0 = float(interval[0]);var z1 = float(interval[1])
-        if z0==ZA:
-            _north_ceiling(z0,z1)
-        else:
-            box(Vector3(5.96,0.018,z1-z0),Vector3(CX,CENTRAL_ROOF-0.009,(z0+z1)*0.5),navy)
-    for data in layout.ceiling_frames:
-        if float(data.start_z_m)<_first_stair_start():continue
-        _ceiling_frame(float(data.start_z_m),float(data.end_z_m))
-    # Small flush discs in the cream side soffits, without adding separate lights.
+    # Short mouths cover only the first low treads, through the recessed pier heads.
+    for interval in [[ZA,float(first.start_z_m)+1.25],[_stair_top(first),_stair_top(second)],[float(second.start_z_m)-1.25,ZB]]:
+        _north_ceiling(float(interval[0]),float(interval[1]))
     for z in layout.column_z_m:
         for side in [-1.0,1.0]:
-            cylinder(0.075,0.012,Vector3(CX+side*4.7,SOFFIT-0.012,float(z)+2.0),metal)
-            cylinder(0.051,0.014,Vector3(CX+side*4.7,SOFFIT-0.021,float(z)+2.0),lamp_case)
+            cylinder(0.075,0.012,Vector3(CX+side*3.85,SOFFIT-0.09,float(z)+2.0),metal)
+            cylinder(0.051,0.014,Vector3(CX+side*3.85,SOFFIT-0.10,float(z)+2.0),lamp_case)
     for i in range(15):
         for side in [-1.0,1.0]:
-            var z = ZA+4.0+float(i)*6.85
-            _lamp(Vector3(CX+side*2.7,5.18,z),1.10 if _is_north(z) else 0.95,8.3)
+            _lamp(Vector3(CX+side*2.7,5.18,ZA+4.0+float(i)*6.85),1.10,8.3)
 
 func _first_stair_start() -> float:
     return float(layout.stairs[0].start_z_m)-float(layout.stair_geometry.run_m)*0.5
@@ -287,30 +268,131 @@ func _first_stair_start() -> float:
 func _north_ceiling(z0: float,z1: float) -> void:
     var radius = CENTRAL_ROOF-SOFFIT
     var half_flat = 2.98-radius
-    var light_start = maxf(z0,float(north_finish.plant_front_z_m)+0.10)
     box(Vector3(half_flat*2.0,0.12,z1-z0),Vector3(CX,CENTRAL_ROOF+0.06,(z0+z1)*0.5),north_ceiling)
-    # Narrow longitudinal centre spine, with two tube rows, not rectangular light frames.
     box(Vector3(0.36,0.07,z1-z0),Vector3(CX,CENTRAL_ROOF-0.035,(z0+z1)*0.5),north_cream)
     for offset in [-0.11,0.0,0.11]:
         box(Vector3(0.005,0.007,z1-z0),Vector3(CX+float(offset),CENTRAL_ROOF-0.074,(z0+z1)*0.5),north_joint)
+    var lo = maxf(z0,float(layout.service_rooms[0].z_max_m)+0.10)
+    var hi = minf(z1,float(layout.service_rooms[1].z_min_m)-0.10)
     for side in [-1.0,1.0]:
-        _light_strip(Vector3(CX+side*0.25,CENTRAL_ROOF-0.105,light_start),Vector3(CX+side*0.25,CENTRAL_ROOF-0.105,z1),0.12)
-        _light_strip(Vector3(CX+side*(half_flat-0.08),CENTRAL_ROOF-0.095,light_start),Vector3(CX+side*(half_flat-0.08),CENTRAL_ROOF-0.095,z1),0.12)
+        if hi>lo:
+            _light_strip(Vector3(CX+side*0.25,CENTRAL_ROOF-0.105,lo),Vector3(CX+side*0.25,CENTRAL_ROOF-0.105,hi),0.12)
+            _light_strip(Vector3(CX+side*(half_flat-0.08),CENTRAL_ROOF-0.095,lo),Vector3(CX+side*(half_flat-0.08),CENTRAL_ROOF-0.095,hi),0.12)
         for j in range(24):
             var a = float(j)*PI/48.0;var b = float(j+1)*PI/48.0
-            var xa = CX+side*(half_flat+radius*(1.0-cos(a)));var xb = CX+side*(half_flat+radius*(1.0-cos(b)))
-            var ya = SOFFIT+radius*(1.0-sin(a));var yb = SOFFIT+radius*(1.0-sin(b))
-            _tz_roof_strip(Vector3(xa,ya,z0),Vector3(xb,yb,z0),Vector3(xb,yb,z1),Vector3(xa,ya,z1),north_cream,Vector3(0,0.08,0),Vector3(-side,-1,0))
-        for i in range(int(ceilf((z1-z0)/0.10))):
-            var z = z0+float(i)*0.10
-            for j in range(16):
-                var a = float(j)*PI/32.0;var b = float(j+1)*PI/32.0
-                rod(Vector3(CX+side*(half_flat+radius*(1.0-cos(a))),SOFFIT+radius*(1.0-sin(a))-0.006,z),Vector3(CX+side*(half_flat+radius*(1.0-cos(b))),SOFFIT+radius*(1.0-sin(b))-0.006,z),0.003,north_joint)
-    # A ribbed cross-return closes the niche at the technical front, as on 11874.
-    var front = float(north_finish.plant_front_z_m)
-    for i in range(6):
-        var y = CENTRAL_ROOF-0.12-float(i)*0.085
-        box(Vector3(half_flat*2.0,0.078,0.09),Vector3(CX,y,front-0.04),north_cream)
+            _slatted_span(CX+side*(half_flat+radius*(1.0-cos(a))),SOFFIT+radius*(1.0-sin(a)),CX+side*(half_flat+radius*(1.0-cos(b))),SOFFIT+radius*(1.0-sin(b)),z0,z1)
+    for room in layout.service_rooms:
+        var direction = float(room.passenger_face)
+        var front = float(room.z_max_m) if direction>0.0 else float(room.z_min_m)
+        if front<z0 or front>z1:continue
+        for i in range(6):
+            box(Vector3(half_flat*2.0,0.078,0.09),Vector3(CX,CENTRAL_ROOF-0.12-float(i)*0.085,front-direction*0.04),north_cream)
+
+func _slatted_span(xa: float,ya: float,xb: float,yb: float,z0: float,z1: float) -> void:
+    if xb<xa:
+        _slatted_span(xb,yb,xa,ya,z0,z1)
+        return
+    if xb-xa<0.00001:return
+    # Subdivide only near holes. Long unaffected panels stay one native strip.
+    var cuts: Array[float]=[z0,z1]
+    var holes: Array[Vector2]=[]
+    var gap = float(layout.central_bay_revision.column_ceiling_clearance_m)
+    for support in layout.columns:
+        var sx = CX+float(support.offset_x_m)
+        var rx = float(support.width_m)*0.5+gap
+        if sx+rx<=xa or sx-rx>=xb:continue
+        var rz = float(support.length_m)*0.5+gap
+        var lo = maxf(z0,float(support.z_m)-rz)
+        var hi = minf(z1,float(support.z_m)+rz)
+        if hi<=lo:continue
+        holes.append(Vector2(lo,hi));cuts.append(lo);cuts.append(hi)
+    cuts.sort()
+    var rows: Array[Vector2]=[]
+    for i in range(cuts.size()-1):
+        var lo = cuts[i];var hi = cuts[i+1]
+        if hi-lo<0.00001:continue
+        var near_hole = false
+        for hole in holes:
+            if (lo+hi)*0.5>hole.x and (lo+hi)*0.5<hole.y:near_hole=true
+        var count = maxi(1,int(ceilf((hi-lo)/0.04))) if near_hole else 1
+        for j in range(count):rows.append(Vector2(lerpf(lo,hi,float(j)/float(count)),lerpf(lo,hi,float(j+1)/float(count))))
+    for row in rows:
+        var za = row.x;var zb = row.y
+        var spans = _roof_clear_spans(xa,xb,(za+zb)*0.5,(zb-za)*0.5)
+        for span in spans:
+            if span.y-span.x<0.00001:continue
+            var yaa = lerpf(ya,yb,(span.x-xa)/(xb-xa))
+            var ybb = lerpf(ya,yb,(span.y-xa)/(xb-xa))
+            var a = Vector3(span.x,yaa,za);var b = Vector3(span.y,ybb,za)
+            var c = Vector3(span.y,ybb,zb);var d = Vector3(span.x,yaa,zb)
+            var hint = Vector3(ybb-yaa,span.x-span.y,0).normalized()
+            _tz_roof_strip(a,b,c,d,north_cream,Vector3(0,0.08,0),hint)
+    # Joint cadence stays regular across architectural bays and stops at each cutout.
+    for i in range(int(ceilf((z1-z0)/0.10))):
+        var z = z0+float(i)*0.10
+        for span in _roof_clear_spans(xa,xb,z,0.02):
+            var y0 = lerpf(ya,yb,(span.x-xa)/(xb-xa))
+            var y1 = lerpf(ya,yb,(span.y-xa)/(xb-xa))
+            rod(Vector3(span.x,y0-0.004,z),Vector3(span.y,y1-0.004,z),0.003,north_joint)
+
+func _roof_clear_spans(xa: float,xb: float,z: float,padding: float) -> Array[Vector2]:
+    var spans: Array[Vector2]=[Vector2(xa,xb)]
+    for support in layout.columns:
+        var gap = float(layout.central_bay_revision.column_ceiling_clearance_m)
+        var radius = float(support.width_m)*0.5+gap
+        var straight = maxf(0.0,(float(support.length_m)-float(support.width_m))*0.5)
+        var dz = maxf(0.0,absf(z-float(support.z_m))-straight-padding)
+        if dz>=radius:continue
+        var reach = sqrt(maxf(0.0,radius*radius-dz*dz))
+        var hole = Vector2(CX+float(support.offset_x_m)-reach,CX+float(support.offset_x_m)+reach)
+        var remaining: Array[Vector2]=[]
+        for span in spans:
+            if hole.y<=span.x or hole.x>=span.y:remaining.append(span)
+            else:
+                if hole.x>span.x:remaining.append(Vector2(span.x,hole.x))
+                if hole.y<span.y:remaining.append(Vector2(hole.y,span.y))
+        spans=remaining
+    return spans
+
+func _track_hood(side: float,angle: float) -> Vector2:
+    var data: Dictionary=layout.track_vault
+    var wall = float(data.wall_x_m);var edge = float(data.edge_x_m)
+    return Vector2(CX+side*(wall-(wall-edge)*(1.0-cos(angle))),float(data.wall_top_y_m)+(float(data.edge_y_m)-float(data.wall_top_y_m))*sin(angle))
+
+func _wall_return(side: float,angle: float) -> Vector2:
+    var data: Dictionary=layout.track_vault
+    var inner = float(data.inner_x_m);var edge = float(data.edge_x_m)
+    return Vector2(CX+side*(inner+(edge-inner)*cos(angle)),float(data.edge_y_m)+(float(data.return_y_m)-float(data.edge_y_m))*sin(angle))
+
+func _track_vault(side: float) -> void:
+    # Local adaptation of published Grushevka profiles; no cross-module resource loads.
+    var data: Dictionary=layout.track_vault
+    var dark = _material(Color("#232323"),0.08,0.57)
+    var pale_end = float(data.pale_end_rad)
+    var segments = int(data.profile_segments)
+    for j in range(segments):
+        var a = float(j)*PI*0.5/float(segments);var b = float(j+1)*PI*0.5/float(segments)
+        var p0 = _track_hood(side,a);var p1 = _track_hood(side,b)
+        _tz_roof_strip(Vector3(p0.x,p0.y,ZA),Vector3(p1.x,p1.y,ZA),Vector3(p1.x,p1.y,ZB),Vector3(p0.x,p0.y,ZB),dark,Vector3(0,float(data.shell_thickness_m),0),Vector3(-side,-1,0))
+        if a<pale_end:
+            p0=_wall_return(side,a);p1=_wall_return(side,minf(b,pale_end))
+            _tz_roof_strip(Vector3(p0.x,p0.y,ZA),Vector3(p1.x,p1.y,ZA),Vector3(p1.x,p1.y,ZB),Vector3(p0.x,p0.y,ZB),north_cream,Vector3(0,0.045,0),Vector3(-side,-1,0))
+    for i in range(int(ceilf((ZB-ZA)/float(data.rib_pitch_m)))+1):
+        var z = minf(ZB,ZA+float(i)*float(data.rib_pitch_m))
+        for j in range(16):
+            var a = _wall_return(side,float(j)*pale_end/16.0)
+            var b = _wall_return(side,float(j+1)*pale_end/16.0)
+            rod(Vector3(a.x,a.y-0.008,z),Vector3(b.x,b.y-0.008,z),0.004,north_joint)
+    var x = CX+side*float(data.edge_x_m);var y = float(data.edge_y_m)
+    box(Vector3(0.24,0.09,ZB-ZA),Vector3(x,y-0.035,MID),black)
+    var pitch = float(data.fixture_pitch_m);var gap = float(data.fixture_gap_m)
+    for i in range(int(ceilf((ZB-ZA)/pitch))):
+        var lo = ZA+float(i)*pitch+gap*0.5
+        var hi = minf(ZB,ZA+float(i+1)*pitch-gap*0.5)
+        if hi>lo:box(Vector3(float(data.fixture_width_m),0.024,hi-lo),Vector3(x,y-0.092,(lo+hi)*0.5),glow)
+    _floor_emitters.append({"a":Vector3(x,y-0.092,ZA),"b":Vector3(x,y-0.092,ZB),"origin":Vector3(x,y-0.092,ZA),"width":float(data.fixture_width_m),"pitch":pitch,"half_gap":gap*0.5})
+    for i in range(int(ceilf((ZB-ZA)/11.4))):
+        _lamp(Vector3(x-side*0.08,y-0.19,ZA+(float(i)+0.5)*(ZB-ZA)/float(ceilf((ZB-ZA)/11.4))),1.20,7.0)
 
 func _light_strip(a: Vector3,b: Vector3,width: float,minimum_z: float=-INF) -> void:
     var length = a.distance_to(b)
@@ -355,24 +437,47 @@ func _round(radius: float,height: float,p: Vector3,mat: Material) -> void:
     mesh.height=height;mesh.radial_segments=64;mesh.material=mat
     var node = MeshInstance3D.new();node.mesh=mesh;node.position=p;add_child(node)
 
-func _north_roof_height(x: float,z: float) -> float:
-    if z>=_first_stair_start():return SOFFIT
+func _north_roof_height(x: float,_z: float) -> float:
     var radius = CENTRAL_ROOF-SOFFIT
     var rolled_x = absf(x-CX)-(2.98-radius)
     if rolled_x<=0.0:return CENTRAL_ROOF
-    if rolled_x>=radius:return SOFFIT
+    if rolled_x>=radius:
+        var data: Dictionary=layout.track_vault
+        var outer = float(data.inner_x_m)+(float(data.edge_x_m)-float(data.inner_x_m))*cos(float(data.pale_end_rad))
+        var end_y = float(data.edge_y_m)+(float(data.return_y_m)-float(data.edge_y_m))*sin(float(data.pale_end_rad))
+        var slope = -(float(data.return_y_m)-float(data.edge_y_m))*cos(float(data.pale_end_rad))/((float(data.edge_x_m)-float(data.inner_x_m))*sin(float(data.pale_end_rad)))
+        var t = clampf((absf(x-CX)-2.98)/(outer-2.98),0.0,1.0)
+        return lerpf(SOFFIT,end_y,t*t*(3.0-2.0*t))+(t*t*t-t*t)*slope*(outer-2.98)
     return CENTRAL_ROOF-sqrt(maxf(0.0,radius*radius-pow(radius-rolled_x,2.0)))
 
 func _north_support_shell(outline: PackedVector2Array,x: float,z: float,y0: float) -> void:
-    # Fit the shaft and thin collar to the curved soffit; no floating flat black cap.
+    _column_ceiling_recess(outline,x,z)
+    # Shaft extends into a physically open soffit recess.
     for i in range(outline.size()):
         var a: Vector2=outline[i];var b: Vector2=outline[(i+1)%outline.size()]
-        var ya = _north_roof_height(x+a.x,z+a.y)-0.012
-        var yb = _north_roof_height(x+b.x,z+b.y)-0.012
+        var ya = _north_roof_height(x+a.x,z+a.y)+0.18
+        var yb = _north_roof_height(x+b.x,z+b.y)+0.18
         var hint = Vector3(a.x+b.x,0,a.y+b.y)
         quad(Vector3(x+a.x,y0,z+a.y),Vector3(x+b.x,y0,z+b.y),Vector3(x+b.x,yb-0.035,z+b.y),Vector3(x+a.x,ya-0.035,z+a.y),north_cream,hint)
         quad(Vector3(x+a.x,ya-0.035,z+a.y),Vector3(x+b.x,yb-0.035,z+b.y),Vector3(x+b.x,yb,z+b.y),Vector3(x+a.x,ya,z+a.y),metal,hint)
-        triangle(Vector3(x,_north_roof_height(x,z)-0.01,z),Vector3(x+a.x,ya,z+a.y),Vector3(x+b.x,yb,z+b.y),north_cream,Vector3.UP)
+        triangle(Vector3(x,_north_roof_height(x,z)+0.18,z),Vector3(x+a.x,ya,z+a.y),Vector3(x+b.x,yb,z+b.y),north_cream,Vector3.UP)
+
+func _column_ceiling_recess(outline: PackedVector2Array,x: float,z: float) -> void:
+    var gap = float(layout.central_bay_revision.column_ceiling_clearance_m)
+    var depth = float(layout.central_bay_revision.column_ceiling_recess_depth_m)
+    var width = 0.0;var length = 0.0
+    for q in outline:
+        width=maxf(width,absf(q.x)*2.0);length=maxf(length,absf(q.y)*2.0)
+    var outer = _capsule_outline(width+2.0*gap,length+2.0*gap)
+    var inner = _capsule_outline(width,length)
+    for i in range(outer.size()):
+        var a: Vector2=outer[i];var b: Vector2=outer[(i+1)%outer.size()]
+        var ia: Vector2=inner[i];var ib: Vector2=inner[(i+1)%inner.size()]
+        var ya = _north_roof_height(x+a.x,z+a.y);var yb = _north_roof_height(x+b.x,z+b.y)
+        var a0 = Vector3(x+a.x,ya,z+a.y);var b0 = Vector3(x+b.x,yb,z+b.y)
+        quad(a0,b0,b0+Vector3(0,depth,0),a0+Vector3(0,depth,0),black,Vector3(-a.x-b.x,0,-a.y-b.y))
+        quad(a0+Vector3(0,depth,0),b0+Vector3(0,depth,0),Vector3(x+ib.x,_north_roof_height(x+ib.x,z+ib.y)+depth,z+ib.y),Vector3(x+ia.x,_north_roof_height(x+ia.x,z+ia.y)+depth,z+ia.y),black,Vector3.DOWN)
+        rod(a0-Vector3(0,0.008,0),b0-Vector3(0,0.008,0),0.012,metal)
 
 func _column(offset: float,z: float) -> void:
     var x = CX+offset
@@ -489,7 +594,7 @@ func _stair_top(stair: Dictionary) -> float:
     return float(stair.start_z_m)+float(stair.direction)*length
 
 func _stair_node(stair: Dictionary) -> void:
-    var local_north = str(stair.id)=="north"
+    var local_north = true
     var tread_material = north_stair if local_north else stair_stone
     var stripe_material = north_dark if local_north else floor_dark
     var direction = float(stair.direction)
@@ -518,7 +623,7 @@ func _stair_node(stair: Dictionary) -> void:
     var end = start+direction*((float(steps)-0.5)*run+landing)
     if local_north:
         for side in [-1.0,1.0]:
-            box(Vector3(edge_width,0.017,0.90),Vector3(CX+side*edge_offset,UPPER+0.012,end+0.45),north_dark)
+            box(Vector3(edge_width,0.017,0.90),Vector3(CX+side*edge_offset,UPPER+0.012,end+direction*0.45),north_dark)
     for side in [-1.0,1.0]:
         _stair_cheek(side,direction,start,width)
         for h in [0.72,1.02]:
@@ -550,43 +655,8 @@ func _stair_node(stair: Dictionary) -> void:
         box(Vector3(0.018,0.025,0.32),Vector3(CX-width*0.5+float(i)*width/100.0,FY+0.04,start-direction*0.40),metal)
 
 
-func _stair_glass_apron(stair: Dictionary,art_z: float) -> void:
-    if str(stair.id)=="north":
-        _north_glass_apron(art_z)
-        return
-    # Four junctions: two glass ends at each of the two stairs, sized from the actual piers.
-    var data: Dictionary=layout.stair_glass_junctions
-    var body_inner = 2.62
-    var head_inner = body_inner-float(data.pier_head_extra_width_m)*0.5
-    for support in layout.columns:
-        if str(support.kind)=="stair_pier" and absf(float(support.z_m)-float(stair.start_z_m))<0.01:
-            body_inner=minf(body_inner,absf(float(support.offset_x_m))-float(support.width_m)*0.5)
-            head_inner=minf(head_inner,absf(float(support.offset_x_m))-(float(support.width_m)+float(data.pier_head_extra_width_m))*0.5)
-    var clearance = float(data.glass_clearance_m)
-    var half_span = head_inner-clearance
-    var bottom = UPPER-0.74-1.37*0.5
-    var top = bottom+1.37
-    var count = int(data.pane_count)
-    var joint_gap = float(data.pane_joint_gap_m)
-    var pane_width = (half_span*2.0-float(count-1)*joint_gap)/float(count)
-    for i in range(count):
-        var x = CX-half_span+pane_width*0.5+float(i)*(pane_width+joint_gap)
-        _glass_panel(Vector3(x,(bottom+top)*0.5,art_z),Vector2(pane_width,top-bottom),0.0)
-    for side in [-1.0,1.0]:
-        # Narrow metal termination keeps the glass away from both cream body and black head cap.
-        box(Vector3(clearance,top-bottom,0.045),Vector3(CX+side*(half_span+clearance*0.5),(bottom+top)*0.5,art_z),metal)
-        # Small return below the head closes the slot between its wider outline and the pier body.
-        var shoulder_width = body_inner-head_inner
-        _solid(Vector3(shoulder_width,SOFFIT-0.06-bottom,0.20),Vector3(CX+side*(head_inner+shoulder_width*0.5),(bottom+SOFFIT-0.06)*0.5,art_z),cream)
-        # Close the opening above each column and its adjoining gallery/soffit, not the stair void.
-        var outer = float(data.outer_return_x_m)
-        var infill_bottom = SOFFIT+0.09
-        var infill_top = UPPER+0.02
-        _solid(Vector3(outer-head_inner,infill_top-infill_bottom,0.20),Vector3(CX+side*(outer+head_inner)*0.5,(infill_top+infill_bottom)*0.5,art_z),cream)
-        # This lip starts inside the column cap and meets the side ceiling slab.
-        var lip_outer = 3.0
-        var lip_inner = head_inner-float(data.infill_cover_m)
-        _solid(Vector3(lip_outer-lip_inner,0.11,0.20),Vector3(CX+side*(lip_outer+lip_inner)*0.5,SOFFIT+0.035,art_z),cream)
+func _stair_glass_apron(_stair: Dictionary,art_z: float) -> void:
+    _north_glass_apron(art_z)
 
 func _north_glass_apron(z: float) -> void:
     var half_span = 2.5625
@@ -614,8 +684,8 @@ func _north_glass_apron(z: float) -> void:
         box(Vector3(outer-half_span,UPPER-SOFFIT,0.20),Vector3(CX+side*(outer+half_span)*0.5,(UPPER+SOFFIT)*0.5,z),north_cream)
 
 func _stair_cheek(side: float,direction: float,start: float,width: float) -> void:
-    var finish = north_marble if direction>0.0 else wall_marble
-    var glazing = north_glass if direction>0.0 else glass
+    var finish = north_marble
+    var glazing = north_glass
     var x = CX+side*(width*0.5+0.105)
     var opening: Dictionary=layout.stair_side_openings
     var total = float(opening.cheek_length_m)
@@ -736,7 +806,7 @@ func _lift() -> void:
 func _service_core() -> void:
     # Two distinct terminal service volumes, not a detached obstacle in the stair forecourt.
     for room in layout.service_rooms:
-        var local_north = str(room.id)=="north_plant"
+        var local_north = true
         var stone_finish = north_marble if local_north else wall_marble
         var upper_finish = north_marble if local_north else navy
         var z0 = float(room.z_min_m);var z1 = float(room.z_max_m)
@@ -786,18 +856,18 @@ func _north_plant_front(w: float,z: float,direction: float) -> void:
     for row in range(1,int(height/0.42)+1):
         box(Vector3(w,0.002,0.009),Vector3(CX,FY+float(row)*0.42,z),north_joint)
     for offset in [-0.80,0.55,1.90]:
-        var p = Vector3(CX+float(offset),FY+3.90,z+direction*0.018)
+        var p = Vector3(CX+direction*float(offset),FY+3.90,z+direction*0.018)
         box(Vector3(1.12,0.82,0.035),p,black)
         for j in range(17):
             box(Vector3(1.10,0.014,0.04),p+Vector3(0,-0.38+float(j)*0.047,direction*0.024),metal)
     var p = Vector3(CX,FY+3.27,z+direction*0.04)
     box(Vector3(3.14,0.34,0.06),p,metal)
-    picture(str(navigation.platform_routes.north.file),Vector2(3.08,0.28),p+Vector3(0,0,direction*0.036),0.0)
-    var tv = Vector3(CX-1.99,FY+3.92,z+direction*0.08)
+    picture(str(navigation.platform_routes.north.file if direction>0.0 else navigation.platform_routes.south.file),Vector2(3.08,0.28),p+Vector3(0,0,direction*0.036),0.0 if direction>0.0 else PI)
+    var tv = Vector3(CX-direction*1.99,FY+3.92,z+direction*0.08)
     box(Vector3(1.06,0.84,0.10),tv,black)
     var screen = _material(Color("#080b0c"),0.18,0.13)
     box(Vector3(0.99,0.77,0.012),tv+Vector3(0,0,direction*0.058),screen)
-    picture("no_smoking.svg",Vector2(0.15,0.15),Vector3(CX,FY+2.47,z+direction*0.012),0.0,true)
+    picture("no_smoking.svg",Vector2(0.15,0.15),Vector3(CX,FY+2.47,z+direction*0.012),0.0 if direction>0.0 else PI,true)
 
 func _mezzanine() -> void:
     # Both upper landings open INTO this one central floor, rather than out towards the portals.
@@ -812,7 +882,7 @@ func _mezzanine() -> void:
     for side in [-1.0,1.0]:
         # Galleries connect the two landings around the LOCAL stair apertures.
         _solid(Vector3(1.54,0.22,length),Vector3(CX+side*3.75,UPPER-0.11,centre_z),floor_light)
-        _solid(Vector3(0.18,UPPER_ROOF-UPPER,length),Vector3(CX+side*4.61,(UPPER_ROOF+UPPER)*0.5,centre_z),wall_marble)
+        _solid(Vector3(0.18,UPPER_ROOF-UPPER,length),Vector3(CX+side*4.61,(UPPER_ROOF+UPPER)*0.5,centre_z),north_marble)
         for i in range(int(length/0.6)+1):
             box(Vector3(0.006,UPPER_ROOF-UPPER,0.006),Vector3(CX+side*4.511,(UPPER_ROOF+UPPER)*0.5,z0+float(i)*0.6),joint)
         for row in range(1,5):
@@ -827,11 +897,11 @@ func _mezzanine() -> void:
             for i in range(count):
                 _glass_panel(Vector3(CX+side*2.99,UPPER+0.65,low+(float(i)+0.5)*pitch),Vector2(pitch-0.02,1.25),PI/2.0)
             rod(Vector3(CX+side*2.99,UPPER+1.30,low),Vector3(CX+side*2.99,UPPER+1.30,high),0.025,metal)
-    _finish_box(Vector3(9.4,0.20,length),Vector3(CX,UPPER_ROOF+0.1,centre_z),navy,north_ceiling)
+    _finish_box(Vector3(9.4,0.20,length),Vector3(CX,UPPER_ROOF+0.1,centre_z),north_ceiling,north_ceiling)
     for end_z in [z0,z1]:
         # The central artwork already closes the middle; seal only the gallery returns here.
         for side in [-1.0,1.0]:
-            _solid(Vector3(1.56,UPPER_ROOF-UPPER,0.16),Vector3(CX+side*3.75,(UPPER_ROOF+UPPER)*0.5,float(end_z)),wall_marble)
+            _solid(Vector3(1.56,UPPER_ROOF-UPPER,0.16),Vector3(CX+side*3.75,(UPPER_ROOF+UPPER)*0.5,float(end_z)),north_marble)
     for stair in layout.stairs:
         var start = float(stair.start_z_m);var end = _stair_top(stair)
         for side in [-1.0,1.0]:
@@ -860,7 +930,7 @@ func _terminal_walls() -> void:
             box(Vector3(4.20,CENTRAL_ROOF-TZ_PORTAL_TOP,0.32),Vector3(float(tx),(CENTRAL_ROOF+TZ_PORTAL_TOP)*0.5,float(z)),concrete)
             for side in [-1.0,1.0]:
                 box(Vector3(0.25,TZ_PORTAL_TOP+.55,0.32),Vector3(float(tx)+side*(TZ_PORTAL_HALF+.125),(TZ_PORTAL_TOP-.55)*.5,float(z)),concrete)
-        _solid(Vector3(8.374,CENTRAL_ROOF-FY,0.30),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,float(z)),wall_marble)
+        _solid(Vector3(8.374,CENTRAL_ROOF-FY,0.30),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,float(z)),north_marble)
         for side in [-1.0,1.0]:
             var x = CX+side*3.45
             box(Vector3(0.86,2.12,0.035),Vector3(x,FY+1.06,float(z)+(0.17 if float(z)==ZA else -0.17)),metal)
@@ -932,8 +1002,8 @@ func _exit_sign(stair: Dictionary) -> void:
     var data: Dictionary=navigation.exit_signs
     var direction = float(stair.direction)
     var p = Vector3(CX,float(data.height_y_m),float(stair.start_z_m)-direction*float(data.lower_tread_offset_m))
-    var local_north = str(stair.id)=="north"
-    if local_north:p.z-=float(north_finish.sign_setback_extra_m)
+    var local_north = true
+    if local_north:p.z-=direction*float(north_finish.sign_setback_extra_m)
     var width = float(data.width_m);var height = float(data.height_m)
     box(Vector3(0.12,height+0.08,width+0.08),p,metal)
     if local_north:
@@ -1012,7 +1082,7 @@ func _anchors() -> void:
             var bypass = Marker3D.new();bypass.name=marker.name+("LeftBypass" if side<0.0 else "RightBypass")
             bypass.position=Vector3(CX+side*4.05,FY,float(stair.start_z_m)+float(stair.direction)*4.0);anchors.add_child(bypass)
     var lift_point = Marker3D.new();lift_point.name="LiftApproach";lift_point.position=Vector3(CX,FY,float(layout.lift.centre_z_m)-2.4);anchors.add_child(lift_point)
-    for data in [{"id":"LowerCrossPassageNorth","z":38.5},{"id":"LowerCrossPassageSouth","z":44.6}]:
+    for data in [{"id":"LowerCrossPassageNorth","z":float(layout.lift.centre_z_m)-3.0},{"id":"LowerCrossPassageSouth","z":float(layout.lift.centre_z_m)+3.0}]:
         var point = Marker3D.new();point.name=str(data.id)
         point.position=Vector3(CX,FY,float(data.z));anchors.add_child(point)
 
@@ -1020,7 +1090,7 @@ func _anchors() -> void:
 # TZ75.6: station-local geometry/equipment; no runtime source construction adapter.
 const TZ_CONSIST_LENGTH := 80.72875107237697
 const TZ_NOSE_LOCAL_Z := -10.055000305175781
-const TZ_CLOCK_Y := 5.05
+const TZ_CLOCK_Y := 4.15
 const TZ_HEADER_FRONT := 0.16
 const TZ_PORTAL_HALF := 1.85
 const TZ_PORTAL_TOP := 4.55
@@ -1061,9 +1131,14 @@ func _tz_clocks_and_stops() -> void:
         var clock:=infrastructure.get_node("Track1Portal1Clock" if side>0.0 else "Track2Portal2Clock") as Node3D
         clock.position=Vector3(x,TZ_CLOCK_Y,portal-direction*(TZ_HEADER_FRONT+.09))
         clock.rotation.y=0.0 if side>0.0 else PI
-        clock.set_meta("mount","portal_lintel");clock.set_meta("head_only",true)
+        clock.set_meta("mount","track_vault_hangers");clock.set_meta("head_only",true)
         for dx in [-.82,.82]:
             box(Vector3(.055,.085,.020),Vector3(x+float(dx),TZ_CLOCK_Y,portal-direction*(TZ_HEADER_FRONT+.0075)),metal)
+            var data: Dictionary=layout.track_vault
+            var roof_x = absf(x+float(dx)-CX)
+            var angle = acos(clampf((roof_x-float(data.edge_x_m))/(float(data.wall_x_m)-float(data.edge_x_m)),0.0,1.0))
+            var head_y = _track_hood(side,angle).y
+            rod(Vector3(x+float(dx),TZ_CLOCK_Y+0.23,clock.position.z),Vector3(x+float(dx),head_y,clock.position.z),0.018,metal)
         var stop: float=_tz_stop_z(side)
         var chalk:=_material(Color("#e9ebe5"),0.0,.76)
         var ink:=_material(Color("#202321"),0.0,.78)
@@ -1105,16 +1180,22 @@ func _tz_roof_strip(a: Vector3,b: Vector3,c: Vector3,d: Vector3,mat: Material,of
     var faces: Array=[ [a,b,c,d], [a+up,d+up,c+up,b+up],
         [a,b,b+up,a+up], [b,c,c+up,b+up],
         [c,d,d+up,c+up], [d,a,a+up,d+up] ]
-    var shape:=ConcavePolygonShape3D.new()
     var triangles:=PackedVector3Array()
     for face_index in range(faces.size()):
         var face: Array=faces[face_index]
         quad(face[0],face[1],face[2],face[3],mat,hint if face_index==0 else -hint if face_index==1 else Vector3.ZERO)
         for index in [0,2,1,0,3,2]: triangles.append(face[index])
-    shape.set_faces(triangles);shape.backface_collision=true
+    _roof_collision_faces.append_array(triangles)
+
+func _finish_roof_collision() -> void:
+    # One native static shape preserves the panel cutouts, without thousands of bodies.
+    if _roof_collision_faces.is_empty():return
+    var shape:=ConcavePolygonShape3D.new()
+    shape.set_faces(_roof_collision_faces);shape.backface_collision=true
     var body:=StaticBody3D.new();body.name="RoofProfileCollision"
     var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider);add_child(body)
-    body.set_meta("portable_collision",{"type":"static_trimesh","faces_m":triangles})
+    body.set_meta("portable_collision",{"type":"static_trimesh","faces_m":_roof_collision_faces})
+    _roof_collision_faces=PackedVector3Array()
 
 const TZ_TRACK_SCRIPT := "res://modules/stations/mihalovo/track_detail.gd"
 const TZ_STOP_WALL_X := 8.20
@@ -1123,9 +1204,8 @@ func _tz_integrity() -> void:
     _tz_foundation(wall_dark)
     for side in [-1.0,1.0]:
         # Backing is behind the original cream panels and rounded wall return.
-        _tz_solid("TrackWallBacking",Vector3(.12,6.38,105),Vector3(CX+side*8.68,2.64,MID),wall_marble)
-        _finish_box(Vector3(.020,CENTRAL_ROOF-SOFFIT,105),Vector3(CX+side*2.99,(CENTRAL_ROOF+SOFFIT)*.5,MID),cream,north_cream)
-        _tz_collision("CeilingEdgeClosure",Vector3(.020,CENTRAL_ROOF-SOFFIT,105),Vector3(CX+side*2.99,(CENTRAL_ROOF+SOFFIT)*.5,MID))
+        _tz_solid("TrackWallBacking",Vector3(.12,6.38,105),Vector3(CX+side*8.68,2.64,MID),north_marble)
+        # Convex slatted returns now join the soffit without the former vertical closure.
     for stair in layout.stairs:
         var start: float=float(stair.start_z_m)
         var direction: float=float(stair.direction)
@@ -1142,11 +1222,12 @@ func _tz_integrity() -> void:
         var wall_top: float=UPPER_ROOF-.12
         for side in [-1.0,1.0]:
             var x: float=CX+side*(width*.5+.105)
-            _tz_solid("StairCheekHead",Vector3(.17,.12,length),Vector3(x,UPPER_ROOF-.06,start+direction*length*.5),wall_marble)
+            _tz_solid("StairCheekHead",Vector3(.17,.12,length),Vector3(x,UPPER_ROOF-.06,start+direction*length*.5),north_marble)
             for depth in [0.0,length]:
-                quad(Vector3(x-.085,FY,start+direction*float(depth)),Vector3(x+.085,FY,start+direction*float(depth)),Vector3(x+.085,wall_top,start+direction*float(depth)),Vector3(x-.085,wall_top,start+direction*float(depth)),wall_marble)
+                quad(Vector3(x-.085,FY,start+direction*float(depth)),Vector3(x+.085,FY,start+direction*float(depth)),Vector3(x+.085,wall_top,start+direction*float(depth)),Vector3(x-.085,wall_top,start+direction*float(depth)),north_marble)
 
     for end in [ZA,ZB]:
         for side in [-1.0,1.0]:
-            _tz_solid("PortalOuterReturn",Vector3(.158,CENTRAL_ROOF+.55,.32),Vector3(CX+side*8.541,(CENTRAL_ROOF-.55)*.5,float(end)),wall_marble)
-            _tz_solid("PortalInnerReturn",Vector3(.075,CENTRAL_ROOF-FY,.32),Vector3(CX+side*4.2245,(CENTRAL_ROOF+FY)*.5,float(end)),wall_marble)
+            _tz_solid("PortalOuterReturn",Vector3(.158,CENTRAL_ROOF+.55,.32),Vector3(CX+side*8.541,(CENTRAL_ROOF-.55)*.5,float(end)),north_marble)
+            _tz_solid("PortalInnerReturn",Vector3(.075,CENTRAL_ROOF-FY,.32),Vector3(CX+side*4.2245,(CENTRAL_ROOF+FY)*.5,float(end)),north_marble)
+

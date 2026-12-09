@@ -2,7 +2,7 @@
   "schema": 1,
   "module_id": "mihalovo",
   "units": "metres",
-  "source_commit": "76cf2a33b6b60e92cbbc5ae9e1e3a9e5bdc9e8d3",
+  "source_commit": "4b836d92cf4c9c538443056b3ae93807c923fc27",
   "station_base_unchanged": true,
   "collision_layer": 1,
   "platform_foundation": {
@@ -52,12 +52,12 @@
     "source_schedule": [
       {
         "id": "north",
-        "start_z_m": 23.2,
+        "start_z_m": 20.7,
         "direction": 1
       },
       {
         "id": "south",
-        "start_z_m": 58.2,
+        "start_z_m": 60.7,
         "direction": -1
       }
     ],
@@ -72,22 +72,59 @@
       "Original curved stair-cheek windows",
       "Two inward stairs and their shared upper hall",
       "Both lower cross-passages beneath the shared hall"
+    ],
+    "common_landing_z_m": [
+      33.2,
+      48.2
+    ],
+    "upper_gallery_extent_z_m": [
+      20.4,
+      61.0
     ]
   },
   "roof": {
-    "source_profile_preserved": true,
-    "closed_native_mesh_back_m": 0.16,
-    "collision": "ConcavePolygonShape3D from each closed original curved strip; original slabs retain their native geometry",
+    "source_profile_preserved": false,
+    "closed_native_mesh_back_m": 0.08,
+    "collision": "One aggregated native ConcavePolygonShape3D from closed roof panels; real shaft cutouts remain open. Track hood shell 0.045 m. Flat central and upper slabs preserve native solid/collision construction.",
     "local_closures": [
-      "Behind track-wall panels and curved returns",
-      "20 mm ceiling edge joints",
+      "Recessed column-hole returns with steel rims",
+      "Convex white inner soffit returns",
+      "Full-length dark track hoods and narrow cream outer returns",
       "Stair cheek heads and end caps",
       "Inner and outer portal jamb junctions"
-    ]
+    ],
+    "profile_source": "station_layout.json::track_vault; copied native Grushevka hood/return functions, adapted to Mihalovo wall width; no external station resources."
   },
   "materials": "Original station finishes reused locally; original signage, lamps, decorated columns and artwork retained.",
   "limitations": [
     "Source-based geometry review only. No scene/game/browser checks, local exports or additional builds.",
     "Original functional exits remain open; no invented external circulation or station reconstruction."
-  ]
+  ],
+  "central_bay_revision": {
+    "room_shortening_each_m": 2.5,
+    "stair_outward_shift_each_m": 2.5,
+    "centre_z_m": 40.7,
+    "common_landing_z_m": [
+      33.2,
+      48.2
+    ],
+    "original_stair_z_m": [
+      23.2,
+      58.2
+    ],
+    "original_room_front_z_m": [
+      10.4,
+      75.8
+    ],
+    "floor_mirror_axis_z_m": 40.7,
+    "column_ceiling_clearance_m": 0.22,
+    "column_ceiling_recess_depth_m": 0.24,
+    "source_photos": [
+      "11945.jpg",
+      "11943.jpg",
+      "11941.jpg",
+      "11939.jpg"
+    ],
+    "method": "Keep rooms end-anchored. Move complete stairs and their adjacent forecourts outward. Extend central upper landing/galleries by 5 m, centre lift on staircase midpoint. Mirror architecture and inlays using explicit coordinates, never negative-scale sign text."
+  }
 }

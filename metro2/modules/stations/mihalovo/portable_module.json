@@ -49,12 +49,12 @@
         "steps_per_stair": 38,
         "stair_arrangement": "central_inward",
         "common_upper_landing_z_m": [
-          35.7,
-          45.7
+          33.2,
+          48.2
         ],
         "upper_hall_z_m": [
-          22.9,
-          58.5
+          20.4,
+          61.0
         ],
         "north_stair_direction": "+Z",
         "south_stair_direction": "-Z",
@@ -75,7 +75,11 @@
         "driver_equipment_key": "driver_equipment",
         "surface_finish_key": "surface_finish",
         "stone_texture_generator": "res://modules/stations/mihalovo/art/build_stone_textures.py",
-        "owner_video_north_key": "owner_video_north"
+        "owner_video_north_key": "owner_video_north",
+        "central_bay_revision_key": "central_bay_revision",
+        "track_vault_key": "track_vault",
+        "column_ceiling_clearance_m": 0.22,
+        "column_ceiling_recess_depth_m": 0.24
       }
     },
     {
@@ -186,6 +190,11 @@
     },
     {
       "id": "warm_track_panels",
+      "source_class": "StandardMaterial3D",
+      "source_path": "res://modules/stations/mihalovo/mihalovo.gd"
+    },
+    {
+      "id": "dark_track_vault",
       "source_class": "StandardMaterial3D",
       "source_path": "res://modules/stations/mihalovo/mihalovo.gd"
     }
@@ -434,7 +443,7 @@
         0,
         -5.37,
         1.1805,
-        22.2,
+        19.7,
         1
       ],
       "node_path": "PassengerAnchors/StairNorth"
@@ -457,7 +466,7 @@
         0,
         -5.37,
         1.1805,
-        59.2,
+        61.7,
         1
       ],
       "node_path": "PassengerAnchors/StairSouth"
@@ -480,7 +489,7 @@
         0,
         -5.37,
         6.6525,
-        36.6,
+        34.1,
         1
       ],
       "node_path": "PassengerAnchors/UpperLandingNorth"
@@ -503,7 +512,7 @@
         0,
         -5.37,
         6.6525,
-        44.8,
+        47.3,
         1
       ],
       "node_path": "PassengerAnchors/UpperLandingSouth"
@@ -526,7 +535,7 @@
         0,
         -5.37,
         1.1805,
-        39.8,
+        38.3,
         1
       ],
       "node_path": "PassengerAnchors/LiftApproach"
@@ -549,7 +558,7 @@
         0,
         -5.37,
         6.6525,
-        39.83,
+        38.33,
         1
       ],
       "node_path": "PassengerAnchors/LiftUpperApproach"
@@ -572,7 +581,7 @@
         0,
         -5.37,
         1.1805,
-        38.5,
+        37.7,
         1
       ],
       "node_path": "PassengerAnchors/LowerCrossPassageNorth"
@@ -595,7 +604,7 @@
         0,
         -5.37,
         1.1805,
-        44.6,
+        43.7,
         1
       ],
       "node_path": "PassengerAnchors/LowerCrossPassageSouth"
@@ -618,7 +627,7 @@
         0,
         -9.42,
         1.1805,
-        27.2,
+        24.7,
         1
       ],
       "node_path": "PassengerAnchors/StairNorthLeftBypass"
@@ -641,7 +650,7 @@
         0,
         -1.3200000000000003,
         1.1805,
-        27.2,
+        24.7,
         1
       ],
       "node_path": "PassengerAnchors/StairNorthRightBypass"
@@ -664,7 +673,7 @@
         0,
         -9.42,
         1.1805,
-        54.2,
+        56.7,
         1
       ],
       "node_path": "PassengerAnchors/StairSouthLeftBypass"
@@ -687,7 +696,7 @@
         0,
         -1.3200000000000003,
         1.1805,
-        54.2,
+        56.7,
         1
       ],
       "node_path": "PassengerAnchors/StairSouthRightBypass"
@@ -818,7 +827,7 @@
         "clock_node": "Track1Portal1Clock",
         "clock_position_m": [
           0.992,
-          5.05,
+          4.15,
           -12.638
         ],
         "clock_case_m": [
@@ -893,7 +902,7 @@
         "clock_node": "Track2Portal2Clock",
         "clock_position_m": [
           -11.732,
-          5.05,
+          4.15,
           91.862
         ],
         "clock_case_m": [
@@ -948,12 +957,12 @@
         1,
         0,
         0.992,
-        5.05,
+        4.15,
         -12.638,
         1
       ],
       "properties": {
-        "wall_mount": "portal_lintel",
+        "wall_mount": "track_vault_hangers",
         "case_m": [
           2.3,
           0.46,
@@ -982,12 +991,12 @@
         -1,
         0,
         -11.732,
-        5.05,
+        4.15,
         91.862,
         1
       ],
       "properties": {
-        "wall_mount": "portal_lintel",
+        "wall_mount": "track_vault_hangers",
         "case_m": [
           2.3,
           0.46,
@@ -1113,15 +1122,15 @@
     },
     {
       "code": "tz75_6_source_only",
-      "detail": "Original station architecture retained. New native mesh and collision parameters remain portable; Godot mirror viewports require Roblox adaptation. No export or gameplay/visual verification."
+      "detail": "Station Base, rails, stop points and tunnel connections retained. Roof/collision profile and local circulation follow revised station_layout.json. Grushevka vault profile copied locally without dependencies. Head clocks hang below the new hood at y=4.15; stop and mirror poses unchanged. Godot mirrors and analytic floor reflections require Roblox adaptation. No runtime/export verification."
     },
     {
       "code": "north_owner_video_finish",
-      "detail": "Owner 9078.mp4 and 11874: only north technical front, forecourt and stair to z=35.7 updated. Native ceiling recess/coves, lamp endpoints, inlays, glass panes and stone tint parameters retained in mihalovo.gd/station_layout.json. Texture sources unchanged. Analytic polish and triplanar textures require later Roblox adaptation; no export or runtime verification."
+      "detail": "Approved north finish reused on both forecourts and staircases. White convex ceiling, grey floor with rectangular field and two inset triangles per half, one bench per half, readable sign directions. Both halves reflect actual current fixture positions. No game/visual/export checks."
     },
     {
       "code": "north_photo_corrections",
-      "detail": "North-only finish: exactly one rectangular and two triangular dark floor fields; grey stone tint, one bench, round non-stair supports, convex slatted inner return and fitted shaft heads, stair edge bands to cheeks, sign 2 m farther from glass with paired ceiling rods. Parameters in owner_video_north; dimensions remain photo estimates. North reflection selection clips to actual north fixtures and preserves lens phase; full-scene reflection/baking is not provided. Malinovka cream constants copied without dependency or modification of that station."
+      "detail": "Owner 11945/11943/11941/11939 corrections: technical rooms shortened by 2.5 m at each inner front; stairs and associated forecourt/columns moved outward by 2.5 m. Enlarged shared upper landing z=33.2..48.2; lift centred at z=40.7. 0.22 m ceiling clearance and recessed capsule rims around columns. Source dimensions other than the requested 2.5 m deltas remain photographic estimates."
     }
   ]
 }
