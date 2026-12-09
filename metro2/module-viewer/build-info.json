@@ -1370,9 +1370,9 @@
       "chunk_bytes": 8388608
     },
     "mihalovo": {
-      "file": "mihalovo-55f976921c928e4678d6.pck",
-      "sha256": "55f976921c928e4678d6e2df447367f90d8f3d73bd92d524a3bf92536aa1ef16",
-      "bytes": 4821184,
+      "file": "mihalovo-35d000682916074a94ba.pck",
+      "sha256": "35d000682916074a94ba82efc84e0a063eb208470fa48ce445e06a6b711e4d8c",
+      "bytes": 5402592,
       "warmup": [
         "res://modules/stations/mihalovo/art/birds_panorama.jpg",
         "res://modules/stations/mihalovo/art/city_birds_owner_11987.jpg",
