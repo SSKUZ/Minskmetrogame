@@ -91,11 +91,14 @@ static func apply(lead: Node3D) -> void:
                         vertex_color = (colors[ids[0]]+colors[ids[1]]+colors[ids[2]])/3.0
                     var hue := base.albedo_color*vertex_color
                     if hue.b > hue.r*1.6 and hue.g > hue.r*1.3 and hue.b > hue.g*1.3:
-                        var triangle_bounds := _triangle_bounds(a,b,c)
                         var reference := Vector3(signf((a+b+c).x)*1.345,1.30,-3.0)
-                        var nearest := Vector3(clampf(reference.x,triangle_bounds.position.x,triangle_bounds.end.x),clampf(reference.y,triangle_bounds.position.y,triangle_bounds.end.y),clampf(reference.z,triangle_bounds.position.z,triangle_bounds.end.z))
-                        var score := reference.distance_squared_to(nearest)
-                        if score < paint_score:
+                        var projected := PackedVector2Array([Vector2(a.y,a.z),Vector2(b.y,b.z),Vector2(c.y,c.z)])
+                        var face_normal := (b-a).cross(c-a).normalized()
+                        var covers := Geometry2D.is_point_in_polygon(Vector2(reference.y,reference.z),projected)
+                        var score := absf((a.x+b.x+c.x)/3.0-reference.x)
+                        # A batch AABB can cover the sample even when that triangle does not.
+                        # Select the actual side skin, never a different blue trim in the batch.
+                        if covers and absf(face_normal.x)>0.85 and score < paint_score:
                             paint_score = score
                             paint = base
                             paint_vertex = vertex_color
@@ -155,8 +158,9 @@ static func apply(lead: Node3D) -> void:
     glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     glass.cull_mode = BaseMaterial3D.CULL_DISABLED
     glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    var stripe := _body_stripe(lead)
     for side in [-1.0,1.0]:
-        _make_side(lead,side,blue,rubber,glass)
+        _make_side(lead,side,blue,rubber,glass,stripe)
 
 static func _emit(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, normal: Vector3) -> void:
     tool.set_normal(normal)
@@ -191,12 +195,13 @@ static func _node(lead: Node3D,tool: SurfaceTool,material: Material,label: Strin
     lead.add_child(instance)
 
 
-static func _make_side(lead: Node3D, side: float, blue: Material,rubber: Material,glass: Material) -> void:
+static func _make_side(lead: Node3D, side: float, blue: Material,rubber: Material,glass: Material,stripe: Dictionary) -> void:
     # 81-717: a narrow portrait window on the right, a separate cab door on
     # the left. Both skins have actual openings, not transparent wall overlays.
     if side > 0.0:
         _window_panel(lead,side,blue,rubber,glass,BODY_BOTTOM,BODY_TOP,-9.505,-7.66,
-            1.88,3.02,-9.12,-8.37,0.09,"RightCabWindow")
+            float(stripe.top)+0.06,3.02,-9.12,-8.37,0.09,"RightCabWindow")
+        _waist_livery(lead,side,-9.505,-7.66,stripe)
         _sash(lead,side,2.57,-9.10,-8.39)
         _waist_trim(lead,side,-9.505,-7.66)
     else:
@@ -209,7 +214,10 @@ static func _make_side(lead: Node3D, side: float, blue: Material,rubber: Materia
         door.set_meta("exit_in_cab_frame",Vector3(-1.95,BODY_BOTTOM,-8.75))
         lead.add_child(door)
         _window_panel(door,side,blue,rubber,glass,0.990,3.050,-9.285,-8.235,
-            1.91,3.015,-9.105,-8.455,0.085,"DriverDoorWindow")
+            float(stripe.top)+0.06,3.015,-9.105,-8.455,0.085,"DriverDoorWindow")
+        _waist_livery(door,side,-9.285,-8.235,stripe)
+        _waist_livery(lead,side,-9.505,-9.30,stripe)
+        _waist_livery(lead,side,-8.22,-7.66,stripe)
         _waist_trim(door,side,-9.27,-8.25)
         var chrome := StandardMaterial3D.new()
         chrome.albedo_color = Color(0.65,0.68,0.70)
@@ -365,3 +373,28 @@ static func mirror_parts(lead: Node3D) -> Dictionary:
             result[side].append(part)
     return result
 
+
+
+static func _body_stripe(lead: Node3D) -> Dictionary:
+    var paint := StandardMaterial3D.new()
+    paint.albedo_color=Color(0.91,0.87,0.75);paint.roughness=0.55
+    var top := 1.9425;var width := 0.105
+    for child in lead.find_children("*","MeshInstance3D",true,false):
+        var source := child as MeshInstance3D
+        if source.mesh==null or source.mesh.get_surface_count()==0:continue
+        var bounds: AABB=lead.global_transform.affine_inverse()*source.global_transform*source.get_aabb()
+        if bounds.size.z<4.0 or bounds.size.x<2.3 or bounds.size.y<0.07 or bounds.size.y>0.15:continue
+        if absf(bounds.get_center().y-1.89)>0.08:continue
+        var material := source.get_active_material(0) as BaseMaterial3D
+        if material==null or material.albedo_color.r<0.6 or material.albedo_color.g<0.6:continue
+        paint.albedo_color=material.albedo_color;paint.roughness=material.roughness;paint.metallic=material.metallic
+        top=bounds.end.y;width=bounds.size.y
+        break
+    paint.cull_mode=BaseMaterial3D.CULL_DISABLED
+    return {"material":paint,"top":top,"width":width}
+
+static func _waist_livery(parent: Node3D,side: float,z0: float,z1: float,stripe: Dictionary) -> void:
+    var tool := SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var top := float(stripe.top)
+    _rect(tool,side*1.348,top-float(stripe.width),top,z0,z1,Vector3(side,0,0))
+    _node(parent,tool,stripe.material,"ContinuousCabWaistStripe",3)

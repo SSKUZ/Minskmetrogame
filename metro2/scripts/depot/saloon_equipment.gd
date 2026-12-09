@@ -93,32 +93,22 @@ func _install_car(car: Node3D) -> void:
     var poster := _poster_bounds(car,body)
     var sign_z := 1.0 if poster.get_center().z < body.get_center().z else -1.0
     var center_x := body.get_center().x
-    var panel_width := clampf(poster.size.x,0.95,1.85)
-    var panel_y := minf(3.06,poster.end.y+0.125)
-    var panel_pos := Vector3(poster.get_center().x,panel_y,poster.get_center().z+sign_z*0.055)
+    var recipe: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://modules/trains/v106/visual_finish.json"))
+    var faces: Array[Node3D]=[]
     var black := StandardMaterial3D.new()
-    black.albedo_color=Color("#111815")
-    black.roughness=0.75
-    var casing := BoxMesh.new()
-    casing.size=Vector3(panel_width+0.055,0.21,0.065)
-    casing.material=black
-    var board := MeshInstance3D.new()
-    board.name="PassengerInformationCase"
-    board.mesh=casing
-    board.position=panel_pos
-    board.layers=17
-    car.add_child(board)
-    var face := MeshInstance3D.new()
-    face.name="GreenPassengerTicker"
-    var quad := QuadMesh.new()
-    quad.size=Vector2(panel_width,0.155)
-    quad.material=_material
-    face.mesh=quad
-    face.position=panel_pos+Vector3(0,0,sign_z*0.034)
-    face.rotation.y=0.0 if sign_z > 0.0 else PI
-    face.layers=17
-    face.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    car.add_child(face)
+    black.albedo_color=Color("#111815");black.roughness=0.75
+    for location in recipe.information_boards[str(car.name)]:
+        var normal_z = float(location.normal_z)
+        var panel_pos = Vector3(center_x,float(recipe.board_y_m),float(location.z))
+        var casing := BoxMesh.new()
+        casing.size=Vector3(float(recipe.board_width_m)+0.055,0.21,0.065);casing.material=black
+        var board := MeshInstance3D.new();board.name="PassengerInformationCase"
+        board.mesh=casing;board.position=panel_pos;board.layers=17;car.add_child(board)
+        var face := MeshInstance3D.new();face.name="GreenPassengerTicker"
+        var quad := QuadMesh.new();quad.size=Vector2(float(recipe.board_width_m),0.155);quad.material=_material
+        face.mesh=quad;face.position=panel_pos+Vector3(0,0,normal_z*0.034)
+        face.rotation.y=0.0 if normal_z>0.0 else PI;face.layers=17
+        face.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;car.add_child(face);faces.append(face)
     var mount := Node3D.new()
     mount.name="SaloonCeilingCameraAnchor"
     # Right upper corner marked by the user, slightly inside the passenger volume.
@@ -149,7 +139,7 @@ func _install_car(car: Node3D) -> void:
     glass.albedo_color=Color("#1c3941"); glass.metallic=0.45; glass.roughness=0.18
     lens.material=glass
     var lens_node := _mesh(housing,lens,Vector3(0,-0.04,sign_z*0.064))
-    _cars[car]={"mount":mount,"housing":housing,"lens":lens_node,"face":face}
+    _cars[car]={"mount":mount,"housing":housing,"lens":lens_node,"face":faces[0],"faces":faces}
 
 func _mesh(parent: Node3D,mesh: Mesh,pos: Vector3) -> MeshInstance3D:
     var instance := MeshInstance3D.new()
@@ -189,3 +179,4 @@ func _process(delta: float) -> void:
     var offset := fposmod(_scroll,_span)
     for i in range(_labels.size()): _labels[i].position.x=-offset+float(i)*_span
     _view.render_target_update_mode=SubViewport.UPDATE_ONCE
+

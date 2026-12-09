@@ -25,6 +25,7 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
     if not is_instance_valid(door_system) or not is_instance_valid(cab_runtime):
         push_error("V47: incomplete consist")
         return
+    preload("res://modules/trains/v106/saloon_finish.gd").apply(train,door_system)
     passenger_equipment = preload("res://scripts/depot/saloon_equipment.gd").new()
     passenger_equipment.name = "PassengerSaloonEquipment"
     add_child(passenger_equipment)
@@ -62,3 +63,4 @@ func _update_camera() -> void:
         camera.global_basis = mount.global_basis*Basis.from_euler(Vector3(-orbit_pitch,orbit_yaw,0))
         return
     super._update_camera()
+

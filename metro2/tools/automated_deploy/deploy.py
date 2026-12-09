@@ -147,6 +147,13 @@ def plan():
     completed=state.get('boot',{}).get('source_commit','')
     if completed and not ancestor(completed,head):completed=''
     baseline=completed or POLICY['integration_base_commit']
+    # Module work starts at that module's published snapshot, not an unrelated boot.
+    branch=os.environ['GITHUB_REF_NAME']
+    scoped=branch.removeprefix(POLICY['branch_prefix']).split('/')[0]
+    scoped=POLICY.get('branch_scope_aliases',{}).get(scoped,scoped)
+    module_base=state.get('modules',{}).get(scoped,{}).get('source_commit','')
+    if branch.startswith(POLICY['branch_prefix']) and scoped not in {'integration','boot'} and module_base and ancestor(module_base,head):
+        baseline=module_base
     if not before or set(before)=={'0'}:before=baseline
     git('fetch','--filter=blob:none','--depth=1','origin',before)
     changed=git('diff','--name-only',before,head).decode().splitlines()
@@ -601,4 +608,5 @@ if __name__=='__main__':
     if args.mode=='plan':plan()
     elif args.mode=='build':build(args.module)
     else:publish()
+
 
