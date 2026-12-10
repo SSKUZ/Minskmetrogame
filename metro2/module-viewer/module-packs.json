@@ -878,9 +878,9 @@
       "world_files": []
     },
     "startup_main_menu": {
-      "file": "startup_main_menu-f87662dc8fa75e75b847.pck",
-      "sha256": "f87662dc8fa75e75b8471affda460f57c18b2e59590c998911a955fa5d82d83c",
-      "bytes": 38936480,
+      "file": "startup_main_menu-84d6396289de7560fac3.pck",
+      "sha256": "84d6396289de7560fac3bc3aad927982a0d4e9e196fd35ada275502766f06d93",
+      "bytes": 45350912,
       "warmup": [
         "res://modules/startup_main_menu/art/blue_button.svg",
         "res://modules/startup_main_menu/art/green_button.svg",
@@ -935,29 +935,34 @@
       "world_files": [],
       "chunks": [
         {
-          "file": "startup_main_menu-part-a22d30bc6dcfc8359816.bin",
+          "file": "startup_main_menu-part-642b48127b2aca14beb0.bin",
           "bytes": 8388608,
-          "sha256": "a22d30bc6dcfc83598169bcec14c8d6a7f925a4c9d4d79af5adaee1295ae2178"
+          "sha256": "642b48127b2aca14beb02c304af998815001505468498d6ecff2d236b589c8b8"
         },
         {
-          "file": "startup_main_menu-part-91ac9c1df471e85d2c47.bin",
+          "file": "startup_main_menu-part-34853910a398ad6509f3.bin",
           "bytes": 8388608,
-          "sha256": "91ac9c1df471e85d2c4755b3573ccab8c8de42934927594e073bf02230c8fe5a"
+          "sha256": "34853910a398ad6509f313ebe5d9fad18391c5e87c2a5f983571d5e107056f7a"
         },
         {
-          "file": "startup_main_menu-part-219a3a496fb23a8afc8a.bin",
+          "file": "startup_main_menu-part-dbae64e3711201d2dd44.bin",
           "bytes": 8388608,
-          "sha256": "219a3a496fb23a8afc8a977746076ad65a64973d0ab3f6852a54b22d979b28ae"
+          "sha256": "dbae64e3711201d2dd446099bb0c94405417510a09650820e5869888c8082caf"
         },
         {
-          "file": "startup_main_menu-part-842d53e7125f54473155.bin",
+          "file": "startup_main_menu-part-c83f983534d36ab7c42a.bin",
           "bytes": 8388608,
-          "sha256": "842d53e7125f54473155226b29fc989f5c3db5aa70f43be8368a7dfa3d3ba36f"
+          "sha256": "c83f983534d36ab7c42af846af6799ecb8183071cefe3ce29ba3923c44bb52c5"
         },
         {
-          "file": "startup_main_menu-part-a76cafae8c9b6997dddb.bin",
-          "bytes": 5382048,
-          "sha256": "a76cafae8c9b6997dddb308ab94f96066c11366a6cd2512359ba36bf50443af9"
+          "file": "startup_main_menu-part-0a752632c77920fa5e14.bin",
+          "bytes": 8388608,
+          "sha256": "0a752632c77920fa5e14c0b2df1d1eee53d35f4a47ff63288b7b50ff8ff659c4"
+        },
+        {
+          "file": "startup_main_menu-part-6f2bcb489f814f844ba7.bin",
+          "bytes": 3407872,
+          "sha256": "6f2bcb489f814f844ba73ba24968e90ccde5e06218892de6f2c9b0974afc86c9"
         }
       ],
       "chunk_bytes": 8388608
