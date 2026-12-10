@@ -19,12 +19,16 @@ var _probe_z := NAN
 var _next_person_id := 0
 var _station_calls: Dictionary={}
 var _dispatch_closing:=false
+var _replenishing: Dictionary={}
+const PLATFORM_POLICY := "res://modules/line/platform_passenger_policy.json"
+var _platform_policy: Dictionary={}
 const WalkLite = preload("res://modules/gameplay/walk_lite.gd")
 const BuildBudget = preload("res://modules/line/build_budget.gd")
 
 func initialize_line(line: Node3D, game: Node3D) -> void:
     _line=line
     _game=game
+    _platform_policy=JSON.parse_string(FileAccess.get_file_as_string(PLATFORM_POLICY))
     layout.configure(game.train,game.door_system)
     boarding.layout=layout
     boarding.platform_root=self
@@ -86,42 +90,42 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             person.rotation.y=float(saved.heading)
             person.navigation=nav
             person.set_meta("origin_station",index)
+            person.set_meta("waiting_direction",int(saved.get("waiting_direction",_direction_at(index,person.position.x))))
             person.set_meta("travel_destination",int(saved.travel_destination))
             person.set_meta("stream_model",str(saved.model_path))
             person.process_mode=Node.PROCESS_MODE_INHERIT if platform_near else Node.PROCESS_MODE_DISABLED
             agents.append(person)
         _platform_states.erase(index)
     else:
-        var spawn_nav=Navigation.new()
-        spawn_nav.platform=Rect2(nav.platform.position-Vector2(0,float(station.root_z)),nav.platform.size)
-        spawn_nav.height=nav.height
-        for obstacle in nav.obstacles:
-            spawn_nav.obstacles.append(Rect2(obstacle.position-Vector2(0,float(station.root_z)),obstacle.size))
         var people: Array=[]
         var cohort: int=_next_person_id
+        var directions: Array=_waiting_directions(index)
         var count: int=int(_line.layout.passengers_per_platform)
+        if count>0: count=maxi(count,directions.size())
         for i in range(count):
             if not await budget.checkpoint(): return
-            var person=spawner.spawn_one(self,i,count,spawn_nav,layout.doors,_next_person_id)
-            _next_person_id+=1
+            # Companion pairs wait for the same direction. Split the total
+            # population between tracks, independently of the physical train.
+            var side_index: int=mini(directions.size()-1,int(i*directions.size()/count))
+            var direction: int=int(directions[side_index])
+            var person: Node3D=_spawn_waiter(index,i,count,direction,nav,platform_near)
             people.append(person)
-            if person.group_id>=0: person.group_id+=cohort
-            person.position.z+=float(station.root_z)
-            person.navigation=nav
-            person.wants_board=index==0 or i<int(_line.layout.boarding_per_platform)
-            person.set_meta("origin_station",index)
-            person.set_meta("travel_destination",-1)
-            person.set_meta("stream_model",str(person.visual.scene_file_path))
-            person.process_mode=Node.PROCESS_MODE_INHERIT if platform_near else Node.PROCESS_MODE_DISABLED
-            agents.append(person)
+            if person.group_id>=0: person.group_id=cohort+person.group_id*directions.size()+side_index
+            person.wants_board=i<int(_line.layout.boarding_per_platform)
         # Existing visual instances own the resources; the spawner must not retain
         # PackedScenes for models no longer used on a platform or in the train.
     var platform_people: Array=[]
     for person in agents:
         if person.space=="platform" and int(person.get_meta("origin_station",-1))==index: platform_people.append(person)
+    for person in platform_people:
+        var direction: int=int(person.get_meta("waiting_direction",_direction_at(index,person.position.x)))
+        if not _waiting_directions(index).has(direction): direction=int(_waiting_directions(index)[0])
+        person.set_meta("waiting_direction",direction)
+        person.position=_waiting_navigation(nav,direction).free_point(person.position)
     spawner.finish_groups(platform_people)
     spawner.cache.clear()
     _platforms[index].ready=true
+    _replenish_platform(index,true)
     _next_probe=0
     _refresh_activity()
 
@@ -163,7 +167,7 @@ func complete() -> bool:
             if person.space=="train" and str(person.get_meta("boarded_visit",""))!=_active_visit:
                 var target: int=int(person.get_meta("travel_destination",_active_station))
                 if terminal or (target>=0 and (_active_station-target)*_travel_direction>=0): return false
-            elif can_board and capacity_available and person.space=="platform" and person.wants_board and int(person.get_meta("origin_station",-1))==_active_station: return false
+            elif can_board and capacity_available and person.space=="platform" and person.wants_board and int(person.get_meta("origin_station",-1))==_active_station and int(person.get_meta("waiting_direction",0))==_travel_direction: return false
     return super.complete()
 
 func can_unload_platform(index: int) -> bool:
@@ -190,6 +194,7 @@ func remove_platform(index: int) -> void:
         if model_path.is_empty(): model_path=str(Spawner.MODELS[posmod(person.id,Spawner.MODELS.size())])
         saved.append({"id":person.id,"model_path":model_path,"group_id":person.group_id,
             "walk_speed":person.walk_speed,"wants_board":person.wants_board,
+            "waiting_direction":int(person.get_meta("waiting_direction",_direction_at(index,person.position.x))),
             "travel_destination":int(person.get_meta("travel_destination",-1)),
             "position":[person.position.x,person.position.y,person.position.z],"heading":person.rotation.y})
         for door in layout.doors:
@@ -271,8 +276,8 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
         _next_assignment=0
         if int(_station_calls.get(index,-1))!=_visit_serial:
             if _station_calls.has(index):
-                # Existing bystanders can take the next service in either
-                # direction. People alighting in this stop do not board again.
+                # A bystander keeps the chosen track/direction between calls.
+                # People alighting in this stop do not board again.
                 for person in agents:
                     if person.space=="platform" and int(person.get_meta("origin_station",-1))==index and int(person.get_meta("alighted_call",-1))!=_visit_serial:
                         person.wants_board=true
@@ -290,7 +295,7 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
             if terminal or (target>=0 and (index-target)*_travel_direction>=0):
                 person.set_meta("travel_destination",index)
                 alighters.append(person)
-        elif int(person.get_meta("origin_station",-1))==index and person.wants_board and person.state in ["waiting","waitingNextTrain"]:
+        elif int(person.get_meta("origin_station",-1))==index and person.wants_board and int(person.get_meta("waiting_direction",0))==_travel_direction and person.state in ["waiting","waitingNextTrain"]:
             person.navigation=navigation
             var target: int=clampi(index+_travel_direction*(1+person.id%3),0,_line.stations.size()-1)
             if target==index: continue
@@ -316,6 +321,12 @@ func _refresh_activity() -> void:
     if is_instance_valid(shared_world) and is_instance_valid(shared_world.train.camera):
         camera_z=shared_world.train.camera.global_position.z
     var train_z: float=float(_game.distance)
+    if not exchange_enabled and not _was_stopped:
+        for key in _platforms:
+            var index: int=int(key)
+            var near: bool=absf(train_z-float(_line.stations[index].stop_z))<340.0 or absf(camera_z-float(_line.stations[index].stop_z))<340.0
+            if near and platform_ready(index) and not bool(_replenishing.get(index,false)):
+                _replenish_platform(index)
     for person in agents:
         var active: bool=person.space=="train" or person.state in ["boarding","alighting","returning"]
         if not active:
@@ -345,6 +356,7 @@ func _physics_process(delta: float) -> void:
             person.wants_board=false
             person.set_meta("origin_station",_active_station)
             person.set_meta("travel_destination",_active_station)
+            person.set_meta("waiting_direction",_direction_at(_active_station,person.position.x))
             person.set_meta("was_on_train",false)
             person.set_meta("alighted_call",_visit_serial)
 
@@ -379,3 +391,86 @@ func close_boarding_window() -> void:
 func open_boarding_window() -> void:
     _dispatch_closing=false
     _next_assignment=0
+
+func _waiting_directions(index: int) -> Array:
+    var id: String=str(_line.stations[index].module_id)
+    var terminals: Dictionary=_platform_policy.terminal_departure_directions
+    if terminals.has(id): return [int(terminals[id])]
+    return _platform_policy.intermediate_directions
+
+func _direction_at(index: int, x: float) -> int:
+    var directions: Array=_waiting_directions(index)
+    if directions.size()==1: return int(directions[0])
+    var best: int=int(directions[0])
+    var distance: float=INF
+    for direction in directions:
+        var track: float=float(_platform_policy.track_x[str(direction)])
+        if absf(x-track)<distance:
+            best=int(direction)
+            distance=absf(x-track)
+    return best
+
+func _waiting_navigation(nav: RefCounted, direction: int) -> RefCounted:
+    var side=Navigation.new()
+    side.height=nav.height
+    side.platform_area=nav.platform_area
+    side.obstacles=nav.obstacles
+    var middle: float=nav.platform.get_center().x
+    var right: bool=float(_platform_policy.track_x[str(direction)])>middle
+    var low: float=middle+.35 if right else nav.platform.position.x
+    var high: float=nav.platform.end.x if right else middle-.35
+    side.platform=Rect2(low,nav.platform.position.y,maxf(.01,high-low),nav.platform.size.y)
+    return side
+
+func _spawn_waiter(index: int, i: int, count: int, direction: int, nav: RefCounted, active: bool) -> Node3D:
+    var side: RefCounted=_waiting_navigation(nav,direction)
+    var person=spawner.spawn_one(self,i,count,side,layout.doors,_next_person_id)
+    _next_person_id+=1
+    var right: bool=float(_platform_policy.track_x[str(direction)])>nav.platform.get_center().x
+    var inset: float=minf(1.0+float(i%2)*.7,side.platform.size.x*.65)
+    var x: float=nav.platform.end.x-inset if right else nav.platform.position.x+inset
+    var z: float=nav.platform.position.y+nav.platform.size.y*(.12+.76*float(i)/maxf(1,count-1))
+    person.position=side.free_point(Vector3(x,nav.height,z))
+    person.navigation=nav
+    person.rotation.y=PI*.5 if right else -PI*.5
+    person.wants_board=true
+    person.set_meta("origin_station",index)
+    person.set_meta("waiting_direction",direction)
+    person.set_meta("travel_destination",-1)
+    person.set_meta("stream_model",str(person.visual.scene_file_path))
+    person.process_mode=Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+    agents.append(person)
+    return person
+
+func _replenish_platform(index: int, initial: bool=false) -> void:
+    var nav: RefCounted=_platforms[index].navigation
+    var directions: Array=_waiting_directions(index)
+    var total: int=int(_line.layout.passengers_per_platform)
+    if total<=0: return
+    total=maxi(total,directions.size())
+    var deficits: Dictionary={}
+    for i in range(directions.size()):
+        var direction: int=int(directions[i])
+        var target: int=int(total/directions.size())+(1 if i<total%directions.size() else 0)
+        var present: int=0
+        for person in agents:
+            if person.space=="platform" and int(person.get_meta("origin_station",-1))==index and int(person.get_meta("waiting_direction",0))==direction:
+                present+=1
+        if present<target: deficits[direction]=target-present
+    if deficits.is_empty(): return
+    _replenishing[index]=true
+    var token: int=int(_platforms[index].token)
+    var budget=BuildBudget.new(self,2000)
+    for direction in deficits:
+        for i in range(int(deficits[direction])):
+            if not await budget.checkpoint():
+                _replenishing.erase(index)
+                return
+            if not _platforms.has(index) or int(_platforms[index].token)!=token or exchange_enabled or (_was_stopped and not initial):
+                _replenishing.erase(index)
+                return
+            var person: Node3D=_spawn_waiter(index,_next_person_id%total,total,int(direction),nav,true)
+            # Replenishment must not join an unrelated earlier companion group.
+            person.group_id=-1
+    spawner.cache.clear()
+    _replenishing.erase(index)

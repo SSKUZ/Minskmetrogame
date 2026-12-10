@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "units": "metres",
+  "intermediate_directions": [
+    1,
+    -1
+  ],
+  "terminal_departure_directions": {
+    "uruchye": 1,
+    "malinovka": -1
+  },
+  "track_x": {
+    "1": 0.992,
+    "-1": -11.732
+  },
+  "population": "Split the configured station total across both track sides; never select a side from the current train or player. Retain direction across station streaming. Replenish depleted cohorts after departure, never during boarding."
+}
