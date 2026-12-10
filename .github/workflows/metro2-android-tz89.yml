@@ -1,0 +1,88 @@
+name: Metro2 TZ89 native Android APK
+
+on:
+  push:
+    branches: [feature/metro2-auto/integration/android-tz89]
+    paths:
+      - 'metro2/platforms/android/**'
+      - '.github/workflows/metro2-android-tz89.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metro2-android-tz89-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require compatible source modules before spending import resources
+        run: |
+          set -euo pipefail
+          python3 metro2/platforms/android/prepare.py gate 2>&1 | tee source-gate.log
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Prepare Godot 4.3 and Android export environment
+        run: |
+          set -euo pipefail
+          mkdir -p build/android/logs "$RUNNER_TEMP/godot43" "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.config/godot"
+          sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0' > build/android/logs/sdk.log 2>&1
+          curl --fail --location -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          curl --fail --location -o "$RUNNER_TEMP/templates.tpz" https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot43"
+          unzip -p "$RUNNER_TEMP/templates.tpz" templates/android_debug.apk > "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          chmod +x "$RUNNER_TEMP/godot43/Godot_v4.3-stable_linux.x86_64"
+          echo "$RUNNER_TEMP/godot43" >> "$GITHUB_PATH"
+          debug_key="$RUNNER_TEMP/metro2-debug.keystore"
+          keytool -genkeypair -keystore "$debug_key" -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000 > build/android/logs/debug-signing.log 2>&1
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$debug_key"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - name: Stage native sources without modifying the Web project
+        run: |
+          set -euo pipefail
+          python3 metro2/platforms/android/prepare.py stage "$RUNNER_TEMP/metro2-android" 2>&1 | tee build/android/logs/staging.log
+      - name: Mandatory resource import
+        run: |
+          set -euo pipefail
+          Godot_v4.3-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/metro2-android" --editor --import --quit 2>&1 | tee build/android/logs/import.log
+          if rg 'SCRIPT ERROR:|ERROR:' build/android/logs/import.log; then exit 1; fi
+      - name: Export one native arm64 debug APK
+        run: |
+          set -euo pipefail
+          Godot_v4.3-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/metro2-android" --export-debug 'Android TZ89' "$GITHUB_WORKSPACE/build/android/MinskMetro2-TZ89-arm64-debug.apk" 2>&1 | tee build/android/logs/export.log
+          if rg 'SCRIPT ERROR:|ERROR:' build/android/logs/export.log; then exit 1; fi
+          test -s build/android/MinskMetro2-TZ89-arm64-debug.apk
+      - name: Save installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MinskMetro2-TZ89-arm64-debug-${{ github.sha }}
+          path: build/android/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Save diagnostic logs even when source compatibility blocks export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MinskMetro2-TZ89-diagnostics-${{ github.sha }}
+          path: |
+            build/android/logs/
+            source-gate.log
+          if-no-files-found: error
+          retention-days: 14

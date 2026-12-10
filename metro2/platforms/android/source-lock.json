@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "menu_source": "ca9a922e40340776e41e570a928a2fe25214f3e5",
+  "publication_source": "bfbc44df5e4349602315897398132ddaebd2c50b",
+  "modules": [
+    "depot",
+    "uruchye",
+    "borisovsky_trakt",
+    "v106",
+    "passenger_npc_viewer",
+    "core_gameplay"
+  ],
+  "source_locks": [
+    {
+      "module": "depot",
+      "source_commit": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+      "path": "modules/depot",
+      "object": "04eb87359788bb8789b9206814e35c582c943853"
+    },
+    {
+      "module": "depot",
+      "source_commit": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+      "path": "scripts/depot/depot_workers.gd",
+      "object": "308a447da2180001853c46033ef0c0326b4fa66f"
+    },
+    {
+      "module": "depot",
+      "source_commit": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+      "path": "scripts/depot/depot_hall.gd",
+      "object": "add0df7517e2b0782453b5be6dc71e34f5d498b8"
+    },
+    {
+      "module": "depot",
+      "source_commit": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+      "path": "scripts/depot/depot_yard.gd",
+      "object": "63db424b37a8d91f25d7eb06830b5090a3b6f4df"
+    },
+    {
+      "module": "uruchye",
+      "source_commit": "cc78402ae5db559022389d6596e28460dec006cb",
+      "path": "modules/stations/uruchye",
+      "object": "2664e44d4fbfdbcdecebce36e0d2f5067954754d"
+    },
+    {
+      "module": "borisovsky_trakt",
+      "source_commit": "02b55051e73c8b520c6356d4ed2b769e0d9271a9",
+      "path": "modules/stations/borisovsky_trakt",
+      "object": "3531088b2caee6f73344c5c9ff07aa8cbe644cf5"
+    },
+    {
+      "module": "v106",
+      "source_commit": "2202a8874a15b6058755e25b39a0a67b264b77dd",
+      "path": "modules/trains/v106",
+      "object": "0b524564349bc4634088a7a8382ad5a8c9b47869"
+    },
+    {
+      "module": "passenger_npc_viewer",
+      "source_commit": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+      "path": "scripts/passengers",
+      "object": "504c323c369af6e28b7d50a903609323a94881eb"
+    },
+    {
+      "module": "core_gameplay",
+      "source_commit": "7321ede110290ba68406f6a1ccddb7f8cdfc6942",
+      "path": "modules/core_gameplay",
+      "object": "844aa8587db40595cf4f9da1339849b4932dcd35"
+    }
+  ],
+  "world_scene": null,
+  "approved_android_icon": null,
+  "available_places": {
+    "driver": [
+      "depot"
+    ],
+    "passenger": [
+      "uruchye",
+      "borisovsky_trakt"
+    ]
+  },
+  "integration_blockers": [
+    "TZ88 line/full_line.gd uses modules/gameplay/gameplay_service.gd; it does not bind core_gameplay GameSessionManager. Native world adapter with apply_start_selection/startup_ready is required.",
+    "TZ67 configure_interfaces requires the complete 15-station route. Its direction/depot/terminal contracts cannot be replaced with a two-station shuttle: Borisovsky Trakt is not a terminal or a depot.",
+    "Approved Android application icon is not identified in source project.godot. Supply the existing approved resource path; do not generate or silently substitute a logo."
+  ]
+}
