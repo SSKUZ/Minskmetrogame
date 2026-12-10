@@ -24,6 +24,7 @@ var _failed := false
 var _finished := false
 var _target := 0.0
 var _measured := false
+var _preview := false
 
 func _ready() -> void:
     layer = 40
@@ -49,6 +50,7 @@ func _player(path: String) -> AudioStreamPlayer:
 func start_menu() -> void:
     _finished = false
     _active = false
+    _preview = false
     _root.hide()
     if _audio_fade != null: _audio_fade.kill()
     _music.stop()
@@ -64,10 +66,22 @@ func _input(event: InputEvent) -> void:
         var player := _music if _active else _menu
         if not player.playing and player.stream != null: player.play()
 
+func begin_preview() -> bool:
+    if not begin(): return false
+    _preview = true
+    _bar.hide()
+    _bar.indeterminate = false
+    _percent.text = "ПРЕДПРОСМОТР ЗАГРУЗОЧНОГО ЭКРАНА"
+    _status.text = "Слайд-шоу и музыка · без загрузки игрового мира"
+    _back.show()
+    return true
+
 func begin() -> bool:
     _finished = false
     _failed = false
+    _preview = false
     _active = true
+    _bar.show()
     _elapsed = 0.0
     _index = 0
     _target = 0.0
@@ -119,7 +133,7 @@ func _process(delta: float) -> void:
         _next.modulate.a = 0.0)
 
 func update_progress(completed: float, total: float, message: String) -> void:
-    if not _active or _failed: return
+    if not _active or _failed or _preview: return
     _status.text = message
     _measured = total > 0.0
     _bar.show_percentage = false
