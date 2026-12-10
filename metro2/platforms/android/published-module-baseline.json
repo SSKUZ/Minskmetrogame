@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "source": "gh-pages:metro2/module-viewer/module-deploy-state.json",
+  "policy": "published source commits are baseline only; newer compatible authored revisions require explicit reconciliation",
+  "modules": {
+    "borisovsky_trakt": {
+      "source_commit": "02b55051e73c8b520c6356d4ed2b769e0d9271a9",
+      "scene": "modules/stations/borisovsky_trakt/borisovsky_trakt.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "vostok": {
+      "source_commit": "2b976d088174c064a5e54e808760f42dfe6aa977",
+      "scene": "modules/stations/vostok/vostok.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "moskovskaya": {
+      "source_commit": "b9eb4e526fbc054219543dd12241a930668130a2",
+      "scene": "modules/stations/moskovskaya/moskovskaya.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "park_chelyuskintsev": {
+      "source_commit": "35d443b9b6f6b315e7034226348f5324a980c715",
+      "scene": "modules/stations/park_chelyuskintsev/park_chelyuskintsev.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "akademiya_nauk": {
+      "source_commit": "1628ad770d46a1454b1198389753b9467887d013",
+      "scene": "modules/stations/akademiya_nauk/akademiya_nauk.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "yakuba_kolasa": {
+      "source_commit": "af1194e4442a176c3f91daf76821abe63006ba1d",
+      "scene": "modules/stations/yakuba_kolasa/yakuba_kolasa.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "ploshchad_pobedy": {
+      "source_commit": "5b69a8b4a15ed7f389896fabe3c763ef279aa0ff",
+      "scene": "modules/stations/ploshchad_pobedy/ploshchad_pobedy.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "oktyabrskaya": {
+      "source_commit": "3236f9af5d192c3d2f81e428e0c6e25f3ae27677",
+      "scene": "modules/stations/oktyabrskaya/oktyabrskaya.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "ploshchad_lenina": {
+      "source_commit": "57566e5788b17da31137f01190ac6af2e7455fd6",
+      "scene": "modules/stations/ploshchad_lenina/ploshchad_lenina.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "institut_kultury": {
+      "source_commit": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a",
+      "scene": "modules/stations/institut_kultury/institut_kultury.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "grushevka": {
+      "source_commit": "10f499f93cc9c706c18034f904f35df60a95c9ca",
+      "scene": "modules/stations/grushevka/grushevka.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "depot": {
+      "source_commit": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+      "scene": "modules/depot/depot.tscn",
+      "category": "module",
+      "dependencies": [
+        "shared"
+      ]
+    },
+    "v106": {
+      "source_commit": "2202a8874a15b6058755e25b39a0a67b264b77dd",
+      "scene": "viewers/v106_inspection.tscn",
+      "category": "train",
+      "dependencies": [
+        "shared"
+      ]
+    },
+    "uruchye": {
+      "source_commit": "cc78402ae5db559022389d6596e28460dec006cb",
+      "scene": "modules/stations/uruchye/uruchye.tscn",
+      "category": "station",
+      "dependencies": [
+        "shared"
+      ]
+    },
+    "mihalovo": {
+      "source_commit": "367a94e63d8dff40529e59df90caa284d37dbca6",
+      "scene": "modules/stations/mihalovo/mihalovo.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "petrovshchina": {
+      "source_commit": "627e80e87863569338ae7dcfd8dc3d6203644ade",
+      "scene": "modules/stations/petrovshchina/petrovshchina.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "malinovka": {
+      "source_commit": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+      "scene": "modules/stations/malinovka/malinovka.tscn",
+      "category": "station",
+      "dependencies": []
+    },
+    "passenger_phone": {
+      "source_commit": "5133e68d69c869e03cea535a665c749e9879c694",
+      "scene": "modules/props/passenger_phone/passenger_phone.tscn",
+      "category": "module",
+      "dependencies": []
+    },
+    "depot_malinovka": {
+      "source_commit": "7a00a0d4e01cc7860ea1a25268052f18e36018df",
+      "scene": "modules/depots/depot_malinovka/depot_malinovka.tscn",
+      "category": "module",
+      "dependencies": []
+    },
+    "startup_main_menu": {
+      "source_commit": "389cc5762bf1867e8ae0143902c7e76b8ca78cd2",
+      "scene": "modules/startup_main_menu/startup_main_menu.tscn",
+      "category": "module",
+      "dependencies": []
+    },
+    "core_gameplay": {
+      "source_commit": "7321ede110290ba68406f6a1ccddb7f8cdfc6942",
+      "scene": "modules/core_gameplay/core_gameplay.tscn",
+      "category": "module",
+      "dependencies": []
+    },
+    "tunnel_16m": {
+      "source_commit": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
+      "scene": "modules/tunnels/tunnel_section_16m.tscn",
+      "category": "module",
+      "dependencies": [
+        "shared"
+      ]
+    },
+    "passenger_npc_viewer": {
+      "source_commit": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+      "scene": "modules/passenger_npc_viewer/viewer.tscn",
+      "category": "module",
+      "dependencies": []
+    },
+    "tunnel_connector": {
+      "source_commit": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
+      "scene": "modules/tunnel_connector/connector.tscn",
+      "category": "module",
+      "dependencies": []
+    }
+  }
+}
