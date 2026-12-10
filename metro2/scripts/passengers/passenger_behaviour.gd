@@ -59,12 +59,11 @@ func _prop(kind: String) -> Node3D:
     skeleton.add_child(attachment)
     if kind=="phone":
         # Native fingers extend along +Y; move the phone clear of the wrist.
-        # Tilt only the prop so its -X screen normal faces upward toward the
-        # reader, retaining the existing wrist pose and grip animation.
+        # The reading pose aligns the wrist with the forearm and the screen
+        # with the face; the handset retains its palm-local contact point.
         var handset := Node3D.new()
         handset.name="Handset"
         handset.position=Vector3(-.035,.098,-.006)
-        handset.rotation.z=-.28
         attachment.add_child(handset)
         _box(handset,Vector3(0.011,0.13,0.068),Vector3.ZERO,_mat(Color("#161c22")))
         _box(handset,Vector3(0.002,0.107,0.058),Vector3(-.0065,.001,0),_mat(Color("#91b4c0")))
@@ -119,12 +118,55 @@ func _arm(side: String,target: Vector3,weight: float) -> void:
 
 func _reading_wrist(weight: float) -> void:
     var hand: Transform3D=_pose("righthand")
+    if _prop_activity==1:
+        var forearm: Transform3D=_pose("rightforearm")
+        var fingers: Vector3=(hand.origin-forearm.origin).normalized()
+        # At most ten degrees of extension, rather than a vertical palm on a
+        # nearly horizontal forearm. Native +Y follows the fingers.
+        var lift: Quaternion=Quaternion(fingers,Vector3.UP)
+        var lift_angle: float=fingers.angle_to(Vector3.UP)
+        fingers=Quaternion.IDENTITY.slerp(lift,minf(1.0,.17/maxf(lift_angle,.001)))*fingers
+        var face: Vector3=_reading_eye()
+        var normal: Vector3=face-hand.origin
+        normal=(normal-fingers*normal.dot(fingers)).normalized()
+        if normal.length_squared()<.001: return
+        var across: Vector3=(-normal).cross(fingers).normalized()
+        hand.basis=Basis(-normal,fingers,across).orthonormalized()
+        _apply_bone("righthand",hand,weight)
+        return
     # Fingers point upward, screen normal points back toward the face. The
     # imported idle wrist must not survive the new shoulder/elbow solution.
     # Native +X -> forward, +Y -> up, +Z -> character's left. Thus the
     # screen's -X normal points toward the face rather than through the palm.
     hand.basis=Basis(Vector3(0,0,1),Vector3.UP,Vector3(-1,0,0))*Basis.from_euler(Vector3(0,0,.10+sin(age*.55+phase)*.018))
     _apply_bone("righthand",hand,weight)
+
+func _reading_eye() -> Vector3:
+    if not bones.has("head"): return _pose("rightarm").origin+Vector3(0,.30,0)
+    var head: Transform3D=_pose("head")
+    var rest: Transform3D=skeleton.get_bone_global_rest(int(bones["head"]))
+    return head.origin+head.basis*(rest.basis.inverse()*Vector3(0,.08,.07))
+
+func _look_at_phone(weight: float) -> void:
+    if phone==null: return
+    var handset: Node3D=phone.get_node("Handset") as Node3D
+    var hand: Transform3D=_pose("righthand")
+    var centre: Vector3=hand*handset.position
+    # A small prop-only adjustment finishes screen alignment without bending
+    # the wrist to force the phone upright or moving it away from the palm.
+    var toward_face: Vector3=(hand.basis.inverse()*(_reading_eye()-centre)).normalized()
+    var screen_angle: float=Vector3.LEFT.angle_to(toward_face)
+    var screen_turn: Quaternion=Quaternion(Vector3.LEFT,toward_face)
+    handset.basis=Basis(Quaternion.IDENTITY.slerp(screen_turn,minf(1.0,.20/maxf(screen_angle,.001))))
+    if not bones.has("head"): return
+    var head: Transform3D=_pose("head")
+    var rest: Transform3D=skeleton.get_bone_global_rest(int(bones["head"]))
+    var forward: Vector3=(head.basis*(rest.basis.inverse()*Vector3(0,0,1))).normalized()
+    var sight: Vector3=(centre-_reading_eye()).normalized()
+    var angle: float=forward.angle_to(sight)
+    var turn: Quaternion=Quaternion(forward,sight)
+    head.basis=Basis(Quaternion.IDENTITY.slerp(turn,minf(1.0,.70/maxf(angle,.001))))*head.basis
+    _apply_bone("head",head,weight)
 
 func _hand_pose(side: String, euler: Vector3, weight: float) -> void:
     var key: String=side+"hand"
@@ -197,7 +239,7 @@ func _process(delta: float) -> void:
         var turn: float=social_turn*.12 if social_active and not reading else 0.0
         torso.basis=Basis(Vector3.UP,turn)*torso.basis*Basis(Vector3.RIGHT,breath)
         _apply_bone("spine2",torso,blend)
-    if bones.has("head"):
+    if bones.has("head") and not (reading and _prop_activity==1):
         var head := _pose("head")
         var idle_glance: float=sin(age*.17+phase)*(.035 if _is_child else .07)
         var glance: float=social_turn*.72 if social_active else (0.0 if reading else idle_glance)
@@ -208,9 +250,14 @@ func _process(delta: float) -> void:
         var shoulder: Vector3=_pose("rightarm").origin
         var variant: float=float(abs(agent.id)%4)
         var target: Vector3=shoulder+Vector3(.055+variant*.006,-.17+(-.025 if seated else 0.0),.245+variant*.008)
+        if _prop_activity==1:
+            target=shoulder+Vector3(.045+variant*.004,-.13+(-.025 if seated else 0.0),.35+variant*.006)
         target.y+=sin(age*.55+phase)*.0025
         _arm("right",target,blend*activity_blend)
         _reading_wrist(blend*activity_blend)
+        if _prop_activity==1:
+            skeleton.force_update_all_bone_transforms()
+            _look_at_phone(blend*activity_blend)
         # A leaflet may use the support hand; the phone never does.
         if _prop_activity==2:
             _arm("left",target+Vector3(.13,-.018,.012),blend*activity_blend*.72)
