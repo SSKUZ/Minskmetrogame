@@ -190,7 +190,7 @@ func _build() -> void:
     for i in 2:
         var photo := TextureRect.new()
         photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
         photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
         _frame.add_child(photo)
         photo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -246,8 +246,8 @@ func _build() -> void:
 
 func _layout() -> void:
     var viewport := get_viewport().get_visible_rect().size
-    # A logical 1600x900 frame fits any viewport without cropping the artwork.
-    var factor := minf(viewport.x / 1600.0, viewport.y / 900.0)
-    _frame.size = Vector2(1600, 900)
-    _frame.scale = Vector2.ONE * factor
-    _frame.position = (viewport - _frame.size * factor) * 0.5
+    # Fill the actual viewport on phones, tablets and desktop screens.
+    # COVERED preserves photo proportions; only excess edges are cropped.
+    _frame.scale = Vector2.ONE
+    _frame.position = Vector2.ZERO
+    _frame.size = viewport
