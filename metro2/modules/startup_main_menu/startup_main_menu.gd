@@ -27,6 +27,7 @@ const SCREENS := {
 }
 @export var hold_startup := false
 @export var viewer_embedded := false
+@export var loading_preview_only := false
 var _config: Dictionary
 var _textures: Dictionary = {}
 var _credits: Array = []
@@ -88,6 +89,11 @@ func _ready() -> void:
     _presentation = Presentation.new()
     add_child(_presentation)
     _presentation.return_requested.connect(_return_from_loading)
+    if loading_preview_only:
+        _root.hide()
+        _presentation.begin_preview()
+        module_prepared.emit()
+        return
     get_viewport().size_changed.connect(_layout)
     _layout()
     _textures["train"] = load("res://modules/startup_main_menu/images/train.jpg") as Texture2D
@@ -504,10 +510,6 @@ func _build_confirmation() -> void:
     launch.custom_minimum_size.x = 330
     launch.pressed.connect(_request_launch)
     _screen.footer.add_child(launch)
-    if viewer_embedded:
-        var preview := Style.button("▶ ПРЕДПРОСМОТР ЗАГРУЗКИ", false, "green", "play")
-        preview.pressed.connect(_preview_loading)
-        _screen.footer.add_child(preview)
 
 func _go_back() -> void:
     if is_instance_valid(_modal_overlay):
@@ -594,14 +596,6 @@ func create_world_launcher(host: Node3D, loader: Node, scenes: Dictionary) -> No
     launcher.configure(host, self, loader, scenes)
     return launcher
 
-func _preview_loading() -> void:
-    if _launching or not viewer_embedded: return
-    _launching = true
-    _root.hide()
-    if not _presentation.begin_preview():
-        _launching = false
-        _root.show()
-
 func _request_launch() -> void:
     if _launching or not _selection.is_complete():return
     if _launch_handler.is_valid():
@@ -631,6 +625,9 @@ func world_load_finished() -> void:
     await _presentation.finish()
 
 func _return_from_loading() -> void:
+    if loading_preview_only:
+        exit_requested.emit()
+        return
     _sfx.play("back")
     _launching = false
     _root.show()
