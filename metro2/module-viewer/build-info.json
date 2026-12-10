@@ -786,9 +786,9 @@
       "world_files": []
     },
     "startup_main_menu": {
-      "file": "startup_main_menu-84d6396289de7560fac3.pck",
-      "sha256": "84d6396289de7560fac3bc3aad927982a0d4e9e196fd35ada275502766f06d93",
-      "bytes": 45350912,
+      "file": "startup_main_menu-bcbadb5a46b1ffd4d2e1.pck",
+      "sha256": "bcbadb5a46b1ffd4d2e18786c269ec3e976ccc73d36236e2e0331380b6e6af37",
+      "bytes": 45351808,
       "warmup": [
         "res://modules/startup_main_menu/art/blue_button.svg",
         "res://modules/startup_main_menu/art/green_button.svg",
@@ -843,14 +843,14 @@
       "world_files": [],
       "chunks": [
         {
-          "file": "startup_main_menu-part-642b48127b2aca14beb0.bin",
+          "file": "startup_main_menu-part-9cdc16ab855c54e79707.bin",
           "bytes": 8388608,
-          "sha256": "642b48127b2aca14beb02c304af998815001505468498d6ecff2d236b589c8b8"
+          "sha256": "9cdc16ab855c54e797073be9e5684c34f3e0ea1505cbe1474c6a7dd0dcf6e167"
         },
         {
-          "file": "startup_main_menu-part-34853910a398ad6509f3.bin",
+          "file": "startup_main_menu-part-86c7c7f35dfdc31881da.bin",
           "bytes": 8388608,
-          "sha256": "34853910a398ad6509f313ebe5d9fad18391c5e87c2a5f983571d5e107056f7a"
+          "sha256": "86c7c7f35dfdc31881dab588a457a1f75879e4d6fba20c7df27c06a1f624a42a"
         },
         {
           "file": "startup_main_menu-part-dbae64e3711201d2dd44.bin",
@@ -858,19 +858,19 @@
           "sha256": "dbae64e3711201d2dd446099bb0c94405417510a09650820e5869888c8082caf"
         },
         {
-          "file": "startup_main_menu-part-c83f983534d36ab7c42a.bin",
+          "file": "startup_main_menu-part-2b96fd067b80bcc0eaae.bin",
           "bytes": 8388608,
-          "sha256": "c83f983534d36ab7c42af846af6799ecb8183071cefe3ce29ba3923c44bb52c5"
+          "sha256": "2b96fd067b80bcc0eaaea3fe2771287ca95d59963012ff10b0388b9609b03e0b"
         },
         {
-          "file": "startup_main_menu-part-0a752632c77920fa5e14.bin",
+          "file": "startup_main_menu-part-350912e4e096352eec41.bin",
           "bytes": 8388608,
-          "sha256": "0a752632c77920fa5e14c0b2df1d1eee53d35f4a47ff63288b7b50ff8ff659c4"
+          "sha256": "350912e4e096352eec41bc838a72f8e503c28d8180658f6c458a907aba0c2099"
         },
         {
-          "file": "startup_main_menu-part-6f2bcb489f814f844ba7.bin",
-          "bytes": 3407872,
-          "sha256": "6f2bcb489f814f844ba73ba24968e90ccde5e06218892de6f2c9b0974afc86c9"
+          "file": "startup_main_menu-part-e2523b844c16eb222e5c.bin",
+          "bytes": 3408768,
+          "sha256": "e2523b844c16eb222e5c4aef9501a4df92740698b4d49664c248557a26027ff4"
         }
       ],
       "chunk_bytes": 8388608

@@ -141,8 +141,8 @@
       "dependencies": []
     },
     "startup_main_menu": {
-      "source_commit": "9baf068c36549e612c29167148a8d72fdfc7e62e",
-      "pack_sha256": "84d6396289de7560fac3bc3aad927982a0d4e9e196fd35ada275502766f06d93",
+      "source_commit": "de0c096ca223a5eb93e5330301d44c6d2b9210f7",
+      "pack_sha256": "bcbadb5a46b1ffd4d2e18786c269ec3e976ccc73d36236e2e0331380b6e6af37",
       "category": "module",
       "scene": "modules/startup_main_menu/startup_main_menu.tscn",
       "dependencies": []
