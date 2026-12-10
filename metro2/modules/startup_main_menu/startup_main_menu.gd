@@ -11,6 +11,7 @@ const Brand = preload("res://modules/startup_main_menu/components/brand_lockup.g
 const SKYLINE = preload("res://modules/startup_main_menu/art/minsk_skyline.svg")
 const Style = preload("res://modules/startup_main_menu/components/menu_style.gd")
 const Card = preload("res://modules/startup_main_menu/components/menu_card.gd")
+const MenuSfx = preload("res://modules/startup_main_menu/components/menu_sfx.gd")
 const Screen = preload("res://modules/startup_main_menu/screens/menu_screen.gd")
 const Selection = preload("res://modules/startup_main_menu/data/start_selection.gd")
 const CONFIG := "res://modules/startup_main_menu/data/menu.json"
@@ -69,6 +70,7 @@ var _launch_handler: Callable
 var _preferences := ConfigFile.new()
 var _ui_scale := 1.0
 var _fullscreen_callback: JavaScriptObject
+var _sfx: Node
 
 
 func _ready() -> void:
@@ -77,6 +79,8 @@ func _ready() -> void:
     _preferences.load("user://metro_main_menu_ui.cfg")
     _reduced_motion = bool(_preferences.get_value("ui","reduced_motion",false))
     _ui_scale = clampf(float(_preferences.get_value("ui","scale",1.0)),0.85,1.15)
+    _sfx = MenuSfx.new()
+    add_child(_sfx)
     _build_shell()
     get_viewport().size_changed.connect(_layout)
     _layout()
@@ -169,7 +173,9 @@ func _build_shell() -> void:
     _exit.custom_minimum_size = Vector2(158,32)
     _exit.add_theme_font_size_override("font_size",14)
     _root.add_child(_exit)
-    _exit.pressed.connect(func():exit_requested.emit())
+    _exit.pressed.connect(func():
+        _sfx.play("back")
+        exit_requested.emit())
     _host = Control.new()
     Style.full(_host,_root)
     _host.offset_left = 36
@@ -307,12 +313,20 @@ func _show_screen(key: String) -> void:
     var gap: float = _config.animation.station_interval_seconds if key == "station" else _config.animation.large_interval_seconds
     var duration: float = _config.animation.station_duration_seconds if key == "station" else _config.animation.large_duration_seconds
     for index in _cards.size():
-        _cards[index].reveal(0.0 if _reduced_motion else 0.08 + index * gap, 0.01 if _reduced_motion else duration)
+        var reveal_delay: float = 0.0 if _reduced_motion else 0.08 + index * gap
+        _cards[index].reveal(reveal_delay, 0.01 if _reduced_motion else duration)
+        if not _reduced_motion:
+            _play_reveal_after(reveal_delay, current_epoch)
     if not _cards.is_empty():
         var focus_target: Card = _cards[0]
         for card in _cards:
             if card.item_id == _selection.place_id: focus_target = card
         focus_target.focus_card()
+
+func _play_reveal_after(delay: float, epoch: int) -> void:
+    await get_tree().create_timer(delay).timeout
+    if is_inside_tree() and epoch == _epoch and is_instance_valid(_sfx):
+        _sfx.play("reveal")
 
 func _build_splash() -> void:
     _screen.title_label.add_theme_font_size_override("font_size", 60)
@@ -382,12 +396,14 @@ func _build_modes() -> void:
 func _choose_mode(mode: String) -> void:
     if mode not in ["driver","passenger"]:return
     _pending_mode = mode
+    _sfx.play("select")
     for card in _cards:card.set_selected(card.item_id==mode)
     _mode_next.disabled = false
 
 func _continue_mode() -> void:
     if _pending_mode not in ["driver","passenger"]:return
     _selection.clear(_pending_mode)
+    _sfx.play("select")
     _show_screen("depot" if _pending_mode=="driver" else "station")
 
 func _build_places(items: Array, compact: bool) -> void:
@@ -444,6 +460,7 @@ func _choose_place(id: String) -> void:
     if item.is_empty(): return
     _selection.choose(str(item.id), str(item.get("line_id", "")), "depot" if _selection.mode == "driver" else "station")
     _remembered[_selection.mode] = id
+    _sfx.play("select")
     for card in _cards: card.set_selected(card.item_id == id)
     _info.text = str(item.title)
     _info.add_theme_color_override("font_color",Style.GREEN)
@@ -453,6 +470,7 @@ func _choose_place(id: String) -> void:
 
 func _confirm() -> void:
     if not _selection.is_complete(): return
+    _sfx.play("select")
     _show_screen("confirmation")
     selection_confirmed.emit(get_selection())
 
@@ -491,6 +509,7 @@ func _build_confirmation() -> void:
     _screen.footer.add_child(launch)
 
 func _go_back() -> void:
+    _sfx.play("back")
     if is_instance_valid(_modal_overlay):
         _close_modal()
         return
@@ -570,6 +589,7 @@ func set_launch_handler(handler: Callable) -> void:
 
 func _request_launch() -> void:
     if not _selection.is_complete():return
+    _sfx.play("launch")
     if _launch_handler.is_valid():
         _launch_handler.call(get_selection())
         launch_requested.emit(get_selection())
