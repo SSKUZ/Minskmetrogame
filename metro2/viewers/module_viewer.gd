@@ -58,8 +58,8 @@ func _ready() -> void:
         var key := str(selected) if selected!=null else ""
         if Catalog.SCENES.has(key) or key in ["car1","car2","car3","car4"]:
             call_deferred("open_module",key)
-        elif key.is_empty():
-            call_deferred("open_module", "startup_main_menu")
+        # Without an explicit ?module= selection, keep the module picker open.
+        # Never auto-load the startup menu or the full line on viewer entry.
 
 func _create_world() -> void:
     var world := WorldEnvironment.new()
