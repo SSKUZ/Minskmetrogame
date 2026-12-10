@@ -2,7 +2,7 @@ name: Metro2 TZ89 native Android APK
 
 on:
   push:
-    branches: [feature/metro2-auto/integration/android-tz89]
+    branches: [feature/metro2-auto/integration/android-all-modules-tz89]
     paths:
       - 'metro2/platforms/android/**'
       - '.github/workflows/metro2-android-tz89.yml'
@@ -23,7 +23,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      - name: Require compatible source modules before spending import resources
+      - name: Inventory all registered modules without launching Godot\n        continue-on-error: true\n        run: python3 metro2/platforms/android/inventory_all_modules.py\n      - name: Require compatible source modules before spending import resources
         run: |
           set -euo pipefail
           python3 metro2/platforms/android/prepare.py gate 2>&1 | tee source-gate.log
