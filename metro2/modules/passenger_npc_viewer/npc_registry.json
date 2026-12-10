@@ -2,6 +2,19 @@
   "schema": 1,
   "entries": [
     {
+      "id": "vip-blonde",
+      "name": "VIP · Блондинка с сумочкой",
+      "category": "Пассажиры",
+      "kind": "VIP",
+      "resource": "res://assets/passengers/vip_blonde/vip_blonde.glb",
+      "role": "passenger",
+      "controller": "PassengerAgent / PassengerAnimator / PassengerBehaviour · индивидуальная походка и мимика в GLB",
+      "source": "res://modules/passenger_npc_viewer/vip_blonde/portable_module.json",
+      "age_years": 27,
+      "adult": true,
+      "animations": ["Idle", "Walk", "Talk", "Sit idle (chair)", "Sit down (chair)", "Stand up (chair)"]
+    },
+    {
       "id": "station-duty-officer",
       "name": "Дежурная по станции",
       "category": "Работники метро",

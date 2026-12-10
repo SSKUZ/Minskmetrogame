@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "module": {
+    "id": "vip-blonde",
+    "type": "passenger",
+    "scene": "res://assets/passengers/vip_blonde/vip_blonde.glb",
+    "source_commit": "d13ec4c0fedde37f7876dec2ad3d46314c016ffd"
+  },
+  "source_frame": {
+    "engine": "Godot", "engine_version": "4.3", "metres_per_unit": 1,
+    "handedness": "right", "up_axis": "+Y", "forward_axis": "+Z",
+    "route_positive_axis": "+Z", "origin": "module_root",
+    "matrix_layout": "column_major_4x4", "quaternion_layout": "xyzw"
+  },
+  "target_frame": {"platform": "Roblox", "studs_per_metre": null, "basis_from_source": null},
+  "geometry_sources": [
+    {"id": "vip-model", "kind": "glb", "path": "res://assets/passengers/vip_blonde/vip_blonde.glb", "status": "declared"},
+    {"id": "vip-authoring", "kind": "generator", "path": "res://modules/passenger_npc_viewer/vip_blonde/build_model.py", "status": "declared"}
+  ],
+  "materials": [],
+  "textures": [],
+  "points": [],
+  "zones": [],
+  "data": {
+    "parameters": [], "routes": [], "equipment_states": [], "animations": [],
+    "references": [{"id": "model-and-animation-data", "purpose": "animations", "path": "res://assets/passengers/vip_blonde/vip_blonde.glb", "format": "glTF 2.0 binary", "notes": "Original skin, joint hierarchy, named clips, rigged bag and per-clip VipChew/HandbagGrip weights."}]
+  },
+  "adapter_hints": [],
+  "limitations": [
+    {"code": "visual-unverified", "detail": "No engine, game scene or web viewer has been run. Appearance, garment deformation and heel contact need owner review."},
+    {"code": "roblox-unverified", "detail": "Portable GLB meshes, skin, textures and animation curves are preserved; Roblox retargeting and morph animation adaptation have not been implemented or verified."}
+  ],
+  "extensions": {
+    "character": {
+      "adult": true, "age_years": 27,
+      "appearance": {"hair": "shoulder-length loose blonde", "eyes": "blue", "top": "opaque burgundy satin V-neck", "skirt": "short graphite fitted skirt", "stockings": "charcoal with woven top band", "bag": "oxblood shoulder handbag"},
+      "heel_height_m": 0.105,
+      "morph_targets": ["VipChew", "HandbagGrip"],
+      "clips": ["Idle", "Walk", "Talk", "Sit idle (chair)", "Sit down (chair)", "Stand up (chair)"],
+      "bag_hold": "Left arm pose baked into all clips; strap weighted between Hips and Spine2; body bound to Hips",
+      "gait": "Original foot timing, 0.055 rad pelvis yaw, 0.035 rad pelvis roll, opposite 0.022 rad chest roll, 0.025 rad thigh adduction",
+      "source_models": ["res://assets/passengers/woman-skirt.glb", "res://assets/passengers/woman-longhair.glb"],
+      "licenses": "res://assets/passengers/LICENSES.md"
+    }
+  }
+}
