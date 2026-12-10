@@ -123,7 +123,7 @@ func _build_ui() -> void:
     for group in [
         # Retired legacy full_line preview; individual modules remain available.
         ["ПАССАЖИРЫ И NPC",[["Пассажиры и NPC","passenger_npc_viewer"]]],
-        ["ИНТЕРАКТИВНЫЕ МОДУЛИ",[["Игровая логика · ТЗ №67 (без линии)","core_gameplay"],["Главное меню · ТЗ №66","startup_main_menu"],["Смартфон пассажира · предпросмотр","passenger_phone"]]],
+        ["ИНТЕРАКТИВНЫЕ МОДУЛИ",[["Игровая логика · ТЗ №67 (без линии)","core_gameplay"],["Главное меню · ТЗ №66","startup_main_menu"],["Загрузочный экран · фото и музыка","startup_loading_preview"],["Смартфон пассажира · предпросмотр","passenger_phone"]]],
         ["ПОЕЗДА",[["Состав V106 · 4 вагона","v106"],["Вагон №1","car1"],["Вагон №2","car2"],["Вагон №3","car3"],["Вагон №4","car4"]]],
         ["СТАНЦИИ",[["Уручье","uruchye"],["Борисовский тракт","borisovsky_trakt"],["Восток","vostok"],["Московская","moskovskaya"],["Парк Челюскинцев","park_chelyuskintsev"],["Академия наук","akademiya_nauk"],["Площадь Якуба Коласа","yakuba_kolasa"],["Площадь Победы","ploshchad_pobedy"],["Октябрьская","oktyabrskaya"],["Площадь Ленина","ploshchad_lenina"],["Институт культуры","institut_kultury"],["Грушевка","grushevka"],["Михалово","mihalovo"],["Петровщина","petrovshchina"],["Малиновка","malinovka"]]],
         ["ТОННЕЛИ",[["Стандартный участок · 16 м","tunnel_16m"]]],
@@ -166,14 +166,15 @@ func _set_status(message: String) -> void:
 
 func open_module(key: String) -> void:
     if busy: return
-    if not (Catalog.SCENES.has(key) or key in ["car1","car2","car3","car4","passenger_phone"]):
+    if not (Catalog.SCENES.has(key) or key in ["car1","car2","car3","car4","passenger_phone","startup_loading_preview"]):
         _set_status("Неизвестный модуль: " + key)
         return
     busy = true
-    if _pack_loader.requires_new_session(key):
+    var package_key := "startup_main_menu" if key=="startup_loading_preview" else key
+    if _pack_loader.requires_new_session(package_key):
         _set_status("Освобождение памяти перед сменой модуля…")
         await unload_module()
-        if _pack_loader.restart_viewer(key): return
+        if _pack_loader.restart_viewer(package_key): return
         _set_status("Не удалось перезапустить просмотрщик")
         busy=false
         return
@@ -201,8 +202,8 @@ func open_module(key: String) -> void:
     # The old scene, textures and model references must be gone BEFORE the
     # next package starts downloading/warming, not after its peak allocation.
     await unload_module()
-    if not await _pack_loader.ensure_module(key):
-        if _pack_loader.publication_changed and _pack_loader.restart_viewer(key): return
+    if not await _pack_loader.ensure_module(package_key):
+        if _pack_loader.publication_changed and _pack_loader.restart_viewer(package_key): return
         busy = false
         _menu.show()
         return
@@ -219,7 +220,7 @@ func open_module(key: String) -> void:
             await get_tree().process_frame
             active_module = scene.instantiate() as Node3D
     else:
-        active_module = Catalog.create_module(key)
+        active_module = Catalog.create_module(package_key)
     if active_module == null:
         _menu.show()
         _set_status("Ошибка загрузки модуля: " + key + ". Можно повторить выбор.")
@@ -229,6 +230,9 @@ func open_module(key: String) -> void:
     # replace its script with a host subclass that navigates the whole page.
     active_key = key
     if key=="full_line": active_module.set("pack_loader",_pack_loader)
+    if key=="startup_loading_preview":
+        active_module.set("loading_preview_only",true)
+        active_module.connect("exit_requested",_close_startup_menu)
     if key=="startup_main_menu":
         active_module.set("viewer_embedded",true)
         active_module.connect("exit_requested",_close_startup_menu)
@@ -250,7 +254,7 @@ func open_module(key: String) -> void:
         busy=false
         _publish_state()
         return
-    if key=="startup_main_menu":
+    if key in ["startup_main_menu","startup_loading_preview"]:
         rig.enabled=false
         rig.clear_gestures()
         _joystick.hide()
@@ -381,7 +385,7 @@ func accept_startup_world(source_menu: Node3D, prepared_world: Node3D) -> void:
     _publish_state()
 
 func _close_startup_menu() -> void:
-    if active_key!="startup_main_menu" or busy: return
+    if active_key not in ["startup_main_menu","startup_loading_preview"] or busy: return
     busy=true
     await unload_module()
     _toolbar.show()
