@@ -12,6 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "modules/core/module_catalog.gd"
 CONFIG = ROOT / "platforms/android/source-lock.json"
+BASELINE = ROOT / "platforms/android/published-module-baseline.json"
 OUT = ROOT.parent / "build/android/logs/all-modules-readiness.json"
 
 
@@ -23,14 +24,19 @@ def main() -> int:
     modules = dict(re.findall(r'"([^"]+)"\s*:\s*"res://([^"]+)"', match.group(1)))
     if not modules:
         raise SystemExit("Empty module catalog")
+    baseline = json.loads(BASELINE.read_text(encoding="utf-8"))["modules"]
     rows = []
     for module, scene in sorted(modules.items()):
         present = (ROOT / scene).is_file()
+        published = baseline.get(module)
         rows.append({"module": module, "scene": "res://" + scene,
                      "scene_present": present,
+                     "published_source_commit": published["source_commit"] if published else None,
+                     "source_status": "PUBLISHED_BASELINE_KNOWN" if published else "NO_PUBLISHED_BASELINE",
                      "android_compatibility": "NOT_VERIFIED",
-                     "reason": "Android import and runtime are not verified; no tests permitted"})
+                     "reason": "Published commit is a baseline, not proof the integration branch contains its files or Android compatibility"})
     issues = [r["module"] + ": missing scene" for r in rows if not r["scene_present"]]
+    issues.extend(r["module"] + ": no published source baseline" for r in rows if r["source_status"] == "NO_PUBLISHED_BASELINE")
     if not CONFIG.is_file():
         issues.append("Android source-lock.json is missing: do not bypass the source gate")
     else:
@@ -43,7 +49,7 @@ def main() -> int:
         except (ValueError, OSError) as exc:
             issues.append("Android source-lock.json invalid: " + str(exc))
     report = {"scope": "all registered modules", "module_count": len(rows),
-              "modules": rows, "blocking_issues": issues,
+              "modules": rows, "published_baseline_count": len(baseline), "blocking_issues": issues,
               "status": "BLOCKED" if issues else "SOURCE_INVENTORY_ONLY",
               "note": "No Android compatibility, APK, or publication is asserted."}
     OUT.parent.mkdir(parents=True, exist_ok=True)
