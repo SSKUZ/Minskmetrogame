@@ -190,7 +190,17 @@ class Mesh:
             n=np.cross(points[b]-points[a],points[c]-points[a])
             normal[a]+=n;normal[b]+=n;normal[c]+=n
         normal/=np.maximum(np.linalg.norm(normal,axis=1)[:,None],1e-12)
+        # Godot's glTF importer requires UVs when preparing tangent frames.
+        # These solid-colour surfaces retain metre-based planar coordinates
+        # and an explicit orthonormal tangent, including vertical side faces.
+        uv=points[:,[0,1]]
+        reference=np.tile([0.,1.,0.],(len(points),1))
+        reference[np.abs(normal[:,1])>.9]=[0.,0.,1.]
+        tangent=np.cross(reference,normal)
+        tangent/=np.maximum(np.linalg.norm(tangent,axis=1)[:,None],1e-12)
         attrs={'POSITION':put(points,'VEC3'),'NORMAL':put(normal,'VEC3'),
+               'TEXCOORD_0':put(uv,'VEC2'),
+               'TANGENT':put(np.c_[tangent,np.ones(len(points))],'VEC4'),
                'JOINTS_0':put(self.j,'VEC4',5123),'WEIGHTS_0':put(self.w,'VEC4')}
         for paint in sorted(set(self.mat)):
             tris=[t for t,m in zip(self.tri,self.mat) if m==paint]
