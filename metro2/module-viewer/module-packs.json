@@ -878,9 +878,9 @@
       "world_files": []
     },
     "startup_main_menu": {
-      "file": "startup_main_menu-d8f9912ab3b77a0cd505.pck",
-      "sha256": "d8f9912ab3b77a0cd505353122e4a84fdc05f8c7e4a67465f44a8c8f36cb1c9c",
-      "bytes": 23249216,
+      "file": "startup_main_menu-11da4abb1fd5016fc4af.pck",
+      "sha256": "11da4abb1fd5016fc4af5a34b4ae53d3c7e0f8763a3286c02aebc4a55e965133",
+      "bytes": 23251904,
       "warmup": [
         "res://modules/startup_main_menu/art/blue_button.svg",
         "res://modules/startup_main_menu/art/green_button.svg",
