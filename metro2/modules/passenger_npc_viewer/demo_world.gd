@@ -185,7 +185,6 @@ func set_clip(clip: String) -> bool:
         var behaviour: Node = actor.get_node_or_null("CalmPassengerActivities")
         if behaviour!=null:
             if is_instance_valid(behaviour.phone): behaviour.phone.hide()
-            if is_instance_valid(behaviour.leaflet): behaviour.leaflet.hide()
         actor.path.clear()
         actor.state = "preview_clip"
         actor.animation.play(clip,looping)
