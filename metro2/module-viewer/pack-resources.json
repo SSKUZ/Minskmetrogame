@@ -3068,6 +3068,7 @@
       "res://modules/startup_main_menu/components/brand_lockup.gd",
       "res://modules/startup_main_menu/components/card_photo.gdshader",
       "res://modules/startup_main_menu/components/menu_card.gd",
+      "res://modules/startup_main_menu/components/menu_sfx.gd",
       "res://modules/startup_main_menu/components/menu_style.gd",
       "res://modules/startup_main_menu/data/menu.json",
       "res://modules/startup_main_menu/data/protected_artwork.json",
