@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "units": "metres, radians",
+  "placement_source": "Uruchye existing depot_workers.gd positions; Malinovka depot_malinovka.gd _hall/_services floor lanes and bench/guard intervals.",
+  "layouts": {
+    "uruchye": [
+      {
+        "position": [
+          -14,
+          5.735,
+          425
+        ],
+        "patrol_z_m": 6.72
+      },
+      {
+        "position": [
+          -8.1,
+          5.735,
+          444
+        ],
+        "heading": 1.0
+      },
+      {
+        "position": [
+          -14,
+          5.735,
+          464
+        ],
+        "heading": -0.5
+      },
+      {
+        "position": [
+          8.8,
+          5.735,
+          426
+        ],
+        "patrol_z_m": -6.72
+      },
+      {
+        "position": [
+          15,
+          5.735,
+          452
+        ],
+        "patrol_z_m": 6.72
+      },
+      {
+        "position": [
+          -8.2,
+          5.735,
+          483
+        ],
+        "heading": 0.7
+      },
+      {
+        "position": [
+          8.8,
+          5.735,
+          480
+        ],
+        "heading": -0.7
+      },
+      {
+        "position": [
+          15,
+          5.735,
+          503
+        ],
+        "patrol_z_m": -6.72
+      }
+    ],
+    "malinovka": [
+      {
+        "position": [
+          -2.2,
+          -0.08,
+          40
+        ],
+        "patrol_z_m": 6.72
+      },
+      {
+        "position": [
+          -2.2,
+          -0.08,
+          62
+        ],
+        "heading": 1.2
+      },
+      {
+        "position": [
+          -2.2,
+          -0.08,
+          90
+        ],
+        "heading": 0.8
+      },
+      {
+        "position": [
+          -2.2,
+          -0.08,
+          116
+        ],
+        "patrol_z_m": -6.72
+      },
+      {
+        "position": [
+          20.4,
+          -0.08,
+          32
+        ],
+        "patrol_z_m": 6.72
+      },
+      {
+        "position": [
+          20.4,
+          -0.08,
+          58
+        ],
+        "heading": -1.2
+      },
+      {
+        "position": [
+          20.4,
+          -0.08,
+          86
+        ],
+        "heading": -0.8
+      },
+      {
+        "position": [
+          20.4,
+          -0.08,
+          114
+        ],
+        "patrol_z_m": 6.72
+      }
+    ]
+  },
+  "appearance": {
+    "vest_standoff_m": 0.004,
+    "arms": "Original idle/walk animation, no forced arm IK",
+    "limb_boxes": false,
+    "original_clothes_retained": true
+  },
+  "runtime_validation": "Not performed; ZERO TESTING. Owner checks final fit and placement.",
+  "fitting": "res://assets/passengers/workers/fitting.json"
+}

@@ -639,6 +639,21 @@ def publish():
             for payload in folder.iterdir():
                 if payload.suffix in {'.pck','.bin'}:files[PREFIX+payload.name]=payload
         from pages_content import configuration
+        # Retire the obsolete monolithic route from the live registry only.
+        # Its Git history and all standalone station/train/depot packs are preserved.
+        retired='full_line'
+        if retired in manifest.get('packs',{}):
+            consumers=[key for key,deps in manifest.get('modules',{}).items()
+                       if key!=retired and retired in deps]
+            if consumers:
+                raise RuntimeError('Cannot retire full_line; live consumers: '+', '.join(consumers))
+            manifest['packs'].pop(retired,None)
+            manifest.get('modules',{}).pop(retired,None)
+            manifest.get('names',{}).pop(retired,None)
+            report.get('resources',{}).pop(retired,None)
+            report.get('entries',{}).pop(retired,None)
+            info.get('module_packs',{}).pop(retired,None)
+            state.get('modules',{}).pop(retired,None)
         pages_config=CI/'pages-config.yml'
         pages_config.write_text(configuration(base,manifest,report,cfg,files,PREFIX,CI,git))
         files['_config.yml']=pages_config

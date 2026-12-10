@@ -58,10 +58,16 @@ func _prop(kind: String) -> Node3D:
     attachment.name="Passenger"+kind.capitalize()
     skeleton.add_child(attachment)
     if kind=="phone":
-        # Native palm plane is YZ, with the palm/screen normal along -X.
-        # The back rests against the palm; the screen faces the character.
-        _box(attachment,Vector3(0.011,0.13,0.068),Vector3(-.029,.063,-.006),_mat(Color("#161c22")))
-        _box(attachment,Vector3(0.002,0.107,0.058),Vector3(-.0355,.064,-.006),_mat(Color("#91b4c0")))
+        # Native fingers extend along +Y; move the phone clear of the wrist.
+        # Tilt only the prop so its -X screen normal faces upward toward the
+        # reader, retaining the existing wrist pose and grip animation.
+        var handset := Node3D.new()
+        handset.name="Handset"
+        handset.position=Vector3(-.035,.098,-.006)
+        handset.rotation.z=-.28
+        attachment.add_child(handset)
+        _box(handset,Vector3(0.011,0.13,0.068),Vector3.ZERO,_mat(Color("#161c22")))
+        _box(handset,Vector3(0.002,0.107,0.058),Vector3(-.0065,.001,0),_mat(Color("#91b4c0")))
     else:
         _box(attachment,Vector3(0.15,0.22,0.003),Vector3(0,0.10,-0.012),_mat(Color("#e4ded0")))
         for row in range(5): _box(attachment,Vector3(0.11,0.005,0.001),Vector3(0,0.04+float(row)*0.025,-0.014),_mat(Color("#687789")))

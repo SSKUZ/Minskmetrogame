@@ -8,7 +8,7 @@ func _ready() -> void:
     var steel := b.mat("TrussSteel",Color("#596865"),0.65,0.55)
     var cladding := b.mat("GreyBlueCladding",Color("#738487"),0.72,0.25,2.0)
     var roof := b.mat("StandingSeamRoof",Color("#626b6c"),0.75,0.45,2.0)
-    var brick := b.mat("IndustrialBrick",Color("#a39b87"),0.94,0.0,1.0)
+    var brick := b.mat("IndustrialBrick",Color("#9a5142"),0.94,0.0,1.0)
     var glass := b.mat("IndustrialGlazing",Color("#455f65"),0.24,0.48)
     var yellow := b.mat("SafetyYellow",Color("#bb963d"),0.73,0.1)
     var dark := b.mat("PitDarkSteel",Color("#303b3d"),0.8,0.45)
@@ -92,7 +92,6 @@ func _ready() -> void:
         b.box(cladding,Vector3(x,11.35,409.85),Vector3(4.65,0.65,0.55))
         if i in [0,4]: b.box(cladding,Vector3(x,8.45,409.90),Vector3(4.45,5.5,0.10))
         b.label("%02d" % (i+1),Vector3(x,12.2,409.72),0.022,PI,Color("#e0c271"))
-    b.label("ЭЛЕКТРОДЕПО  •  МИНСК",Vector3(x0,15.1,409.72),0.021,PI)
     b.label("СЛУЖЕБНАЯ ЗОНА • БЕЗОПАСНЫЙ ПРОХОД",Vector3(x0-17,8.5,414),0.006,PI*0.5)
     # Repeated fixture geometry, only four real lamps.
     for z in range(420,528,8):

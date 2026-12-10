@@ -38,7 +38,22 @@
     "viewers/module_viewer.tscn",
     "viewers/inspection_camera.gd",
     "viewers/flight_joystick.gd",
-    "viewers/module_pack_loader.gd"
+    "viewers/module_pack_loader.gd",
+    "modules/props/passenger_phone/art/app_calendar.svg",
+    "modules/props/passenger_phone/art/app_gallery.svg",
+    "modules/props/passenger_phone/art/app_history.svg",
+    "modules/props/passenger_phone/art/app_mail.svg",
+    "modules/props/passenger_phone/art/app_messages.svg",
+    "modules/props/passenger_phone/art/app_music.svg",
+    "modules/props/passenger_phone/art/app_search.svg",
+    "modules/props/passenger_phone/art/app_weather.svg",
+    "modules/props/passenger_phone/art/app_x.svg",
+    "modules/props/passenger_phone/art/gallery_0.jpg",
+    "modules/props/passenger_phone/art/gallery_1.jpg",
+    "modules/props/passenger_phone/art/gallery_2.jpg",
+    "modules/props/passenger_phone/art/gallery_3.jpg",
+    "modules/props/passenger_phone/art/gallery_4.jpg",
+    "modules/props/passenger_phone/art/gallery_5.jpg"
   ],
   "category_hints": {
     "assets/v106": "v106",
