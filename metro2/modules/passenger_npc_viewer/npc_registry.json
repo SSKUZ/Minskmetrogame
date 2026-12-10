@@ -88,11 +88,6 @@
   ],
   "support_resources": [
     {
-      "resource": "res://assets/passengers/station_duty_officer/uniform_reference.jpg",
-      "kind": "uniform_reference",
-      "role": "officer"
-    },
-    {
       "resource": "res://assets/passengers/workers/fitting.json",
       "kind": "model_provenance",
       "role": "worker"
