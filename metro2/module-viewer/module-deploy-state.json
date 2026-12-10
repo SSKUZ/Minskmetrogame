@@ -164,8 +164,8 @@
       ]
     },
     "passenger_npc_viewer": {
-      "source_commit": "6a89455dc2d0cabcd3a194c0116e483225b2f499",
-      "pack_sha256": "4215eab2dab0ebc7496194cf2b4c7b0a7403deb5345d998e88d1d5f8133d47cf",
+      "source_commit": "d13ec4c0fedde37f7876dec2ad3d46314c016ffd",
+      "pack_sha256": "c87cb5d67d52fc152b359a37a0891fbc788e83ec0882674a3f8409126d6d251d",
       "category": "module",
       "scene": "modules/passenger_npc_viewer/viewer.tscn",
       "dependencies": []
