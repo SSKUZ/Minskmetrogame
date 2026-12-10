@@ -84,7 +84,7 @@ func _aim(pose: Transform3D,from: Vector3,to: Vector3) -> Transform3D:
         pose.basis=Basis(Quaternion(from.normalized(),to.normalized()))*pose.basis
     return pose
 
-func _arm(side: String,target: Vector3,weight: float) -> void:
+func _arm(side: String,target: Vector3,weight: float,elbow_degrees: float=-1.0) -> void:
     var upper := side+"arm"
     var fore := side+"forearm"
     var hand := side+"hand"
@@ -96,6 +96,9 @@ func _arm(side: String,target: Vector3,weight: float) -> void:
     var l2 := b.origin.distance_to(c.origin)
     var offset := target-a.origin
     var distance := clampf(offset.length(),absf(l1-l2)+0.015,l1+l2-0.012)
+    if elbow_degrees>=0.0:
+        # Set the internal elbow angle from the actual upper/forearm lengths.
+        distance=sqrt(maxf(0.0,l1*l1+l2*l2-2.0*l1*l2*cos(deg_to_rad(elbow_degrees))))
     var direction := offset.normalized()
     # Keep the elbow outside the torso. A shared centre bend was the source of
     # the handcuff-like pose visible on models with narrow shoulders.
@@ -253,7 +256,7 @@ func _process(delta: float) -> void:
         if _prop_activity==1:
             target=shoulder+Vector3(.045+variant*.004,-.13+(-.025 if seated else 0.0),.35+variant*.006)
         target.y+=sin(age*.55+phase)*.0025
-        _arm("right",target,blend*activity_blend)
+        _arm("right",target,blend*activity_blend,115.0 if _prop_activity==1 else -1.0)
         _reading_wrist(blend*activity_blend)
         if _prop_activity==1:
             skeleton.force_update_all_bone_transforms()
