@@ -196,6 +196,33 @@ func platform_camera_available() -> bool:
     if camera_mode=="platform" and is_instance_valid(_platform_station): return true
     return is_instance_valid(_station) and absf(distance-_station_stop_z)<180.0
 
+func engine_direction_for_core(core_direction: int) -> int:
+    # TZ67 +: Malinovka -> Uruchye; this legacy route's engine + travels -Z.
+    # This boundary is valid only for the authored world-aligned route roots.
+    # Curved car poses are independent; a rotated/relocated route needs its own
+    # explicit coordinate adapter instead of a guessed universal sign flip.
+    if core_direction not in [-1,1] or not is_instance_valid(line): return 0
+    if not line.global_transform.is_equal_approx(Transform3D.IDENTITY): return 0
+    if not global_transform.is_equal_approx(Transform3D.IDENTITY): return 0
+    return -core_direction
+
+func assigned_cab_direction() -> int:
+    var core: Node = get_meta("cab_trip_session",null) as Node
+    if is_instance_valid(core) and not core.route.trip.is_empty():
+        # Initial player_mode runs before core.state becomes running too.
+        return engine_direction_for_core(int(core.route.trip.direction))
+    if is_instance_valid(line) and is_instance_valid(line.gameplay):
+        var automatic: Node = line.gameplay.automatic
+        if is_instance_valid(automatic) and automatic.phase!=automatic.Phase.IDLE:
+            return int(automatic.direction)
+    # A manual reversor is not a new trip. Keep the assigned head through
+    # neutral, braking and short manoeuvres until an actual service handoff.
+    return int(cab_runtime.active_trip_direction) if is_instance_valid(cab_runtime) else 1
+
+func select_assigned_cab(control_transfer: bool = false) -> bool:
+    if not is_instance_valid(cab_runtime): return false
+    return cab_runtime.bind_trip_direction(assigned_cab_direction(),control_transfer)
+
 func _update_camera() -> void:
     if bool(get_meta("dispatch_background",false)): return
     if _in_motion_step: return
@@ -204,6 +231,7 @@ func _update_camera() -> void:
         camera.global_transform=line.gameplay.player.eye.global_transform
         return
     _place_consist()
+    if is_instance_valid(cab_runtime) and not driver_has_control(): select_assigned_cab()
     if camera_mode=="flight":
         _constrain_flight()
         camera.global_position=flight_position
@@ -220,9 +248,6 @@ func _update_camera() -> void:
         if camera.global_position.distance_squared_to(focus)>0.001: camera.look_at(focus)
         return
     super._update_camera()
-    if camera_mode=="cabin":
-        var car: Node3D=_pose_cars[0].node
-        camera.global_basis=car.global_basis*Basis.from_euler(Vector3(-orbit_pitch,orbit_yaw,0))
 
 func _set_camera_mode(mode: String) -> void:
     if mode=="walk" and is_instance_valid(line.gameplay) and line.gameplay.direct_driver: mode="cabin"
