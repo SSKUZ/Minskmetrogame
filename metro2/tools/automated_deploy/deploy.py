@@ -542,6 +542,19 @@ def build(key):
     if key=='full_line':
         live_base={'res://'+name for name in copied if name.startswith('modules/line/prebuilt/base/')}
         own=[name for name in own if not name.startswith('res://modules/line/prebuilt/base/') or name in live_base]
+    if key=='passenger_npc_viewer':
+        # TZ87 A2: a modelling-only uniform photograph is not a runtime asset.
+        # Keep the original JPEG and provenance in Git for future Roblox work.
+        # Previous published PCK files are sticky unless explicitly removed.
+        uniform='assets/passengers/station_duty_officer/uniform_reference.jpg'
+        obsolete={
+            'res://'+uniform,
+            'res://'+uniform+'.import',
+            'res://'+uniform+'.remap',
+            'res://.godot/imported/uniform_reference.jpg-3b0007f8cc2348bff4f9ef4a6e34e370.ctex',
+        }
+        own=[path for path in own if path not in obsolete]
+        copied=[path for path in copied if path!=uniform]
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
