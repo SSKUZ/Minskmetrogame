@@ -88,8 +88,8 @@
       ]
     },
     "v106": {
-      "source_commit": "2202a8874a15b6058755e25b39a0a67b264b77dd",
-      "pack_sha256": "8b8f1767dec5726df76f7cc477a11dc1b0e9d63416ca834608722763dc5db46a",
+      "source_commit": "5f38d0966e6a0f5efb87a7f120d6f3ef4164df20",
+      "pack_sha256": "b60b37e46e173d1e793110032e8de162ce443d047ba698885deb4fd55ae7402b",
       "category": "train",
       "scene": "viewers/v106_inspection.tscn",
       "dependencies": [
