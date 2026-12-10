@@ -1,0 +1,9 @@
+{
+  "family": "DejaVu Sans Condensed",
+  "faces": [
+    "Bold Oblique",
+    "Bold"
+  ],
+  "license_reference": "res://modules/startup_main_menu/images/font_license.json",
+  "license_url": "https://dejavu-fonts.github.io/License.html"
+}

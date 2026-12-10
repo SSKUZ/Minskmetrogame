@@ -80,12 +80,6 @@
       "usage": "other"
     },
     {
-      "id": "cab",
-      "source": "file",
-      "path": "res://modules/startup_main_menu/images/cab.jpg",
-      "usage": "other"
-    },
-    {
       "id": "malinovka",
       "source": "file",
       "path": "res://modules/startup_main_menu/images/malinovka.jpg",
@@ -95,6 +89,60 @@
       "id": "borisovsky_trakt",
       "source": "file",
       "path": "res://modules/startup_main_menu/images/borisovsky_trakt.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "yakuba_kolasa",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/yakuba_kolasa.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "institut_kultury",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/institut_kultury.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "grushevka",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/grushevka.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "mihalovo",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/mihalovo.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "petrovshchina",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/petrovshchina.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "depot",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/depot.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "depot_malinovka",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/depot_malinovka.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "mode_driver",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/mode_driver.jpg",
+      "usage": "other"
+    },
+    {
+      "id": "mode_passenger",
+      "source": "file",
+      "path": "res://modules/startup_main_menu/images/mode_passenger.jpg",
       "usage": "other"
     }
   ],
@@ -124,6 +172,13 @@
         "purpose": "other",
         "path": "res://modules/startup_main_menu/images/sources.json",
         "format": "json"
+      },
+      {
+        "id": "protected_artwork",
+        "purpose": "other",
+        "path": "res://modules/startup_main_menu/data/protected_artwork.json",
+        "format": "json",
+        "notes": "All 22 existing photographic files remain byte-for-byte unchanged; five primary menu images explicitly identified."
       }
     ]
   },
@@ -139,12 +194,12 @@
       "detail": "Godot scripts, scene navigation and Tween logic require Luau adaptation; no Roblox export has been performed."
     },
     {
-      "code": "missing_depot_thumbnails",
-      "detail": "No verified authored still images of the two game depots available. Neutral identity cards used; no other depot is substituted."
+      "code": "photo_not_game_render",
+      "detail": "Driver and passenger mode cards use the user-selected generated images 10769.png and 10770.png. All 15 station cards use attributed real-world photographs. Depot cards are illustrative AI-edited owner game screenshots with referenced trains; not mesh-exact V106 renders."
     },
     {
-      "code": "photo_not_game_render",
-      "detail": "Train, cab and station art uses attributed real-world reference photographs, not screenshots of the game; some stations use neutral cards."
+      "code": "canvas_shader_adaptation",
+      "detail": "Rounded photo mask and framing use a Godot canvas shader. Rebuild as rounded GUI clipping in a future Roblox adapter; source photographs are retained unchanged."
     }
   ],
   "extensions": {
@@ -160,11 +215,41 @@
       "loading": [
         "hold_startup",
         "set_startup_progress(completed,total,message)",
-        "finish_startup()"
+        "finish_startup()",
+        "world_load_progress(completed,total,message)",
+        "world_load_failed(message)",
+        "world_load_finished()"
       ],
       "accessibility": [
         "set_reduced_motion(enabled)"
       ]
+    },
+    "visual_design": {
+      "revision": "66.2",
+      "style_source": "res://modules/startup_main_menu/components/menu_style.gd",
+      "fonts": [
+        "res://modules/startup_main_menu/art/fonts/heading.ttf",
+        "res://modules/startup_main_menu/art/fonts/strong.ttf"
+      ],
+      "logo": "res://modules/startup_main_menu/art/metro_mark.svg",
+      "skyline": "res://modules/startup_main_menu/art/minsk_skyline.svg",
+      "selected_color": "#76ff13",
+      "secondary_color": "#58ceff",
+      "primary_buttons": "green gradient",
+      "mode_next_button": "red gradient",
+      "station_grid": "3 rows by 5 columns; bounded scroll area when readable card minima cannot fit",
+      "readiness": "Host binds the existing loader. Retired/unavailable world or unsupported location reports an error without a substitute spawn or false 100%."
+    },
+    "loading_presentation": {
+      "revision": "88",
+      "settings": "res://modules/startup_main_menu/loading/presentation.json",
+      "originals": "docs/source_materials/tz88/",
+      "timing_units": "seconds",
+      "audio_gain_units": "dB",
+      "images": "Ten approved sources, fitted to 1600x900 without cropping; lazy cached once per menu instance.",
+      "progress": "HTTP bytes summed across unmounted dependency packs; native threaded ResourceLoader progress for scene reading. Unmeasurable startup uses activity and actual stage messages. 100% requires gameplay readiness.",
+      "world_adapter": "Existing gameplay start_role with exact station lookup and authored Uruchye depot; apply_start_selection/startup_ready for a complete compatible world. Does not recreate the retired full_line package.",
+      "portability": "JSON configuration and originals retained; Canvas UI, tween/audio playback and ResourceLoader need a Luau implementation."
     }
   }
 }

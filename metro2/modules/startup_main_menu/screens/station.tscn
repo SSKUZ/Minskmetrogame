@@ -4,6 +4,6 @@
 
 [node name="StationScreen" type="VBoxContainer"]
 script = ExtResource("1")
-eyebrow = "02  /  ПАССАЖИР"
+eyebrow = "02 / ПАССАЖИР"
 heading = "ВЫБЕРИТЕ СТАНЦИЮ"
-caption = "Московская линия  •  Уручье — Малиновка  •  15 станций"
+caption = "Московская линия • Уручье — Малиновка • 15 станций"

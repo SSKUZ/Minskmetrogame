@@ -1,0 +1,28 @@
+{
+  "filename": "Minsk_Metro_2_approved_loading_10_sources.zip",
+  "bytes": 21284911,
+  "sha256": "35e13f4cae0174b44406134923c87add61e2275086d700c95fc42d1f461186bf",
+  "reassembly": "Concatenate parts in listed order to restore the unchanged original ZIP. Source only; excluded from runtime packages.",
+  "parts": [
+    {
+      "name": "approved_sources.zip.part01",
+      "bytes": 6000000,
+      "sha256": "6fc736a88484d9a68308d3bf63290e8c0a80ccb50523262b1e28ae19aaefb0b6"
+    },
+    {
+      "name": "approved_sources.zip.part02",
+      "bytes": 6000000,
+      "sha256": "3d33588495417accdd533c592c972dd2d7497b4f92f38fb96c18d8370552be7f"
+    },
+    {
+      "name": "approved_sources.zip.part03",
+      "bytes": 6000000,
+      "sha256": "7e73b1eb01932a552b6da92a18472827042e27c61cee9accaacd055f78018419"
+    },
+    {
+      "name": "approved_sources.zip.part04",
+      "bytes": 3284911,
+      "sha256": "cbb2173c4a9524b3847bcd993f18e0307d64b7949339016a1f4e10e8870d6aee"
+    }
+  ]
+}

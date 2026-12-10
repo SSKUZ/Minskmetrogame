@@ -4,6 +4,6 @@
 
 [node name="DepotScreen" type="VBoxContainer"]
 script = ExtResource("1")
-eyebrow = "01  /  МАШИНИСТ"
+eyebrow = "01 / МАШИНИСТ"
 heading = "ОТКУДА НАЧНЁМ РЕЙС?"
-caption = "Два электродепо. Начало вашего рабочего дня."
+caption = "Два электродепо — начало вашего рабочего дня."

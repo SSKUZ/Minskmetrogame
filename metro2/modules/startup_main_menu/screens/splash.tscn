@@ -4,6 +4,6 @@
 
 [node name="SplashScreen" type="VBoxContainer"]
 script = ExtResource("1")
-eyebrow = "ЗАПУСК СИМУЛЯТОРА"
-heading = "МИНСКОЕ МЕТРО 2.0"
-caption = "СИМУЛЯТОР МЕТРОПОЛИТЕНА"
+eyebrow = "СИМУЛЯТОР МЕТРО"
+heading = "МИНСКИЙ МЕТРОПОЛИТЕН 2.0"
+caption = "Подготовка интерфейса"

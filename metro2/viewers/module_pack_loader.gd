@@ -1,6 +1,9 @@
 extends Node
 ## Content-addressed optional packs. Browser HTTP caching handles reuse across visits.
 signal progress(message: String)
+signal measured_progress(completed: float, total: float, message: String)
+var _download_completed := 0
+var _download_total := 0
 var _manifest: Dictionary = {}
 var _mounted: Dictionary = {} # Godot 4.3 has no PCK unmount API.
 var _loading_module := false
@@ -88,6 +91,11 @@ func _ensure_module(key: String, consumer_ref: WeakRef, refresh_publication: boo
     var id := "v106" if key == "v106" or key.begins_with("car") else key
     if not _manifest.modules.has(id):
         return _fail("Модуль отсутствует в списке: " + id)
+    _download_completed = 0
+    _download_total = 0
+    for pack_id in _manifest.modules[id]:
+        if not _mounted.has(pack_id):
+            _download_total += int(_manifest.packs[pack_id].bytes)
     # Mount the selected module's complete dependency set before resolving any
     # image mappings. A later required pack may own an earlier pack's texture.
     # Streaming stations remain separate requests, outside this dependency set.
@@ -99,6 +107,7 @@ func _ensure_module(key: String, consumer_ref: WeakRef, refresh_publication: boo
             if not await _download_pack(str(pack_id), str(_manifest.names[id]), consumer_ref):
                 release_module_resources(id)
                 return false
+            _download_completed += int(_manifest.packs[pack_id].bytes)
     if id=="full_line" and not _current_gameplay_contract(): return false
     # Prepared station fragments resolve only their own material dependencies.
     # Eagerly warming every decorative texture defeats geometry-first streaming.
@@ -311,6 +320,7 @@ func _fetch_chunk(info: Dictionary, target: String, title: String, offset: int, 
             last_report=Time.get_ticks_msec()
             var waiting: String = " · ожидание сети %d с" % int(stalled/1000) if resumable and stalled>5000 else ""
             progress.emit("Загрузка %s: %d%% · часть %d/%d · %.1f/%.1f МБ%s%s" % [title,mini(100,int((offset+received)*100/ maxi(1,total))),part,parts,float(offset+received)/1048576.0,float(total)/1048576.0," · попытка %d/6" % (attempt+1) if resumable else (" · повтор %d" % (attempt+1) if attempt>0 else ""),waiting])
+            measured_progress.emit(float(_download_completed + offset + mini(received, int(info.bytes))), float(_download_total), "Загрузка ресурсов: " + title)
         if stalled>stall_limit:
             _last_download_error="Нет новых данных %d с" % int(stalled/1000)
             print("V106_DOWNLOAD_STALL part=",part," bytes=",received," attempt=",attempt+1)

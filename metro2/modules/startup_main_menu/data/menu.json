@@ -25,17 +25,21 @@
       "id": "driver",
       "title": "МАШИНИСТ",
       "description": "Управляйте поездом Минского метрополитена",
-      "image": "cab",
-      "tag": "01  /  В КАБИНЕ",
-      "color": "dc354a"
+      "image": "mode_driver",
+      "tag": "В КАБИНЕ",
+      "color": "dc354a",
+      "image_status": "user_selected_generated_artwork",
+      "image_focus_y": 0.22,
+      "image_fit": "contain"
     },
     {
       "id": "passenger",
       "title": "ПАССАЖИР",
-      "description": "Исследуйте станции и путешествуйте по метрополитену",
-      "image": "malinovka",
-      "tag": "02  /  В ГОРОДЕ",
-      "color": "529fff"
+      "description": "Исследуйте станции и путешествуйте по метро.",
+      "image": "mode_passenger",
+      "tag": "НА ПЛАТФОРМЕ",
+      "color": "529fff",
+      "image_status": "user_selected_generated_artwork"
     }
   ],
   "depots": [
@@ -46,7 +50,7 @@
       "line_id": "moskovskaya",
       "image": "depot",
       "color": "dc354a",
-      "image_status": "unavailable",
+      "image_status": "edited_owner_screenshot",
       "fallback_symbol": "У"
     },
     {
@@ -56,7 +60,7 @@
       "line_id": "moskovskaya",
       "image": "depot_malinovka",
       "color": "dc354a",
-      "image_status": "unavailable",
+      "image_status": "edited_owner_screenshot",
       "fallback_symbol": "М"
     }
   ],
@@ -115,7 +119,7 @@
       "line_id": "moskovskaya",
       "image": "yakuba_kolasa",
       "color": "529fff",
-      "image_status": "unavailable"
+      "image_status": "real_reference_photo"
     },
     {
       "id": "ploshchad_pobedy",
@@ -147,7 +151,7 @@
       "line_id": "moskovskaya",
       "image": "institut_kultury",
       "color": "529fff",
-      "image_status": "unavailable"
+      "image_status": "real_reference_photo"
     },
     {
       "id": "grushevka",
@@ -155,7 +159,7 @@
       "line_id": "moskovskaya",
       "image": "grushevka",
       "color": "529fff",
-      "image_status": "unavailable"
+      "image_status": "real_reference_photo"
     },
     {
       "id": "mihalovo",
@@ -163,7 +167,7 @@
       "line_id": "moskovskaya",
       "image": "mihalovo",
       "color": "529fff",
-      "image_status": "unavailable"
+      "image_status": "real_reference_photo"
     },
     {
       "id": "petrovshchina",
@@ -171,7 +175,7 @@
       "line_id": "moskovskaya",
       "image": "petrovshchina",
       "color": "529fff",
-      "image_status": "unavailable"
+      "image_status": "real_reference_photo"
     },
     {
       "id": "malinovka",
@@ -186,9 +190,6 @@
     "missing_thumbnail": "neutral_identity_card",
     "no_runtime_world_loading": true,
     "photo_attribution": "res://modules/startup_main_menu/images/sources.json",
-    "missing_depot_images": [
-      "depot",
-      "depot_malinovka"
-    ]
+    "missing_depot_images": []
   }
 }

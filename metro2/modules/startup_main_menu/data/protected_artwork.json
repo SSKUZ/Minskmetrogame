@@ -1,0 +1,148 @@
+{
+  "source_commit": "82454be26d8c84415962512b3dcee5aaa894d5de",
+  "latest_change_note": "The latest source commit added two mode photos. Protect both, the two approved depot images and the startup image; also retain every existing station photo.",
+  "primary": [
+    {
+      "path": "res://modules/startup_main_menu/images/depot.jpg",
+      "sha256": "dd13dd2d8ae0b06af8c03668d0909b19e505999573324d5fe834e08fa69947a1",
+      "bytes": 291129,
+      "role": "Uruchye depot"
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/depot_malinovka.jpg",
+      "sha256": "ac6dcc8b536e4b7b7d07377fef0d7510b3ffe944e8499d36033af10c90927fc7",
+      "bytes": 301143,
+      "role": "Malinovka depot"
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/mode_driver.jpg",
+      "sha256": "bf9f845c310ef762c08eb7d87cd183a667a8a93741defc1ba7ffdce0a73dba4b",
+      "bytes": 198728,
+      "role": "driver mode"
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/mode_passenger.jpg",
+      "sha256": "ad12b81970debfb63cc97560c135e8a5fb9fe6457dc3f05b24d8230b97fb0eaf",
+      "bytes": 181741,
+      "role": "passenger mode"
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/train.jpg",
+      "sha256": "6875c5823a29f9e3a16c71cb2348341c56f1d5a88116b99a0145d8d0545b77ec",
+      "bytes": 572035,
+      "role": "startup train background"
+    }
+  ],
+  "all_photographs": [
+    {
+      "path": "res://modules/startup_main_menu/images/akademiya_nauk.jpg",
+      "sha256": "7ef363a6874fc211d5784732958d9d80412ca52c20c578400e4ff320c86b049c",
+      "bytes": 90904
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/borisovsky_trakt.jpg",
+      "sha256": "8f8961341544b58e64636bee05c2aa82db7a273984c06ea1d7eae7d18341402d",
+      "bytes": 63573
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/depot.jpg",
+      "sha256": "dd13dd2d8ae0b06af8c03668d0909b19e505999573324d5fe834e08fa69947a1",
+      "bytes": 291129
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/depot_malinovka.jpg",
+      "sha256": "ac6dcc8b536e4b7b7d07377fef0d7510b3ffe944e8499d36033af10c90927fc7",
+      "bytes": 301143
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/grushevka.jpg",
+      "sha256": "bba3789528e8e0b3efb63c0caab6ccc0714c2f39b6effa563550703d21008f5f",
+      "bytes": 127516
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/institut_kultury.jpg",
+      "sha256": "9784ee23a99e911f5ad1b1c21291597b0aec65de4675a3015e4153e030b7c37b",
+      "bytes": 207425
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/malinovka.jpg",
+      "sha256": "2f5fe8ee5caaac430b92c394ac9a04a4d114081154c7c1d6117b36ec0c263006",
+      "bytes": 204391
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/mihalovo.jpg",
+      "sha256": "f46f88b1701432397454026545cf6b2fc6952dff91c68e8fafae20b19e2557f2",
+      "bytes": 52575
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/mode_driver.jpg",
+      "sha256": "bf9f845c310ef762c08eb7d87cd183a667a8a93741defc1ba7ffdce0a73dba4b",
+      "bytes": 198728
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/mode_passenger.jpg",
+      "sha256": "ad12b81970debfb63cc97560c135e8a5fb9fe6457dc3f05b24d8230b97fb0eaf",
+      "bytes": 181741
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/moskovskaya.jpg",
+      "sha256": "72e29cb801de925da95660bdb3f0349c12e233edeea149df65fde6e0b3e6f764",
+      "bytes": 129844
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/oktyabrskaya.jpg",
+      "sha256": "961a4ea541ea8f236ec71e04aed6d5dc457057e572d9b0e0a6516a8204b6c5e9",
+      "bytes": 68775
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/park_chelyuskintsev.jpg",
+      "sha256": "0aee2b96abcb0cd4c9d79e251700a0847996cb121deaa384e045da4ac027201e",
+      "bytes": 128177
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/petrovshchina.jpg",
+      "sha256": "f7d3377d3ef8798450ff5180cdbdfcc3c7262a801ee2a2cbdaa7fe839fc00ea3",
+      "bytes": 185076
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/ploshchad_lenina.jpg",
+      "sha256": "d9e2e639bfd5e255553e17f6660cdd2049c32732c6628981b3fac1bd48651366",
+      "bytes": 94524
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/ploshchad_pobedy.jpg",
+      "sha256": "8b2a35f92e24916e1c83e15252cde94e5de63b7b998e282dbb6fa18a96ab3f1b",
+      "bytes": 142790
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/source/depot.jpg",
+      "sha256": "92ff8166d9c531232fde3423d9f3a39aaa96e096c50feb452ae0b8f866d57e5d",
+      "bytes": 120735
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/source/depot_malinovka.jpg",
+      "sha256": "03074340ce8ab61c79a1bc2e95ca692df22d3b70c0e3e2bfd74974f15888ea81",
+      "bytes": 157702
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/train.jpg",
+      "sha256": "6875c5823a29f9e3a16c71cb2348341c56f1d5a88116b99a0145d8d0545b77ec",
+      "bytes": 572035
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/uruchye.jpg",
+      "sha256": "c9ed30f440cb7bad4071abf73abe17e71bbc5928099c3cf15db8f40dbd730ae6",
+      "bytes": 106553
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/vostok.jpg",
+      "sha256": "82b65ff26059d3df52f10464733116d2b0e5a5f267c1c563c4eaa80cab331a02",
+      "bytes": 86694
+    },
+    {
+      "path": "res://modules/startup_main_menu/images/yakuba_kolasa.jpg",
+      "sha256": "373dfad0b6fbf27c0060924702d130e5d616e3db2e286ca56443137ab28c51d6",
+      "bytes": 232218
+    }
+  ]
+}

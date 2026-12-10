@@ -58,6 +58,8 @@ func _ready() -> void:
         var key := str(selected) if selected!=null else ""
         if Catalog.SCENES.has(key) or key in ["car1","car2","car3","car4"]:
             call_deferred("open_module",key)
+        elif key.is_empty():
+            call_deferred("open_module", "startup_main_menu")
 
 func _create_world() -> void:
     var world := WorldEnvironment.new()
@@ -230,6 +232,11 @@ func open_module(key: String) -> void:
     if key=="startup_main_menu":
         active_module.set("viewer_embedded",true)
         active_module.connect("exit_requested",_close_startup_menu)
+        var launcher: Node = active_module.call("create_world_launcher", self, _pack_loader, Catalog.SCENES)
+        add_child(launcher)
+        active_module.call("set_launch_handler", Callable(launcher, "launch"))
+        active_module.tree_exited.connect(func():
+            if is_instance_valid(launcher): launcher.queue_free())
     add_child(active_module)
     if key=="passenger_npc_viewer":
         active_module.configure_viewer(rig,_pack_loader,_environment,_sun)
@@ -361,6 +368,17 @@ func open_module(key: String) -> void:
     if _resume_connections:
         _resume_connections=false
         if not _connection_binding.is_empty(): call_deferred("_toggle_tunnel_connections")
+
+func accept_startup_world(source_menu: Node3D, prepared_world: Node3D) -> void:
+    if active_module != source_menu: return
+    active_module = prepared_world
+    active_key = "full_line"
+    # Gameplay already assigned its authored camera and controls.
+    rig.enabled = false
+    rig.clear_gestures()
+    source_menu.queue_free()
+    busy = false
+    _publish_state()
 
 func _close_startup_menu() -> void:
     if active_key!="startup_main_menu" or busy: return

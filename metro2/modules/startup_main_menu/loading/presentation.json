@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "aspect_ratio": [
+    16,
+    9
+  ],
+  "slide_seconds": 3.0,
+  "crossfade_seconds": 0.5,
+  "music_fade_seconds": 0.45,
+  "menu_volume_db": -23.0,
+  "loading_volume_db": -22.0,
+  "menu_music": "res://modules/startup_main_menu/loading/audio/menu.ogg",
+  "loading_music": "res://modules/startup_main_menu/loading/audio/loading.ogg",
+  "initialization_timeout_seconds": 120.0,
+  "world_module": "full_line",
+  "slides": [
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_01.jpg",
+      "title": "Малиновка — поезд",
+      "source": "originals/loading_01.png",
+      "sha256_original": "294e99565496aca7f209c42d672a34a0b262d7072cd840446e9c33f81e190b5f"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_02.jpg",
+      "title": "Кабина — тоннель",
+      "source": "originals/loading_02.png",
+      "sha256_original": "0406657475f2536b8e40717ccf643c0f0be815dc7d105e295174f215b5d4e74a"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_03.jpg",
+      "title": "Уручча — тоннель",
+      "source": "originals/loading_03.png",
+      "sha256_original": "632c64e28f5f6286f873d3cefef0e0471e08b704f56a1beb03e135e275417e2d"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_04.jpg",
+      "title": "Семья на платформе",
+      "source": "originals/loading_04.png",
+      "sha256_original": "6b2e5f35a6c274944cc321c2639548733fcf5c5f13726663f773e79adb5a0bc0"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_05.jpg",
+      "title": "Платформа — пассажиры",
+      "source": "originals/loading_05.png",
+      "sha256_original": "e2b8565345313def1150f40a84549780fab6f422c109d43e9676dc79f9b2e472"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_06.jpg",
+      "title": "Электродепо",
+      "source": "originals/loading_06.png",
+      "sha256_original": "45aa72b6273ecbef3538f17a68b50efe77a7b340c19bbf8eb749d00070d8df0a"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_07.jpg",
+      "title": "Последний поезд",
+      "source": "originals/loading_07.png",
+      "sha256_original": "8df50a203ea0f5b936bd18906d1335b24485624708f913667ca0848051d63230"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_08.jpg",
+      "title": "Подвиг народа — ночной город",
+      "source": "originals/loading_08.png",
+      "sha256_original": "62899d9bf7bcfbbdd0cc534aa4f38a07a16acbc6ceaebed76330800d80b1baf9"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_09.jpg",
+      "title": "Поезд сверху и сбоку",
+      "source": "originals/loading_09.png",
+      "sha256_original": "f5603d602895216a26458caa4e97597d49af44f8d7e506f681806922b80b8c15"
+    },
+    {
+      "path": "res://modules/startup_main_menu/loading/images/loading_10.jpg",
+      "title": "Салон вагона",
+      "source": "originals/loading_10.png",
+      "sha256_original": "700d46522e03a2d975dc68e6598e0cc228e182b8318f19ec49958836b303f72d"
+    }
+  ]
+}
