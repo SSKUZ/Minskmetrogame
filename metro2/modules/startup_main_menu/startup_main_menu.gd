@@ -81,6 +81,7 @@ func _ready() -> void:
     _ui_scale = clampf(float(_preferences.get_value("ui","scale",1.0)),0.85,1.15)
     _sfx = MenuSfx.new()
     add_child(_sfx)
+    get_tree().node_added.connect(_on_menu_node_added)
     _build_shell()
     get_viewport().size_changed.connect(_layout)
     _layout()
@@ -97,6 +98,25 @@ func _ready() -> void:
     _prepared = true
     module_prepared.emit()
     if not hold_startup: finish_startup()
+
+func _on_menu_node_added(node: Node) -> void:
+    if node is Button:
+        var button := node as Button
+        button.pressed.connect(func():
+            if not is_instance_valid(button) or not is_instance_valid(_sfx): return
+            if not _root.is_ancestor_of(button): return
+            var label := button.text.to_lower()
+            var kind := "button"
+            if label.contains("назад") or label.contains("вернут") or label.contains("модулям"):
+                kind = "back"
+            elif label.contains("начать"):
+                kind = "launch" if _screen_key == "confirmation" else "forward"
+            elif label.contains("далее"):
+                kind = "forward"
+            elif label.is_empty():
+                kind = "select"
+            _sfx.play(kind)
+        )
 
 func get_selection() -> Dictionary:
     return _selection.to_dictionary()
@@ -173,9 +193,7 @@ func _build_shell() -> void:
     _exit.custom_minimum_size = Vector2(158,32)
     _exit.add_theme_font_size_override("font_size",14)
     _root.add_child(_exit)
-    _exit.pressed.connect(func():
-        _sfx.play("back")
-        exit_requested.emit())
+    _exit.pressed.connect(func():exit_requested.emit())
     _host = Control.new()
     Style.full(_host,_root)
     _host.offset_left = 36
@@ -316,17 +334,17 @@ func _show_screen(key: String) -> void:
         var reveal_delay: float = 0.0 if _reduced_motion else 0.08 + index * gap
         _cards[index].reveal(reveal_delay, 0.01 if _reduced_motion else duration)
         if not _reduced_motion:
-            _play_reveal_after(reveal_delay, current_epoch)
+            _play_reveal_after(reveal_delay, current_epoch, key == "station")
     if not _cards.is_empty():
         var focus_target: Card = _cards[0]
         for card in _cards:
             if card.item_id == _selection.place_id: focus_target = card
         focus_target.focus_card()
 
-func _play_reveal_after(delay: float, epoch: int) -> void:
+func _play_reveal_after(delay: float, epoch: int, station: bool) -> void:
     await get_tree().create_timer(delay).timeout
     if is_inside_tree() and epoch == _epoch and is_instance_valid(_sfx):
-        _sfx.play("reveal")
+        _sfx.play("station_reveal" if station else "reveal")
 
 func _build_splash() -> void:
     _screen.title_label.add_theme_font_size_override("font_size", 60)
@@ -396,14 +414,12 @@ func _build_modes() -> void:
 func _choose_mode(mode: String) -> void:
     if mode not in ["driver","passenger"]:return
     _pending_mode = mode
-    _sfx.play("select")
     for card in _cards:card.set_selected(card.item_id==mode)
     _mode_next.disabled = false
 
 func _continue_mode() -> void:
     if _pending_mode not in ["driver","passenger"]:return
     _selection.clear(_pending_mode)
-    _sfx.play("select")
     _show_screen("depot" if _pending_mode=="driver" else "station")
 
 func _build_places(items: Array, compact: bool) -> void:
@@ -460,7 +476,6 @@ func _choose_place(id: String) -> void:
     if item.is_empty(): return
     _selection.choose(str(item.id), str(item.get("line_id", "")), "depot" if _selection.mode == "driver" else "station")
     _remembered[_selection.mode] = id
-    _sfx.play("select")
     for card in _cards: card.set_selected(card.item_id == id)
     _info.text = str(item.title)
     _info.add_theme_color_override("font_color",Style.GREEN)
@@ -470,7 +485,6 @@ func _choose_place(id: String) -> void:
 
 func _confirm() -> void:
     if not _selection.is_complete(): return
-    _sfx.play("select")
     _show_screen("confirmation")
     selection_confirmed.emit(get_selection())
 
@@ -509,7 +523,6 @@ func _build_confirmation() -> void:
     _screen.footer.add_child(launch)
 
 func _go_back() -> void:
-    _sfx.play("back")
     if is_instance_valid(_modal_overlay):
         _close_modal()
         return
@@ -522,6 +535,7 @@ func _go_back() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("ui_cancel"):
+        _sfx.play("back")
         _go_back()
         get_viewport().set_input_as_handled()
 
@@ -589,7 +603,6 @@ func set_launch_handler(handler: Callable) -> void:
 
 func _request_launch() -> void:
     if not _selection.is_complete():return
-    _sfx.play("launch")
     if _launch_handler.is_valid():
         _launch_handler.call(get_selection())
         launch_requested.emit(get_selection())
@@ -617,6 +630,8 @@ func _update_fullscreen_label() -> void:
         _fullscreen.tooltip_text = "Полноэкранный режим" if not _fullscreen.disabled else "Браузер ограничил полноэкранный режим"
 
 func _exit_tree() -> void:
+    if get_tree().node_added.is_connected(_on_menu_node_added):
+        get_tree().node_added.disconnect(_on_menu_node_added)
     if OS.has_feature("web") and _fullscreen_callback != null:
         JavaScriptBridge.get_interface("document").removeEventListener("fullscreenchange",_fullscreen_callback)
 
