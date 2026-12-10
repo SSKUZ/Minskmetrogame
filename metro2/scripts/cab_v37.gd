@@ -77,6 +77,8 @@ func initialize(owner_game: Node3D, lead: Node3D, door_system: Node) -> void:
     game = owner_game
     doors = door_system
     position = POSITION
+    active_head = lead
+    active_trip_direction = 1
     _hide_old_interior(lead)
     preload("res://scripts/cab_view_cleanup_v37.gd").apply(lead)
     model = CAB_SCENE.instantiate() as Node3D
@@ -333,6 +335,40 @@ func _hide_old_interior(lead: Node3D) -> void:
         if bounds.position.z > -9.6 and bounds.end.z < -6.4 and bounds.position.y > 0.87 and bounds.end.y < 3.7 and bounds.position.x > -1.39 and bounds.end.x < 1.39:
             if absf(bounds.get_center().x) > 1.25 and bounds.size.y > 0.5: continue
             mesh.hide()
+
+var active_head: Node3D
+var active_trip_direction: int = 1
+
+func bind_trip_direction(travel_direction: int, control_transfer: bool = false) -> bool:
+    # Engine +1 travels toward decreasing route Z (Malinovka), -1 toward Uruchye.
+    # This is an assigned trip direction, never a velocity sign.
+    if travel_direction not in [-1,1] or not ready_for_play: return false
+    var consist: Node3D = game.get("train") as Node3D
+    var car: Node3D = consist.get_node_or_null("OriginalV106Car01" if travel_direction==1 else "OriginalV106Car04") as Node3D
+    if car == null: return false
+    if active_head==car: return true
+    if absf(float(game.get("speed")))>.05: return false
+    if game.has_method("driver_has_control") and game.driver_has_control() and not control_transfer: return false
+    var frame: Node3D = car
+    if travel_direction==-1:
+        # Same authored reversed/translated frame already used by _install_video.
+        var housing: Node3D = car.find_child("mirror-right",true,false) as Node3D
+        if housing==null or not housing.get_parent() is Node3D: return false
+        frame = housing.get_parent() as Node3D
+    var anchor: Node3D = frame.get_node_or_null("ActiveCabMount") as Node3D
+    if anchor == null:
+        anchor = Marker3D.new()
+        anchor.name = "ActiveCabMount"
+        anchor.position = POSITION
+        anchor.set_meta("functional_point",{"kind":"cab_mount","car":str(car.name),"units":"metres","trip_direction":travel_direction})
+        frame.add_child(anchor)
+    cancel_interaction()
+    reparent(anchor,false)
+    transform = Transform3D.IDENTITY
+    active_head = car
+    active_trip_direction = travel_direction
+    game.set_meta("active_cab",{"car":str(car.name),"direction":travel_direction,"mount":str(anchor.get_path())})
+    return true
 
 func eye_in_train() -> Vector3:
     return (game.get("train") as Node3D).to_local(to_global(EYE))
