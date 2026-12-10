@@ -124,11 +124,8 @@ func _reading_wrist(weight: float) -> void:
     if _prop_activity==1:
         var forearm: Transform3D=_pose("rightforearm")
         var fingers: Vector3=(hand.origin-forearm.origin).normalized()
-        # At most ten degrees of extension, rather than a vertical palm on a
-        # nearly horizontal forearm. Native +Y follows the fingers.
-        var lift: Quaternion=Quaternion(fingers,Vector3.UP)
-        var lift_angle: float=fingers.angle_to(Vector3.UP)
-        fingers=Quaternion.IDENTITY.slerp(lift,minf(1.0,.17/maxf(lift_angle,.001)))*fingers
+        # Native +Y follows the fingers, exactly along the forearm.
+        # Rotate the palm around this axis without flexing the wrist.
         var face: Vector3=_reading_eye()
         var normal: Vector3=face-hand.origin
         normal=(normal-fingers*normal.dot(fingers)).normalized()
@@ -254,9 +251,18 @@ func _process(delta: float) -> void:
         var variant: float=float(abs(agent.id)%4)
         var target: Vector3=shoulder+Vector3(.055+variant*.006,-.17+(-.025 if seated else 0.0),.245+variant*.008)
         if _prop_activity==1:
-            target=shoulder+Vector3(.045+variant*.004,-.13+(-.025 if seated else 0.0),.35+variant*.006)
+            var upper_length: float=shoulder.distance_to(_pose("rightforearm").origin)
+            var fore_length: float=_pose("rightforearm").origin.distance_to(_pose("righthand").origin)
+            var face_x: float=_reading_eye().x
+            # Bring the palm toward the face's centre line, accounting for
+            # the handset extending past the wrist along the straight hand.
+            var wrist_x: float=lerpf(shoulder.x,face_x,fore_length/(fore_length+.098))
+            var drop: float=upper_length*.80
+            var lateral: float=wrist_x-shoulder.x
+            var reach: float=sqrt(maxf(.0001,upper_length*upper_length+fore_length*fore_length-lateral*lateral-drop*drop))
+            target=Vector3(wrist_x,shoulder.y-drop,shoulder.z+reach)
         target.y+=sin(age*.55+phase)*.0025
-        _arm("right",target,blend*activity_blend,115.0 if _prop_activity==1 else -1.0)
+        _arm("right",target,blend*activity_blend,90.0 if _prop_activity==1 else -1.0)
         _reading_wrist(blend*activity_blend)
         if _prop_activity==1:
             skeleton.force_update_all_bone_transforms()
