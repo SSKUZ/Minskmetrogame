@@ -4,3 +4,4 @@
 
 [node name="V106TrainModule" type="Node3D"]
 script = ExtResource("1")
+# TZ88: refresh V106 package with compact audio and retired advertising payloads.
