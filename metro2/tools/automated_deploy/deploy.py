@@ -448,7 +448,32 @@ def build(key):
             if side.exists():side.write_text(side.read_text().replace('mipmaps/generate=false','mipmaps/generate=true'))
     from static_world.prepare import prepare_speech, compile_world, prepare_benches
     if key in route_ids: prepare_benches(stage)
-    prepare_speech(ROOT,stage,key,copied)
+    # V106: keep the original Ogg for unsegmented announcements. Preparing
+    # those 69 full-length PCM copies adds no playback value and bloats PCK.
+    # Preserve the segmented announcements and every catalogue/event mapping.
+    retired_audio_ids=set()
+    if key=='v106':
+        catalog_path=stage/'audio/data/audio_catalog.json'
+        catalog=json.loads(catalog_path.read_text())
+        retired_audio_ids={a['event_id'] for a in catalog.get('assets',[])
+                           if a.get('category')=='announcer' and a.get('verified') is True
+                           and not a.get('playback_segments')}
+        reduced=dict(catalog)
+        reduced['assets']=[a for a in catalog.get('assets',[])
+                           if a.get('event_id') not in retired_audio_ids]
+        catalog_path.write_text(json.dumps(reduced,ensure_ascii=False))
+        prepare_speech(ROOT,stage,key,copied)
+        prepared=json.loads(catalog_path.read_text())
+        prepared_by_id={a['event_id']:a for a in prepared.get('assets',[])}
+        for asset in catalog.get('assets',[]):
+            if asset.get('event_id') in retired_audio_ids:
+                asset.pop('prepared_resource',None)
+            elif asset.get('event_id') in prepared_by_id:
+                replacement_resource=prepared_by_id[asset['event_id']].get('prepared_resource')
+                if replacement_resource:asset['prepared_resource']=replacement_resource
+        catalog_path.write_text(json.dumps(catalog,ensure_ascii=False))
+    else:
+        prepare_speech(ROOT,stage,key,copied)
     refresh_embedded_image_imports(stage,copied)
     driver({'mode':'prepare'},stage,key+'-prepare-saved-models')
     native(['--editor','--path',str(stage),'--import'],CI/'logs'/(key+'-import.log'))
@@ -464,6 +489,27 @@ def build(key):
     if key=='full_line':
         live_base={'res://'+name for name in copied if name.startswith('modules/line/prebuilt/base/')}
         own=[name for name in own if not name.startswith('res://modules/line/prebuilt/base/') or name in live_base]
+    if key=='v106':
+        # The packer retains every prior base_file unless explicitly filtered.
+        # Remove stale imported PCM and legacy V46 ad payload/mappings from the
+        # V106 pack only; never delete portable source files from Git.
+        def obsolete_v106(path):
+            name=path.removeprefix('res://')
+            if any(name.startswith('audio/prebuilt/'+event+'.wav.') for event in retired_audio_ids):
+                return True
+            if name.startswith('.godot/imported/'):
+                imported=name.split('/')[-1]
+                if imported.endswith('.sample') and any(imported.startswith(event+'.wav-') for event in retired_audio_ids):
+                    return True
+                if imported.endswith('.ctex') and any(imported.startswith(f'ad_{n:02d}.svg-') for n in range(1,21)):
+                    return True
+            if any(name in {f'assets/saloon_v46/ad_{n:02d}.svg.import',
+                            f'assets/saloon_v46/ad_{n:02d}.svg.remap'} for n in range(1,21)):
+                return True
+            return False
+        own=[path for path in own if not obsolete_v106(path)]
+        copied=[path for path in copied if not obsolete_v106('res://'+path)
+                and not (path.startswith('assets/saloon_v46/ad_') and path.endswith('.svg'))]
     control={'mode':'pack','destination':str(stage),'output':str(bundle/'module.pck'),'base_files':own,'sources':copied,'deleted':spec['deleted'],'foreign_files':sorted(foreign),'resources':str(bundle/'resources.json'),'boot':key=='boot'}
     # Compiler entry points are build tools, not runtime dependencies.
     control['sources']=[name for name in control['sources'] if name not in {
