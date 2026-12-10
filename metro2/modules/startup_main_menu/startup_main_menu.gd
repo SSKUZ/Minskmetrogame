@@ -57,7 +57,6 @@ var _cards: Array[Card] = []
 var _credits_panel: PanelContainer
 var _reduced_motion := false
 var _brand: Control
-var _fullscreen: Button
 var _header_train: TextureRect
 var _skyline: TextureRect
 var _settings_button: Button
@@ -71,7 +70,6 @@ var _launch_note: Label
 var _launch_handler: Callable
 var _preferences := ConfigFile.new()
 var _ui_scale := 1.0
-var _fullscreen_callback: JavaScriptObject
 var _sfx: Node
 var _presentation: Presentation
 var _launching := false
@@ -184,13 +182,6 @@ func _build_shell() -> void:
     _root.add_child(_header_train)
     _step = Style.label("",18,Style.WHITE,false,true)
     _root.add_child(_step)
-    _fullscreen = Style.button("На весь экран",false,"blue","fullscreen")
-    _root.add_child(_fullscreen)
-    _fullscreen.pressed.connect(_toggle_fullscreen)
-    if OS.has_feature("web"):
-        _fullscreen_callback = JavaScriptBridge.create_callback(func(_args):_update_fullscreen_label())
-        JavaScriptBridge.get_interface("document").addEventListener("fullscreenchange",_fullscreen_callback)
-    _update_fullscreen_label()
     _back = Style.button("ВЕРНУТЬСЯ К ВЫБОРУ",false,"blue","back")
     _root.add_child(_back)
     _back.z_index = 20
@@ -253,13 +244,6 @@ func _layout() -> void:
     var narrow := _root.size.x<1100
     _brand.position = Vector2(26,7)
     _brand.size = Vector2(minf(405,_root.size.x-128) if narrow else 510,94)
-    _fullscreen.position = Vector2(_root.size.x-354,20)
-    _fullscreen.size = Vector2(326,58)
-    _fullscreen.custom_minimum_size.x = 64 if _root.size.x<860 else 326
-    if _root.size.x<860:
-        _fullscreen.position.x = _root.size.x-92
-        _fullscreen.size.x = 64
-    _fullscreen.add_theme_font_size_override("font_size",18)
     _header_train.position = Vector2(572,22)
     _header_train.size = Vector2(48,58)
     _step.position = Vector2(639,38)
@@ -279,7 +263,6 @@ func _layout() -> void:
     if is_instance_valid(_footer_spacer):
         _footer_spacer.custom_minimum_size.x = 162 if narrow else 338
     _fit_gallery()
-    _update_fullscreen_label()
 
 func _set_background(id: String) -> void:
     if _background_tween != null: _background_tween.kill()
@@ -653,26 +636,9 @@ func _return_from_loading() -> void:
     _root.show()
     _presentation.start_menu()
 
-func _toggle_fullscreen() -> void:
-    if OS.has_feature("web"):
-        JavaScriptBridge.eval("if(document.fullscreenElement){document.exitFullscreen().catch(function(){});}else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen().catch(function(){});} null;",true)
-    else:
-        var full := DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
-        DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
-        _update_fullscreen_label()
-
-func _update_fullscreen_label() -> void:
-    var full := bool(JavaScriptBridge.eval("Boolean(document.fullscreenElement)",true)) if OS.has_feature("web") else DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
-    _fullscreen.text = "" if _root.size.x<860 else "Выйти из всего экрана" if full else "На весь экран"
-    if OS.has_feature("web"):
-        _fullscreen.disabled = not bool(JavaScriptBridge.eval("Boolean(document.fullscreenEnabled)",true))
-        _fullscreen.tooltip_text = "Полноэкранный режим" if not _fullscreen.disabled else "Браузер ограничил полноэкранный режим"
-
 func _exit_tree() -> void:
     if get_tree().node_added.is_connected(_on_menu_node_added):
         get_tree().node_added.disconnect(_on_menu_node_added)
-    if OS.has_feature("web") and _fullscreen_callback != null:
-        JavaScriptBridge.get_interface("document").removeEventListener("fullscreenchange",_fullscreen_callback)
 
 func _close_modal() -> void:
     if is_instance_valid(_modal_overlay):
