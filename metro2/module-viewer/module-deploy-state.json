@@ -141,8 +141,8 @@
       "dependencies": []
     },
     "startup_main_menu": {
-      "source_commit": "691526be516fd7cd263bd0065fd4ee2b96a8a238",
-      "pack_sha256": "11da4abb1fd5016fc4af5a34b4ae53d3c7e0f8763a3286c02aebc4a55e965133",
+      "source_commit": "ca9a922e40340776e41e570a928a2fe25214f3e5",
+      "pack_sha256": "f87662dc8fa75e75b8471affda460f57c18b2e59590c998911a955fa5d82d83c",
       "category": "module",
       "scene": "modules/startup_main_menu/startup_main_menu.tscn",
       "dependencies": []
@@ -179,8 +179,8 @@
     }
   },
   "boot": {
-    "source_commit": "0a815a724f9a7c8b349e4db0d3d27585b08796ee",
-    "file": "boot-00758aa0a95b55995dab.pck",
-    "bytes": 311712
+    "source_commit": "ca9a922e40340776e41e570a928a2fe25214f3e5",
+    "file": "boot-d9a8bbe1e18a7c827be3.pck",
+    "bytes": 313088
   }
 }

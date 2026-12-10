@@ -786,9 +786,9 @@
       "world_files": []
     },
     "startup_main_menu": {
-      "file": "startup_main_menu-11da4abb1fd5016fc4af.pck",
-      "sha256": "11da4abb1fd5016fc4af5a34b4ae53d3c7e0f8763a3286c02aebc4a55e965133",
-      "bytes": 23251904,
+      "file": "startup_main_menu-f87662dc8fa75e75b847.pck",
+      "sha256": "f87662dc8fa75e75b8471affda460f57c18b2e59590c998911a955fa5d82d83c",
+      "bytes": 38936480,
       "warmup": [
         "res://modules/startup_main_menu/art/blue_button.svg",
         "res://modules/startup_main_menu/art/green_button.svg",
@@ -828,9 +828,47 @@
         "res://modules/startup_main_menu/images/train.jpg",
         "res://modules/startup_main_menu/images/uruchye.jpg",
         "res://modules/startup_main_menu/images/vostok.jpg",
-        "res://modules/startup_main_menu/images/yakuba_kolasa.jpg"
+        "res://modules/startup_main_menu/images/yakuba_kolasa.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_01.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_02.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_03.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_04.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_05.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_06.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_07.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_08.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_09.jpg",
+        "res://modules/startup_main_menu/loading/images/loading_10.jpg"
       ],
-      "world_files": []
+      "world_files": [],
+      "chunks": [
+        {
+          "file": "startup_main_menu-part-a22d30bc6dcfc8359816.bin",
+          "bytes": 8388608,
+          "sha256": "a22d30bc6dcfc83598169bcec14c8d6a7f925a4c9d4d79af5adaee1295ae2178"
+        },
+        {
+          "file": "startup_main_menu-part-91ac9c1df471e85d2c47.bin",
+          "bytes": 8388608,
+          "sha256": "91ac9c1df471e85d2c4755b3573ccab8c8de42934927594e073bf02230c8fe5a"
+        },
+        {
+          "file": "startup_main_menu-part-219a3a496fb23a8afc8a.bin",
+          "bytes": 8388608,
+          "sha256": "219a3a496fb23a8afc8a977746076ad65a64973d0ab3f6852a54b22d979b28ae"
+        },
+        {
+          "file": "startup_main_menu-part-842d53e7125f54473155.bin",
+          "bytes": 8388608,
+          "sha256": "842d53e7125f54473155226b29fc989f5c3db5aa70f43be8368a7dfa3d3ba36f"
+        },
+        {
+          "file": "startup_main_menu-part-a76cafae8c9b6997dddb.bin",
+          "bytes": 5382048,
+          "sha256": "a76cafae8c9b6997dddb308ab94f96066c11366a6cd2512359ba36bf50443af9"
+        }
+      ],
+      "chunk_bytes": 8388608
     },
     "core_gameplay": {
       "file": "core_gameplay-60870d907c0db8521954.pck",
