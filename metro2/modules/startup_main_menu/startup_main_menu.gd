@@ -340,18 +340,11 @@ func _show_screen(key: String) -> void:
     for index in _cards.size():
         var reveal_delay: float = 0.0 if _reduced_motion else 0.08 + index * gap
         _cards[index].reveal(reveal_delay, 0.01 if _reduced_motion else duration)
-        if not _reduced_motion:
-            _play_reveal_after(reveal_delay, current_epoch, key == "station")
     if not _cards.is_empty():
         var focus_target: Card = _cards[0]
         for card in _cards:
             if card.item_id == _selection.place_id: focus_target = card
         focus_target.focus_card()
-
-func _play_reveal_after(delay: float, epoch: int, station: bool) -> void:
-    await get_tree().create_timer(delay).timeout
-    if is_inside_tree() and epoch == _epoch and is_instance_valid(_sfx):
-        _sfx.play("station_reveal" if station else "reveal")
 
 func _build_splash() -> void:
     _screen.title_label.add_theme_font_size_override("font_size", 60)
