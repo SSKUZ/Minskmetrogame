@@ -25,7 +25,6 @@ func _replace(visual: Node3D,source: MeshInstance3D,recipe: Dictionary) -> bool:
     var replacement = ArrayMesh.new()
     var removed = false
     var head_joint = -1
-    var paints: Array[Material]=[null,null]
     for surface in range(source.mesh.get_surface_count()):
         var material = source.get_active_material(surface)
         var kind = _kind(material)
@@ -34,7 +33,6 @@ func _replace(visual: Node3D,source: MeshInstance3D,recipe: Dictionary) -> bool:
             replacement.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
             replacement.surface_set_material(replacement.get_surface_count()-1,material)
             continue
-        paints[kind]=material
         var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
         var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
         if indices.is_empty():
@@ -86,10 +84,14 @@ func _replace(visual: Node3D,source: MeshInstance3D,recipe: Dictionary) -> bool:
         arrays[Mesh.ARRAY_WEIGHTS]=weights
         arrays[Mesh.ARRAY_INDEX]=PackedInt32Array(record.indices)
         replacement.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-        var paint = paints[kind].duplicate() as StandardMaterial3D
-        paint.resource_name="FittedPilotkaWool" if kind==0 else "FittedPilotkaPiping"
-        paint.cull_mode=BaseMaterial3D.CULL_DISABLED
-        paint.roughness=0.86 if kind==0 else 0.4
+        # One clean wool material for the complete cap, independent of the
+        # old clothing/trim materials. Smooth recipe normals retain soft light.
+        var paint := StandardMaterial3D.new()
+        paint.resource_name="FittedPilotkaRedWool"
+        paint.albedo_color=Color("#b31d32")
+        paint.cull_mode=BaseMaterial3D.CULL_BACK
+        paint.roughness=0.86
+        paint.metallic=0.0
         replacement.surface_set_material(replacement.get_surface_count()-1,paint)
     source.mesh=replacement
     for surface in range(replacement.get_surface_count()):source.set_surface_override_material(surface,null)
