@@ -521,6 +521,10 @@ func _build_confirmation() -> void:
     launch.custom_minimum_size.x = 330
     launch.pressed.connect(_request_launch)
     _screen.footer.add_child(launch)
+    if viewer_embedded:
+        var preview := Style.button("▶ ПРЕДПРОСМОТР ЗАГРУЗКИ", false, "green", "play")
+        preview.pressed.connect(_preview_loading)
+        _screen.footer.add_child(preview)
 
 func _go_back() -> void:
     if is_instance_valid(_modal_overlay):
@@ -606,6 +610,14 @@ func create_world_launcher(host: Node3D, loader: Node, scenes: Dictionary) -> No
     var launcher := WorldLauncher.new()
     launcher.configure(host, self, loader, scenes)
     return launcher
+
+func _preview_loading() -> void:
+    if _launching or not viewer_embedded: return
+    _launching = true
+    _root.hide()
+    if not _presentation.begin_preview():
+        _launching = false
+        _root.show()
 
 func _request_launch() -> void:
     if _launching or not _selection.is_complete():return
