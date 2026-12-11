@@ -57,6 +57,91 @@
       "source": "v106",
       "commit": "2202a8874a15b6058755e25b39a0a67b264b77dd",
       "blob": "b5c5a0235f5acaa4457b56d9c3e01af6eb76b83f"
+    },
+    "metro2/assets/signage_v63/uruchye_route.svg": {
+      "source": "uruchye",
+      "commit": "cc78402ae5db559022389d6596e28460dec006cb",
+      "blob": "5a23f71311d0d84ca129778877812dd0b2d025d5"
+    }
+  },
+  "nonloading_literals": {
+    "metro2/audio/controllers/route_info_binding.gd": [
+      "res://modules/stations/%s/%s.gd"
+    ]
+  },
+  "nonloading_json_fields": {
+    "metro2/modules/tunnels/integration_contract.json": [
+      "existing_system_scene"
+    ]
+  },
+  "source_recoveries": {
+    "metro2/assets/station/photo_reference/exit_a.png": {
+      "kind": "published_texture",
+      "source": "uruchye"
+    },
+    "metro2/assets/station/photo_reference/exit_b.png": {
+      "kind": "published_texture",
+      "source": "uruchye"
+    },
+    "metro2/assets/station/photo_reference/no_boarding.png": {
+      "kind": "published_texture",
+      "source": "uruchye"
+    },
+    "metro2/assets/cab_r21/cab_r21.glb": {
+      "kind": "release_source",
+      "source": "v106",
+      "proof_resource": "res://assets/cab_r21/cab_r21.json",
+      "archive": {
+        "url": "https://github.com/SSKUZ/Minskmetrogame/releases/download/metro2-build-archive/cab-r21-source-7a1ddfc6b07408340eab560904c11de42463b79f-1.zip",
+        "asset_id": 717065046,
+        "bytes": 8666335,
+        "sha256": "5cafe0c435faf9a1ad78e69732797225bdc6465853cf7df6f41dd2cc31eab4ae",
+        "original_source_commit": "aef6e01a10c9750582c93697536b3e56a62ac3f2",
+        "proof_resource": "res://assets/cab_r21/cab_r21.json"
+      },
+      "member": "assets/cab_r21/cab_r21.glb"
+    },
+    "metro2/assets/cab_r21/cab_r21.json": {
+      "kind": "release_source",
+      "source": "v106",
+      "proof_resource": "res://assets/cab_r21/cab_r21.json",
+      "archive": {
+        "url": "https://github.com/SSKUZ/Minskmetrogame/releases/download/metro2-build-archive/cab-r21-source-7a1ddfc6b07408340eab560904c11de42463b79f-1.zip",
+        "asset_id": 717065046,
+        "bytes": 8666335,
+        "sha256": "5cafe0c435faf9a1ad78e69732797225bdc6465853cf7df6f41dd2cc31eab4ae",
+        "original_source_commit": "aef6e01a10c9750582c93697536b3e56a62ac3f2",
+        "proof_resource": "res://assets/cab_r21/cab_r21.json"
+      },
+      "member": "assets/cab_r21/cab_r21.json"
+    },
+    "metro2/assets/cab_r21/malinovka_arrival.mp3": {
+      "kind": "release_source",
+      "source": "v106",
+      "proof_resource": "res://assets/cab_r21/cab_r21.json",
+      "archive": {
+        "url": "https://github.com/SSKUZ/Minskmetrogame/releases/download/metro2-build-archive/cab-r21-source-7a1ddfc6b07408340eab560904c11de42463b79f-1.zip",
+        "asset_id": 717065046,
+        "bytes": 8666335,
+        "sha256": "5cafe0c435faf9a1ad78e69732797225bdc6465853cf7df6f41dd2cc31eab4ae",
+        "original_source_commit": "aef6e01a10c9750582c93697536b3e56a62ac3f2",
+        "proof_resource": "res://assets/cab_r21/cab_r21.json"
+      },
+      "member": "assets/cab_r21/malinovka_arrival.mp3"
+    },
+    "metro2/assets/cab_r21/malinovka_departure_petrovshchina.mp3": {
+      "kind": "release_source",
+      "source": "v106",
+      "proof_resource": "res://assets/cab_r21/cab_r21.json",
+      "archive": {
+        "url": "https://github.com/SSKUZ/Minskmetrogame/releases/download/metro2-build-archive/cab-r21-source-7a1ddfc6b07408340eab560904c11de42463b79f-1.zip",
+        "asset_id": 717065046,
+        "bytes": 8666335,
+        "sha256": "5cafe0c435faf9a1ad78e69732797225bdc6465853cf7df6f41dd2cc31eab4ae",
+        "original_source_commit": "aef6e01a10c9750582c93697536b3e56a62ac3f2",
+        "proof_resource": "res://assets/cab_r21/cab_r21.json"
+      },
+      "member": "assets/cab_r21/malinovka_departure_petrovshchina.mp3"
     }
   }
 }

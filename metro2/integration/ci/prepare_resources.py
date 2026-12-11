@@ -10,6 +10,7 @@ import shutil
 import subprocess
 from urllib.parse import unquote
 from pathlib import Path, PurePosixPath
+from recover_sources import SourceRecovery
 
 REPO = Path(__file__).resolve().parents[3]
 INTEGRATION = REPO / 'metro2/integration'
@@ -119,6 +120,7 @@ def schema_entries():
 class SourceRepository:
     def __init__(self):
         self.fetched, self.trees, self.contents = set(), {}, {}
+        self.recovery = SourceRecovery(self, git, PINS, POLICY, CI)
 
     def fetch(self, commit):
         require(SHA.fullmatch(commit), 'INVALID_SOURCE_COMMIT: ' + commit)
@@ -203,6 +205,12 @@ class SourceRepository:
                 parts = self.files(parent + '/parts')
                 parts[path] = {'blob': manifest, 'commit': commit, 'owner': owner, 'restore_from': manifest_name}
                 return parts
+        if not result:
+            restored = self.recovery.describe(path)
+            if restored:
+                if restored['recovery']['kind'] == 'release_source':
+                    return self.recovery.beneath(posixpath.dirname(path))
+                return {path: restored}
         require(result, 'SOURCE_FILE_OR_DIRECTORY_MISSING: ' + path)
         resolved = {}
         for name in result:
@@ -213,6 +221,8 @@ class SourceRepository:
                 resolved.update(self.files(name))
             else:
                 resolved[name] = {'blob': result[name], 'commit': commit, 'owner': actual_owner}
+        for target, restored in self.recovery.beneath(path).items():
+            if target not in resolved: resolved[target] = restored
         return resolved
 
 
@@ -271,11 +281,17 @@ def plan():
                         require(seed != name, 'RETIRED_SCENE_DEPENDENCY: ' + name)
                         continue
                     own_files[name] = spec
-                    if PurePosixPath(name).suffix not in TEXT or PurePosixPath(name).name in POLICY.get('provenance_only_manifests', []):
+                    if spec.get('recovery') or PurePosixPath(name).suffix not in TEXT or PurePosixPath(name).name in POLICY.get('provenance_only_manifests', []):
                         continue
                     data = repository.blob(spec['blob']).decode('utf-8')
+                    if name.endswith('.json'):
+                        document = json.loads(data)
+                        for field in POLICY.get('nonloading_json_fields', {}).get(name, []): document.pop(field, None)
+                        data = json.dumps(document, ensure_ascii=False)
                     refs = re.findall(r'''["']res://([^"'\r\n]+)["']''', data)
                     for ref in refs:
+                        if 'res://' + ref in POLICY.get('nonloading_literals', {}).get(name, []): continue
+                        if name.endswith('.json') and 'res://' + ref in exclusions: continue
                         ref = ref.split('::', 1)[0] # Godot subresource/metadata anchor, not part of a filename.
                         if name in POLICY['metadata_dispatchers'] and ('res://' + ref in optional or ref.startswith('modules/stations/')):
                             continue
@@ -453,13 +469,16 @@ def prepare(unit, platform, fingerprint):
             commits = sorted({plan_data['files'][p]['commit'] for p in info['stage_files']})
             for commit in commits:
                 repository.fetch(commit)
-            blobs = sorted({plan_data['files'][p]['blob'] for p in info['stage_files']})
+            blobs = sorted({plan_data['files'][p]['blob'] for p in info['stage_files'] if plan_data['files'][p].get('blob')})
             for offset in range(0, len(blobs), 128):
                 git('-c', 'fetch.negotiationAlgorithm=noop', 'fetch', '--filter=blob:none', '--no-tags', '--no-write-fetch-head', 'origin', '--stdin', data=('\n'.join(blobs[offset:offset+128])+'\n').encode())
             for path in info['stage_files']:
                 spec = plan_data['files'][path]
                 local = stage / path.removeprefix('metro2/')
                 local.parent.mkdir(parents=True, exist_ok=True)
+                if spec.get('recovery'):
+                    source_map[resource(path)] = spec['unit']
+                    continue
                 if spec.get('restore_from'):
                     source_map[resource(path)] = spec['unit']
                     continue
@@ -473,6 +492,10 @@ def prepare(unit, platform, fingerprint):
                 require(total <= POLICY['max_source_bytes_per_unit'], 'SOURCE_SIZE_LIMIT_EXCEEDED')
                 local.write_bytes(data)
                 source_map[resource(path)] = spec['unit']
+            specifications = {p: plan_data['files'][p] for p in info['stage_files']}
+            repository.recovery.materialize(specifications, stage, source_map, INTEGRATION / 'ci/recover_sources.gd', output / 'source-recovery.log')
+            total += sum((stage / p.removeprefix('metro2/')).stat().st_size for p, spec in specifications.items() if spec.get('recovery'))
+            require(total <= POLICY['max_source_bytes_per_unit'], 'RECOVERED_SOURCE_SIZE_LIMIT_EXCEEDED')
             for target, manifest in restore_parts(stage):
                 total += (stage / target).stat().st_size
                 require(total <= POLICY['max_source_bytes_per_unit'], 'RESTORED_SOURCE_SIZE_LIMIT_EXCEEDED')
