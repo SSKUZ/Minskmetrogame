@@ -2,6 +2,8 @@
 import hashlib
 import json
 import os
+import re
+import struct
 import subprocess
 import urllib.request
 import zipfile
@@ -81,6 +83,86 @@ class SourceRecovery:
                 result.update(block)
         return result.hexdigest()
 
+    @staticmethod
+    def _member(pack, resource):
+        """Read an exact unencrypted Godot 4.3 PCK member, without mounting it."""
+        with Path(pack).open('rb') as stream:
+            length = stream.seek(0, 2)
+            stream.seek(0)
+            header = stream.read(100)
+            if len(header) != 100 or header[:4] != b'GDPC':
+                raise RuntimeError('RECOVERY_PCK_HEADER_INVALID')
+            version, major, minor, patch, flags = struct.unpack_from('<5I', header, 4)
+            base = struct.unpack_from('<Q', header, 24)[0]
+            count = struct.unpack_from('<I', header, 96)[0]
+            if (version, major, minor, flags) != (2, 4, 3, 0) or count > 100000 or not 100 <= base <= length:
+                raise RuntimeError('RECOVERY_PCK_FORMAT_UNSUPPORTED')
+            found = None
+            for _ in range(count):
+                raw = stream.read(4)
+                if len(raw) != 4:
+                    raise RuntimeError('RECOVERY_PCK_INDEX_TRUNCATED')
+                size = struct.unpack('<I', raw)[0]
+                if not 1 <= size <= 16384:
+                    raise RuntimeError('RECOVERY_PCK_PATH_INVALID')
+                name = stream.read(size).rstrip(b'\0').decode('utf-8')
+                record = stream.read(36)
+                if len(record) != 36:
+                    raise RuntimeError('RECOVERY_PCK_INDEX_TRUNCATED')
+                offset, size, checksum, entry_flags = struct.unpack('<QQ16sI', record)
+                if name == resource:
+                    if found is not None or entry_flags or size > 134217728 or base + offset + size > length:
+                        raise RuntimeError('RECOVERY_PCK_MEMBER_INVALID: ' + resource)
+                    found = (base + offset, size, checksum)
+            if stream.tell() > base:
+                raise RuntimeError('RECOVERY_PCK_INDEX_OVERLAP')
+            if found is None:
+                return None
+            offset, size, checksum = found
+            if offset < base:
+                raise RuntimeError('RECOVERY_PCK_MEMBER_OFFSET_INVALID')
+            stream.seek(offset)
+            data = stream.read(size)
+            if len(data) != size or hashlib.md5(data).digest() != checksum:
+                raise RuntimeError('RECOVERY_PCK_MEMBER_CORRUPT: ' + resource)
+            return data
+
+    def _published_bytes(self, packs, resource):
+        matches = [data for pack in packs.values() if (data := self._member(pack, resource)) is not None]
+        if not matches:
+            raise RuntimeError('RECOVERY_PUBLISHED_MEMBER_MISSING: ' + resource)
+        if any(data != matches[0] for data in matches[1:]):
+            raise RuntimeError('RECOVERY_PUBLISHED_MEMBER_CONFLICT: ' + resource)
+        return matches[0]
+
+    def _texture_payload(self, packs, resource, root):
+        # Godot 4.3 scene/resources/compressed_texture.cpp: 36-byte GST2
+        # header, image header, then the original encoded lossless image.
+        remap = self._published_bytes(packs, resource + '.remap').decode('utf-8')
+        paths = re.findall(r'^path="([^"\n]+)"\s*$', remap, re.M)
+        expected = 'res://.godot/imported/' + resource.rsplit('/', 1)[-1] + '-' + hashlib.md5(resource.encode()).hexdigest() + '.ctex'
+        if paths != [expected]:
+            raise RuntimeError('RECOVERY_TEXTURE_REMAP_CONFLICT: ' + resource)
+        data = self._published_bytes(packs, expected)
+        if len(data) < 56 or data[:4] != b'GST2':
+            raise RuntimeError('RECOVERY_TEXTURE_HEADER_INVALID: ' + resource)
+        version, width, height = struct.unpack_from('<3I', data, 4)
+        encoding, image_width, image_height, mipmaps, image_format, size = struct.unpack_from('<IHHIII', data, 36)
+        if version != 1 or not 0 < width <= 16384 or not 0 < height <= 16384 or (width, height) != (image_width, image_height) or mipmaps or image_format not in (4, 5) or size != len(data) - 56:
+            raise RuntimeError('RECOVERY_TEXTURE_FORMAT_UNSUPPORTED: ' + resource)
+        payload = data[56:]
+        if encoding == 1 and payload.startswith(b'\x89PNG\r\n\x1a\n'):
+            extension = '.png'
+        elif encoding == 2 and payload[:4] == b'RIFF' and payload[8:16] == b'WEBPVP8L' and struct.unpack_from('<I', payload, 4)[0] + 8 == len(payload):
+            extension = '.webp'
+        else:
+            raise RuntimeError('RECOVERY_TEXTURE_NOT_LOSSLESS: ' + resource)
+        checksum = hashlib.sha256(data).hexdigest()
+        target = root / (checksum + extension)
+        target.write_bytes(payload)
+        return {'input': str(target), 'width': width, 'height': height,
+                'ctex_resource': expected, 'ctex_sha256': checksum}
+
     def materialize(self, specifications, stage, source_map, helper, log):
         selected = {p: spec['recovery'] for p, spec in specifications.items() if spec.get('recovery')}
         if not selected:
@@ -89,32 +171,39 @@ class SourceRecovery:
             raise RuntimeError('CI_ONLY_SOURCE_RECOVERY')
         root = self.ci / 'recovery'
         root.mkdir(parents=True, exist_ok=True)
-        (root / 'project.godot').write_text('config_version=5\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
-        packs, entries = {}, []
-        for path, rule in selected.items():
+        (root / 'project.godot').write_text('config_version=5\n')
+        packs, entries, provenance = {}, [], {}
+        for rule in selected.values():
             for key, info in rule['packs'].items():
                 packs[key] = str(self._pack(key, info))
+        for path, rule in selected.items():
             if rule['kind'] == 'published_texture':
-                entries.append({'kind': 'texture', 'resource': 'res://' + path.removeprefix('metro2/'),
+                resource = 'res://' + path.removeprefix('metro2/')
+                payload = self._texture_payload(packs, resource, root)
+                provenance[resource] = {key: payload[key] for key in ['ctex_resource', 'ctex_sha256']}
+                entries.append({'resource': resource, **payload,
                                 'output': str(stage / path.removeprefix('metro2/'))})
         archives = {rule['archive']['sha256']: rule['archive'] for rule in selected.values() if rule['kind'] == 'release_source'}
         for checksum, archive in archives.items():
-            entries.append({'kind': 'bytes', 'resource': archive['proof_resource'], 'output': str(root / (checksum + '.json'))})
-        control = root / 'request.json'
-        control.write_text(json.dumps({'packs': list(packs.values()), 'entries': entries, 'result': str(root / 'result.json')}))
-        environment = dict(os.environ, METRO_SOURCE_RECOVERY=str(control), LIBGL_ALWAYS_SOFTWARE='1')
-        # Texture readback requires real resource storage, not a headless dummy
-        # RenderingServer. No main scene, nodes, screenshots or render loop.
-        command = ['xvfb-run', '-a', 'godot', '--display-driver', 'x11', '--rendering-method', 'gl_compatibility',
-                   '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy', '--disable-render-loop',
-                   '--path', str(root), '--script', str(helper)]
-        with log.open('wb') as stream:
-            completed = subprocess.run(command, env=environment, stdout=stream, stderr=subprocess.STDOUT,
-                                       timeout=self.policy['process_timeout_seconds'])
-        text = log.read_text(errors='replace')
-        if completed.returncode or any(v in text for v in ['SCRIPT ERROR', 'Parse Error', 'ERROR:']):
-            raise RuntimeError('SOURCE_RECOVERY_FAILED: ' + text[-6000:])
-        evidence = json.loads((root / 'result.json').read_text())
+            (root / (checksum + '.json')).write_bytes(self._published_bytes(packs, archive['proof_resource']))
+        evidence = []
+        if entries:
+            control = root / 'request.json'
+            control.write_text(json.dumps({'entries': entries, 'result': str(root / 'result.json')}))
+            environment = dict(os.environ, METRO_SOURCE_RECOVERY=str(control))
+            # CPU Image decoding only: no ResourceLoader, rendering or scenes.
+            command = ['godot', '--headless', '--path', str(root), '--script', str(helper)]
+            with log.open('wb') as stream:
+                completed = subprocess.run(command, env=environment, stdout=stream, stderr=subprocess.STDOUT,
+                                           timeout=self.policy['process_timeout_seconds'])
+            text = log.read_text(errors='replace')
+            if completed.returncode or any(v in text for v in ['SCRIPT ERROR', 'Parse Error', 'ERROR:']):
+                raise RuntimeError('SOURCE_RECOVERY_FAILED: ' + text[-6000:])
+            evidence = json.loads((root / 'result.json').read_text())
+            for item in evidence:
+                item.update(provenance[item['resource']])
+        else:
+            log.write_text('Verified archived recipe bytes extracted without resource mounting.\n')
         for checksum, archive in archives.items():
             target = root / (checksum + '.zip')
             if not target.exists() or self._hash(target) != checksum:
@@ -153,4 +242,4 @@ class SourceRecovery:
             if not (stage / path.removeprefix('metro2/')).is_file():
                 raise RuntimeError('RECOVERED_SOURCE_MISSING: ' + path)
             source_map['res://' + path.removeprefix('metro2/')] = specifications[path]['unit']
-        (log.parent / 'source-recovery.json').write_text(json.dumps({'sources': evidence}, ensure_ascii=False))
+        (log.parent / 'source-recovery.json').write_text(json.dumps({'publication_commit': self.snapshot, 'packs': {key: rule_info['sha256'] for rule in selected.values() for key, rule_info in rule['packs'].items()}, 'sources': evidence}, ensure_ascii=False))

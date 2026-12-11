@@ -5,36 +5,17 @@ func _initialize() -> void:
     if not request is Dictionary:
         _fail("Recovery control is invalid")
         return
-    for pack in request.packs:
-        if not ProjectSettings.load_resource_pack(str(pack), false):
-            _fail("Cannot mount verified recovery source")
-            return
     var evidence: Array = []
     for entry in request.entries:
         var path: String = entry.resource
         var destination: String = entry.output
         DirAccess.make_dir_recursive_absolute(destination.get_base_dir())
-        if entry.kind == "bytes":
-            if not FileAccess.file_exists(path):
-                _fail("Archived recipe is missing: " + path)
-                return
-            var output := FileAccess.open(destination, FileAccess.WRITE)
-            if output == null:
-                _fail("Cannot write recovered recipe")
-                return
-            output.store_buffer(FileAccess.get_file_as_bytes(path))
-            output.close()
-            continue
-        var texture := ResourceLoader.load(path, "Texture2D") as Texture2D
-        if texture == null:
-            _fail("Approved navigation texture is missing: " + path)
-            return
-        var image := texture.get_image()
+        var image := Image.load_from_file(str(entry.input))
         if image == null or image.is_empty():
-            _fail("Navigation texture cannot be read: " + path)
+            _fail("Approved navigation image cannot be decoded: " + path)
             return
-        if image.is_compressed() and image.decompress() != OK:
-            _fail("Navigation texture decompression is unavailable")
+        if image.get_width() != int(entry.width) or image.get_height() != int(entry.height):
+            _fail("Navigation image dimensions differ from the approved texture: " + path)
             return
         image.convert(Image.FORMAT_RGBA8)
         var original := image.get_data()
