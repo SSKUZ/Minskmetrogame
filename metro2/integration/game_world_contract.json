@@ -1,6 +1,6 @@
 {
   "format": "metro2.game-world-entry/1",
-  "task": "90.3.4",
+  "task": "90.3.5",
   "resource_preparation": {
     "commit": "40c004293667cbe227417ca6a2bbd07aef6de898",
     "run_id": 48789459562,
@@ -67,13 +67,17 @@
     "station_audio_ids": "Confirmed TZ54 station IDs for all 15 route entries",
     "terminal_events": "Existing verified audio bank event IDs for uruchye and malinovka",
     "occupied_locations": "ports.occupied_locations() -> {ready, player_locations: Array, train_locations: Array, exchange_locations: Array}; unknown occupancy forbids release",
-    "relocation": "ports.relocate gets verified_spawn from V05; supplied spawn needs location_id; original TZ67 hidden/fade interlocks remain mandatory"
+    "relocation": "ports.relocate gets verified_spawn from V05; supplied spawn needs location_id; original TZ67 hidden/fade interlocks remain mandatory",
+    "service_nodes": "Existing passengers/player/motion_owner, optional legacy and existing duty_service; never substitute placeholder Nodes",
+    "prepare_motion": "Existing motion owner route binding -> actual readiness acknowledgement; no duplicate motion loop",
+    "confirm_world_services": "Actual player placement, platform and motion readiness; required before hiding loading screen",
+    "release_world_services": "Actual existing service cleanup"
   },
   "unconfirmed": [
-    "source-backed common-world placements and curved route paths",
-    "safe initial train/player SpawnPose at every selectable station and both depots",
-    "complete boarding/navigation bindings and depot stop anchors",
-    "full-line existing motion/player/passenger/duty service host bindings"
+    "19 static safe spawn records remain UNRESOLVED until actual native safety evidence; cab4 access metadata marks driving_workplace=false",
+    "11 station world frames: six legacy socket conflicts and five missing route spans; Malinovka depot world connection missing",
+    "runtime boarding/door readiness requires actual native navigation and player collision region, never slab bounds",
+    "existing motion owner, depot routing and player handoff require actual providers; no substitute controllers supplied"
   ],
   "source_policies": {
     "pins": "res://integration/version_contracts_tz90_2_1.json",
@@ -88,5 +92,8 @@
     "window": "current and immediate neighbors plus protected player/train locations",
     "release": "requires explicit occupancy and no active exchange; retain live dependency leases",
     "PCK": "session-global mounts persist after scene release"
-  }
+  },
+  "binding_registry": "res://integration/game_world_bindings.json",
+  "binding_resolver": "res://integration/game_world_binding_resolver.gd",
+  "service_bindings": "res://integration/game_world_service_bindings.gd"
 }

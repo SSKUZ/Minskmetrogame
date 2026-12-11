@@ -37,17 +37,22 @@ func initialize(session: Node, train: Node3D, spatial: RefCounted, contract: Dic
     var initialize_services: Callable = world.get("initialize_services", Callable())
     if not initialize_services.is_valid(): return fail("WORLD_SERVICES_UNBOUND", "initialize_services")
     var supplied: Variant = await initialize_services.call({"world": get_parent(), "core": core, "train": actor,
-        "module_access": access, "stream": stream, "passenger_policy": "res://modules/line/platform_passenger_policy.json"})
+        "module_access": access, "stream": stream, "binding_registry": world.get("binding_registry"), "passenger_policy": "res://modules/line/platform_passenger_policy.json"})
     if not supplied is Dictionary or supplied.get("ready") != true: return fail("WORLD_SERVICES_NOT_READY", str(supplied))
     service_nodes = supplied
     if not is_instance_valid(cab_runtime) or not cab_runtime.has_method("bind_trip_direction"):
         return fail("V03_INTERFACE_MISSING", "cab_runtime")
     if not is_instance_valid(door_system) or not door_system.has_method("request_side"):
         return fail("DOOR_INTERFACE_MISSING", "request_side")
-    for key in ["passengers", "player", "motion_owner", "duty_service"]:
+    for key in ["passengers", "player", "motion_owner"]:
         if not service_nodes.get(key) is Node or not is_instance_valid(service_nodes[key]): return fail("WORLD_SERVICE_MISSING", key)
+    var duty: Object = service_nodes.get("duty_service") as Object
+    if not is_instance_valid(duty) or not duty.has_method("present") or not duty.has_method("bind_session"):
+        return fail("DUTY_SERVICE_MISSING", "Use the existing RefCounted station duty service")
     if service_nodes.get("platform_policy_bound") != true or service_nodes.get("native_train_motion_bound") != true:
         return fail("WORLD_SERVICE_NOT_CONFIRMED", "Both-platform policy and existing V106 route motion must be bound")
+    var platform_bindings: Dictionary = stream.bind_native_platforms(service_nodes.passengers)
+    if not platform_bindings.ready: return platform_bindings
     info = supplied.get("info") as Node
     if not is_instance_valid(info) or not info.has_method("set_route_context"): return fail("ANNOUNCER_INTERFACE_MISSING", "TZ54 INFO controller")
     var constants: Dictionary = core.get_script().get_script_constant_map()
@@ -114,12 +119,37 @@ func sample() -> Dictionary:
             core.event.emit("integration_blocked", {"reason": str(pose.error)})
             return {}
         facts.stop_binding = pose
+        # Keep core's logical track separate from the selected physical rail.
+        facts.physical_track_id = pose.track_id
+        facts.track = int(core.route.trip.track)
+        var query: Dictionary = stream.preflight(current_location, int(core.route.trip.direction), native_basis()).query
+        if int(query.get("trip_track", 0)) != int(core.route.trip.track):
+            core.event.emit("integration_blocked", {"reason": "Logical/physical track mapping is not confirmed"})
+            return {}
+        if bool(facts.get("at_station", false)) and absf(speed) <= float(core.rules.stopped_mps):
+            var actual_root: Node3D = actor.get("train") as Node3D
+            var actual_local: Transform3D = query.station_to_world.affine_inverse() * actual_root.global_transform
+            var expected_local: Transform3D = query.station_to_world.affine_inverse() * pose.train_alignment
+            if absf(actual_local.origin.x - expected_local.origin.x) > 0.0001 or absf(actual_local.origin.y - expected_local.origin.y) > 0.0001 or not actual_local.basis.is_equal_approx(expected_local.basis):
+                core.event.emit("integration_blocked", {"reason": "Actual train is not aligned with the selected physical track"})
+                return {}
+            var binding: Dictionary = stream.locations[current_location].boarding_by_track[str(int(pose.track_id))]
+            var approaches: Dictionary = stream.binding_registry.bind_doors(binding, service_nodes.passengers, actor.get("train") as Node3D, query.station_to_world)
+            if not approaches.ready:
+                core.event.emit("integration_blocked", {"reason": str(approaches.error)})
+                return {}
+            facts.boarding_binding = approaches.binding
         # Real platform side is derived by V05, not from travel-direction sign.
         if pose.has("platform_side"): facts.platform_side = pose.platform_side
         else: facts.erase("platform_side")
     facts.route_ready = bool(facts.get("route_ready", false)) and stream.window_ready(str(core.route.trip.get("station", "")))
     if passenger_adapter != null: facts.merge(passenger_adapter.evidence(), true)
     return facts
+
+func _process(delta: float) -> void:
+    if not services_ready: return
+    var update: Callable = world.get("update_world_services", Callable())
+    if update.is_valid(): update.call(delta)
 
 func _relocate(data: Dictionary) -> bool:
     var trip: Dictionary = data.get("trip", {})
@@ -159,7 +189,11 @@ func _traction_interlock(data: Dictionary) -> bool:
 
 func _player_mode(data: Dictionary) -> bool:
     var callback: Callable = world.get("ports", {}).get("player_mode", Callable())
-    return callback.is_valid() and callback.call(data) == true
+    if not callback.is_valid(): return false
+    var request := data.duplicate(true)
+    request.binding_registry = world.get("binding_registry")
+    request.resolve_player_spawn = world.get("resolve_player_spawn", Callable())
+    return callback.call(request) == true
 
 func _event(kind: String, data: Dictionary) -> void:
     if kind == "physical_trip_assigned":

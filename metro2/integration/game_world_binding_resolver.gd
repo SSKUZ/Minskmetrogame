@@ -1,0 +1,197 @@
+extends RefCounted
+## Portable registry -> existing V05. No scene construction, guessed coordinates,
+## population controller, collision simulation or route extrapolation.
+const PATH := "res://integration/game_world_bindings.json"
+const STOP_PATH := "res://integration/station_stop_bindings.json"
+var registry: Dictionary = {}
+var stops: Dictionary = {}
+var error: Dictionary = {}
+
+func read() -> bool:
+    if not registry.is_empty(): return true
+    var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+    var snapshot: Variant = JSON.parse_string(FileAccess.get_file_as_string(STOP_PATH))
+    if not data is Dictionary or not snapshot is Dictionary:
+        error = {"code": "WORLD_BINDING_REGISTRY_INVALID", "message": PATH}
+        return false
+    registry = data
+    stops = snapshot
+    return true
+
+func pose(value: Variant) -> Variant:
+    if not value is Dictionary or not value.get("origin") is Array or not value.get("basis") is Array: return null
+    if value.origin.size() != 3 or value.basis.size() != 3: return null
+    var rows: Array = value.basis
+    for vector in [value.origin] + rows:
+        if not vector is Array or vector.size() != 3: return null
+        for number in vector:
+            if not (number is int or number is float) or not is_finite(float(number)): return null
+    var basis := Basis(_vector(rows[0]), _vector(rows[1]), _vector(rows[2]))
+    if not basis.is_equal_approx(basis.orthonormalized()) or absf(basis.determinant() - 1.0) > 0.0001: return null
+    return Transform3D(basis, _vector(value.origin))
+
+func apply(input: Dictionary) -> Dictionary:
+    if not read(): return {"ready": false, "error": error}
+    if not input.get("locations", {}) is Dictionary: return fail("WORLD_BINDING_INVALID", "locations")
+    var world := input.duplicate(true)
+    var locations: Dictionary = world.get("locations", {}).duplicate(true)
+    for id in registry.locations:
+        var entry: Dictionary = registry.locations[id]
+        if entry.validation_status != "CONFIRMED": continue
+        var frame: Variant = pose(entry.transform)
+        if frame == null: return fail("SPATIAL_BINDING_INVALID", str(id))
+        var location: Dictionary = locations.get(id, {}).duplicate(true)
+        if location.has("station_to_world") and location.station_to_world != frame:
+            return fail("SPATIAL_BINDING_CONFLICT", str(id) + ": explicitly reconcile the pinned frame")
+        location.station_to_world = frame
+        location.source_marker = entry.source_marker
+        location.trip_positive_world = _vector(entry.trip_positive_world)
+        if stops.stations.has(id) and typeof(world.get("native_train_basis")) == TYPE_BASIS:
+            var arrivals := _arrivals(str(id), frame, location.trip_positive_world, world.native_train_basis)
+            if not arrivals.ready: return arrivals
+            if location.has("arrivals") and location.arrivals != arrivals.arrivals: return fail("TRACK_DIRECTION_BINDING_CONFLICT", str(id))
+            location.arrivals = arrivals.arrivals
+        locations[id] = location
+    world.locations = locations
+    world.binding_registry = self
+    world.resolve_player_spawn = passenger_spawn
+    return {"ready": true, "world_bindings": world, "error": null}
+
+func _arrivals(id: String, frame: Transform3D, core_positive: Vector3, native: Basis) -> Dictionary:
+    if absf(core_positive.length() - 1.0) > 0.0001 or absf(native.determinant() - 1.0) > 0.0001 or not native.is_equal_approx(native.orthonormalized()):
+        return fail("DIRECTION_FRAME_INVALID", id)
+    var result: Dictionary = {}
+    for direction in [-1, 1]:
+        var station_travel: Vector3 = frame.basis.inverse() * core_positive * float(direction)
+        var projection: float = station_travel.dot(Vector3.BACK)
+        var engine: float = (-native.z).dot(core_positive * float(direction))
+        if absf(absf(projection) - 1.0) > 0.0001 or absf(absf(engine) - 1.0) > 0.0001:
+            return fail("DIRECTION_FRAME_INVALID", id)
+        var physical: int = 1 if projection > 0 else -1
+        var candidates: Array = []
+        for marker in stops.stations[id].markers.stops:
+            if int(marker.direction_z) == physical: candidates.append(marker)
+        if candidates.size() != 1: return fail("TRACK_DIRECTION_AMBIGUOUS", id)
+        var assigned: int = 1 if engine > 0 else -1
+        # TZ67 track is a logical route selector; V05 track is the actual
+        # station rail. Preserve both, rather than silently opening the wrong side.
+        result[str(direction)] = {"track_id": int(candidates[0].track), "physical_direction": physical,
+            "trip_track": 1 if direction == 1 else 2, "assigned_cab_direction": assigned,
+            "active_cab": stops.train_reference.cab_by_engine_direction[str(assigned)]}
+    return {"ready": true, "arrivals": result, "error": null}
+
+func bind_navigation(id: String, track: int, navigation: Dictionary, source_marker: Dictionary) -> Dictionary:
+    if not read() or not stops.stations.has(id) or track not in [1, 2]: return fail("BOARDING_BINDING_UNKNOWN", id)
+    if not _provenance(source_marker): return fail("BOARDING_SOURCE_UNCONFIRMED", id)
+    for key in ["area", "walk", "height", "obstacles"]:
+        if not navigation.has(key): return fail("NAVIGATION_DATA_INCOMPLETE", id + ":" + key)
+    var area: Variant = _rect(navigation.area)
+    var walk: Variant = _rect(navigation.walk)
+    if area == null or walk == null or not area.encloses(walk): return fail("NAVIGATION_DATA_INVALID", id)
+    if not _number(navigation.height) or not navigation.obstacles is Array: return fail("NAVIGATION_DATA_INVALID", id)
+    for obstacle in navigation.obstacles:
+        if _rect(obstacle) == null: return fail("NAVIGATION_OBSTACLE_INVALID", id)
+    var marks: Dictionary = stops.stations[id].markers
+    var interval: Variant = marks.get("boarding_z", marks.get("boarding_threshold_z"))
+    # Full navigation plus actual stop evidence, not the decorative platform slab.
+    var lo: float = area.position.y
+    var hi: float = area.end.y
+    if interval is Array:
+        lo = maxf(lo, float(interval[0]))
+        hi = minf(hi, float(interval[1]))
+    if hi <= lo: return fail("BOARDING_INTERVAL_EMPTY", id)
+    return {"ready": true, "binding": {"station_id": id, "track_id": track, "coordinate_space": "station_local",
+        "kind": "prepared_navigation", "source_marker": source_marker.duplicate(true),
+        "bounds": AABB(Vector3(area.position.x, float(navigation.height), lo), Vector3(area.size.x, 0, hi - lo)),
+        "navigation": navigation.duplicate(true), "waiting_walk": walk,
+        "stop_source": stops.stations[id].source, "door_approaches_ready": false}, "error": null}
+
+func passenger_spawn(id: String, spawn_id: String, service: Node, station_index: int, facing: Basis, direction: int) -> Dictionary:
+    # Delegate candidate search, obstacle checks, actual floor and capsule checks
+    # to the existing native player service. This is called by the game, never CI.
+    if not read() or not stops.stations.has(id): return fail("STATION_NOT_FOUND", id)
+    if spawn_id != "passenger_platform": return fail("SPAWN_ID_UNKNOWN", spawn_id)
+    if direction not in [-1, 1] or not facing.is_equal_approx(facing.orthonormalized()) or absf(facing.determinant() - 1.0) > 0.0001:
+        return fail("PLAYER_LOOK_UNCONFIRMED", id)
+    for method in ["platform_spawn", "_safe_platform_spawn"]:
+        if not is_instance_valid(service) or not service.has_method(method): return fail("PLAYER_SPAWN_SERVICE_UNBOUND", method)
+    var manager: Node = service.line.passengers as Node
+    if not is_instance_valid(manager) or not manager.platform_spawn_ready(station_index): return fail("PLAYER_NAVIGATION_UNREADY", id)
+    if str(service.line.stations[station_index].module_id) != id: return fail("STATION_CONTEXT_MISMATCH", id)
+    var point: Vector3 = service.platform_spawn(station_index)
+    var safe: Vector3 = service.call("_safe_platform_spawn", station_index, point)
+    if not is_finite(safe.x) or not is_finite(safe.y) or not is_finite(safe.z): return fail("SAFE_PLAYER_SPAWN_UNRESOLVED", id)
+    return {"ready": true, "module_id": id, "spawn_id": spawn_id, "spawn_type": "player_passenger",
+        "transform": Transform3D(facing, safe), "coordinate_space": "world", "direction": direction,
+        "source_marker": registry.spawns[0].source_marker.duplicate(true), "validation_status": "RUNTIME_CONFIRMED", "error": null}
+
+func bind_doors(binding: Dictionary, manager: Node, actual_train: Node3D, station_to_world: Transform3D) -> Dictionary:
+    if not binding.get("ready", false) or not is_instance_valid(manager): return fail("BOARDING_BINDING_UNREADY", "navigation")
+    # The existing manager supports axis-aligned global Rect2, not arbitrary
+    # rotated floor polygons. Reject a rotated frame rather than enlarge its AABB.
+    var z: Vector3 = station_to_world.basis.z
+    if absf(z.x) > 0.0001 or absf(z.y) > 0.0001 or absf(absf(z.z) - 1.0) > 0.0001:
+        return fail("NPC_ROTATED_NAVIGATION_ADAPTATION_REQUIRED", str(binding.station_id))
+    if not is_instance_valid(actual_train): return fail("NATIVE_TRAIN_MISSING", str(binding.station_id))
+    var layout: RefCounted = manager.get("layout") as RefCounted
+    if layout == null or not layout.has_method("select_platform") or layout.doors.is_empty(): return fail("NATIVE_DOOR_LAYOUT_UNREADY", str(binding.station_id))
+    if layout.cars.size() != 4: return fail("NATIVE_CONSIST_INCOMPLETE", str(binding.station_id))
+    for car in layout.cars:
+        if not is_instance_valid(car) or not actual_train.is_ancestor_of(car): return fail("DOOR_LAYOUT_TRAIN_MISMATCH", str(binding.station_id))
+    var record: Dictionary = binding.duplicate(true)
+    var height: float = (station_to_world * Vector3(0, binding.bounds.position.y, 0)).y
+    var box: AABB = station_to_world * binding.bounds
+    var original: RefCounted = manager.get("navigation") as RefCounted
+    if original == null: return fail("NATIVE_NAVIGATION_UNREADY", str(binding.station_id))
+    var nav: RefCounted = original.get_script().new()
+    if not nav.read_prepared(binding.navigation, station_to_world): return fail("NATIVE_NAVIGATION_UNREADY", str(binding.station_id))
+    var count: int = layout.select_platform(Rect2(box.position.x, box.position.z, box.size.x, box.size.z), height, nav)
+    if count <= 0: return fail("NO_USABLE_NATIVE_DOORS", str(binding.station_id))
+    record.native_train_to_world = actual_train.global_transform
+    record.door_approaches_ready = true
+    record.usable_doors = count
+    record.validation_status = "RUNTIME_CONFIRMED"
+    return {"ready": true, "binding": record, "error": null}
+
+func navigation_from_manager(id: String, manager: Node, station_to_world: Transform3D) -> Dictionary:
+    if not is_instance_valid(manager): return fail("PASSENGER_SERVICE_MISSING", id)
+    var line: Node = manager.get("_line") as Node
+    if not is_instance_valid(line): return fail("NPC_WORLD_CONTEXT_MISSING", id)
+    if not station_to_world.basis.y.is_equal_approx(Vector3.UP) or absf(station_to_world.basis.z.x) > 0.0001:
+        return fail("NPC_ROTATED_NAVIGATION_ADAPTATION_REQUIRED", id)
+    var index := -1
+    for record in line.stations:
+        if str(record.module_id) == id: index = int(record.index)
+    if index < 0 or not manager.platform_spawn_ready(index): return fail("PLATFORM_COLLISION_UNREADY", id)
+    var nav: RefCounted = manager.get("_platforms")[index].navigation
+    var data: Dictionary = nav.portable_data()
+    var frame := station_to_world.affine_inverse()
+    var local: Dictionary = {"height": (frame * Vector3(0, float(data.height), 0)).y, "obstacles": []}
+    for key in ["area", "walk"]:
+        local[key] = _local_rect(data[key], float(data.height), frame)
+    for obstacle in data.obstacles: local.obstacles.append(_local_rect(obstacle, float(data.height), frame))
+    return {"ready": true, "navigation": local, "source_marker": registry.boarding[id].navigation_source, "error": null}
+
+func _local_rect(values: Array, height: float, frame: Transform3D) -> Array:
+    var box: AABB = frame * AABB(Vector3(float(values[0]), height, float(values[1])), Vector3(float(values[2]), 0, float(values[3])))
+    return [box.position.x, box.position.z, box.size.x, box.size.z]
+
+func _rect(value: Variant) -> Variant:
+    if not value is Array or value.size() != 4: return null
+    for number in value:
+        if not _number(number): return null
+    if float(value[2]) <= 0 or float(value[3]) <= 0: return null
+    return Rect2(float(value[0]), float(value[1]), float(value[2]), float(value[3]))
+
+func _number(value: Variant) -> bool:
+    return (value is int or value is float) and is_finite(float(value))
+
+func _provenance(value: Dictionary) -> bool:
+    var commit: String = str(value.get("commit", ""))
+    return commit.length() == 40 and commit.is_valid_hex_number(false) and not str(value.get("path", "")).is_empty() and not str(value.get("anchor", "")).is_empty()
+
+func _vector(value: Array) -> Vector3:
+    return Vector3(float(value[0]), float(value[1]), float(value[2]))
+
+func fail(code: String, message: String) -> Dictionary:
+    return {"ready": false, "error": {"code": code, "message": message}}

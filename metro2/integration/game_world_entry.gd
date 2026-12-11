@@ -6,6 +6,8 @@ const Loader = preload("res://integration/unified_module_loader.gd")
 const Bindings = preload("res://integration/module_bindings.gd")
 const Stream = preload("res://integration/game_world_stream.gd")
 const Runtime = preload("res://integration/game_world_runtime.gd")
+const SpatialBindings = preload("res://integration/game_world_binding_resolver.gd")
+const ServiceBindings = preload("res://integration/game_world_service_bindings.gd")
 const CONTRACT := "res://integration/game_world_contract.json"
 signal startup_state_changed(state: String)
 signal startup_failed(diagnostic: Dictionary)
@@ -23,6 +25,8 @@ var menu: Node
 var core: Node
 var world: Node3D
 var _world_bindings: Dictionary = {}
+var _spatial_bindings: RefCounted = SpatialBindings.new()
+var _service_bindings: RefCounted = ServiceBindings.new()
 var _contract: Dictionary = {}
 var _leases: Array = []
 var _menu_lease := ""
@@ -53,7 +57,8 @@ func configure(actual_receipt: Dictionary, world_bindings: Dictionary = {}, host
     if not parsed is Dictionary: return failure("WORLD_CONTRACT_MISSING", CONTRACT)
     _contract = parsed
     if actual_receipt.is_empty(): return failure("ASSEMBLY_RECEIPT_REQUIRED", "Use the successful TZ90.3.3 platform index")
-    _world_bindings = world_bindings.duplicate(true)
+    var wired: Dictionary = _wire_bindings(world_bindings)
+    if not wired.ready: return wired
     loader = Loader.new()
     loader.name = "UnifiedModuleLoader"
     add_child(loader)
@@ -70,8 +75,17 @@ func configure(actual_receipt: Dictionary, world_bindings: Dictionary = {}, host
 func bind_world(world_bindings: Dictionary) -> Dictionary:
     if _busy or is_instance_valid(world) or not state in ["CONFIGURED", "MENU", "FAILED"]:
         return failure("ENTRY_BUSY", state)
-    _world_bindings = world_bindings.duplicate(true)
+    var wired: Dictionary = _wire_bindings(world_bindings)
+    if not wired.ready: return wired
     return {"ready": true, "world_ready": false, "error": null}
+
+func _wire_bindings(input: Dictionary) -> Dictionary:
+    var spatial: Dictionary = _spatial_bindings.apply(input)
+    if not spatial.ready: return spatial
+    var services: Dictionary = _service_bindings.install(spatial.world_bindings)
+    if not services.ready: return services
+    _world_bindings = services.world_bindings
+    return {"ready": true, "error": null}
 
 func start_menu() -> Dictionary:
     if _busy or state != "CONFIGURED": return failure("ENTRY_BUSY", state)
@@ -116,7 +130,7 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     var spawn: Dictionary = stream.coordinates(location, direction, native_basis, true)
     if not spawn.ready: return await _abort(spawn)
     for id in stream.window_ids(station):
-        var stop: Dictionary = stream.coordinates(str(id), direction, native_basis)
+        var stop: Dictionary = stream.coordinates(str(id), direction, native_basis, false, false)
         if not stop.ready: return await _abort(stop)
     _state("LOADING")
     _total = 5 # resource catalogs, core scene, train scene, spatial window, service/ownership readiness
@@ -140,6 +154,9 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     var native_root: Node3D = actor.get("train") as Node3D
     if native_root == null: return await _abort(failure("TRAIN_ROOT_MISSING", "PlayerTrainPlacement"))
     native_root.global_transform = spawn.train_alignment
+    var cab: Node = actor.get("cab_runtime") as Node
+    if not is_instance_valid(cab) or not cab.has_method("bind_trip_direction") or not cab.bind_trip_direction(int(spawn.assigned_cab_direction), false):
+        return await _abort(failure("V03_ASSIGNMENT_REJECTED", location))
     _complete("Четырёхвагонный V106 подготовлен")
     var window: Dictionary = await stream.prepare_window(station, [location], direction, native_basis)
     if not window.ready: return await _abort(window)
@@ -335,6 +352,8 @@ func shutdown() -> Dictionary:
     if bindings != null: await bindings.shutdown()
     if is_instance_valid(loader): loader.queue_free()
     loader = null
+    _service_bindings.dispose()
+    _world_bindings.clear()
     _state("UNCONFIGURED")
     return {"ready": true, "error": null}
 
