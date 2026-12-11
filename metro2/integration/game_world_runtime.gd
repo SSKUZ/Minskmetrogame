@@ -1,6 +1,9 @@
 extends Node3D
 ## Facade for TZ67's existing adapter. No physics integration or traffic loop.
 ## The actual motion/player/navigation services must acknowledge their bindings.
+const SpawnValidator = preload("res://integration/safe_spawn_validator.gd")
+var spawn_validator: RefCounted = SpawnValidator.new()
+var initial_player_spawn: Dictionary = {}
 var actor: Node3D
 var core: Node
 var stream: RefCounted
@@ -37,7 +40,7 @@ func initialize(session: Node, train: Node3D, spatial: RefCounted, contract: Dic
     var initialize_services: Callable = world.get("initialize_services", Callable())
     if not initialize_services.is_valid(): return fail("WORLD_SERVICES_UNBOUND", "initialize_services")
     var supplied: Variant = await initialize_services.call({"world": get_parent(), "core": core, "train": actor,
-        "module_access": access, "stream": stream, "binding_registry": world.get("binding_registry"), "passenger_policy": "res://modules/line/platform_passenger_policy.json"})
+        "module_access": access, "stream": stream, "binding_registry": world.get("binding_registry"), "spawn_validator": spawn_validator, "passenger_policy": "res://modules/line/platform_passenger_policy.json"})
     if not supplied is Dictionary or supplied.get("ready") != true: return fail("WORLD_SERVICES_NOT_READY", str(supplied))
     service_nodes = supplied
     if not is_instance_valid(cab_runtime) or not cab_runtime.has_method("bind_trip_direction"):
@@ -77,6 +80,53 @@ func initialize(session: Node, train: Node3D, spatial: RefCounted, contract: Dic
     core.event.connect(_event)
     services_ready = true
     return {"ready": true, "ports": adapter.bindings(), "info": info, "error": null}
+
+func validate_player_start(selection: Dictionary, station_id: String, direction: int) -> Dictionary:
+    var player: CharacterBody3D = service_nodes.get("player") as CharacterBody3D
+    if not is_instance_valid(player): return fail("NATIVE_PLAYER_UNAVAILABLE", station_id)
+    var mode: String = str(selection.get("mode", ""))
+    var request := {"module_id": station_id, "spawn_type": "player_" + mode, "player": player}
+    if mode == "passenger":
+        if not stream.held.has(station_id): return fail("STATION_INSTANCE_MISSING", station_id)
+        var station: Node3D = stream.held[station_id].result.instance as Node3D
+        var marker: Node3D = station.get_node_or_null("PassengerAnchors/PlatformCentre") as Node3D
+        var selector: Dictionary = stream.preflight(station_id, direction, native_basis())
+        if not selector.ready: return selector
+        var binding: Dictionary = stream.locations[station_id].get("boarding_by_track", {}).get(str(int(selector.query.track_id)), {})
+        if binding.is_empty(): return fail("PLAYER_WAITING_AREA_UNCONFIRMED", station_id)
+        var walk: Rect2 = binding.waiting_walk
+        var obstacles: Array = []
+        for values in binding.navigation.obstacles: obstacles.append(Rect2(float(values[0]), float(values[1]), float(values[2]), float(values[3])))
+        request.owner = station
+        request.marker = marker
+        request.local_bounds = AABB(Vector3(walk.position.x, binding.bounds.position.y, walk.position.y), Vector3(walk.size.x, 0, walk.size.y))
+        request.obstacles = obstacles
+        request.look_basis = marker.global_transform.basis if marker != null else Basis.IDENTITY
+        var source: Dictionary = stream.binding_registry.registry.locations[station_id]
+        request.source_marker = {"commit": source.source_commit, "path": station.scene_file_path, "anchor": "/PassengerAnchors/PlatformCentre"}
+    elif mode == "driver":
+        var source: Script = load("res://modules/gameplay/cab_access.gd") as Script
+        if source == null: return fail("CAB_ACCESS_SOURCE_MISSING", "cab_access.gd")
+        var access: RefCounted = source.new()
+        var points: Array = access.prepare_points(actor.get("train") as Node3D)
+        var selected: Dictionary = {}
+        for point in points:
+            if point.car == cab_runtime.get("active_head"): selected = point
+        if selected.is_empty() or selected.get("driving_workplace") != true:
+            return fail("SAFE_DRIVER_WORKPLACE_UNRESOLVED", "The active cab requires an authored driving workplace and native clearance")
+        request.owner = selected.car
+        request.marker = selected.interior
+        request.local_bounds = selected.zone
+        request.look_basis = selected.interior.global_transform.basis
+        var origin: Dictionary = {}
+        for record in stream.binding_registry.registry.spawns:
+            if record.module_id == "v106" and int(record.get("car_number", 0)) == int(selected.number): origin = record.source_marker
+        if origin.is_empty(): return fail("CAB_SPAWN_PROVENANCE_MISSING", str(selected.number))
+        request.source_marker = origin.duplicate(true)
+    else:
+        return fail("PLAYER_MODE_INVALID", mode)
+    initial_player_spawn = await spawn_validator.validate_player(request)
+    return initial_player_spawn
 
 func native_basis() -> Basis:
     var root: Node3D = actor.get("train") as Node3D if is_instance_valid(actor) else null
@@ -193,6 +243,11 @@ func _player_mode(data: Dictionary) -> bool:
     var request := data.duplicate(true)
     request.binding_registry = world.get("binding_registry")
     request.resolve_player_spawn = world.get("resolve_player_spawn", Callable())
+    if bool(request.get("initial", false)):
+        if not spawn_validator.matches(initial_player_spawn, service_nodes.player): return false
+        var options: Dictionary = request.get("options", {}).duplicate(true)
+        options.player_spawn = initial_player_spawn
+        request.options = options
     return callback.call(request) == true
 
 func _event(kind: String, data: Dictionary) -> void:

@@ -174,10 +174,12 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     var events: Dictionary = _world_bindings.terminal_events
     if not core.configure_interfaces(services.ports, audio_ids, events):
         return await _abort(failure("TZ67_CONFIGURATION_REJECTED", "Required world ports did not agree"))
+    var safe_player: Dictionary = await runtime.validate_player_start(selection, station, direction)
+    if not safe_player.ready: return await _abort(safe_player)
     core.event.connect(_core_event)
     var options := {"mode": str(selection.mode), "station": station, "direction": direction,
         "depot": location if selection.mode == "driver" else "", "spawn": spawn,
-        "selection": selection.duplicate(true)}
+        "selection": selection.duplicate(true), "player_spawn": safe_player}
     if not core.start_session(runtime, services.info, options):
         return await _abort(failure("TZ67_SESSION_REJECTED", "Player placement or exclusive control was not acknowledged"))
     if not runtime.select_assigned_cab(false): return await _abort(failure("V03_ASSIGNMENT_REJECTED", location))
@@ -214,14 +216,19 @@ func _preflight_selection(selection: Dictionary) -> Dictionary:
     if typeof(_world_bindings.get("native_train_basis")) != TYPE_BASIS: return failure("TRAIN_BASIS_UNCONFIRMED", "Unchanged native consist basis required")
     var direction: int = int(_world_bindings.get("initial_directions", {}).get(place, 0))
     if not direction in [-1, 1]: return failure("TRIP_DIRECTION_UNCONFIRMED", place)
-    for i in range(_contract.route.size() - 1):
+    var station_index: int = _contract.route.find(station)
+    var required: Array = []
+    for i in range(maxi(0, station_index - 1), mini(_contract.route.size(), station_index + 2)): required.append(_contract.route[i])
+    for i in range(required.size() - 1):
         var links := 0
         for segment in _world_bindings.get("segments", []):
             if not segment is Dictionary: return failure("TUNNEL_BINDING_INVALID", "segment")
-            if segment.get("from") == _contract.route[i] and segment.get("to") == _contract.route[i + 1]: links += 1
-        if links != 1: return failure("TUNNEL_LINK_UNCONFIRMED", str(_contract.route[i]) + " -> " + str(_contract.route[i + 1]))
-    for id in _contract.route + _contract.depot_stations.keys():
-        if not _world_bindings.get("locations", {}).has(id): return failure("LOCATION_FRAME_UNCONFIRMED", str(id))
+            if segment.get("from") == required[i] and segment.get("to") == required[i + 1]: links += 1
+        if links != 1: return failure("TUNNEL_LINK_UNCONFIRMED", str(required[i]) + " -> " + str(required[i + 1]))
+    if not location in required: required.append(location)
+    for id in required:
+        var binding: Dictionary = _world_bindings.get("locations", {}).get(id, {})
+        if typeof(binding.get("station_to_world")) != TYPE_TRANSFORM3D: return failure("LOCATION_FRAME_UNCONFIRMED", str(id))
     # The existing adapter supplies traction, doors, control ownership and NPC
     # exchange. These remaining ports belong to actual world/player providers.
     for key in _contract.required_world_ports:

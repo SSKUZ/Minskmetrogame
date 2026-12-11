@@ -1,5 +1,8 @@
 extends RefCounted
 ## Resolves existing objects, never constructs substitute movement/NPC services.
+const NativeControl = preload("res://integration/game_world_control_bridge.gd")
+var control: Node
+var native_control_required := true
 var world: Dictionary = {}
 var inventory: Dictionary = {}
 var active: Dictionary = {}
@@ -16,11 +19,26 @@ func install(input: Dictionary) -> Dictionary:
     if inventory.is_empty(): return {"ready": true, "world_bindings": world, "error": null}
     # Explicit custom hosts remain authoritative; never silently replace them.
     if world.get("initialize_services", Callable()).is_valid(): return {"ready": true, "world_bindings": world, "error": null}
+    var existing_ports: Dictionary = world.get("ports", {})
+    var provided_control := 0
+    for key in ["exclusive_control", "release_exclusive_control", "traction_interlock", "player_mode"]:
+        if existing_ports.get(key, Callable()).is_valid(): provided_control += 1
+    if provided_control not in [0, 4]: return fail("CONTROL_PORT_SET_INCOMPLETE", "Bind one complete ownership/interlock/role set")
+    native_control_required = provided_control == 0
+    control = NativeControl.new() if native_control_required else null
+    var supplied_motion: Callable = world.get("prepare_motion", Callable())
+    if supplied_motion.is_valid(): inventory.motion_provider = supplied_motion
+    world.prepare_motion = prepare_native_motion
     world.initialize_services = initialize
     world.startup_ready = startup_ready
     world.shutdown_services = shutdown
     world.update_world_services = update
     var ports: Dictionary = world.get("ports", {}).duplicate()
+    if native_control_required:
+        var native_ports := {"exclusive_control": Callable(control, "claim"), "release_exclusive_control": Callable(control, "release"),
+            "traction_interlock": Callable(control, "traction"), "player_mode": Callable(control, "player_mode"), "depot_route": Callable(control, "depot_route")}
+        for key in native_ports:
+            if not ports.get(key, Callable()).is_valid(): ports[key] = native_ports[key]
     if not ports.get("inspection", Callable()).is_valid(): ports.inspection = inspection
     var sample: Callable = ports.get("sample", Callable())
     if sample.is_valid():
@@ -35,6 +53,18 @@ func install(input: Dictionary) -> Dictionary:
         return fail("ROLE_PORT_RECURSION", "Legacy switch_role already delegates to TZ67; bind the native placement/ownership port")
     world.ports = ports
     return {"ready": true, "world_bindings": world, "error": null}
+
+func prepare_native_motion(context: Dictionary, nodes: Dictionary) -> Dictionary:
+    var supplied: Callable = inventory.get("motion_provider", Callable())
+    if supplied.is_valid():
+        var result: Variant = await supplied.call(context, nodes)
+        if not result is Dictionary or result.get("ready") != true: return fail("NATIVE_MOTION_PREPARATION_FAILED", str(result))
+        if not native_control_required: return result
+    elif not native_control_required:
+        return fail("NATIVE_MOTION_BINDING_UNRESOLVED", "Custom control ports need an actual motion provider")
+    if not is_instance_valid(control): return fail("NATIVE_CONTROL_BRIDGE_MISSING", "ownership")
+    if control.get_parent() == null: context.world.add_child(control)
+    return control.prepare(context, nodes)
 
 func initialize(context: Dictionary) -> Dictionary:
     session = context.core
@@ -111,6 +141,7 @@ func sample_with_duty() -> Dictionary:
     var facts: Variant = original.call() if original.is_valid() else null
     if not facts is Dictionary: return {}
     var result: Dictionary = facts.duplicate(true)
+    if is_instance_valid(control): result.merge(control.depot_evidence(), true)
     var duty: Object = active.get("duty_service") as Object
     if is_instance_valid(duty): result.merge(duty.evidence(), true)
     return result
@@ -170,6 +201,8 @@ func shutdown(_services: Dictionary) -> void:
         if session.get_meta("station_duty_service", null) == duty: session.remove_meta("station_duty_service")
     active.clear()
     owns_duty = false
+    if is_instance_valid(control): control.queue_free()
+    control = null
 
 func fail(code: String, message: String) -> Dictionary:
     return {"ready": false, "error": {"code": code, "message": message}}

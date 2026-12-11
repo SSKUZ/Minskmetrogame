@@ -1,6 +1,6 @@
 {
   "format": "metro2.game-world-entry/1",
-  "task": "90.3.6",
+  "task": "90.3.7",
   "resource_preparation": {
     "commit": "40c004293667cbe227417ca6a2bbd07aef6de898",
     "run_id": 48789459562,
@@ -74,10 +74,10 @@
     "release_world_services": "Actual existing service cleanup"
   },
   "unconfirmed": [
-    "World placement of Institut Kultury, Grushevka, Mihalovo, Petrovshchina and Malinovka: no authored intervening spans in the pinned route source",
-    "Malinovka depot full-line frame, paired sockets and V106 safe initial placement; ViewerStart is not a player spawn",
-    "19 safe SpawnPose entries remain UNRESOLVED until actual native floor/capsule/clearance evidence; 11 authored passenger anchors now seed the existing safe resolver",
-    "Full boarding/navigation and curve-provider readiness remain runtime contracts; source-proven projected spans do not prove a built tunnel"
+    "Five world station frames and Malinovka depot connection remain UNRESOLVED",
+    "7 source-incomplete SpawnPose entries and 12 pending candidates; none VALIDATED by Work",
+    "Actual resolved native route/player/service inventory and source-backed train SpawnPose must be supplied; standalone preview is not a full-route controller",
+    "45–65 s is not confirmed by the existing authored longest spans and native physics; no physics or route distances have been falsified"
   ],
   "source_policies": {
     "pins": "res://integration/version_contracts_tz90_2_1.json",
@@ -103,5 +103,45 @@
     "safe_spawns_confirmed_without_runtime": 0,
     "world_depots_confirmed": 1,
     "full_route_ready": false
+  },
+  "spawn_validation": {
+    "implementation": "res://integration/safe_spawn_validator.gd",
+    "execution": "runtime initialization only; never in Work or import CI",
+    "states": [
+      "UNRESOLVED",
+      "PENDING_VALIDATION",
+      "VALIDATED",
+      "UNSAFE"
+    ],
+    "checks": [
+      "source-backed marker",
+      "native floor ray and ownership",
+      "actual player capsule",
+      "walk/cab edge clearance by actual capsule radius",
+      "no track/electrical floor",
+      "wall/column/equipment exclusion",
+      "rigid upright view frame"
+    ],
+    "validated_in_work": 0,
+    "pending_static_candidates": 12,
+    "unresolved_static_records": 7
+  },
+  "control_bridge": "res://integration/game_world_control_bridge.gd",
+  "native_motion_contract": {
+    "writer": "existing resolved LineTrain/V106 only; standalone preview is rejected",
+    "ownership": "one TZ67 owner; no legacy automatic/timetable restart",
+    "interlock": "native master brake after TZ67 and before existing actor physics; no speed or position rewrite",
+    "role_switch": "native occupy_driver/leave_driver; preserve train transform, trip and doors",
+    "activation_scope": "confirmed current window; unknown future sections remain barriers"
+  },
+  "travel_time_contract": {
+    "requested_seconds": [
+      45,
+      65
+    ],
+    "physics_modified": false,
+    "duration_confirmed": false,
+    "source_conflict": "Existing authored projected spans include 1536 m; existing native maximum 22 m/s requires more than 65 s even without acceleration. No timetable timer or teleport masks this conflict.",
+    "source": "scripts/v106_four_cars_preview.gd::_physics_process + game_world_bindings.json::segments"
   }
 }
