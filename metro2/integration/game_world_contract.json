@@ -1,0 +1,92 @@
+{
+  "format": "metro2.game-world-entry/1",
+  "task": "90.3.4",
+  "resource_preparation": {
+    "commit": "40c004293667cbe227417ca6a2bbd07aef6de898",
+    "run_id": 48789459562,
+    "conclusion": "success",
+    "receipt_format": "metro2.module-assembly/1",
+    "platform_specific_receipt_required": true
+  },
+  "route": [
+    "uruchye",
+    "borisovsky_trakt",
+    "vostok",
+    "moskovskaya",
+    "park_chelyuskintsev",
+    "akademiya_nauk",
+    "yakuba_kolasa",
+    "ploshchad_pobedy",
+    "oktyabrskaya",
+    "ploshchad_lenina",
+    "institut_kultury",
+    "grushevka",
+    "mihalovo",
+    "petrovshchina",
+    "malinovka"
+  ],
+  "depots": {
+    "malinovka": "depot_malinovka",
+    "uruchye": "depot"
+  },
+  "depot_stations": {
+    "depot": "uruchye",
+    "depot_malinovka": "malinovka"
+  },
+  "coordinate_adapter": "res://integration/station_stop_adapter.gd",
+  "directions": {
+    "core_positive": "malinovka -> uruchye",
+    "engine_positive": "native train -Z",
+    "conversion": "project source-backed world trip axis onto the unchanged native train basis; validate V05; never universal negation"
+  },
+  "required_world_ports": [
+    "sample",
+    "exclusive_control",
+    "release_exclusive_control",
+    "traction_interlock",
+    "player_mode",
+    "prepare_spawn",
+    "relocate",
+    "depot_route",
+    "prepare_continuation",
+    "fade",
+    "evict",
+    "inspection",
+    "passenger_context",
+    "occupied_locations",
+    "can_release_location"
+  ],
+  "world_binding_fields": {
+    "locations": "All 15 stations and both depots: source_marker, station_to_world, trip_positive_world, arrivals keyed by core direction, actual boarding_binding, safe spawns and depot_stops where applicable",
+    "segments": "14 source-backed adjacent connections in route order; id, from, to, from_socket, to_socket, source_marker, path, module_id tunnel_connector/tunnel_16m; initialize the existing provider through host_bindings",
+    "native_train_basis": "Actual unchanged native V106 Basis, no implicit orientation",
+    "initial_directions": "Explicit core direction for every selectable starting place",
+    "initialize_services": "Async actual player, motion, passenger manager, duty service and original INFO binding; receives loaded resources, V05 and module access",
+    "shutdown_services": "Release existing services after exclusive-control release",
+    "startup_ready": "Actual placement and service readiness acknowledgement",
+    "station_audio_ids": "Confirmed TZ54 station IDs for all 15 route entries",
+    "terminal_events": "Existing verified audio bank event IDs for uruchye and malinovka",
+    "occupied_locations": "ports.occupied_locations() -> {ready, player_locations: Array, train_locations: Array, exchange_locations: Array}; unknown occupancy forbids release",
+    "relocation": "ports.relocate gets verified_spawn from V05; supplied spawn needs location_id; original TZ67 hidden/fade interlocks remain mandatory"
+  },
+  "unconfirmed": [
+    "source-backed common-world placements and curved route paths",
+    "safe initial train/player SpawnPose at every selectable station and both depots",
+    "complete boarding/navigation bindings and depot stop anchors",
+    "full-line existing motion/player/passenger/duty service host bindings"
+  ],
+  "source_policies": {
+    "pins": "res://integration/version_contracts_tz90_2_1.json",
+    "modules": "res://integration/module_resource_bindings.json",
+    "V03": "40fa188132484db90cce6a7163077f98d5e2fad6",
+    "V05": "res://integration/station_stop_bindings.json",
+    "npc": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+    "platform_policy": "d658508aeba8790de8568d70858c2aa9535d51e3"
+  },
+  "readiness": "resource preparation is not world readiness; unresolved spatial/service bindings block startup before simulation",
+  "streaming": {
+    "window": "current and immediate neighbors plus protected player/train locations",
+    "release": "requires explicit occupancy and no active exchange; retain live dependency leases",
+    "PCK": "session-global mounts persist after scene release"
+  }
+}

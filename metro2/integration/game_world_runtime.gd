@@ -1,0 +1,184 @@
+extends Node3D
+## Facade for TZ67's existing adapter. No physics integration or traffic loop.
+## The actual motion/player/navigation services must acknowledge their bindings.
+var actor: Node3D
+var core: Node
+var stream: RefCounted
+var adapter: RefCounted
+var passenger_adapter: RefCounted
+var world: Dictionary = {}
+var service_nodes: Dictionary = {}
+var current_location := ""
+var info: Node
+var services_ready := false
+var cab_runtime: Node:
+    get: return actor.get("cab_runtime") as Node if is_instance_valid(actor) else null
+var door_system: Node:
+    get: return actor.get("door_system") as Node if is_instance_valid(actor) else null
+var info_binding: Node:
+    get: return actor.get("info_binding") as Node if is_instance_valid(actor) else null
+var speed: float:
+    get: return float(actor.get("speed")) if is_instance_valid(actor) else INF
+var throttle: bool:
+    get: return bool(actor.get("throttle")) if is_instance_valid(actor) else false
+    set(value):
+        if is_instance_valid(actor): actor.set("throttle", value)
+var brake: bool:
+    get: return bool(actor.get("brake")) if is_instance_valid(actor) else true
+    set(value):
+        if is_instance_valid(actor): actor.set("brake", value)
+
+func initialize(session: Node, train: Node3D, spatial: RefCounted, contract: Dictionary, access: Dictionary) -> Dictionary:
+    core = session
+    actor = train
+    stream = spatial
+    world = contract.duplicate(true)
+    current_location = str(world.get("start_location", ""))
+    var initialize_services: Callable = world.get("initialize_services", Callable())
+    if not initialize_services.is_valid(): return fail("WORLD_SERVICES_UNBOUND", "initialize_services")
+    var supplied: Variant = await initialize_services.call({"world": get_parent(), "core": core, "train": actor,
+        "module_access": access, "stream": stream, "passenger_policy": "res://modules/line/platform_passenger_policy.json"})
+    if not supplied is Dictionary or supplied.get("ready") != true: return fail("WORLD_SERVICES_NOT_READY", str(supplied))
+    service_nodes = supplied
+    if not is_instance_valid(cab_runtime) or not cab_runtime.has_method("bind_trip_direction"):
+        return fail("V03_INTERFACE_MISSING", "cab_runtime")
+    if not is_instance_valid(door_system) or not door_system.has_method("request_side"):
+        return fail("DOOR_INTERFACE_MISSING", "request_side")
+    for key in ["passengers", "player", "motion_owner", "duty_service"]:
+        if not service_nodes.get(key) is Node or not is_instance_valid(service_nodes[key]): return fail("WORLD_SERVICE_MISSING", key)
+    if service_nodes.get("platform_policy_bound") != true or service_nodes.get("native_train_motion_bound") != true:
+        return fail("WORLD_SERVICE_NOT_CONFIRMED", "Both-platform policy and existing V106 route motion must be bound")
+    info = supplied.get("info") as Node
+    if not is_instance_valid(info) or not info.has_method("set_route_context"): return fail("ANNOUNCER_INTERFACE_MISSING", "TZ54 INFO controller")
+    var constants: Dictionary = core.get_script().get_script_constant_map()
+    var script: Script = constants.get("ExistingAdapter") as Script
+    var passengers_script: Script = constants.get("PassengerAdapter") as Script
+    if script == null or passengers_script == null: return fail("TZ67_ADAPTER_MISSING", "Use the pinned core adapters")
+    adapter = script.new()
+    passenger_adapter = passengers_script.new()
+    var context: Callable = world.get("ports", {}).get("passenger_context", Callable())
+    if not context.is_valid(): return fail("NPC_CONTEXT_UNBOUND", "passenger_context")
+    passenger_adapter.configure(core, service_nodes.passengers, context)
+    var callbacks: Dictionary = world.get("ports", {}).duplicate()
+    callbacks.sample = sample
+    callbacks.traction_interlock = _traction_interlock
+    callbacks.passengers = Callable(passenger_adapter, "command")
+    # The V03 adapter calls this after assigning the leading cab, preserving trip.
+    callbacks.player_mode = _player_mode
+    callbacks.relocate = _relocate
+    adapter.configure(core, self, service_nodes.get("legacy") as Node, service_nodes.passengers, callbacks)
+    for method in ["set_route_context", "set_mode"]:
+        if not info.has_method(method): return fail("ANNOUNCER_INTERFACE_MISSING", method)
+    core.event.connect(_event)
+    services_ready = true
+    return {"ready": true, "ports": adapter.bindings(), "info": info, "error": null}
+
+func native_basis() -> Basis:
+    var root: Node3D = actor.get("train") as Node3D if is_instance_valid(actor) else null
+    return root.global_transform.basis if is_instance_valid(root) else Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
+
+func engine_direction_for_core(direction: int) -> int:
+    if direction not in [-1, 1] or current_location.is_empty(): return 0
+    var checked: Dictionary = stream.preflight(current_location, direction, native_basis())
+    if not checked.ready: return 0
+    var query: Dictionary = checked.query
+    # Transform the declared core-positive world axis into the real native train
+    # frame. Neither a route sign nor a station rotation is universally negated.
+    var axis: Vector3 = query.trip_positive_world
+    var dot: float = (-native_basis().z).dot(axis * float(direction))
+    if absf(absf(dot) - 1.0) > 0.0001: return 0
+    var assigned: int = 1 if dot > 0 else -1
+    if assigned != int(query.assigned_cab_direction): return 0
+    query.train_basis_station = query.station_to_world.basis.inverse() * native_basis()
+    query.trip_positive_in_station = query.station_to_world.basis.inverse() * axis
+    var valid: Dictionary = stream.stops.validate_stop_binding(query)
+    return assigned if valid.ready else 0
+
+func assigned_cab_direction() -> int:
+    return engine_direction_for_core(int(core.route.trip.get("direction", 0))) if is_instance_valid(core) else 0
+
+func select_assigned_cab(control_transfer: bool = false) -> bool:
+    var assigned := assigned_cab_direction()
+    return assigned in [-1, 1] and is_instance_valid(cab_runtime) and cab_runtime.bind_trip_direction(assigned, control_transfer)
+
+func sample() -> Dictionary:
+    var callback: Callable = world.get("ports", {}).get("sample", Callable())
+    if not callback.is_valid(): return {}
+    var supplied: Variant = callback.call()
+    if not supplied is Dictionary: return {}
+    var facts: Dictionary = supplied.duplicate(true)
+    current_location = str(facts.get("station", current_location))
+    if is_instance_valid(core) and not core.route.trip.is_empty():
+        var pose: Dictionary = stream.coordinates(current_location, int(core.route.trip.direction), native_basis())
+        if not pose.ready:
+            core.event.emit("integration_blocked", {"reason": str(pose.error)})
+            return {}
+        facts.stop_binding = pose
+        # Real platform side is derived by V05, not from travel-direction sign.
+        if pose.has("platform_side"): facts.platform_side = pose.platform_side
+        else: facts.erase("platform_side")
+    facts.route_ready = bool(facts.get("route_ready", false)) and stream.window_ready(str(core.route.trip.get("station", "")))
+    if passenger_adapter != null: facts.merge(passenger_adapter.evidence(), true)
+    return facts
+
+func _relocate(data: Dictionary) -> bool:
+    var trip: Dictionary = data.get("trip", {})
+    var supplied: Dictionary = data.get("spawn", {})
+    var location: String = str(supplied.get("location_id", ""))
+    var direction: int = int(trip.get("direction", 0))
+    var pose: Dictionary = stream.coordinates(location, direction, native_basis(), true)
+    if not pose.ready or absf(speed) > float(core.rules.stopped_mps): return false
+    var callback: Callable = world.get("ports", {}).get("relocate", Callable())
+    if not callback.is_valid(): return false
+    var request := data.duplicate(true)
+    request.verified_spawn = pose
+    if callback.call(request) != true: return false
+    var native_root: Node3D = actor.get("train") as Node3D
+    if native_root == null or not native_root.global_transform.is_equal_approx(pose.train_alignment):
+        core.event.emit("integration_blocked", {"reason": "Relocation differs from the verified V05 spawn"})
+        return false
+    current_location = location
+    var assigned: int = int(pose.assigned_cab_direction)
+    if not cab_runtime.bind_trip_direction(assigned, false):
+        core.event.emit("integration_blocked", {"reason": "Cab assignment after safe relocation was rejected"})
+        return false
+    return true
+
+func _traction_interlock(data: Dictionary) -> bool:
+    var callback: Callable = world.get("ports", {}).get("traction_interlock", Callable())
+    if not callback.is_valid(): return false
+    var effective: Dictionary = data.duplicate()
+    if not stream.window_ready(str(core.route.trip.get("station", ""))): effective.locked = true
+    if adapter != null: adapter.locked = bool(effective.get("locked", true))
+    if not bool(effective.get("locked", true)):
+        var direction := assigned_cab_direction()
+        if direction == 0 or int(cab_runtime.get("active_trip_direction")) != direction:
+            callback.call({"locked": true})
+            return false
+    return callback.call(effective) == true
+
+func _player_mode(data: Dictionary) -> bool:
+    var callback: Callable = world.get("ports", {}).get("player_mode", Callable())
+    return callback.is_valid() and callback.call(data) == true
+
+func _event(kind: String, data: Dictionary) -> void:
+    if kind == "physical_trip_assigned":
+        current_location = str(data.get("station", ""))
+        if not select_assigned_cab(false):
+            core.set_physics_process(false)
+            core.port("departure_lock", {"locked": true})
+            core.event.emit("integration_blocked", {"reason": "V03 trip assignment rejected"})
+
+func shutdown() -> Dictionary:
+    if is_instance_valid(core):
+        core.set_physics_process(false)
+        core.port("departure_lock", {"locked": true})
+        if adapter != null and not adapter.release_control(): return fail("CONTROL_RELEASE_REJECTED", "Current owner must stop safely")
+        if core.event.is_connected(_event): core.event.disconnect(_event)
+    var cleanup: Callable = world.get("shutdown_services", Callable())
+    if cleanup.is_valid(): await cleanup.call(service_nodes)
+    services_ready = false
+    return {"ready": true, "error": null}
+
+func fail(code: String, message: String) -> Dictionary:
+    return {"ready": false, "error": {"code": code, "message": message}}

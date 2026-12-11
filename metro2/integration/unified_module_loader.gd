@@ -150,6 +150,11 @@ func load_module(id: String, parent: Node = null, requested_readiness: String = 
     else: module_failed.emit(result)
     return result
 
+func acquire_resources(id: String) -> Dictionary:
+    # A catalog/model lease does not instantiate its inspection scene or claim
+    # scene/services/gameplay readiness. Uses the same versioned dependency graph.
+    return await load_module(id, null, "scene", {"resource_lease_only": true})
+
 func _load(requested_id: String, parent: Node, level: String, parameters: Dictionary) -> Dictionary:
     if not level in ["scene", "services", "gameplay"]: return _failure(requested_id, "RESOLVING", "READINESS_LEVEL_INVALID", level)
     var canonical: Dictionary = _canonical(requested_id)
@@ -159,7 +164,9 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
     if root.get("loadable", true) == false: return _failure(id, "RESOLVING", "SOURCE_REFERENCE_ONLY", id)
     if root.source_kind in ["binding", "resource_group", "package"]:
         return _failure(id, "RESOLVING", "NO_MODULE_ENTRY_POINT", "Load these through a source dependency")
-    var resource_only: bool = root.initialization == "resource" and root.scene_path.is_empty()
+    var resources_only: bool = bool(parameters.get("resource_lease_only", false))
+    if resources_only and level != "scene": return _failure(id, "RESOLVING", "RESOURCE_LEASE_LEVEL_INVALID", level)
+    var resource_only: bool = resources_only or (root.initialization == "resource" and root.scene_path.is_empty())
     if not resource_only:
         if not is_instance_valid(parent) or not parent.is_inside_tree(): return _failure(id, "RESOLVING", "PARENT_REQUIRED", "Instance initialization needs a live parent")
         if root.initialization == "callback" and not _initializers.get(id, {}).get("initialize", Callable()).is_valid():
@@ -202,7 +209,7 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
     var context := {"parameters": parameters.duplicate(true), "module_id": id, "requested_readiness": level, "selector": canonical.selector,
         "report": _initialization_sample.bind(id), "dependency_interfaces": _binding_interfaces(graph),
         "unresolved_bindings": unresolved.duplicate(), "coordinates_adapter": "res://integration/station_stop_adapter.gd"}
-    var initialization := {"ready": resource_only, "readiness": {"scene": resource_only, "services": false, "gameplay": false}, "interfaces": {}}
+    var initialization := {"ready": resource_only, "readiness": {"scene": resource_only and not resources_only, "services": false, "gameplay": false}, "interfaces": {}}
     if not resource_only:
         if hooks.get("factory", Callable()).is_valid():
             var created: Variant = await hooks.factory.call(resource, root.duplicate(true), context)
@@ -235,7 +242,7 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
     if not unresolved.is_empty():
         readiness.services = false
         readiness.gameplay = false
-    var satisfied: bool = bool(initialization.get("ready", false)) and initialization.get("error") == null and bool(readiness.get("scene", false))
+    var satisfied: bool = bool(initialization.get("ready", false)) and initialization.get("error") == null and (resources_only or bool(readiness.get("scene", false)))
     if level in ["services", "gameplay"]: satisfied = satisfied and bool(readiness.get("services", false)) and unresolved.is_empty()
     if level == "gameplay": satisfied = satisfied and bool(readiness.get("gameplay", false))
     satisfied = satisfied and initialization.get("interfaces", {}) is Dictionary
@@ -253,10 +260,10 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
     _set_state(id, "READY")
     var result := {"module_id": id, "requested_id": requested_id, "selector": canonical.selector,
         "instance": instance, "resource": resource, "ready": true, "state": "READY", "stage": "READY",
-        "requested_readiness": level, "readiness": readiness, "interfaces": initialization.get("interfaces", {}),
+        "resources_only": resources_only, "requested_readiness": level, "readiness": readiness, "interfaces": initialization.get("interfaces", {}),
         "dependencies": graph, "unresolved_bindings": unresolved, "error": null,
         "progress": {"completed": _operation_done, "total": _operation_total, "unit": "operations"},
-        "release": {"owner_token": token, "scene_refs": "held", "leases": "held", "mounted_storage": "persistent_accounted" if not PackageSource.mounted_packages.is_empty() else "none"}}
+        "release": {"owner_token": token, "scene_refs": "none" if resources_only else "held", "leases": "held", "mounted_storage": "persistent_accounted" if not PackageSource.mounted_packages.is_empty() else "none"}}
     _sample(id, "READY", 1, 1, "operations")
     return result
 

@@ -63,6 +63,11 @@ func load_module(id: String, parent: Node, parameters: Dictionary = {}, requeste
     if _callback_depth > 0: return _error("NESTED_LOAD_REQUIRES_HOST_CONTINUATION", "Acquire dependent scene leases before initialization or after its result; the loader is serialized")
     return await _loader.load_module(id, parent, requested_readiness, parameters)
 
+func acquire_resources(id: String) -> Dictionary:
+    if not is_instance_valid(_loader): return _error("BINDINGS_NOT_INSTALLED", id)
+    if _callback_depth > 0: return _error("NESTED_LOAD_REQUIRES_HOST_CONTINUATION", id)
+    return await _loader.acquire_resources(id)
+
 func describe_module(id: String) -> Dictionary:
     if not is_instance_valid(_loader): return _error("BINDINGS_NOT_INSTALLED", id)
     return _loader.describe_module(id)
@@ -76,7 +81,7 @@ func describe_component(id: String) -> Dictionary:
 
 func module_access() -> Dictionary:
     # TZ67 receives accessors and actual load results; it owns all control/traffic.
-    return {"load_module": load_module, "describe_module": describe_module,
+    return {"load_module": load_module, "acquire_resources": acquire_resources, "describe_module": describe_module,
         "describe_component": describe_component, "release_module": release_module,
         "resolve_stop_pose": Callable(_stops, "resolve_stop_pose"), "resolve_world_pose": Callable(_stops, "resolve_world_pose"),
         "resolve_train_alignment": Callable(_stops, "resolve_train_alignment"), "resolve_spawn_pose": Callable(_stops, "resolve_spawn_pose")}
