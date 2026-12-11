@@ -1,0 +1,148 @@
+name: Metro2 TZ90.3.3 resource preparation
+on:
+  push:
+    branches: ['feature/metro2-auto/integration/**']
+    paths:
+      - '.github/workflows/metro2-resource-preparation.yml'
+      - 'metro2/integration/ci/**'
+      - 'metro2/integration/module_resource_bindings.json'
+      - 'metro2/integration/version_contracts_tz90_2_1.json'
+      - 'metro2/integration/unified_module_registry.gd'
+      - 'metro2/integration/unified_loading_contract.schema.json'
+permissions:
+  contents: read
+concurrency:
+  group: metro2-resource-preparation-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /metro2/integration/
+            /metro2/tools/automated_deploy/pack_module.gd
+      - id: plan
+        name: Resolve pinned sources and resource ownership
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .metro2-resources
+          python3 metro2/integration/ci/prepare_resources.py plan 2>&1 | tee .metro2-resources/plan.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metro2-resource-plan
+          path: |
+            .metro2-resources/plan.json
+            .metro2-resources/plan.log
+          retention-days: 7
+          if-no-files-found: warn
+  resources:
+    needs: plan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      RESOURCE_UNIT: ${{ matrix.unit }}
+      RESOURCE_PLATFORM: ${{ matrix.platform }}
+      RESOURCE_FINGERPRINT: ${{ matrix.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /metro2/integration/
+            /metro2/tools/automated_deploy/pack_module.gd
+      - uses: actions/download-artifact@v4
+        with:
+          name: metro2-resource-plan
+          path: .metro2-resources
+      - id: prepared
+        uses: actions/cache/restore@v4
+        with:
+          path: .metro2-resources/cache
+          key: metro2-kit-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}
+      - id: imports
+        if: steps.prepared.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .metro2-resources/stage/.godot/imported
+          key: metro2-import-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}
+      - name: Install official Godot 4.3 editor for resource import
+        if: steps.prepared.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/metro2-godot"
+          cd "$RUNNER_TEMP/metro2-godot"
+          base='https://github.com/godotengine/godot-builds/releases/download/4.3-stable'
+          curl --fail --location "$base/Godot_v4.3-stable_linux.x86_64.zip" -o Godot_v4.3-stable_linux.x86_64.zip
+          curl --fail --location "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          sha512sum --check --ignore-missing SHA512-SUMS.txt
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          ln -s "$RUNNER_TEMP/metro2-godot/Godot_v4.3-stable_linux.x86_64" "$RUNNER_TEMP/metro2-godot/godot"
+          echo "$RUNNER_TEMP/metro2-godot" >> "$GITHUB_PATH"
+      - name: Prepare or reuse the exact compatible resource kit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .metro2-resources/output
+          python3 metro2/integration/ci/prepare_resources.py prepare --unit "$RESOURCE_UNIT" --platform "$RESOURCE_PLATFORM" --fingerprint "$RESOURCE_FINGERPRINT" 2>&1 | tee .metro2-resources/output/preparation.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.prepared.outputs.cache-hit != 'true'
+        with:
+          path: .metro2-resources/cache
+          key: metro2-kit-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}
+      - uses: actions/cache/save@v4
+        if: success() && steps.prepared.outputs.cache-hit != 'true' && steps.imports.outputs.cache-hit != 'true'
+        with:
+          path: .metro2-resources/stage/.godot/imported
+          key: metro2-import-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metro2-resources-${{ matrix.unit }}-${{ matrix.platform }}
+          path: .metro2-resources/output/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: warn
+  index:
+    if: always() && needs.plan.result == 'success'
+    needs: [plan, resources]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /metro2/integration/
+      - uses: actions/download-artifact@v4
+        with:
+          name: metro2-resource-plan
+          path: .metro2-resources
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: metro2-resources-*
+          path: .metro2-resources/artifacts
+      - name: Verify actual artifacts and assemble loader receipts
+        run: python3 metro2/integration/ci/prepare_resources.py collect
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metro2-resource-assembly-index
+          path: .metro2-resources/index/
+          retention-days: 7
+          if-no-files-found: warn

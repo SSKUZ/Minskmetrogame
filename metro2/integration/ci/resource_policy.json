@@ -1,0 +1,52 @@
+{
+  "format": "metro2.resource-preparation/1",
+  "godot": "4.3-stable",
+  "active_modules": 24,
+  "max_matrix_jobs": 240,
+  "max_source_bytes_per_unit": 2147483648,
+  "max_pack_bytes": 1073741824,
+  "max_files_per_unit": 40000,
+  "process_timeout_seconds": 1800,
+  "profiles": {
+    "web": {
+      "s3tc_bptc": true,
+      "etc2_astc": true
+    },
+    "android": {
+      "s3tc_bptc": false,
+      "etc2_astc": true
+    }
+  },
+  "metadata_dispatchers": [
+    "metro2/modules/core/module_catalog.gd",
+    "metro2/modules/line/station_streamer.gd"
+  ],
+  "text_extensions": [
+    ".gd",
+    ".tscn",
+    ".tres",
+    ".gdshader",
+    ".json",
+    ".cfg",
+    ".gltf"
+  ],
+  "source_only_extensions": [
+    ".py",
+    ".md",
+    ".cjs",
+    ".sh",
+    ".zip",
+    ".7z"
+  ],
+  "skip_segments": [
+    ".git",
+    ".godot",
+    "__pycache__",
+    "tests"
+  ],
+  "game_scenes_run": false,
+  "publication": false,
+  "resolved_blob_commit": "40fa188132484db90cce6a7163077f98d5e2fad6",
+  "http_chunk_bytes": 16777216,
+  "max_blob_bytes": 268435456
+}
