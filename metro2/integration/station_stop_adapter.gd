@@ -358,6 +358,7 @@ func resolve_spawn_pose(q: Dictionary) -> Dictionary:
     var check := _directions(context,r)
     if not check.ready: return _fail(r,str(check.error.code),str(check.error.message))
     r.train_alignment = r.world_pose
+    r.arrival_direction_world = q.station_to_world.basis * Vector3(0, 0, float(q.physical_direction))
     r.source_marker = b.source_marker.duplicate(true)
     r.coordinate_space = "world"
     r.safe_evidence_id = b.safe_evidence_id

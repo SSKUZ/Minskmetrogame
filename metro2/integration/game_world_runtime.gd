@@ -164,10 +164,20 @@ func sample() -> Dictionary:
     var facts: Dictionary = supplied.duplicate(true)
     current_location = str(facts.get("station", current_location))
     if is_instance_valid(core) and not core.route.trip.is_empty():
+        current_location = str(core.route.trip.station)
         var pose: Dictionary = stream.coordinates(current_location, int(core.route.trip.direction), native_basis())
         if not pose.ready:
             core.event.emit("integration_blocked", {"reason": str(pose.error)})
             return {}
+        var section: Dictionary = physical_route_facts(pose)
+        facts.physical_route = section
+        if not section.ready:
+            facts.route_ready = false
+            facts.distance_to_stop_m = INF
+            core.port("departure_lock", {"locked": true})
+            core.event.emit("integration_blocked", {"reason": str(section.error)})
+            return facts
+        facts.merge(section.facts, true)
         facts.stop_binding = pose
         # Keep core's logical track separate from the selected physical rail.
         facts.physical_track_id = pose.track_id
@@ -271,3 +281,173 @@ func shutdown() -> Dictionary:
 
 func fail(code: String, message: String) -> Dictionary:
     return {"ready": false, "error": {"code": code, "message": message}}
+
+func physical_route_facts(stop: Dictionary) -> Dictionary:
+    # Read the existing native path; do not integrate distance, speed or time.
+    var line: Node3D = actor.get("line") as Node3D
+    if not is_instance_valid(line) or line.get("path") == null:
+        return fail("NATIVE_ROUTE_CONTROLLER_UNBOUND", current_location)
+    var direction: int = int(core.route.trip.direction)
+    var index: int = stream.route.find(current_location)
+    if index < 0: return fail("PHYSICAL_STATION_UNKNOWN", current_location)
+    var record: Dictionary = {}
+    for item in line.path.stations:
+        if str(item.module_id) == current_location: record = item
+    if record.is_empty(): return fail("NATIVE_ROUTE_STATION_MISSING", current_location)
+    var root: Node3D = actor.get("train") as Node3D
+    if not is_instance_valid(root): return fail("TRAIN_ROOT_MISSING", current_location)
+    var target: Transform3D = stop.train_alignment
+    var native_z: float = float(actor.get("distance"))
+    if not is_finite(native_z): return fail("NATIVE_PROGRESS_INVALID", current_location)
+    # Existing LineTrain advances this native path parameter. The stop target
+    # is the V05 native-root alignment, NOT the old universal stop_local_z.
+    record.stop_z = target.origin.z
+    var sign_z: float = float((stop.arrival_direction_world as Vector3).z)
+    if absf(absf(sign_z) - 1.0) > 0.0001: return fail("NATIVE_DIRECTION_FRAME_UNSUPPORTED", current_location)
+    var remaining: float = (target.origin.z - native_z) * sign_z
+    var point: Vector3 = line.path.position_at(native_z, float(actor.get("track_x")))
+    var expected_x: float = target.origin.x
+    if absf(float(actor.get("track_x")) - expected_x) > 0.0001:
+        return fail("NATIVE_PHYSICAL_TRACK_CONFLICT", str(stop.track_id))
+    var section_id := "station:" + current_location
+    var on_confirmed_path := false
+    for station in line.path.stations:
+        var id: String = str(station.module_id)
+        if spatial_location_confirmed(id) and native_z >= float(station.low) and native_z <= float(station.high):
+            on_confirmed_path = true
+            section_id = "station:" + id
+    # Every intervening span must have a confirmed registry entry AND a live
+    # tunnel lease. Coordinate recipes alone never prove tunnel readiness.
+    for span in line.path.spans:
+        if native_z <= float(span.high) and native_z >= float(span.low):
+            var a: String = str(span.get("high_portal", {}).get("module_id", ""))
+            var b: String = str(span.get("low_portal", {}).get("module_id", ""))
+            if a.is_empty() or b.is_empty():
+                if a.is_empty() and b == "uruchye" and _native_uruchye_connection(line, native_z):
+                    on_confirmed_path = true
+                    section_id = "depot__uruchye"
+                    continue
+                return fail("DEPOT_PHYSICAL_CONNECTION_UNCONFIRMED", a + " -> " + b)
+            var link: Dictionary = {}
+            for candidate in stream.binding_registry.registry.segments:
+                if candidate.from == a and candidate.to == b: link = candidate
+            if link.get("validation_status") != "CONFIRMED": return fail("PHYSICAL_SECTION_UNCONFIRMED", a + " -> " + b)
+            var resident := false
+            for lease in stream.held.values():
+                var endpoints: Array = lease.get("endpoints", [])
+                if a in endpoints and b in endpoints: resident = true
+            if not resident: return fail("TUNNEL_NOT_READY", str(link.id))
+            section_id = str(link.id)
+            on_confirmed_path = true
+    if not on_confirmed_path and _native_uruchye_connection(line, native_z):
+        section_id = "depot__uruchye"
+        on_confirmed_path = true
+    if not on_confirmed_path: return fail("PHYSICAL_PATH_GAP", str(native_z))
+    var nearest: Dictionary = line.path.nearest_station(native_z)
+    var at_station: bool = str(nearest.get("module_id", "")) == current_location and native_z >= float(record.low) and native_z <= float(record.high)
+    var allowed: bool = stream.window_ready(current_location) and actor.door_system.can_move() and int(cab_runtime.active_trip_direction) == int(stop.assigned_cab_direction)
+    return {"ready": true, "error": null, "facts": {"distance_to_stop_m": remaining,
+        "distance_domain": "native_path_parameter_metres", "physical_section": section_id,
+        "target_station": current_location, "current_station": str(nearest.get("module_id", "")),
+        "next_station": _next_station(index, direction) if at_station else current_location,
+        "physical_track_id": stop.track_id, "arrival_direction_world": stop.arrival_direction_world,
+        "path_point_world": point, "stop_marker": stop.source_marker,
+        "tunnel_ready": true, "departure_allowed": allowed,
+        "at_station": at_station, "station": current_location if at_station else str(nearest.get("module_id", ""))}}
+
+func _next_station(index: int, direction: int) -> String:
+    # Public route is Uruchye -> Malinovka; core+ is the opposite order.
+    var next: int = index - direction
+    return str(stream.route[next]) if next >= 0 and next < stream.route.size() else ""
+
+func validate_train_start(train: Node3D, spatial: RefCounted, location: String, spawn: Dictionary) -> Dictionary:
+    # A source-confirmed SpawnPose is still not evidence of collision clearance.
+    # Do not derive a root pose from an ambiguous depot rail/head marker.
+    var line: Node3D = train.get("line") as Node3D
+    if not is_instance_valid(line) or line.get("path") == null:
+        return fail("NATIVE_ROUTE_CONTROLLER_UNBOUND", location)
+    var target: Transform3D = spawn.train_alignment
+    var rail: Transform3D = line.path.frame_at(target.origin.z, float(train.get("track_x")))
+    var reference: Dictionary = spatial.binding_registry.stops.train_reference
+    var values: Array = reference.body_offset_m
+    var offset := Vector3(float(values[0]), float(values[1]), float(values[2]))
+    var path_source := {"commit": "4889e2ccf741c3362b20f77b6671a1c78f5063dd", "path": "metro2/modules/line/line_path.gd", "anchor": "/frame_at"}
+    var lift_source := {"commit": str(reference.source_commit), "path": "metro2/scripts/v106_four_cars_preview.gd", "anchor": "/_ready"}
+    var axis: Vector3 = spawn.get("arrival_direction_world", Vector3.ZERO)
+    if not spatial.held.has(location): return fail("TRAIN_SPAWN_ENVIRONMENT_MISSING", location)
+    var environment: Node3D = spatial.held[location].result.instance as Node3D
+    var checked: Dictionary = await spawn_validator.validate_train({"module_id": location,
+        "actor": train, "root": train.get("train"), "environment": environment, "source_marker": spawn.source_marker,
+        "transform": target, "rail_pose": rail, "body_offset": offset, "rail_source": path_source,
+        "offset_source": lift_source, "assigned_cab_direction": spawn.assigned_cab_direction,
+        "departure_axis": axis})
+    return checked
+
+func timetable_overrides(contract: Dictionary) -> Dictionary:
+    var timing: Dictionary = contract.get("travel_time_contract", {})
+    var model: Dictionary = timing.get("estimator", {})
+    for key in ["maximum_speed_mps", "traction_acceleration_mps2", "service_brake_deceleration_mps2", "traction_weakening_fraction"]:
+        if not model.has(key) or not is_finite(float(model[key])) or float(model[key]) <= 0:
+            return fail("TRAVEL_TIME_PARAMETERS_UNCONFIRMED", key)
+    var cap: float = minf(float(model.maximum_speed_mps), float(core.rules.cruise_mps))
+    var accel: float = float(model.traction_acceleration_mps2)
+    var braking: float = minf(float(model.service_brake_deceleration_mps2), float(core.rules.braking_mps2))
+    var weakening: float = float(model.traction_weakening_fraction) / float(model.maximum_speed_mps)
+    if cap <= 0 or braking <= 0 or weakening * cap >= 1:
+        return fail("TRAVEL_TIME_PARAMETERS_INVALID", "native acceleration/cruise/braking")
+    var seconds: Array = core.rules.virtual_segment_seconds.duplicate()
+    var evidence: Array = []
+    for i in range(core.rules.stations.size() - 1):
+        var a: String = str(core.rules.stations[i])
+        var b: String = str(core.rules.stations[i + 1])
+        var link: Dictionary = {}
+        for item in stream.binding_registry.registry.segments:
+            if (item.from == a and item.to == b) or (item.from == b and item.to == a): link = item
+        if link.get("validation_status") != "CONFIRMED" or not stream.locations.has(a) or not stream.locations.has(b):
+            evidence.append({"from": a, "to": b, "physical_seconds": null, "validation_status": "UNRESOLVED", "virtual_default_retained": true})
+            continue
+        var longest := 0.0
+        var distances: Array = []
+        for direction in [-1, 1]:
+            var from_pose: Dictionary = stream.coordinates(a, direction, native_basis(), false, false)
+            var to_pose: Dictionary = stream.coordinates(b, direction, native_basis(), false, false)
+            if not from_pose.ready or not to_pose.ready: return fail("TRAVEL_TIME_STOP_BINDING_INVALID", a + " -> " + b)
+            var distance: float = absf(to_pose.train_alignment.origin.z - from_pose.train_alignment.origin.z)
+            if not is_finite(distance) or distance <= 0: return fail("TRAVEL_TIME_DISTANCE_INVALID", str(link.id))
+            # Analytic integral of the existing native speed weakening law at
+            # nominal adhesion. This estimates time; it never drives the train.
+            var low := 0.0
+            var high := cap
+            for iteration in range(32):
+                var peak: float = (low + high) * 0.5
+                var t_acc: float = -log(1.0 - weakening * peak) / (accel * weakening)
+                var ramp_distance: float = (t_acc - peak / accel) / weakening + peak * peak / (2.0 * braking)
+                if ramp_distance > distance: high = peak
+                else: low = peak
+            var peak: float = low
+            if peak <= 0: return fail("TRAVEL_TIME_ESTIMATE_INVALID", str(link.id))
+            var accelerate_seconds: float = -log(1.0 - weakening * peak) / (accel * weakening)
+            var ramp_distance: float = (accelerate_seconds - peak / accel) / weakening + peak * peak / (2.0 * braking)
+            var estimate: float = accelerate_seconds + peak / braking + maxf(0.0, distance - ramp_distance) / peak
+            longest = maxf(longest, estimate)
+            distances.append({"trip_direction": direction, "native_parameter_distance_m": distance, "estimated_seconds": estimate})
+        seconds[i] = maxf(float(timing.target_seconds[0]), longest)
+        evidence.append({"from": a, "to": b, "seconds": seconds[i], "directions": distances,
+            "validation_status": "ESTIMATED_NOT_MEASURED", "long_span": float(seconds[i]) > float(timing.target_seconds[1])})
+    return {"ready": true, "overrides": {"virtual_segment_seconds": seconds}, "segments": evidence, "error": null}
+
+func spatial_location_confirmed(id: String) -> bool:
+    return stream.locations.has(id) and stream.binding_registry.registry.locations.get(id, {}).get("validation_status") == "CONFIRMED"
+
+func _native_uruchye_connection(line: Node3D, native_z: float) -> bool:
+    # Preserve the authored Uruchye ramp (route_profile.gd), not a newly
+    # extrapolated station/depot socket. Malinovka has no corresponding source.
+    if not spatial_location_confirmed("uruchye") or not spatial_location_confirmed("depot") or not stream.held.has("depot"): return false
+    if line.path.stations.is_empty() or str(line.path.stations[0].module_id) != "uruchye": return false
+    var constants: Dictionary = line.path.get_script().get_script_constant_map()
+    if not constants.has("DEPOT_STOP") or not is_finite(float(constants.DEPOT_STOP)): return false
+    if native_z < float(line.path.stations[0].high) or native_z > float(constants.DEPOT_STOP): return false
+    if line.tunnels.size() != 2: return false
+    for tunnel in line.tunnels:
+        if not is_instance_valid(tunnel) or tunnel.get("base_ready") != true: return false
+    return true

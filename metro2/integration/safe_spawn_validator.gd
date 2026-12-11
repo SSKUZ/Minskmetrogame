@@ -110,3 +110,91 @@ func _fail(result: Dictionary, status: String, code: String, message: String) ->
     result.ready = false
     result.error = {"code": code, "message": message}
     return result
+
+func validate_train(request: Dictionary) -> Dictionary:
+    var id: String = str(request.get("module_id", ""))
+    var result := pending(id, "train", request.get("source_marker", {}))
+    var actor: Node3D = request.get("actor") as Node3D
+    var root: Node3D = request.get("root") as Node3D
+    var marker_source: Dictionary = request.get("source_marker", {})
+    if not _source(marker_source) or not is_instance_valid(actor) or not is_instance_valid(root) or not actor.is_ancestor_of(root):
+        return _fail(result, UNRESOLVED, "TRAIN_SPAWN_SOURCE_MISSING", id)
+    if not root.is_inside_tree() or not actor.has_method("_get_model_bounds"):
+        return _fail(result, UNRESOLVED, "TRAIN_ENVELOPE_UNAVAILABLE", id)
+    if typeof(request.get("transform")) != TYPE_TRANSFORM3D or typeof(request.get("rail_pose")) != TYPE_TRANSFORM3D or typeof(request.get("body_offset")) != TYPE_VECTOR3:
+        return _fail(result, UNRESOLVED, "TRAIN_RAIL_BINDING_MISSING", id)
+    var target: Transform3D = request.transform
+    var rail: Transform3D = request.rail_pose
+    var offset: Vector3 = request.body_offset
+    if not _rigid(target.basis) or not _rigid(rail.basis) or not target.origin.is_finite() or not offset.is_finite():
+        return _fail(result, UNRESOLVED, "TRAIN_FRAME_INVALID", id)
+    # The rail frame and native body lift have separate source provenance.
+    if not _source(request.get("rail_source", {})) or not _source(request.get("offset_source", {})):
+        return _fail(result, UNRESOLVED, "TRAIN_ALIGNMENT_SOURCE_MISSING", id)
+    if not target.basis.is_equal_approx(rail.basis) or not target.origin.is_equal_approx(rail * offset):
+        return _fail(result, UNSAFE, "TRAIN_NOT_ALIGNED_WITH_EXIT_TRACK", id)
+    var assigned: int = int(request.get("assigned_cab_direction", 0))
+    var direction: Vector3 = request.get("departure_axis", Vector3.ZERO)
+    var cab: Node = actor.get("cab_runtime") as Node
+    if assigned not in [-1, 1] or not direction.is_normalized() or absf((-target.basis.z * float(assigned)).dot(direction) - 1.0) > 0.0001:
+        return _fail(result, UNRESOLVED, "TRAIN_DEPARTURE_DIRECTION_UNCONFIRMED", id)
+    if not is_instance_valid(cab) or int(cab.get("active_trip_direction")) != assigned:
+        return _fail(result, UNRESOLVED, "TRAIN_LEADING_CAB_UNASSIGNED", id)
+    var head: Node3D = cab.get("active_head") as Node3D
+    var expected_head := "OriginalV106Car01" if assigned == 1 else "OriginalV106Car04"
+    if not is_instance_valid(head) or str(head.name) != expected_head or not root.is_ancestor_of(head):
+        return _fail(result, UNRESOLVED, "TRAIN_LEADING_CAB_CONFLICT", id)
+    var environment: Node3D = request.get("environment") as Node3D
+    if not is_instance_valid(environment) or not environment.is_inside_tree() or _environment_shapes(environment) == 0:
+        return _fail(result, UNRESOLVED, "TRAIN_SPAWN_COLLISION_GEOMETRY_MISSING", id)
+    var cars: Array = []
+    var original: Transform3D = root.global_transform
+    for number in range(1, 5):
+        var car: Node3D = root.get_node_or_null("OriginalV106Car%02d" % number) as Node3D
+        if car == null: return _fail(result, UNRESOLVED, "FOUR_CAR_ENVELOPE_INCOMPLETE", str(number))
+        var bounds: Variant = actor.call("_get_model_bounds", car)
+        if not bounds is AABB or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0:
+            return _fail(result, UNRESOLVED, "CAR_ENVELOPE_INVALID", str(number))
+        cars.append({"node": car, "bounds": bounds, "local_pose": original.affine_inverse() * car.global_transform})
+    var excluded: Array[RID] = []
+    _train_rids(actor, excluded)
+    await root.get_tree().physics_frame
+    if not is_instance_valid(root) or not root.global_transform.is_equal_approx(original):
+        return _fail(result, UNRESOLVED, "TRAIN_MOVED_DURING_VALIDATION", id)
+    if not is_instance_valid(cab) or int(cab.get("active_trip_direction")) != assigned:
+        return _fail(result, UNRESOLVED, "TRAIN_CAB_CHANGED_DURING_VALIDATION", id)
+    var physics := root.get_world_3d().direct_space_state
+    for car in cars:
+        if not is_instance_valid(car.node) or not (original.affine_inverse() * car.node.global_transform).is_equal_approx(car.local_pose):
+            return _fail(result, UNRESOLVED, "TRAIN_ENVELOPE_CHANGED", id)
+        var shape := BoxShape3D.new()
+        shape.size = car.bounds.size
+        var query := PhysicsShapeQueryParameters3D.new()
+        query.shape = shape
+        query.transform = target * car.local_pose * Transform3D(Basis.IDENTITY, car.bounds.get_center())
+        query.collision_mask = 0xFFFFFFFF
+        query.exclude = excluded
+        query.margin = 0.0 # never shrink real vehicle dimensions to hide a hit
+        var hits: Array = physics.intersect_shape(query, 1)
+        if not hits.is_empty(): return _fail(result, UNSAFE, "TRAIN_ENVELOPE_OBSTRUCTED", str(car.node.name))
+    result.validation_status = VALIDATED
+    result.transform = target
+    result.ready = true
+    result.physics_frame = Engine.get_physics_frames()
+    result.train_instance_id = root.get_instance_id()
+    result.checked_car_count = cars.size()
+    result.collision_policy = "conservative_actual_model_bounds; no rail/floor contacts silently excluded"
+    return result
+
+func _train_rids(node: Node, result: Array[RID]) -> void:
+    if node is CollisionObject3D: result.append((node as CollisionObject3D).get_rid())
+    for child in node.get_children(): _train_rids(child, result)
+
+func _environment_shapes(node: Node) -> int:
+    var count := 0
+    if node is CollisionShape3D:
+        var collider := node as CollisionShape3D
+        var body := collider.get_parent() as PhysicsBody3D
+        if collider.shape != null and not collider.disabled and body != null and body.collision_layer != 0: count += 1
+    for child in node.get_children(): count += _environment_shapes(child)
+    return count

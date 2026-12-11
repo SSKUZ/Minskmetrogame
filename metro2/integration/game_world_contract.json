@@ -1,6 +1,6 @@
 {
   "format": "metro2.game-world-entry/1",
-  "task": "90.3.7",
+  "task": "90.3.8",
   "resource_preparation": {
     "commit": "40c004293667cbe227417ca6a2bbd07aef6de898",
     "run_id": 48789459562,
@@ -135,13 +135,62 @@
     "activation_scope": "confirmed current window; unknown future sections remain barriers"
   },
   "travel_time_contract": {
-    "requested_seconds": [
+    "target_seconds": [
       45,
       65
     ],
+    "long_spans_may_exceed_target": true,
     "physics_modified": false,
     "duration_confirmed": false,
-    "source_conflict": "Existing authored projected spans include 1536 m; existing native maximum 22 m/s requires more than 65 s even without acceleration. No timetable timer or teleport masks this conflict.",
-    "source": "scripts/v106_four_cars_preview.gd::_physics_process + game_world_bindings.json::segments"
+    "distance_domain": "Existing LineTrain distance is its native longitudinal path parameter; authored socket projection is not surveyed arc length. Runtime estimates use V05 stop-to-stop root targets.",
+    "estimator": {
+      "maximum_speed_mps": 22.0,
+      "traction_acceleration_mps2": 0.95,
+      "service_brake_deceleration_mps2": 1.05,
+      "traction_weakening_fraction": 0.45,
+      "nominal_adhesion": 1.0,
+      "source": {
+        "commit": "2202a8874a15b6058755e25b39a0a67b264b77dd",
+        "path": "metro2/scripts/v106_four_cars_preview.gd",
+        "anchor": "/_physics_process"
+      }
+    },
+    "estimate_status": "ESTIMATED_NOT_MEASURED",
+    "limitations": [
+      "Cab input ramps, adhesion variation and interlocks can extend travel time.",
+      "Unconfirmed physical sections remain blocked; existing TZ67 virtual traffic defaults are not evidence of physical running times."
+    ],
+    "integration": "configure_interfaces(overrides.virtual_segment_seconds); no speed changes, teleport or timer-based arrival"
+  },
+  "physical_route_contract": {
+    "controller": "existing resolved modules/line/line_train.gd + line_path.gd",
+    "native_path_binding": "game_world_control_bridge.gd::bind_native_path",
+    "facts": "game_world_runtime.gd::physical_route_facts",
+    "station_order": "route",
+    "coordinate_source": "game_world_bindings.json + station_stop_adapter.gd",
+    "activation": "confirmed frames, paired sockets, same native station lease and resident tunnel section required",
+    "unknown_world_stations": [
+      "institut_kultury",
+      "grushevka",
+      "mihalovo",
+      "petrovshchina",
+      "malinovka"
+    ],
+    "malinovka_depot_connection": "UNRESOLVED",
+    "complete_line_ready": false
+  },
+  "train_spawn_validation": {
+    "implementation": "safe_spawn_validator.gd::validate_train",
+    "trigger": "game_world_entry.gd after native initial car placement in hidden disabled construction world, before ownership handoff",
+    "requires": [
+      "source-backed native-root SpawnPose",
+      "authored rail frame and V106 body lift",
+      "assigned leading cab and departure direction",
+      "four actual car envelopes",
+      "loaded owner collision geometry"
+    ],
+    "status_before_runtime": "UNRESOLVED_OR_PENDING_VALIDATION",
+    "validated_in_work": false,
+    "collision_policy": "conservative model bounds; obstruction fails closed; no arbitrary shrink or contact filtering"
   }
 }

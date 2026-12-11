@@ -39,14 +39,8 @@ func prepare(context: Dictionary, inventory: Dictionary) -> Dictionary:
     # The existing controller consumes these actual services every physics tick.
     for field in ["tunnels", "streamer", "passengers", "stations", "station_sound_origin", "layout", "_stream_status"]:
         if not _has(line, field) or line.get(field) == null: return fail("NATIVE_ROUTE_SERVICE_MISSING", field)
-    for record in line.path.stations:
-        var id: String = str(record.module_id)
-        # Unknown future stations are activation barriers, not invented frames.
-        if not spatial.held.has(id): continue
-        if not spatial.locations.has(id): return fail("ROUTE_LOCATION_UNCONFIRMED", id)
-        var frame: Variant = spatial.locations[id].get("station_to_world")
-        if not frame is Transform3D or absf(float(record.root_z) - frame.origin.z) > 0.0001:
-            return fail("NATIVE_ROUTE_DATUM_CONFLICT", id + ": adapt the existing path from V05 bindings before enabling motion")
+    var path_binding := bind_native_path(line)
+    if not path_binding.ready: return path_binding
     if absf(float(actor.speed)) > float(core.rules.stopped_mps): return fail("MOTION_HANDOFF_REQUIRES_STOP", "initial ownership")
     original_info = actor.info_binding
     original_info.set_physics_process(false)
@@ -212,3 +206,67 @@ func _has(object: Object, property: String) -> bool:
 
 func fail(code: String, message: String) -> Dictionary:
     return {"ready": false, "error": {"code": code, "message": message}}
+
+func bind_native_path(line: Node3D) -> Dictionary:
+    # Adapt data consumed by the SAME LinePath/LineTrain. Never instantiate
+    # FullLine, invent a continuation, or create a parallel curve follower.
+    var registry: Dictionary = spatial.binding_registry.registry
+    var replacements: Dictionary = {}
+    for record in line.path.stations:
+        var id: String = str(record.module_id)
+        if not spatial.locations.has(id):
+            if spatial.held.has(id): return fail("ROUTE_LOCATION_UNCONFIRMED", id)
+            continue
+        var frame: Variant = spatial.locations[id].get("station_to_world")
+        if not frame is Transform3D or not frame.basis.is_equal_approx(Basis.IDENTITY):
+            return fail("NATIVE_ROUTE_FRAME_UNSUPPORTED", id)
+        var sockets: Dictionary = registry.locations[id].get("tunnel_sockets", {})
+        if sockets.get("validation_status") != "CONFIRMED": return fail("ROUTE_SOCKET_UNCONFIRMED", id)
+        var low := INF
+        var high := -INF
+        var tracks: Dictionary = {}
+        for socket in sockets.get("records", []):
+            var position: Array = socket.record.position
+            var z: float = (frame * Vector3(float(position[0]), float(position[1]), float(position[2]))).z
+            if not is_finite(z): return fail("ROUTE_SOCKET_INVALID", id)
+            low = minf(low, z)
+            high = maxf(high, z)
+            tracks[int(socket.track_id)] = true
+        if low >= high or tracks.size() != 2: return fail("ROUTE_SOCKET_PAIR_MISSING", id)
+        var value: Dictionary = record.duplicate(true)
+        value.root_z = frame.origin.z
+        value.low = low
+        value.high = high
+        # stop_z is assigned from V05 for the actual trip/cab in route_facts.
+        replacements[id] = value
+        if spatial.held.has(id):
+            var index: int = int(record.index)
+            var native: Node3D = line.station_instance(index)
+            var held: Node3D = spatial.held[id].result.instance
+            if native != held or not native.global_transform.is_equal_approx(frame):
+                return fail("NATIVE_STATION_LEASE_CONFLICT", id + ": bind the existing streamer to the same module lease")
+    # Validate all changed portal pairs before mutating any native route data.
+    var span_updates: Array = []
+    for span in line.path.spans:
+        var from_id: String = str(span.get("high_portal", {}).get("module_id", ""))
+        var to_id: String = str(span.get("low_portal", {}).get("module_id", ""))
+        if from_id.is_empty() or to_id.is_empty(): continue # retain authored depot ramp
+        if not replacements.has(from_id) or not replacements.has(to_id): continue
+        var confirmed: Dictionary = {}
+        for link in registry.segments:
+            if link.from == from_id and link.to == to_id: confirmed = link
+        if confirmed.get("validation_status") != "CONFIRMED" or confirmed.get("socket_pairs", []).size() != 2:
+            return fail("PHYSICAL_SECTION_UNCONFIRMED", from_id + " -> " + to_id)
+        var high: float = replacements[from_id].low
+        var low: float = replacements[to_id].high
+        if high <= low or absf(high - low - float(confirmed.projected_span_m)) > 0.0001:
+            return fail("PHYSICAL_SECTION_DATUM_CONFLICT", str(confirmed.id))
+        if absf(float(span.bend_m) - float(confirmed.bend_m)) > 0.0001:
+            return fail("NATIVE_CURVE_VERSION_CONFLICT", str(confirmed.id))
+        span_updates.append({"span": span, "high": high, "low": low})
+    for record in line.path.stations:
+        if replacements.has(str(record.module_id)): record.merge(replacements[str(record.module_id)], true)
+    for update in span_updates:
+        update.span.high = update.high
+        update.span.low = update.low
+    return {"ready": true, "bound_station_count": replacements.size(), "complete_line": false, "error": null}

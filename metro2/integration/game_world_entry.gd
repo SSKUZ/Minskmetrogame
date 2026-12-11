@@ -126,7 +126,8 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     var location: String = checked.location
     var direction: int = checked.direction
     var native_basis: Basis = _world_bindings.native_train_basis
-    # StopPose is not a SpawnPose. Both are checked before any train is created.
+    # Source-backed native-root spawn is mandatory. Collision clearance is
+    # checked against all four loaded cars below; a rail marker is insufficient.
     var spawn: Dictionary = stream.coordinates(location, direction, native_basis, true)
     if not spawn.ready: return await _abort(spawn)
     for id in stream.window_ids(station):
@@ -153,7 +154,6 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     if actor == null: return await _abort(failure("TRAIN_INSTANCE_INVALID", "v106"))
     var native_root: Node3D = actor.get("train") as Node3D
     if native_root == null: return await _abort(failure("TRAIN_ROOT_MISSING", "PlayerTrainPlacement"))
-    native_root.global_transform = spawn.train_alignment
     var cab: Node = actor.get("cab_runtime") as Node
     if not is_instance_valid(cab) or not cab.has_method("bind_trip_direction") or not cab.bind_trip_direction(int(spawn.assigned_cab_direction), false):
         return await _abort(failure("V03_ASSIGNMENT_REJECTED", location))
@@ -163,6 +163,17 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     _complete("Активный участок подготовлен")
     _state("INITIALIZING")
     runtime = Runtime.new()
+    # Stage initial placement only in the hidden, disabled construction world.
+    # Reuse native car/bogie positioning before measuring the REAL envelopes;
+    # no gameplay, ownership handoff or visible session starts on an unsafe pose.
+    if not actor.has_method("_place_consist"):
+        return await _abort(failure("NATIVE_ROUTE_CONTROLLER_UNBOUND", location))
+    native_root.global_transform = spawn.train_alignment
+    actor.set("distance", spawn.train_alignment.origin.z)
+    actor.call("_place_consist")
+    var safe_train: Dictionary = await runtime.validate_train_start(actor, stream, location, spawn)
+    if not safe_train.ready: return await _abort(safe_train)
+    spawn.runtime_safety = safe_train
     runtime.name = "TZ67ExistingSystemsBridge"
     world.add_child(runtime)
     var context: Dictionary = _world_bindings.duplicate(true)
@@ -172,7 +183,10 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     if not _validate_audio(services.info): return await _abort(failure("ANNOUNCER_BINDINGS_UNCONFIRMED", "15 station IDs and both terminal event IDs are required"))
     var audio_ids: Dictionary = _world_bindings.station_audio_ids
     var events: Dictionary = _world_bindings.terminal_events
-    if not core.configure_interfaces(services.ports, audio_ids, events):
+    var timetable: Dictionary = runtime.timetable_overrides(_contract)
+    if not timetable.ready: return await _abort(timetable)
+    core.set_meta("physical_segment_timing", timetable.segments)
+    if not core.configure_interfaces(services.ports, audio_ids, events, timetable.overrides):
         return await _abort(failure("TZ67_CONFIGURATION_REJECTED", "Required world ports did not agree"))
     var safe_player: Dictionary = await runtime.validate_player_start(selection, station, direction)
     if not safe_player.ready: return await _abort(safe_player)
