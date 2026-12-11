@@ -36,6 +36,7 @@ var _total := 0
 var _selection: Dictionary = {}
 var _stream_pending := ""
 var _streaming := false
+var _native_host: Node3D
 
 func _ready() -> void:
     # Native/WEB assemblers may configure in code instead. An absent receipt is
@@ -112,6 +113,14 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     _total = 0
     last_error.clear()
     _state("RESOLVING")
+    if not _world_bindings.get("initialize_services", Callable()).is_valid():
+        _native_host = load("res://integration/game_world_host.gd").new()
+        _native_host.name = "NativeLineCompositionHost"
+        add_child(_native_host)
+        var assembled: Dictionary = await _native_host.prepare(self, bindings, _contract, selection)
+        if not assembled.ready: return await _abort(assembled)
+        var wired: Dictionary = _wire_bindings(assembled.world_bindings)
+        if not wired.ready: return await _abort(wired)
     var checked := _preflight_selection(selection)
     if not checked.ready: return await _abort(checked)
     # All hidden staging children inherit DISABLED until the final ownership ACK.
@@ -170,12 +179,9 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
         return await _abort(failure("NATIVE_ROUTE_CONTROLLER_UNBOUND", location))
     native_root.global_transform = spawn.train_alignment
     actor.set("distance", spawn.train_alignment.origin.z)
+    actor.set("track_x", spawn.train_alignment.origin.x)
+    actor.set("_posed_distance", NAN)
     actor.call("_place_consist")
-    var safe_train: Dictionary = await runtime.validate_train_start(actor, stream, location, spawn)
-    if not safe_train.ready: return await _abort(safe_train)
-    spawn.runtime_safety = safe_train
-    spawn.validation_status = "VALIDATED"
-    spawn.ready_contracts.SpawnPose = true
     runtime.name = "TZ67ExistingSystemsBridge"
     world.add_child(runtime)
     var context: Dictionary = _world_bindings.duplicate(true)
@@ -190,6 +196,11 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     core.set_meta("physical_segment_timing", timetable.segments)
     if not core.configure_interfaces(services.ports, audio_ids, events, timetable.overrides):
         return await _abort(failure("TZ67_CONFIGURATION_REJECTED", "Required world ports did not agree"))
+    var safe_train: Dictionary = await runtime.validate_train_start(actor, stream, location, spawn)
+    if not safe_train.ready: return await _abort(safe_train)
+    spawn.runtime_safety = safe_train
+    spawn.validation_status = "VALIDATED"
+    spawn.ready_contracts.SpawnPose = true
     var safe_player: Dictionary = await runtime.validate_player_start(selection, station, direction)
     if not safe_player.ready: return await _abort(safe_player)
     core.event.connect(_core_event)
@@ -220,7 +231,7 @@ func _preflight_selection(selection: Dictionary) -> Dictionary:
     var place: String = str(selection.get("place_id", ""))
     if not mode in ["driver", "passenger"]: return failure("MODE_UNSUPPORTED", mode)
     var station := place
-    var location := place
+    var location := str(_world_bindings.get("initial_train_location", place))
     if mode == "driver":
         station = str(_contract.depot_stations.get(place, ""))
         if station.is_empty(): return failure("DEPOT_NOT_FOUND", place)
@@ -352,6 +363,10 @@ func _release_world() -> Dictionary:
     reverse.reverse()
     for token in reverse: await bindings.release_module(str(token))
     _leases.clear()
+    if is_instance_valid(_native_host):
+        await _native_host.dispose()
+        _native_host.queue_free()
+    _native_host = null
     if is_instance_valid(world): world.queue_free()
     world = null
     core = null

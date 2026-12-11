@@ -48,6 +48,7 @@ func validate_player(request: Dictionary) -> Dictionary:
             return _fail(result, UNSAFE, "SPAWN_BLOCKED_BY_EQUIPMENT", id)
     # Allow actual collision bodies created during world initialization to enter
     # the physics space. This is not a timer or a fabricated loading percentage.
+    _keep_query_statics(owner)
     await owner.get_tree().physics_frame
     if not is_instance_valid(owner) or not is_instance_valid(marker) or not is_instance_valid(player):
         return _fail(result, UNRESOLVED, "SPAWN_CONTEXT_LOST", id)
@@ -135,7 +136,7 @@ func validate_train(request: Dictionary) -> Dictionary:
     if native_frames.is_empty():
         if not target.basis.is_equal_approx(rail.basis) or not target.origin.is_equal_approx(rail * offset):
             return _fail(result, UNSAFE, "TRAIN_NOT_ALIGNED_WITH_EXIT_TRACK", id)
-    elif native_frames.size() != 4 or not root.global_transform.is_equal_approx(target):
+    elif native_frames.size() != 4 or (not bool(request.get("virtual_native_pose",false)) and not root.global_transform.is_equal_approx(target)):
         return _fail(result, UNRESOLVED, "NATIVE_TRAIN_POSE_NOT_APPLIED", id)
     var assigned: int = int(request.get("assigned_cab_direction", 0))
     var direction: Vector3 = request.get("departure_axis", Vector3.ZERO)
@@ -158,7 +159,7 @@ func validate_train(request: Dictionary) -> Dictionary:
         if car == null: return _fail(result, UNRESOLVED, "FOUR_CAR_ENVELOPE_INCOMPLETE", str(number))
         if not native_frames.is_empty():
             var expected: Variant = native_frames.get(str(car.name))
-            if not expected is Transform3D or not _rigid(expected.basis) or not car.global_transform.is_equal_approx(expected):
+            if not expected is Transform3D or not _rigid(expected.basis) or (not bool(request.get("virtual_native_pose",false)) and not car.global_transform.is_equal_approx(expected)):
                 return _fail(result, UNSAFE, "CAR_NOT_ALIGNED_WITH_NATIVE_RAIL", str(car.name))
         var bounds: Variant = actor.call("_get_model_bounds", car)
         if not bounds is AABB or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0:
@@ -166,6 +167,8 @@ func validate_train(request: Dictionary) -> Dictionary:
         cars.append({"node": car, "bounds": bounds, "local_pose": original.affine_inverse() * car.global_transform})
     var excluded: Array[RID] = []
     _train_rids(actor, excluded)
+    _keep_query_statics(root)
+    if is_instance_valid(environment): _keep_query_statics(environment)
     await root.get_tree().physics_frame
     if not is_instance_valid(root) or not root.global_transform.is_equal_approx(original):
         return _fail(result, UNRESOLVED, "TRAIN_MOVED_DURING_VALIDATION", id)
@@ -179,7 +182,8 @@ func validate_train(request: Dictionary) -> Dictionary:
         shape.size = car.bounds.size
         var query := PhysicsShapeQueryParameters3D.new()
         query.shape = shape
-        query.transform = target * car.local_pose * Transform3D(Basis.IDENTITY, car.bounds.get_center())
+        var car_pose: Transform3D = native_frames[str(car.node.name)] if bool(request.get("virtual_native_pose",false)) else target * car.local_pose
+        query.transform = car_pose * Transform3D(Basis.IDENTITY, car.bounds.get_center())
         query.collision_mask = 0xFFFFFFFF
         query.exclude = excluded
         query.margin = 0.0 # never shrink real vehicle dimensions to hide a hit
@@ -206,3 +210,7 @@ func _environment_shapes(node: Node) -> int:
         if collider.shape != null and not collider.disabled and body != null and body.collision_layer != 0: count += 1
     for child in node.get_children(): count += _environment_shapes(child)
     return count
+
+func _keep_query_statics(root: Node) -> void:
+    if root is StaticBody3D: root.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+    for child in root.get_children(): _keep_query_statics(child)

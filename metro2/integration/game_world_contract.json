@@ -1,6 +1,6 @@
 {
   "format": "metro2.game-world-entry/1",
-  "task": "90.4",
+  "task": "90.5",
   "resource_preparation": {
     "commit": "40c004293667cbe227417ca6a2bbd07aef6de898",
     "run_id": 48789459562,
@@ -257,5 +257,45 @@
     "legacy_source_lock_overridden": false,
     "assembly_status": "HOST_AND_PLATFORM_RECEIPT_REQUIRED",
     "note": "The shell is not a self-contained assembled Android world. Existing TZ89 gates and version guards remain in force; APK export is not enabled by this metadata."
+  },
+  "full_line_assembly": {
+    "task": "90.5",
+    "host": "res://integration/game_world_host.gd",
+    "profile": "res://integration/full_line_profile.json",
+    "native_path": "res://integration/native_line_path.gd",
+    "base_path": "res://modules/line/line_path.gd",
+    "base_train": "res://modules/line/line_train.gd",
+    "station_count": 15,
+    "interstation_segments": 14,
+    "depot_links": 2,
+    "source_instances": [
+      "stations",
+      "V106",
+      "passenger manager",
+      "walking service",
+      "TZ69 curved sections",
+      "TZ75.4 connectors",
+      "station duty officers",
+      "TZ67"
+    ],
+    "stream_owner": "game_world_stream",
+    "legacy_station_pump_disabled": true,
+    "existing_ten_station_roots_preserved": true,
+    "last_five_transform_status": "PROJECT",
+    "malinovka_depot_connection_status": "PROJECT",
+    "spawn_safety_status": "PENDING_VALIDATION",
+    "actual_platform_receipt_required": true,
+    "gameplay_or_builds_executed": false,
+    "cab_closure_source": {
+      "commit": "40fa188132484db90cce6a7163077f98d5e2fad6",
+      "path": "metro2/modules/gameplay/player_interaction.gd",
+      "method": "close_cab_for_departure",
+      "semantics": "original static side doors remain closed; existing instant access has no opening animation"
+    },
+    "platform_receipts": {
+      "web": "res://integration/assembly-receipt-web.json",
+      "android": "res://integration/assembly-receipt-android.json",
+      "origin": "TZ90.3.3 successful collect output; copy with its exact platform packages; missing/invalid receipt fails closed"
+    }
   }
 }

@@ -1,0 +1,636 @@
+{
+  "format": "metro2.line-assembly/1",
+  "task": "90.5",
+  "source_layout_commit": "4889e2ccf741c3362b20f77b6671a1c78f5063dd",
+  "layout": {
+    "schema_version": 2,
+    "units": "metres",
+    "axis": "forward decreases world Z",
+    "layout_basis": "Existing depot ramp and Station Base connection/STOP_Z datums. Interstation spans are authored simulation distances, not surveyed Minsk track geometry.",
+    "first_station_root_z": -220.112,
+    "station_module_ids": [
+      "uruchye",
+      "borisovsky_trakt",
+      "vostok",
+      "moskovskaya",
+      "park_chelyuskintsev",
+      "akademiya_nauk",
+      "yakuba_kolasa",
+      "ploshchad_pobedy",
+      "oktyabrskaya",
+      "ploshchad_lenina",
+      "institut_kultury",
+      "grushevka",
+      "mihalovo",
+      "petrovshchina",
+      "malinovka"
+    ],
+    "tunnel_lengths_m": [
+      1536,
+      1408,
+      1024,
+      1024,
+      768,
+      1024,
+      768,
+      896,
+      896,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "tunnel_bends_m": [
+      12,
+      -10,
+      8,
+      -8,
+      6,
+      -6,
+      7,
+      -7,
+      6,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "dwell_seconds": 12,
+    "passengers_per_platform": 18,
+    "boarding_per_platform": 12,
+    "stop_tolerance_m": 0.5,
+    "segment_boundary": "malinovka",
+    "excluded_from_line": [],
+    "source_versions": {
+      "uruchye": "cc78402ae5db559022389d6596e28460dec006cb",
+      "borisovsky_trakt": "02b55051e73c8b520c6356d4ed2b769e0d9271a9",
+      "vostok": "2b976d088174c064a5e54e808760f42dfe6aa977",
+      "moskovskaya": "b9eb4e526fbc054219543dd12241a930668130a2",
+      "park_chelyuskintsev": "35d443b9b6f6b315e7034226348f5324a980c715",
+      "akademiya_nauk": "1628ad770d46a1454b1198389753b9467887d013",
+      "yakuba_kolasa": "af1194e4442a176c3f91daf76821abe63006ba1d",
+      "ploshchad_pobedy": "5b69a8b4a15ed7f389896fabe3c763ef279aa0ff",
+      "oktyabrskaya": "3236f9af5d192c3d2f81e428e0c6e25f3ae27677",
+      "ploshchad_lenina": "57566e5788b17da31137f01190ac6af2e7455fd6",
+      "institut_kultury": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a",
+      "grushevka": "10f499f93cc9c706c18034f904f35df60a95c9ca",
+      "mihalovo": "367a94e63d8dff40529e59df90caa284d37dbca6",
+      "petrovshchina": "627e80e87863569338ae7dcfd8dc3d6203644ade",
+      "malinovka": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06"
+    },
+    "streaming": {
+      "retain_neighbours": 1,
+      "prefetch_min_m": 400,
+      "load_estimate_seconds": 20,
+      "load_margin_seconds": 12,
+      "braking_deceleration_mps2": 0.65,
+      "approach_guard_m": 60,
+      "camera_radius_m": 340,
+      "refresh_seconds": 0.25,
+      "retry_seconds": 15,
+      "max_attempts": 3,
+      "service_timeout_seconds": 180
+    },
+    "station_datums": {
+      "uruchye": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -19.888
+        ],
+        "low_local_z": -19.888,
+        "high_local_z": 92.112,
+        "low_profile": [
+          3.15,
+          7
+        ],
+        "high_profile": [
+          3.15,
+          7
+        ],
+        "source_commit": "96cfe7201462db515213287375f921afbbf3e59c",
+        "derivation": "Connections/Entry and Connections/Exit; scripts/station_base_static.gd STOP_Z"
+      },
+      "borisovsky_trakt": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -12.888,
+        "high_local_z": 92.112,
+        "low_profile": [
+          2.175,
+          3.9
+        ],
+        "high_profile": [
+          2.175,
+          3.9
+        ],
+        "source_commit": "eac2331ae930b760c4d9931f58da9b45610f6078",
+        "derivation": "Connections/Entry and Connections/Exit; station_base.gd STOP_Z",
+        "portal_shape": "rectangle",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged",
+        "trim_external_portals": true
+      },
+      "vostok": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -12.888,
+        "high_local_z": 92.112,
+        "low_profile": [
+          2.04,
+          4.46
+        ],
+        "high_profile": [
+          2.04,
+          4.46
+        ],
+        "source_commit": "dee1f12841cc6d221cd470b522ffac9711745a22",
+        "derivation": "Connections/Entry and Connections/Exit; station_base.gd STOP_Z",
+        "portal_shape": "rectangle",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged",
+        "portal_crown_m": 0.32,
+        "trim_external_portals": true
+      },
+      "moskovskaya": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -20.888,
+        "high_local_z": 100.112,
+        "low_profile": [
+          1.87,
+          4.4
+        ],
+        "high_profile": [
+          1.87,
+          4.4
+        ],
+        "source_commit": "886cbbc0f6fbf1a0798bbebe25e4eb06f221d74e",
+        "derivation": "station_builder.gd ZA/ZB +/- 8; _track_details cap width=3.85 top=2.13+4.65/2",
+        "portal_shape": "rectangle",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged"
+      },
+      "park_chelyuskintsev": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -20.9,
+        "high_local_z": 100.124,
+        "low_profile": [
+          1.89,
+          3.92
+        ],
+        "high_profile": [
+          1.89,
+          3.92
+        ],
+        "source_commit": "bdf45142d8edc396df6c09a6604b18e0cb663f5d",
+        "derivation": "NORTH/SOUTH +/- _tunnel_lining length=18.1; cap width=3.85 top=1.96+4.10/2",
+        "portal_shape": "ellipse",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged",
+        "portal_spring_y": 2.3
+      },
+      "akademiya_nauk": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -20.888,
+        "high_local_z": 100.112,
+        "low_profile": [
+          1.87,
+          4.8
+        ],
+        "high_profile": [
+          1.87,
+          4.8
+        ],
+        "source_commit": "bd3cdc47ba8d5e173fdaa1af02369fab00730ec0",
+        "derivation": "station_builder.gd ZA/ZB +/- 8; _track_details far; cap width=4.04 top=2.275+5.45/2",
+        "portal_shape": "rectangle",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged"
+      },
+      "yakuba_kolasa": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -20.888,
+        "high_local_z": 100.112,
+        "low_profile": [
+          1.87,
+          4.8
+        ],
+        "high_profile": [
+          1.87,
+          4.8
+        ],
+        "source_commit": "be32933767459d31fc1daa1a7a93bcf5714e58a7",
+        "derivation": "station_builder.gd ZA/ZB +/- 8; _track_details cap width=4.04 top=2.275+5.45/2",
+        "portal_shape": "rectangle",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged"
+      },
+      "ploshchad_pobedy": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -10.997,
+        "high_local_z": 90.221,
+        "low_profile": [
+          1.87,
+          4.8
+        ],
+        "high_profile": [
+          1.87,
+          4.8
+        ],
+        "source_commit": "2e38db3b8d40eb84b11d864edf751667190163cf",
+        "derivation": "_portal_z: STOP_Z + lighting driver_eye_offset, reflected around MID; +/- mirror_ahead+mouth_clearance+8; cap width=3.85 top=2.13+4.65/2",
+        "portal_shape": "rectangle",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged"
+      },
+      "oktyabrskaya": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -12.976,
+        "high_local_z": 92.2,
+        "low_profile": [
+          1.87,
+          4.8
+        ],
+        "high_profile": [
+          1.87,
+          4.8
+        ],
+        "source_commit": "e05e29b0cd5ae63aeb69b330d1a83696bb4bb43f",
+        "derivation": "NORTH=ZA+ZB-SOUTH, SOUTH=84.20; _track_details +/- 8; cap width=3.85 top=2.13+4.65/2",
+        "portal_shape": "rectangle",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged"
+      },
+      "ploshchad_lenina": {
+        "stop_local_z": 9.603,
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -12.976,
+        "high_local_z": 92.2,
+        "low_profile": [
+          1.87,
+          4.8
+        ],
+        "high_profile": [
+          1.87,
+          4.8
+        ],
+        "source_commit": "fab8b9299170e063365f0f95473e8c852622ba67",
+        "derivation": "NORTH=-4.976, SOUTH=84.20; _track_details +/- 8; cap width=3.85 top=2.13+4.65/2",
+        "portal_shape": "rectangle",
+        "profile_basis": "Existing portal lining inner wall faces and roof underside; route/stop coordinates unchanged"
+      },
+      "institut_kultury": {
+        "entry_local": [
+          0.992,
+          0,
+          87.224
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -8
+        ],
+        "low_local_z": -8,
+        "high_local_z": 87.224,
+        "stop_local_z": 3.7550003051757814,
+        "low_profile": [
+          1.85,
+          4.62
+        ],
+        "high_profile": [
+          1.85,
+          4.62
+        ],
+        "portal_shape": "rectangle",
+        "source_commit": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a",
+        "validation_status": "PROJECT",
+        "derivation": "Existing socket/stop/mouth values; authored world placement continued with the existing LinePath formula"
+      },
+      "grushevka": {
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -8
+        ],
+        "low_local_z": -8,
+        "high_local_z": 92.112,
+        "stop_local_z": 4.155000305175781,
+        "low_profile": [
+          1.85,
+          4.6
+        ],
+        "high_profile": [
+          1.85,
+          4.6
+        ],
+        "portal_shape": "rectangle",
+        "source_commit": "10f499f93cc9c706c18034f904f35df60a95c9ca",
+        "validation_status": "PROJECT",
+        "derivation": "Existing socket/stop/mouth values; authored world placement continued with the existing LinePath formula"
+      },
+      "mihalovo": {
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -12.888,
+        "high_local_z": 92.112,
+        "stop_local_z": -0.732999694824219,
+        "low_profile": [
+          1.85,
+          4.55
+        ],
+        "high_profile": [
+          1.85,
+          4.55
+        ],
+        "portal_shape": "rectangle",
+        "source_commit": "367a94e63d8dff40529e59df90caa284d37dbca6",
+        "validation_status": "PROJECT",
+        "derivation": "Existing socket/stop/mouth values; authored world placement continued with the existing LinePath formula"
+      },
+      "petrovshchina": {
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -12.888,
+        "high_local_z": 92.112,
+        "stop_local_z": 3.3670003051757806,
+        "low_profile": [
+          1.94,
+          4.45
+        ],
+        "high_profile": [
+          1.94,
+          4.45
+        ],
+        "portal_shape": "rectangle",
+        "source_commit": "627e80e87863569338ae7dcfd8dc3d6203644ade",
+        "validation_status": "PROJECT",
+        "derivation": "Existing socket/stop/mouth values; authored world placement continued with the existing LinePath formula"
+      },
+      "malinovka": {
+        "entry_local": [
+          0.992,
+          0,
+          92.112
+        ],
+        "exit_local": [
+          0.992,
+          0,
+          -12.888
+        ],
+        "low_local_z": -12.888,
+        "high_local_z": 92.112,
+        "stop_local_z": -0.732999694824219,
+        "low_profile": [
+          1.94,
+          4.45
+        ],
+        "high_profile": [
+          1.94,
+          4.45
+        ],
+        "portal_shape": "rectangle",
+        "source_commit": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+        "validation_status": "PROJECT",
+        "derivation": "Existing socket/stop/mouth values; authored world placement continued with the existing LinePath formula"
+      }
+    },
+    "free_camera": {
+      "units": "metres",
+      "station_exterior_margin": 20.0,
+      "station_tunnel_margin": 16.0,
+      "train_end_margin": 16.0,
+      "train_side_margin": 10.0,
+      "train_top_margin": 10.0,
+      "station_retention_margin": 152.0
+    }
+  },
+  "station_world_z": {
+    "uruchye": -220.112,
+    "borisovsky_trakt": -1868.112,
+    "vostok": -3381.112,
+    "moskovskaya": -4510.112,
+    "park_chelyuskintsev": -5647.112,
+    "akademiya_nauk": -6528.124,
+    "yakuba_kolasa": -7665.124,
+    "ploshchad_pobedy": -8546.123999999998,
+    "oktyabrskaya": -9545.232999999997,
+    "ploshchad_lenina": -10546.320999999996,
+    "institut_kultury": -11670.520999999997,
+    "grushevka": -12794.632999999996,
+    "mihalovo": -13918.744999999995,
+    "petrovshchina": -15047.744999999995,
+    "malinovka": -16176.744999999995
+  },
+  "authored_station_count": 10,
+  "project_station_ids": [
+    "institut_kultury",
+    "grushevka",
+    "mihalovo",
+    "petrovshchina",
+    "malinovka"
+  ],
+  "design_gap_m": 1024,
+  "design_gap_basis": "Median of the saved WEB route authored simulation gaps, not surveyed Minsk geometry; permitted project parameter, no physical time compression",
+  "connector_module": "tunnel_connector",
+  "tunnel_module": "tunnel_16m",
+  "tunnel_source": "0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821",
+  "connector_source": "a25789fc3ed228fc2a468c45a2287b3ba9cc0995",
+  "module_sources": {
+    "uruchye": "cc78402ae5db559022389d6596e28460dec006cb",
+    "borisovsky_trakt": "02b55051e73c8b520c6356d4ed2b769e0d9271a9",
+    "vostok": "2b976d088174c064a5e54e808760f42dfe6aa977",
+    "moskovskaya": "b9eb4e526fbc054219543dd12241a930668130a2",
+    "park_chelyuskintsev": "35d443b9b6f6b315e7034226348f5324a980c715",
+    "akademiya_nauk": "1628ad770d46a1454b1198389753b9467887d013",
+    "yakuba_kolasa": "af1194e4442a176c3f91daf76821abe63006ba1d",
+    "ploshchad_pobedy": "5b69a8b4a15ed7f389896fabe3c763ef279aa0ff",
+    "oktyabrskaya": "3236f9af5d192c3d2f81e428e0c6e25f3ae27677",
+    "ploshchad_lenina": "57566e5788b17da31137f01190ac6af2e7455fd6",
+    "institut_kultury": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a",
+    "grushevka": "10f499f93cc9c706c18034f904f35df60a95c9ca",
+    "mihalovo": "367a94e63d8dff40529e59df90caa284d37dbca6",
+    "petrovshchina": "627e80e87863569338ae7dcfd8dc3d6203644ade",
+    "malinovka": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06"
+  },
+  "spawn_safety": "PENDING_VALIDATION until actual Godot floor/capsule/train envelope queries run",
+  "depot_malinovka": {
+    "validation_status": "PROJECT",
+    "basis": [
+      [
+        -1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        -1
+      ]
+    ],
+    "entry_local": [
+      0.992,
+      0,
+      -32
+    ],
+    "stop_local": [
+      0.992,
+      0,
+      124
+    ],
+    "hall_local_z": [
+      0,
+      144
+    ],
+    "project_clearance_m": 96,
+    "length_basis": "Six native 16m sections, exceeding the actual 80.728751m consist envelope; project turnout parameter, not surveyed",
+    "station": "malinovka",
+    "arrival_cab": 1,
+    "departure_cab": -1,
+    "reference": "Keep one physical root pose when assigning the opposite cab; never turn the consist at the platform"
+  },
+  "gameplay_or_assets_verified": false,
+  "audio_extensions": {
+    "institut_kultury": {
+      "arrival": "voice_1_030",
+      "next_station": "voice_1_034"
+    },
+    "grushevka": {
+      "arrival": "voice_1_026",
+      "next_station": "voice_1_088"
+    },
+    "mihalovo": {
+      "arrival": "voice_1_019",
+      "next_station": "voice_1_017"
+    },
+    "petrovshchina": {
+      "arrival": "voice_1_045",
+      "next_station": "voice_1_092"
+    },
+    "malinovka": {
+      "arrival": "voice_1_051",
+      "next_station": "voice_1_086"
+    }
+  },
+  "terminal_events": {
+    "uruchye": "voice_1_011",
+    "malinovka": "voice_1_047"
+  },
+  "audio_source": {
+    "commit": "2202a8874a15b6058755e25b39a0a67b264b77dd",
+    "path": "metro2/audio/data/audio_catalog.json",
+    "evidence": "Existing verified asset descriptions and original route mapping; no new audio"
+  }
+}

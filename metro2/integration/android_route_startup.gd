@@ -3,7 +3,7 @@ extends Node3D
 ## secondary gameplay, restriction to two stations, or retired full_line PCK.
 const EntryScene = preload("res://integration/game_world_entry.tscn")
 const WebRoute = preload("res://integration/web_route_binding.gd")
-@export_file("*.json") var receipt_path := "res://integration/android_assembly_receipt.json"
+@export_file("*.json") var receipt_path := ""
 @export var native_line_path: NodePath
 @export var service_provider_path: NodePath
 var entry: Node3D
@@ -11,18 +11,10 @@ var route_binding: RefCounted
 var diagnostic: Dictionary = {}
 
 func _ready() -> void:
+    if receipt_path.is_empty(): receipt_path = "res://integration/assembly-receipt-" + ("android" if OS.has_feature("android") else "web") + ".json"
     var receipt: Variant = JSON.parse_string(FileAccess.get_file_as_string(receipt_path))
     if not receipt is Dictionary or receipt.get("format") != "metro2.module-assembly/1":
         _fail("ANDROID_ASSEMBLY_RECEIPT_REQUIRED", receipt_path)
-        return
-    var line: Node3D = get_node_or_null(native_line_path) as Node3D if not native_line_path.is_empty() else null
-    var provider: Node = get_node_or_null(service_provider_path) if not service_provider_path.is_empty() else null
-    if line == null or provider == null or not provider.has_method("world_bindings"):
-        _fail("NATIVE_WORLD_HOST_REQUIRED", "Bind the prepared existing WEB line and actual TZ67 service ports; no legacy scene fallback")
-        return
-    var supplied: Variant = provider.call("world_bindings")
-    if not supplied is Dictionary:
-        _fail("WORLD_SERVICE_BINDINGS_INVALID", "world_bindings must return actual objects/Callables")
         return
     entry = EntryScene.instantiate()
     add_child(entry)
@@ -30,20 +22,32 @@ func _ready() -> void:
     if not configured.ready:
         diagnostic = configured
         return
-    route_binding = WebRoute.new()
-    var bound: Dictionary = route_binding.bind_existing(line, entry.bindings, supplied)
-    if not bound.ready:
-        diagnostic = bound
-        return
-    for id in bound.host_bindings:
-        var installed: Dictionary = entry.bindings.bind_host(str(id), bound.host_bindings[id])
-        if not installed.ready:
-            diagnostic = installed
+    # Normal native application: one entry composes the pinned 15-station host.
+    # Explicit adoption remains available for an already assembled WEB host.
+    if not native_line_path.is_empty() or not service_provider_path.is_empty():
+        var line: Node3D = get_node_or_null(native_line_path) as Node3D
+        var provider: Node = get_node_or_null(service_provider_path)
+        if line == null or provider == null or not provider.has_method("world_bindings"):
+            _fail("NATIVE_WORLD_HOST_REQUIRED", "Explicit host paths must resolve together")
             return
-    var wired: Dictionary = entry.bind_world(bound.world_bindings)
-    if not wired.ready:
-        diagnostic = wired
-        return
+        var supplied: Variant = provider.call("world_bindings")
+        if not supplied is Dictionary:
+            _fail("WORLD_SERVICE_BINDINGS_INVALID", "world_bindings must return actual objects/Callables")
+            return
+        route_binding = WebRoute.new()
+        var bound: Dictionary = route_binding.bind_existing(line, entry.bindings, supplied)
+        if not bound.ready:
+            diagnostic = bound
+            return
+        for id in bound.host_bindings:
+            var installed: Dictionary = entry.bindings.bind_host(str(id), bound.host_bindings[id])
+            if not installed.ready:
+                diagnostic = installed
+                return
+        var wired: Dictionary = entry.bind_world(bound.world_bindings)
+        if not wired.ready:
+            diagnostic = wired
+            return
     # The approved menu owns splash, ten photos, music, percentages and choices.
     var started: Dictionary = await entry.start_menu()
     if not started.ready: diagnostic = started

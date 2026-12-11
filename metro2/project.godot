@@ -1,8 +1,10 @@
 config_version=5
 
 [application]
-config/name="Minsk Metro 2.0 - Station V106 Integration"
-run/main_scene="res://scenes/depot/surface_depot_v40.tscn"
+config/name="Минское метро 2.0"
+config/icon="res://branding/android/icon_foreground.svg"
+boot_splash/image="res://branding/android/launch_splash.svg"
+run/main_scene="res://integration/android_route_startup.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [display]

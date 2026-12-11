@@ -98,12 +98,24 @@ func validate_player_start(selection: Dictionary, station_id: String, direction:
         var obstacles: Array = []
         for values in binding.navigation.obstacles: obstacles.append(Rect2(float(values[0]), float(values[1]), float(values[2]), float(values[3])))
         request.owner = station
+        if marker == null:
+            var legacy: Node = service_nodes.get("legacy") as Node
+            if not is_instance_valid(legacy): return fail("PLAYER_SPAWN_SERVICE_UNBOUND", station_id)
+            var station_record: Dictionary = legacy.line._record(station_id)
+            var point: Vector3 = legacy.platform_spawn(int(station_record.index))
+            if not point.is_finite(): return fail("PLAYER_PLATFORM_SPAWN_UNRESOLVED", station_id)
+            marker = Marker3D.new()
+            station.add_child(marker)
+            marker.global_position = point
+            marker.set_meta("native_navigation_anchor",true)
         request.marker = marker
         request.local_bounds = AABB(Vector3(walk.position.x, binding.bounds.position.y, walk.position.y), Vector3(walk.size.x, 0, walk.size.y))
         request.obstacles = obstacles
         request.look_basis = marker.global_transform.basis if marker != null else Basis.IDENTITY
         var source: Dictionary = stream.binding_registry.registry.locations[station_id]
         request.source_marker = {"commit": source.source_commit, "path": station.scene_file_path, "anchor": "/PassengerAnchors/PlatformCentre"}
+        if marker.has_meta("native_navigation_anchor"):
+            request.source_marker = {"commit":"40fa188132484db90cce6a7163077f98d5e2fad6", "path":"metro2/modules/gameplay/gameplay_service.gd", "anchor":"/platform_spawn", "derived_station_source":source.source_commit}
     elif mode == "driver":
         var source: Script = load("res://modules/gameplay/cab_access.gd") as Script
         if source == null: return fail("CAB_ACCESS_SOURCE_MISSING", "cab_access.gd")
@@ -112,7 +124,7 @@ func validate_player_start(selection: Dictionary, station_id: String, direction:
         var selected: Dictionary = {}
         for point in points:
             if point.car == cab_runtime.get("active_head"): selected = point
-        if selected.is_empty() or selected.get("driving_workplace") != true:
+        if selected.is_empty() or (selected.get("driving_workplace") != true and not (selected.car.is_ancestor_of(cab_runtime) and bool(cab_runtime.get("ready_for_play")))):
             return fail("SAFE_DRIVER_WORKPLACE_UNRESOLVED", "The active cab requires an authored driving workplace and native clearance")
         request.owner = selected.car
         request.marker = selected.interior
@@ -309,6 +321,8 @@ func physical_route_facts(stop: Dictionary) -> Dictionary:
     var expected_x: float = target.origin.x
     if absf(float(actor.get("track_x")) - expected_x) > 0.0001:
         return fail("NATIVE_PHYSICAL_TRACK_CONFLICT", str(stop.track_id))
+    if stream.native_route_context.get("mode") == "assembled_full_line":
+        return _assembled_route_facts(stop, record, native_z, remaining, point, index, direction)
     var section_id := "station:" + current_location
     var on_confirmed_path := false
     for station in line.path.stations:
@@ -415,9 +429,10 @@ func timetable_overrides(contract: Dictionary) -> Dictionary:
         var a: String = str(core.rules.stations[i])
         var b: String = str(core.rules.stations[i + 1])
         var link: Dictionary = {}
-        for item in stream.binding_registry.registry.segments:
+        var available: Array = stream.segments if stream.native_route_context.get("mode") == "assembled_full_line" else stream.binding_registry.registry.segments
+        for item in available:
             if (item.from == a and item.to == b) or (item.from == b and item.to == a): link = item
-        if link.get("validation_status") != "CONFIRMED" or not stream.locations.has(a) or not stream.locations.has(b):
+        if (link.get("validation_status") != "CONFIRMED" and not (stream.native_route_context.get("mode") == "assembled_full_line" and link.has("native_segment"))) or not stream.locations.has(a) or not stream.locations.has(b):
             evidence.append({"from": a, "to": b, "physical_seconds": null, "validation_status": "UNRESOLVED", "virtual_default_retained": true})
             continue
         var longest := 0.0
@@ -465,3 +480,77 @@ func _native_uruchye_connection(line: Node3D, native_z: float) -> bool:
     for tunnel in line.tunnels:
         if not is_instance_valid(tunnel) or tunnel.get("base_ready") != true: return false
     return true
+
+func _assembled_route_facts(stop: Dictionary, record: Dictionary, native_z: float, remaining: float, point: Vector3, index: int, direction: int) -> Dictionary:
+    var active := ""
+    var host: Node3D = stream.native_route_context.line
+    for station in host.stations:
+        if native_z >= float(station.low) and native_z <= float(station.high): active = "station:" + str(station.module_id)
+    for link in stream.segments:
+        var span: Dictionary = link.get("native_segment", {})
+        if span.is_empty() or native_z < float(span.low) or native_z > float(span.high): continue
+        var key: String = "segment:" + str(link.id)
+        if not stream.held.has(key): return fail("TUNNEL_NOT_READY", str(link.id))
+        active = str(link.id)
+    if active.is_empty() and native_z > float(host.stations[0].high) and stream.held.has("depot"): active = "depot__uruchye"
+    if active.is_empty() and native_z < float(host.stations[-1].low) and stream.held.has("depot_malinovka"): active = "malinovka__depot"
+    if active.is_empty(): return fail("PHYSICAL_PATH_GAP", str(native_z))
+    var at_station: bool = native_z >= float(record.low) and native_z <= float(record.high)
+    return {"ready": true, "error": null, "facts": {"distance_to_stop_m": remaining,
+        "distance_domain": "native_path_parameter_metres", "physical_section": active,
+        "target_station": current_location, "next_station": _next_station(index,direction),
+        "physical_track_id": stop.track_id, "arrival_direction_world": stop.arrival_direction_world,
+        "path_point_world": point, "stop_marker": stop.source_marker,
+        "tunnel_ready": true, "at_station": at_station,
+        "station": current_location if at_station else str(host.path.nearest_station(native_z).module_id),
+        "spatial_validation": "PROJECT" if current_location in host.profile.project_station_ids else "AUTHORED_WEB"}}
+
+func recover_player(id: String) -> Dictionary:
+    var native: Node = service_nodes.get("legacy") as Node
+    if not is_instance_valid(native): return fail("NATIVE_PLAYER_UNAVAILABLE", id)
+    var checked: Dictionary = await validate_player_start({"mode":"passenger"}, id, int(core.route.trip.get("direction",1)))
+    if not checked.ready: return checked
+    if not spawn_validator.matches(checked, native.player): return fail("SPAWN_VALIDATION_EXPIRED", id)
+    native.interaction.release_seat()
+    native.player.seated = false
+    if is_instance_valid(native.player.aboard): native.player.attach_car(null)
+    native.player.spawn_at(checked.native_spawn_anchor)
+    native.player.global_basis = checked.transform.basis
+    native.player.eye.position.y = float(native.rules.walking.eye_height)
+    native.train.activate_character_view(native.player.eye)
+    native._safe_station = int(native.line._record(id).index)
+    return {"ready": true, "error": null}
+
+func validate_hidden_train_pose(id: String, pose: Dictionary) -> Dictionary:
+    if not core.lifecycle.reusable(): return fail("TZ67_RELOCATION_GUARD", id)
+    var assigned: int = int(pose.assigned_cab_direction)
+    var previous_assignment: int = int(actor.cab_runtime.active_trip_direction)
+    if not actor.cab_runtime.bind_trip_direction(assigned, false): return fail("V03_ASSIGNMENT_REJECTED", id)
+    var host: Node3D = stream.native_route_context.line
+    var root: Node3D = actor.train
+    var z: float = pose.train_alignment.origin.z
+    var track_x: float = pose.train_alignment.origin.x
+    var expected_frames: Dictionary = {}
+    for record in actor._pose_cars:
+        var front: Vector3 = host.path.frame_at(z+float(record.front), track_x).origin
+        var rear: Vector3 = host.path.frame_at(z+float(record.rear), track_x).origin
+        var tangent: Vector3 = (rear-front).normalized()
+        var right: Vector3 = Vector3.UP.cross(tangent).normalized()
+        var basis: Basis = Basis(right,tangent.cross(right).normalized(),tangent)*record.basis
+        var centre: Vector3 = front.lerp(rear,float(record.balance))+Vector3(record.centre.x,record.centre.y+0.22,0)
+        expected_frames[str(record.node.name)] = Transform3D(basis,centre-basis*record.model_centre)
+    var proof: Dictionary = await spawn_validator.validate_train({"module_id": id,"actor":actor,"root":root,
+        "source_marker":pose.source_marker,"transform":pose.train_alignment,"rail_pose":host.path.frame_at(z,track_x),
+        "body_offset":Vector3(0,0.22,0),"rail_source":pose.source_marker,"offset_source":pose.source_marker,
+        "native_car_frames":expected_frames,"virtual_native_pose":true,"environment":stream.held[id].result.instance,
+        "assigned_cab_direction":assigned,"departure_axis":pose.arrival_direction_world})
+    if not proof.ready:
+        actor.cab_runtime.bind_trip_direction(previous_assignment,false)
+        return proof
+    var selector: Dictionary = stream.preflight(id, int(pose.trip_direction), native_basis()).query
+    selector.merge({"coordinate_space":"station_local","local_pose":selector.station_to_world.affine_inverse()*pose.train_alignment,
+        "reference":"native_train_root","source_marker":pose.source_marker,"safe":true,
+        "safe_evidence_id":"runtime:"+str(proof.physics_frame)},true)
+    var registered: Dictionary = stream.stops.register_spawn_binding(id,selector)
+    if not registered.ready: return registered
+    return proof

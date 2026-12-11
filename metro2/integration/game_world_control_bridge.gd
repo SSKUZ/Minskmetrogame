@@ -167,7 +167,7 @@ func depot_route(data: Dictionary) -> bool:
         return _depot_error("DEPOT_CLEARANCE_NOT_CONFIRMED", id)
     var depot: Node = spatial.held[id].result.instance
     if depot.has_method("arm_terminal_arrival"):
-        if core.modes.mode != "driver": return _depot_error("DEPOT_REQUIRES_DRIVER", id)
+        if not owned: return _depot_error("DEPOT_CONTROL_OWNER_MISSING", id)
         var marker: Node3D = actor.train.get_node_or_null("CoreDepotLeadingAnchor") as Node3D
         if marker == null:
             marker = Marker3D.new()
@@ -211,7 +211,7 @@ func bind_native_path(line: Node3D) -> Dictionary:
     # Adapt data consumed by the SAME LinePath/LineTrain. Never instantiate
     # FullLine, invent a continuation, or create a parallel curve follower.
     var registry: Dictionary = spatial.binding_registry.registry
-    if spatial.native_route_context.get("mode") == "existing_authored_web":
+    if spatial.native_route_context.get("mode") in ["existing_authored_web", "assembled_full_line"]:
         # The source already supplies placement/projection/curvature. Preserve
         # that mechanism instead of rewriting its datums to a newer registry.
         for record in line.path.stations:

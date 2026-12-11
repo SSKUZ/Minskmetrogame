@@ -89,6 +89,9 @@ func prepare_window(station: String, protected_locations: Array, direction: int,
     if _busy: return fail("STREAM_BUSY", station)
     var keep: Array = window_ids(station)
     if keep.is_empty(): return fail("STATION_NOT_FOUND", station)
+    if native_route_context.get("mode") == "assembled_full_line":
+        if station == "uruchye" and not "depot" in keep: keep.append("depot")
+        if station == "malinovka" and not "depot_malinovka" in keep: keep.append("depot_malinovka")
     for id in protected_locations:
         if not id in keep: keep.append(id)
     # Validate the complete window before constructing its first instance.
@@ -116,6 +119,15 @@ func prepare_window(station: String, protected_locations: Array, direction: int,
             _busy = false
             return fail("TUNNEL_SOCKET_BINDING_UNCONFIRMED", key)
         var tunnel_context: Dictionary = segment.get("parameters", {}).duplicate(true)
+        if segment.has("native_segment"):
+            tunnel_context.native_segment = segment.native_segment.duplicate(true)
+            tunnel_context.endpoints = [segment.from, segment.to]
+            var native_result: Dictionary = await bindings.load_module("tunnel_16m", parent, tunnel_context)
+            if not native_result.ready:
+                _busy = false
+                return native_result
+            held[key] = {"result": native_result, "endpoints": [segment.from, segment.to]}
+            continue
         var sockets: Dictionary = {}
         for endpoint in ["from", "to"]:
             var pose: Dictionary = coordinates(str(segment[endpoint]), direction, native_basis, false, false)
@@ -240,3 +252,41 @@ func spawn_candidate(id: String, direction: int, native_basis: Basis) -> Diction
     var checked := preflight(id, direction, native_basis)
     if not checked.ready: return checked
     return stops.resolve_spawn_candidate(checked.query)
+
+func update_motion(_direction: int, _speed: float) -> void:
+    # Native LineTrain compatibility port, no motion integration.
+    pass
+
+func approach_limit(distance: float, direction: int, bounds: AABB) -> float:
+    var host: Node = native_route_context.get("line") as Node
+    if not is_instance_valid(host): return distance
+    var ranges: Array = []
+    for id in held:
+        var endpoints: Array = held[id].get("endpoints",[])
+        if not endpoints.is_empty():
+            for link in segments:
+                if "segment:"+str(link.id) == str(id) and link.has("native_segment"):
+                    ranges.append(Vector2(float(link.native_segment.low),float(link.native_segment.high)))
+        elif id in route:
+            var record: Dictionary = host._record(str(id))
+            ranges.append(Vector2(float(record.low),float(record.high)))
+        else:
+            var node: Node3D = held[id].result.instance as Node3D
+            if node != null and node.has_meta("native_world_bounds"):
+                var box: AABB = node.get_meta("native_world_bounds")
+                ranges.append(Vector2(box.position.z,box.end.z))
+    var low := distance
+    var high := distance
+    var changed := true
+    var connected := false
+    while changed:
+        changed = false
+        for interval in ranges:
+            if interval.x > high+0.001 or interval.y < low-0.001: continue
+            connected = true
+            if interval.x < low or interval.y > high:
+                low = minf(low,interval.x)
+                high = maxf(high,interval.y)
+                changed = true
+    if not connected: return distance
+    return low-bounds.position.z if direction > 0 else high-bounds.end.z

@@ -45,9 +45,11 @@ func apply(input: Dictionary) -> Dictionary:
         if not checked.ready: return checked
     for id in registry.locations:
         var entry: Dictionary = registry.locations[id]
-        if entry.validation_status != "CONFIRMED": continue
+        if entry.validation_status != "CONFIRMED" and not native.get("station_frames", {}).has(id): continue
         var frame: Variant = pose(entry.get("station_transform", entry.transform))
-        if frame == null or entry.get("station_transform", entry.transform) != entry.transform: return fail("SPATIAL_BINDING_INVALID", str(id))
+        if native.get("station_frames", {}).has(id): frame = native.station_frames[id]
+        if frame == null: return fail("SPATIAL_BINDING_INVALID", str(id))
+        if not native.get("station_frames", {}).has(id) and entry.get("station_transform", entry.transform) != entry.transform: return fail("SPATIAL_BINDING_INVALID", str(id))
         if entry.has("placement_resolution") and not native.get("station_frames", {}).has(id):
             var derived: Dictionary = _resolve_placement(str(id), entry.placement_resolution)
             if not derived.ready: return derived
@@ -265,6 +267,18 @@ func fail(code: String, message: String) -> Dictionary:
     return {"ready": false, "error": {"code": code, "message": message}}
 
 func _native_context(context: Dictionary) -> Dictionary:
+    if context.get("mode") == "assembled_full_line":
+        var host: Node3D = context.get("line") as Node3D
+        var profile: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://integration/full_line_profile.json"))
+        if not is_instance_valid(host) or not profile is Dictionary or host.get("layout") != profile.layout:
+            return fail("FULL_LINE_PROFILE_CONFLICT", "source-backed project layout")
+        if context.get("station_ids") != profile.layout.station_module_ids or context.station_ids.size() != 15:
+            return fail("FULL_LINE_ORDER_CONFLICT", "15 stations required")
+        for record in host.path.stations:
+            var frame: Variant = context.station_frames.get(str(record.module_id))
+            if not frame is Transform3D or not frame.is_equal_approx(Transform3D(Basis.IDENTITY, Vector3(0,0,float(record.root_z)))):
+                return fail("FULL_LINE_FRAME_CONFLICT", str(record.module_id))
+        return {"ready": true, "error": null}
     if context.get("mode") != "existing_authored_web": return fail("NATIVE_ROUTE_PROFILE_UNKNOWN", str(context.get("mode")))
     var line: Node3D = context.get("line") as Node3D
     var actor: Node3D = context.get("actor") as Node3D
