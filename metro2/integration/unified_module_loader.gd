@@ -206,7 +206,7 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
     var resource: Resource = _records[id].resource
     var instance: Node = null
     var hooks: Dictionary = _initializers.get(id, {})
-    var context := {"parameters": parameters.duplicate(true), "module_id": id, "requested_readiness": level, "selector": canonical.selector,
+    var context := {"parent": parent, "parameters": parameters.duplicate(true), "module_id": id, "requested_readiness": level, "selector": canonical.selector,
         "report": _initialization_sample.bind(id), "dependency_interfaces": _binding_interfaces(graph),
         "unresolved_bindings": unresolved.duplicate(), "coordinates_adapter": "res://integration/station_stop_adapter.gd"}
     var initialization := {"ready": resource_only, "readiness": {"scene": resource_only and not resources_only, "services": false, "gameplay": false}, "interfaces": {}}

@@ -131,8 +131,12 @@ func validate_train(request: Dictionary) -> Dictionary:
     # The rail frame and native body lift have separate source provenance.
     if not _source(request.get("rail_source", {})) or not _source(request.get("offset_source", {})):
         return _fail(result, UNRESOLVED, "TRAIN_ALIGNMENT_SOURCE_MISSING", id)
-    if not target.basis.is_equal_approx(rail.basis) or not target.origin.is_equal_approx(rail * offset):
-        return _fail(result, UNSAFE, "TRAIN_NOT_ALIGNED_WITH_EXIT_TRACK", id)
+    var native_frames: Dictionary = request.get("native_car_frames", {})
+    if native_frames.is_empty():
+        if not target.basis.is_equal_approx(rail.basis) or not target.origin.is_equal_approx(rail * offset):
+            return _fail(result, UNSAFE, "TRAIN_NOT_ALIGNED_WITH_EXIT_TRACK", id)
+    elif native_frames.size() != 4 or not root.global_transform.is_equal_approx(target):
+        return _fail(result, UNRESOLVED, "NATIVE_TRAIN_POSE_NOT_APPLIED", id)
     var assigned: int = int(request.get("assigned_cab_direction", 0))
     var direction: Vector3 = request.get("departure_axis", Vector3.ZERO)
     var cab: Node = actor.get("cab_runtime") as Node
@@ -152,6 +156,10 @@ func validate_train(request: Dictionary) -> Dictionary:
     for number in range(1, 5):
         var car: Node3D = root.get_node_or_null("OriginalV106Car%02d" % number) as Node3D
         if car == null: return _fail(result, UNRESOLVED, "FOUR_CAR_ENVELOPE_INCOMPLETE", str(number))
+        if not native_frames.is_empty():
+            var expected: Variant = native_frames.get(str(car.name))
+            if not expected is Transform3D or not _rigid(expected.basis) or not car.global_transform.is_equal_approx(expected):
+                return _fail(result, UNSAFE, "CAR_NOT_ALIGNED_WITH_NATIVE_RAIL", str(car.name))
         var bounds: Variant = actor.call("_get_model_bounds", car)
         if not bounds is AABB or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0:
             return _fail(result, UNRESOLVED, "CAR_ENVELOPE_INVALID", str(number))

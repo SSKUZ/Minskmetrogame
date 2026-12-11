@@ -12,11 +12,15 @@ var ports: Dictionary = {}
 var _busy := false
 var binding_registry: RefCounted
 var native_manager: Node
+var physical_order: Array = []
+var native_route_context: Dictionary = {}
 
 func configure(coordinator: RefCounted, root: Node3D, order: Array, world: Dictionary) -> void:
     bindings = coordinator
     parent = root
     route = order.duplicate()
+    native_route_context = world.get("native_route_context", {}).duplicate()
+    physical_order = native_route_context.get("station_ids", route).duplicate()
     locations = world.get("locations", {}).duplicate(true)
     segments = world.get("segments", []).duplicate(true)
     ports = world.get("ports", {}).duplicate()
@@ -60,10 +64,10 @@ func coordinates(id: String, direction: int, native_basis: Basis, spawn: bool = 
     return stops.resolve_train_alignment(query)
 
 func window_ids(station: String) -> Array:
-    var index := route.find(station)
+    var index := physical_order.find(station)
     if index < 0: return []
     var result: Array = []
-    for i in range(maxi(0, index - 1), mini(route.size(), index + 2)): result.append(route[i])
+    for i in range(maxi(0, index - 1), mini(physical_order.size(), index + 2)): result.append(physical_order[i])
     return result
 
 func window_ready(station: String) -> bool:
@@ -231,3 +235,8 @@ func shutdown() -> void:
 
 func fail(code: String, message: String) -> Dictionary:
     return {"ready": false, "error": {"code": code, "message": message}}
+
+func spawn_candidate(id: String, direction: int, native_basis: Basis) -> Dictionary:
+    var checked := preflight(id, direction, native_basis)
+    if not checked.ready: return checked
+    return stops.resolve_spawn_candidate(checked.query)

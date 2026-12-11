@@ -39,20 +39,30 @@ func apply(input: Dictionary) -> Dictionary:
     if not input.get("locations", {}) is Dictionary: return fail("WORLD_BINDING_INVALID", "locations")
     var world := input.duplicate(true)
     var locations: Dictionary = world.get("locations", {}).duplicate(true)
+    var native: Dictionary = world.get("native_route_context", {})
+    if not native.is_empty():
+        var checked: Dictionary = _native_context(native)
+        if not checked.ready: return checked
     for id in registry.locations:
         var entry: Dictionary = registry.locations[id]
         if entry.validation_status != "CONFIRMED": continue
         var frame: Variant = pose(entry.get("station_transform", entry.transform))
         if frame == null or entry.get("station_transform", entry.transform) != entry.transform: return fail("SPATIAL_BINDING_INVALID", str(id))
-        if entry.has("placement_resolution"):
+        if entry.has("placement_resolution") and not native.get("station_frames", {}).has(id):
             var derived: Dictionary = _resolve_placement(str(id), entry.placement_resolution)
             if not derived.ready: return derived
             if not frame.is_equal_approx(derived.station_transform): return fail("SPATIAL_DERIVATION_CONFLICT", str(id))
+        var source_marker: Dictionary = entry.source_marker
+        if native.get("station_frames", {}).has(id):
+            # This explicit profile uses the already authored WEB LinePath.
+            # Keep current module-local markers; do not reproject its ten roots.
+            frame = native.station_frames[id]
+            source_marker = native.layout_source
         var location: Dictionary = locations.get(id, {}).duplicate(true)
         if location.has("station_to_world") and location.station_to_world != frame:
             return fail("SPATIAL_BINDING_CONFLICT", str(id) + ": explicitly reconcile the pinned frame")
         location.station_to_world = frame
-        location.source_marker = entry.source_marker
+        location.source_marker = source_marker
         location.trip_positive_world = _vector(entry.trip_positive_world)
         if stops.stations.has(id) and typeof(world.get("native_train_basis")) == TYPE_BASIS:
             var arrivals := _arrivals(str(id), frame, location.trip_positive_world, world.native_train_basis)
@@ -253,3 +263,26 @@ func _vector(value: Array) -> Vector3:
 
 func fail(code: String, message: String) -> Dictionary:
     return {"ready": false, "error": {"code": code, "message": message}}
+
+func _native_context(context: Dictionary) -> Dictionary:
+    if context.get("mode") != "existing_authored_web": return fail("NATIVE_ROUTE_PROFILE_UNKNOWN", str(context.get("mode")))
+    var line: Node3D = context.get("line") as Node3D
+    var actor: Node3D = context.get("actor") as Node3D
+    if not is_instance_valid(line) or not is_instance_valid(actor) or actor.get("line") != line:
+        return fail("NATIVE_ROUTE_CONTROLLER_UNBOUND", "Bind the actual existing LineTrain")
+    if not line.global_transform.is_equal_approx(Transform3D.IDENTITY) or line.get("path") == null:
+        return fail("NATIVE_ROUTE_FRAME_UNSUPPORTED", "Existing path is world-aligned")
+    if context.get("layout_source", {}).get("commit") != "4889e2ccf741c3362b20f77b6671a1c78f5063dd" or context.layout_source.get("path") != "metro2/modules/line/route_layout.json":
+        return fail("NATIVE_ROUTE_SOURCE_CONFLICT", "Keep the pinned saved route layout")
+    var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://modules/line/route_layout.json"))
+    if not saved is Dictionary or line.get("layout") != saved:
+        return fail("NATIVE_ROUTE_LAYOUT_CONFLICT", "Runtime layout differs from the prepared source")
+    if context.get("station_ids") != saved.station_module_ids or context.station_ids.size() != 10:
+        return fail("NATIVE_ROUTE_ORDER_CONFLICT", "Ten-station WEB profile")
+    if context.get("station_frames", {}).size() != 10: return fail("NATIVE_ROUTE_FRAMES_INCOMPLETE", "ten roots required")
+    for record in line.path.stations:
+        var id: String = str(record.module_id)
+        var frame: Variant = context.station_frames.get(id)
+        var actual := Transform3D(Basis.IDENTITY, Vector3(0, 0, float(record.root_z)))
+        if not frame is Transform3D or not frame.is_equal_approx(actual): return fail("NATIVE_ROUTE_DATUM_CONFLICT", id)
+    return {"ready": true, "error": null}

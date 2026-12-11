@@ -128,7 +128,7 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     var native_basis: Basis = _world_bindings.native_train_basis
     # Source-backed native-root spawn is mandatory. Collision clearance is
     # checked against all four loaded cars below; a rail marker is insufficient.
-    var spawn: Dictionary = stream.coordinates(location, direction, native_basis, true)
+    var spawn: Dictionary = stream.spawn_candidate(location, direction, native_basis)
     if not spawn.ready: return await _abort(spawn)
     for id in stream.window_ids(station):
         var stop: Dictionary = stream.coordinates(str(id), direction, native_basis, false, false)
@@ -174,13 +174,15 @@ func apply_start_selection(selection: Dictionary) -> Dictionary:
     var safe_train: Dictionary = await runtime.validate_train_start(actor, stream, location, spawn)
     if not safe_train.ready: return await _abort(safe_train)
     spawn.runtime_safety = safe_train
+    spawn.validation_status = "VALIDATED"
+    spawn.ready_contracts.SpawnPose = true
     runtime.name = "TZ67ExistingSystemsBridge"
     world.add_child(runtime)
     var context: Dictionary = _world_bindings.duplicate(true)
     context.start_location = location
     var services: Dictionary = await runtime.initialize(core, actor, stream, context, bindings.module_access())
     if not services.ready: return await _abort(services)
-    if not _validate_audio(services.info): return await _abort(failure("ANNOUNCER_BINDINGS_UNCONFIRMED", "15 station IDs and both terminal event IDs are required"))
+    if not _validate_audio(services.info): return await _abort(failure("ANNOUNCER_BINDINGS_UNCONFIRMED", "Announcements for every active physical station and terminal are required"))
     var audio_ids: Dictionary = _world_bindings.station_audio_ids
     var events: Dictionary = _world_bindings.terminal_events
     var timetable: Dictionary = runtime.timetable_overrides(_contract)
@@ -230,9 +232,11 @@ func _preflight_selection(selection: Dictionary) -> Dictionary:
     if typeof(_world_bindings.get("native_train_basis")) != TYPE_BASIS: return failure("TRAIN_BASIS_UNCONFIRMED", "Unchanged native consist basis required")
     var direction: int = int(_world_bindings.get("initial_directions", {}).get(place, 0))
     if not direction in [-1, 1]: return failure("TRIP_DIRECTION_UNCONFIRMED", place)
-    var station_index: int = _contract.route.find(station)
+    var physical_order: Array = _world_bindings.get("native_route_context", {}).get("station_ids", _contract.route)
+    var station_index: int = physical_order.find(station)
+    if station_index < 0: return failure("PHYSICAL_ROUTE_UNAVAILABLE", station)
     var required: Array = []
-    for i in range(maxi(0, station_index - 1), mini(_contract.route.size(), station_index + 2)): required.append(_contract.route[i])
+    for i in range(maxi(0, station_index - 1), mini(physical_order.size(), station_index + 2)): required.append(physical_order[i])
     for i in range(required.size() - 1):
         var links := 0
         for segment in _world_bindings.get("segments", []):
@@ -253,11 +257,13 @@ func _preflight_selection(selection: Dictionary) -> Dictionary:
 func _validate_audio(info: Node) -> bool:
     var ids: Dictionary = _world_bindings.get("station_audio_ids", {})
     var terminal: Dictionary = _world_bindings.get("terminal_events", {})
-    for id in _contract.route:
+    var active: Array = _world_bindings.get("native_route_context", {}).get("station_ids", _contract.route)
+    for id in active:
         if str(ids.get(id, "")).is_empty(): return false
     var announcer: Node = info.get("announcer") as Node
     if not is_instance_valid(announcer) or announcer.get("bank") == null: return false
     for id in _contract.depots:
+        if not id in active: continue
         var event: String = str(terminal.get(id, ""))
         if event.is_empty() or not announcer.bank.has_event(event): return false
     return true

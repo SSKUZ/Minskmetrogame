@@ -211,6 +211,17 @@ func bind_native_path(line: Node3D) -> Dictionary:
     # Adapt data consumed by the SAME LinePath/LineTrain. Never instantiate
     # FullLine, invent a continuation, or create a parallel curve follower.
     var registry: Dictionary = spatial.binding_registry.registry
+    if spatial.native_route_context.get("mode") == "existing_authored_web":
+        # The source already supplies placement/projection/curvature. Preserve
+        # that mechanism instead of rewriting its datums to a newer registry.
+        for record in line.path.stations:
+            var id: String = str(record.module_id)
+            if not spatial.locations.has(id): return fail("NATIVE_ROUTE_DATUM_MISSING", id)
+            var expected: Transform3D = spatial.locations[id].station_to_world
+            if not is_equal_approx(float(record.root_z), expected.origin.z): return fail("NATIVE_ROUTE_DATUM_CONFLICT", id)
+            if spatial.held.has(id) and line.station_instance(int(record.index)) != spatial.held[id].result.instance:
+                return fail("NATIVE_STATION_LEASE_CONFLICT", id + ": one native station instance is required")
+        return {"ready": true, "bound_station_count": line.path.stations.size(), "complete_line": false, "error": null}
     var replacements: Dictionary = {}
     for record in line.path.stations:
         var id: String = str(record.module_id)

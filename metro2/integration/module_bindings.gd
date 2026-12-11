@@ -25,7 +25,7 @@ func install(loader: Node, actual_receipt: Dictionary = {}, host_bindings: Dicti
         if id == "services": continue
         if not _catalog.bindings.modules.has(id) or not host_bindings[id] is Dictionary:
             return _error("HOST_BINDING_INVALID", str(id))
-        for callback in ["prepare", "initialize", "readiness_probe", "release"]:
+        for callback in ["factory", "prepare", "initialize", "readiness_probe", "release"]:
             if host_bindings[id].has(callback):
                 var value: Variant = host_bindings[id][callback]
                 if not value is Callable or not value.is_valid(): return _error("HOST_CALLBACK_INVALID", str(id) + ":" + callback)
@@ -102,13 +102,26 @@ func shutdown() -> void:
     _hosts.clear()
 
 func create_instance(resource: Resource, descriptor: Dictionary, context: Dictionary, id: String) -> Node:
-    if not resource is PackedScene: return null
-    var instance: Node = (resource as PackedScene).instantiate()
+    var factory: Callable = _hosts.get(id, {}).get("factory", Callable())
+    var instance: Node
+    if factory.is_valid():
+        # The verified resource lease is acquired before a host adopts an
+        # existing native actor. No second V106 preview is instantiated.
+        var created: Variant = await factory.call(resource, descriptor, context)
+        instance = created as Node
+    elif resource is PackedScene:
+        instance = (resource as PackedScene).instantiate()
+    else:
+        return null
     if instance == null: return null
     var parameters: Dictionary = context.get("parameters", {})
     instance.set_meta("metro2_integration_parameters", parameters.duplicate(true))
     instance.set_meta("metro2_module_id", id)
-    instance.set_meta("metro2_initialization_complete", false)
+    var already_built := false
+    if factory.is_valid() and instance.has_method("diagnostic_state"):
+        var observed: Dictionary = instance.call("diagnostic_state")
+        already_built = int(observed.get("cars", 0)) == 4 and bool(observed.get("cab_loaded", false)) and bool(observed.get("door_system_ready", false))
+    instance.set_meta("metro2_initialization_complete", already_built)
     # Observe before add_child: synchronous signals must not be missed.
     for event in ["module_prepared", "consist_ready"]:
         if instance.has_signal(event):
@@ -280,3 +293,12 @@ func _has_property(object: Object, property: String) -> bool:
 func _error(code: String, reason: String) -> Dictionary:
     return {"ready": false, "readiness": {"scene": false, "services": false, "gameplay": false},
         "error": {"code": code, "message": reason, "retryable": false}}
+
+func bind_host(id: String, host: Dictionary) -> Dictionary:
+    if _loader == null or _callback_depth != 0: return _error("BINDINGS_BUSY", id)
+    if not _catalog.bindings.modules.has(id) or _hosts.has(id): return _error("HOST_BINDING_CONFLICT", id)
+    for key in host:
+        if key not in ["factory", "prepare", "initialize", "readiness_probe", "release"]: return _error("HOST_CALLBACK_UNKNOWN", key)
+        if not host[key] is Callable or not host[key].is_valid(): return _error("HOST_CALLBACK_INVALID", key)
+    _hosts[id] = host.duplicate()
+    return {"ready": true, "error": null}

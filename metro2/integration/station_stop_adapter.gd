@@ -331,7 +331,9 @@ func register_spawn_binding(location_id: String, binding: Dictionary) -> Diction
     var b := binding.duplicate(true)
     b.station_id = location_id
     if b.get("coordinate_space") != "station_local": return _fail(r,"UNKNOWN_COORDINATE_SPACE","Spawn binding must declare station_local space")
-    if not _selector(b) or not _pose(b.get("local_pose")) or not _source(b.get("source_marker")) or b.get("safe") != true or not b.get("safe_evidence_id") is String or str(b.safe_evidence_id).is_empty():
+    if not _selector(b) or not _pose(b.get("local_pose")) or not _source(b.get("source_marker")) or (b.get("safe") != true and b.get("validation_status") != "PENDING_VALIDATION"):
+        return _fail(r,"SPAWN_SOURCE_UNCONFIRMED","An exact source-backed native-root candidate is required")
+    if b.get("safe") == true and (not b.get("safe_evidence_id") is String or str(b.safe_evidence_id).is_empty()):
         return _fail(r,"SAFE_SPAWN_UNCONFIRMED","A source-backed exact train-root spawn and explicit safety evidence are required")
     if b.get("reference") != "native_train_root": return _fail(r,"UNKNOWN_COORDINATE_SPACE","Spawn must describe the unchanged native train root")
     _spawns[_key(b)] = b
@@ -339,13 +341,23 @@ func register_spawn_binding(location_id: String, binding: Dictionary) -> Diction
     return r
 
 func resolve_spawn_pose(q: Dictionary) -> Dictionary:
+    return _resolve_spawn(q, true)
+
+func resolve_spawn_candidate(q: Dictionary) -> Dictionary:
+    # Coordinates are not collision evidence. Only initial construction may
+    # request this result; gameplay relocation still requires resolve_spawn_pose.
+    return _resolve_spawn(q, false)
+
+func _resolve_spawn(q: Dictionary, require_safety: bool) -> Dictionary:
     var r := _result(q)
     if not _load(): return _fail(r,"BINDING_DATA_INVALID",_load_error)
     if not (_data.stations.has(str(q.get("station_id",""))) or _data.depots.has(str(q.get("station_id","")))):
         return _fail(r,"STATION_NOT_FOUND","Unknown spawn location")
     if not _selector(q): return _fail(r,"CAB_UNDEFINED","Spawn requires an exact direction/cab tuple")
     var b: Dictionary = _spawns.get(_key(q),{})
-    if b.is_empty(): return _fail(r,"SAFE_SPAWN_UNCONFIRMED","No confirmed safe spawn; a stop marker is not a spawn")
+    if b.is_empty(): return _fail(r,"SPAWN_SOURCE_UNCONFIRMED","No exact native-root spawn; a stop/rail marker is not a root")
+    if require_safety and b.get("safe") != true:
+        return _fail(r,"SPAWN_PENDING_VALIDATION","Coordinates exist; runtime clearance has not been validated")
     if not _pose(q.get("station_to_world")): return _fail(r,"TRANSFORM_MISSING","Spawn location world transform is required")
     if typeof(q.get("train_basis_world")) != TYPE_BASIS or not _basis(q.train_basis_world): return _fail(r,"TRANSFORM_MISSING","Unchanged native train basis is required")
     r.local_pose = b.local_pose
@@ -361,8 +373,9 @@ func resolve_spawn_pose(q: Dictionary) -> Dictionary:
     r.arrival_direction_world = q.station_to_world.basis * Vector3(0, 0, float(q.physical_direction))
     r.source_marker = b.source_marker.duplicate(true)
     r.coordinate_space = "world"
-    r.safe_evidence_id = b.safe_evidence_id
-    r.ready_contracts.SpawnPose = true
+    r.safe_evidence_id = b.get("safe_evidence_id", "")
+    r.validation_status = "VALIDATED" if b.get("safe") == true else "PENDING_VALIDATION"
+    r.ready_contracts.SpawnPose = b.get("safe") == true
     r.ready_contracts.world = true
     r.ready_contracts.alignment = true
     r.ready = true

@@ -1,6 +1,6 @@
 {
   "format": "metro2.game-world-entry/1",
-  "task": "90.3.8",
+  "task": "90.4",
   "resource_preparation": {
     "commit": "40c004293667cbe227417ca6a2bbd07aef6de898",
     "run_id": 48789459562,
@@ -191,6 +191,71 @@
     ],
     "status_before_runtime": "UNRESOLVED_OR_PENDING_VALIDATION",
     "validated_in_work": false,
-    "collision_policy": "conservative model bounds; obstruction fails closed; no arbitrary shrink or contact filtering"
+    "collision_policy": "conservative model bounds; obstruction fails closed; no arbitrary shrink or contact filtering",
+    "native_root_semantics": "Existing LineTrain root is a longitudinal placement container; actual car and bogie global poses follow line.path. Validate all four source-derived car rail poses, not depot rail height added to this container.",
+    "coordinate_states": [
+      "UNRESOLVED: no exact source root",
+      "PENDING_VALIDATION: exact source root exists, clearance not checked",
+      "VALIDATED: successful runtime physics evidence only",
+      "UNSAFE: runtime found an actual alignment or clearance failure"
+    ]
+  },
+  "web_route_reuse": {
+    "published_source_commit": "958cbc068c2bf95f3eff9ae95e67a62a7c6444b2",
+    "source_branch": "feature/metro2-auto/integration/restore-npc-tz83-3",
+    "publication_evidence": {
+      "last_observed_state_with_full_line": "80566dfc055b6170e1c0250313c9fa7941f96fb8",
+      "following_state_without_full_line": "12eb5f1f2bfaa8d1d5c04958ecf6806f6b75bbc4",
+      "path": "metro2/module-viewer/module-deploy-state.json",
+      "pack_sha256": "e37f9882ff81c44707f6fef5b37fd3cf24f2ac3b54922f736b63ea4ebf050502",
+      "successful_workflow_run": "https://github.com/SSKUZ/Minskmetrogame/actions/runs/48248802511"
+    },
+    "confidence": "publication confirmed by historical registry; gameplay correctness reported by user, not re-executed",
+    "full_line_gd_git_blob": "66393eca09ecdc56906ec065e54a0404f283f0e9",
+    "same_full_line_blob_in_pinned_boot": true,
+    "mechanism_source_commit": "4889e2ccf741c3362b20f77b6671a1c78f5063dd",
+    "cab_native_train_override_commit": "40fa188132484db90cce6a7163077f98d5e2fad6",
+    "binding": "res://integration/web_route_binding.gd",
+    "native_resource_adapter": "res://integration/native_route_resource_adapter.gd",
+    "adoption": "existing prepared world, stopped native actor, current version-checked resource lease; never instantiate retired FullLine or old module copies",
+    "physical_station_count": 10,
+    "logical_station_count": 15,
+    "logical_terminal_at_ploshchad_lenina": false,
+    "original_route_datums_preserved_in_explicit_profile": true,
+    "unknown_five_stations_remain_unresolved": true,
+    "readiness": "native host objects and service ports must actually be supplied; resource registration is not world readiness",
+    "announcement_validation": "require all physical-profile stations and physical-profile terminals; unknown physical sections cannot activate",
+    "remaining_assembly_obligations": [
+      "An actual prepared native line and TZ67 service port provider, not an empty stub",
+      "Single ownership/lease handoff for native station instances and resident tunnel sections",
+      "Actual Android source/package receipt and integration startup project overlay",
+      "Runtime physics validation of source-backed spawn candidates",
+      "Five later stations and Malinovka depot remain outside the known authored physical profile"
+    ]
+  },
+  "android_route_startup": {
+    "basis_commit": "c713cf6d169e57f83ef93aeb45f758b3ad2fc7aa",
+    "shared_entry": "res://integration/game_world_entry.tscn",
+    "native_shell": "res://integration/android_route_startup.tscn",
+    "actual_receipt": "res://integration/android_assembly_receipt.json",
+    "required_host_inputs": [
+      "native_line_path: prepared existing WEB LinePath/LineTrain world",
+      "service_provider_path: node returning actual TZ67 world_bindings Callables",
+      "matching Android assembly receipt and local resource closures"
+    ],
+    "project_setting_override": {
+      "application/run/main_scene": "res://integration/android_route_startup.tscn"
+    },
+    "local_resources": [
+      "res://",
+      "user://",
+      "verified local PCK"
+    ],
+    "mandatory_network": false,
+    "webview": false,
+    "legacy_two_station_restriction_used": false,
+    "legacy_source_lock_overridden": false,
+    "assembly_status": "HOST_AND_PLATFORM_RECEIPT_REQUIRED",
+    "note": "The shell is not a self-contained assembled Android world. Existing TZ89 gates and version guards remain in force; APK export is not enabled by this metadata."
   }
 }

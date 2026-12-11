@@ -373,13 +373,27 @@ func validate_train_start(train: Node3D, spatial: RefCounted, location: String, 
     var offset := Vector3(float(values[0]), float(values[1]), float(values[2]))
     var path_source := {"commit": "4889e2ccf741c3362b20f77b6671a1c78f5063dd", "path": "metro2/modules/line/line_path.gd", "anchor": "/frame_at"}
     var lift_source := {"commit": str(reference.source_commit), "path": "metro2/scripts/v106_four_cars_preview.gd", "anchor": "/_ready"}
+    var native_frames: Dictionary = {}
+    # Native LineTrain positions each car/bogie along the rail in WORLD space.
+    # Its PlayerTrainPlacement root does not itself follow depot ramp height.
+    # Compare the real source car poses instead of adding 6 m to the root.
+    var records: Array = train.get("_pose_cars")
+    if records.size() != 4: return fail("NATIVE_CAR_RAIL_BINDING_MISSING", location)
+    for record in records:
+        var front: Vector3 = line.path.frame_at(float(train.distance) + float(record.front), float(train.track_x)).origin
+        var rear: Vector3 = line.path.frame_at(float(train.distance) + float(record.rear), float(train.track_x)).origin
+        var tangent: Vector3 = (rear - front).normalized()
+        var right: Vector3 = Vector3.UP.cross(tangent).normalized()
+        var basis: Basis = Basis(right, tangent.cross(right).normalized(), tangent) * record.basis
+        var centre: Vector3 = front.lerp(rear, float(record.balance)) + Vector3(record.centre.x, record.centre.y + offset.y, 0)
+        native_frames[str(record.node.name)] = Transform3D(basis, centre - basis * record.model_centre)
     var axis: Vector3 = spawn.get("arrival_direction_world", Vector3.ZERO)
     if not spatial.held.has(location): return fail("TRAIN_SPAWN_ENVIRONMENT_MISSING", location)
     var environment: Node3D = spatial.held[location].result.instance as Node3D
     var checked: Dictionary = await spawn_validator.validate_train({"module_id": location,
         "actor": train, "root": train.get("train"), "environment": environment, "source_marker": spawn.source_marker,
         "transform": target, "rail_pose": rail, "body_offset": offset, "rail_source": path_source,
-        "offset_source": lift_source, "assigned_cab_direction": spawn.assigned_cab_direction,
+        "offset_source": lift_source, "native_car_frames": native_frames, "assigned_cab_direction": spawn.assigned_cab_direction,
         "departure_axis": axis})
     return checked
 
