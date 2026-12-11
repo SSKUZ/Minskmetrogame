@@ -366,3 +366,37 @@ func resolve_spawn_pose(q: Dictionary) -> Dictionary:
     r.ready_contracts.alignment = true
     r.ready = true
     return _required(r,q)
+
+func resolve_station_placement(q: Dictionary) -> Dictionary:
+    # Coordinate reconciliation only. Preserve an EXISTING authored projected
+    # span and its zero-offset/zero-tangent endpoint convention (TZ67 line_path).
+    # This neither generates a tunnel nor converts section length into a route.
+    var result := {"station_id": q.get("station_id", ""), "coordinate_space": "world",
+        "station_transform": null, "ready": false, "error": null}
+    if not _pose(q.get("from_station_to_world")) or not _source(q.get("span_source")):
+        return _fail(result, "PLACEMENT_SOURCE_UNCONFIRMED", "Source-backed station frame and authored span are required")
+    if q.get("span_kind") != "authored_route_projection" or not _number(q.get("projected_span_m")) or float(q.projected_span_m) <= 0:
+        return _fail(result, "SPAN_UNCONFIRMED", "A module section, timetable or guessed length is not a route span")
+    var pairs: Variant = q.get("socket_pairs")
+    if not pairs is Array or pairs.size() != 2:
+        return _fail(result, "SOCKET_PAIR_UNCONFIRMED", "Both physical tracks must constrain the same station frame")
+    var solved: Variant = null
+    var tracks: Dictionary = {}
+    for pair in pairs:
+        if not pair is Dictionary or not _integer(pair.get("track_id")) or not int(pair.track_id) in [1, 2] or tracks.has(int(pair.track_id)):
+            return _fail(result, "SOCKET_PAIR_INVALID", "Duplicate or invalid physical track")
+        if not _pose(pair.get("from_local_pose")) or not _pose(pair.get("to_local_pose")) or not _source(pair.get("from_source")) or not _source(pair.get("to_source")):
+            return _fail(result, "SOCKET_SOURCE_UNCONFIRMED", "Actual local sockets with provenance are required")
+        tracks[int(pair.track_id)] = true
+        var start: Transform3D = q.from_station_to_world * pair.from_local_pose
+        var endpoint := Transform3D(start.basis * Basis(Vector3.UP, PI), start.origin + start.basis.z * float(q.projected_span_m))
+        var candidate: Transform3D = endpoint * pair.to_local_pose.affine_inverse()
+        if not _pose(candidate): return _fail(result, "TRANSFORM_INVALID", "Placement must preserve metres and handedness")
+        if solved != null and not solved.is_equal_approx(candidate):
+            return _fail(result, "TRACK_PLACEMENT_CONFLICT", "The two real tracks disagree on station placement")
+        solved = candidate
+    result.station_transform = solved
+    result.source_marker = q.span_source.duplicate(true)
+    result.socket_pairs = pairs.duplicate(true)
+    result.ready = true
+    return result

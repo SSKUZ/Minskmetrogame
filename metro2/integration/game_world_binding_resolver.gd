@@ -2,10 +2,13 @@ extends RefCounted
 ## Portable registry -> existing V05. No scene construction, guessed coordinates,
 ## population controller, collision simulation or route extrapolation.
 const PATH := "res://integration/game_world_bindings.json"
+const StopAdapter = preload("res://integration/station_stop_adapter.gd")
 const STOP_PATH := "res://integration/station_stop_bindings.json"
 var registry: Dictionary = {}
 var stops: Dictionary = {}
 var error: Dictionary = {}
+var _stop_adapter: RefCounted = StopAdapter.new()
+var _active_locations: Dictionary = {}
 
 func read() -> bool:
     if not registry.is_empty(): return true
@@ -20,6 +23,7 @@ func read() -> bool:
 
 func pose(value: Variant) -> Variant:
     if not value is Dictionary or not value.get("origin") is Array or not value.get("basis") is Array: return null
+    if value.get("units") != "metres": return null
     if value.origin.size() != 3 or value.basis.size() != 3: return null
     var rows: Array = value.basis
     for vector in [value.origin] + rows:
@@ -38,8 +42,12 @@ func apply(input: Dictionary) -> Dictionary:
     for id in registry.locations:
         var entry: Dictionary = registry.locations[id]
         if entry.validation_status != "CONFIRMED": continue
-        var frame: Variant = pose(entry.transform)
-        if frame == null: return fail("SPATIAL_BINDING_INVALID", str(id))
+        var frame: Variant = pose(entry.get("station_transform", entry.transform))
+        if frame == null or entry.get("station_transform", entry.transform) != entry.transform: return fail("SPATIAL_BINDING_INVALID", str(id))
+        if entry.has("placement_resolution"):
+            var derived: Dictionary = _resolve_placement(str(id), entry.placement_resolution)
+            if not derived.ready: return derived
+            if not frame.is_equal_approx(derived.station_transform): return fail("SPATIAL_DERIVATION_CONFLICT", str(id))
         var location: Dictionary = locations.get(id, {}).duplicate(true)
         if location.has("station_to_world") and location.station_to_world != frame:
             return fail("SPATIAL_BINDING_CONFLICT", str(id) + ": explicitly reconcile the pinned frame")
@@ -51,11 +59,35 @@ func apply(input: Dictionary) -> Dictionary:
             if not arrivals.ready: return arrivals
             if location.has("arrivals") and location.arrivals != arrivals.arrivals: return fail("TRACK_DIRECTION_BINDING_CONFLICT", str(id))
             location.arrivals = arrivals.arrivals
+        location.spatial_contract = {"coordinate_space": "station_local", "stop_marker": entry.get("stop_marker", {}),
+            "platform_bounds": entry.get("platform_bounds", {}), "tunnel_sockets": entry.get("tunnel_sockets", {}),
+            "spawn_pose": entry.get("spawn_pose", {})}
+        location.connection_bindings = []
+        for segment in registry.get("segments", []):
+            if segment.get("from") == id or segment.get("to") == id: location.connection_bindings.append(segment.duplicate(true))
         locations[id] = location
+    _active_locations = locations.duplicate(true)
     world.locations = locations
+    world.spatial_segments = registry.get("segments", []).duplicate(true)
     world.binding_registry = self
     world.resolve_player_spawn = passenger_spawn
     return {"ready": true, "world_bindings": world, "error": null}
+
+func _resolve_placement(id: String, resolution: Dictionary) -> Dictionary:
+    var from_id: String = str(resolution.get("from_station_id", ""))
+    var from: Dictionary = registry.locations.get(from_id, {})
+    if from.get("validation_status") != "CONFIRMED": return fail("PLACEMENT_CHAIN_UNCONFIRMED", from_id)
+    var request := resolution.duplicate(true)
+    request.station_id = id
+    request.from_station_to_world = pose(from.get("station_transform", from.get("transform")))
+    var pairs: Array = []
+    for stored in resolution.get("socket_pairs", []):
+        var pair: Dictionary = stored.duplicate(true)
+        pair.from_local_pose = pose(stored.get("from_local_pose"))
+        pair.to_local_pose = pose(stored.get("to_local_pose"))
+        pairs.append(pair)
+    request.socket_pairs = pairs
+    return _stop_adapter.resolve_station_placement(request)
 
 func _arrivals(id: String, frame: Transform3D, core_positive: Vector3, native: Basis) -> Dictionary:
     if absf(core_positive.length() - 1.0) > 0.0001 or absf(native.determinant() - 1.0) > 0.0001 or not native.is_equal_approx(native.orthonormalized()):
@@ -118,12 +150,38 @@ func passenger_spawn(id: String, spawn_id: String, service: Node, station_index:
     var manager: Node = service.line.passengers as Node
     if not is_instance_valid(manager) or not manager.platform_spawn_ready(station_index): return fail("PLAYER_NAVIGATION_UNREADY", id)
     if str(service.line.stations[station_index].module_id) != id: return fail("STATION_CONTEXT_MISMATCH", id)
-    var point: Vector3 = service.platform_spawn(station_index)
+    var spawn_record: Dictionary = {}
+    for record in registry.spawns:
+        if record.module_id == id and record.spawn_id == spawn_id: spawn_record = record
+    if spawn_record.is_empty(): return fail("SPAWN_SOURCE_UNCONFIRMED", id)
+    var station: Node3D = service.line.station_instance(station_index) as Node3D
+    if not is_instance_valid(station): return fail("STATION_INSTANCE_MISSING", id)
+    var point: Vector3
+    if spawn_record.get("marker_validation_status") == "CONFIRMED":
+        var marker: Node3D = station.get_node_or_null(NodePath(str(spawn_record.marker_path))) as Node3D
+        if marker == null: return fail("PASSENGER_MARKER_MISSING", id)
+        var expected: Variant = pose(spawn_record.candidate_transform)
+        var actual: Transform3D = station.global_transform.affine_inverse() * marker.global_transform
+        if expected == null or not actual.is_equal_approx(expected): return fail("PASSENGER_MARKER_VERSION_CONFLICT", id)
+        point = marker.global_position
+    else:
+        # Preserve the four previously agreed stations' existing native route.
+        point = service.platform_spawn(station_index)
+    var location: Dictionary = _active_locations.get(id, {})
+    if typeof(location.get("trip_positive_world")) != TYPE_VECTOR3: return fail("STATION_WORLD_BINDING_UNRESOLVED", id)
+    var train: Node3D = service.train.train as Node3D
+    if not is_instance_valid(train): return fail("NATIVE_TRAIN_MISSING", id)
+    var directions: Dictionary = _arrivals(id, station.global_transform, location.trip_positive_world, train.global_transform.basis)
+    if not directions.ready: return directions
+    var selector: Dictionary = directions.arrivals[str(direction)]
     var safe: Vector3 = service.call("_safe_platform_spawn", station_index, point)
     if not is_finite(safe.x) or not is_finite(safe.y) or not is_finite(safe.z): return fail("SAFE_PLAYER_SPAWN_UNRESOLVED", id)
     return {"ready": true, "module_id": id, "spawn_id": spawn_id, "spawn_type": "player_passenger",
         "transform": Transform3D(facing, safe), "coordinate_space": "world", "direction": direction,
-        "source_marker": registry.spawns[0].source_marker.duplicate(true), "validation_status": "RUNTIME_CONFIRMED", "error": null}
+        "source_marker": spawn_record.source_marker.duplicate(true), "candidate_anchor_world": point,
+        "platform_id": id + ":track" + str(selector.track_id), "physical_track_id": selector.track_id,
+        "physical_direction": selector.physical_direction, "trip_direction_domain": "core",
+        "validation_status": "RUNTIME_CONFIRMED", "error": null}
 
 func bind_doors(binding: Dictionary, manager: Node, actual_train: Node3D, station_to_world: Transform3D) -> Dictionary:
     if not binding.get("ready", false) or not is_instance_valid(manager): return fail("BOARDING_BINDING_UNREADY", "navigation")

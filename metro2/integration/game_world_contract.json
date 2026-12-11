@@ -1,6 +1,6 @@
 {
   "format": "metro2.game-world-entry/1",
-  "task": "90.3.5",
+  "task": "90.3.6",
   "resource_preparation": {
     "commit": "40c004293667cbe227417ca6a2bbd07aef6de898",
     "run_id": 48789459562,
@@ -74,10 +74,10 @@
     "release_world_services": "Actual existing service cleanup"
   },
   "unconfirmed": [
-    "19 static safe spawn records remain UNRESOLVED until actual native safety evidence; cab4 access metadata marks driving_workplace=false",
-    "11 station world frames: six legacy socket conflicts and five missing route spans; Malinovka depot world connection missing",
-    "runtime boarding/door readiness requires actual native navigation and player collision region, never slab bounds",
-    "existing motion owner, depot routing and player handoff require actual providers; no substitute controllers supplied"
+    "World placement of Institut Kultury, Grushevka, Mihalovo, Petrovshchina and Malinovka: no authored intervening spans in the pinned route source",
+    "Malinovka depot full-line frame, paired sockets and V106 safe initial placement; ViewerStart is not a player spawn",
+    "19 safe SpawnPose entries remain UNRESOLVED until actual native floor/capsule/clearance evidence; 11 authored passenger anchors now seed the existing safe resolver",
+    "Full boarding/navigation and curve-provider readiness remain runtime contracts; source-proven projected spans do not prove a built tunnel"
   ],
   "source_policies": {
     "pins": "res://integration/version_contracts_tz90_2_1.json",
@@ -95,5 +95,13 @@
   },
   "binding_registry": "res://integration/game_world_bindings.json",
   "binding_resolver": "res://integration/game_world_binding_resolver.gd",
-  "service_bindings": "res://integration/game_world_service_bindings.gd"
+  "service_bindings": "res://integration/game_world_service_bindings.gd",
+  "spatial_status": {
+    "world_stations_confirmed": 10,
+    "station_local_stop_socket_contracts": 15,
+    "authored_passenger_anchors_connected": 11,
+    "safe_spawns_confirmed_without_runtime": 0,
+    "world_depots_confirmed": 1,
+    "full_route_ready": false
+  }
 }
