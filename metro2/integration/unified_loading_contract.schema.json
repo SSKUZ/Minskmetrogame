@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sskuz:metro2:unified-loading:1",
+  "title": "Actual assembly receipt for the unified module loader",
+  "type": "object",
+  "required": [
+    "source_commits",
+    "shared_sources",
+    "file_pins",
+    "format",
+    "modules",
+    "packages",
+    "module_packages",
+    "directory_files"
+  ],
+  "properties": {
+    "source_commits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{40}$"
+      }
+    },
+    "shared_sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "file_pins": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{40}$"
+      }
+    },
+    "format": {
+      "const": "metro2.module-assembly/1"
+    },
+    "modules": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Version"
+      }
+    },
+    "packages": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Package"
+      }
+    },
+    "module_packages": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "directory_files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Version": {
+      "type": "object",
+      "required": [
+        "version",
+        "source_commit"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "source_commit": {
+          "type": "string"
+        },
+        "path_versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Package": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "resource_hashes",
+        "provides",
+        "source_commits",
+        "shared_sources",
+        "file_pins",
+        "platform_support"
+      ],
+      "properties": {
+        "source_commits": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          }
+        },
+        "shared_sources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "file_pins": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "package_path": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resource_hashes": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "provides": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/Version"
+          }
+        },
+        "chunks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "bytes",
+              "sha256"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "platform_support": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "web",
+              "android",
+              "desktop"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "package_path"
+          ],
+          "properties": {
+            "package_path": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "file",
+            "bytes"
+          ]
+        },
+        {
+          "required": [
+            "chunks",
+            "bytes"
+          ],
+          "properties": {
+            "chunks": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    }
+  },
+  "x-metro2": {
+    "task": "90.3.1",
+    "basis_commit": "901a5961609e807cb6d89b30a1a5cbb970b04d8b",
+    "pin_registry": "res://integration/version_contracts_tz90_2_1.json",
+    "coordinate_adapter": "res://integration/station_stop_adapter.gd",
+    "entry_point": "res://integration/unified_module_loader.gd",
+    "runtime_registry": "res://integration/unified_module_registry.gd",
+    "package_adapter": "res://integration/unified_package_source.gd",
+    "states": [
+      "UNREGISTERED",
+      "REGISTERED",
+      "RESOLVING",
+      "PREPARING",
+      "LOADING",
+      "INITIALIZING",
+      "READY",
+      "FAILED",
+      "UNLOADING"
+    ],
+    "receipt_rules": [
+      "Receipt must be generated from the actual assembled/exported resource closure; copying desired pins is not evidence that resources were assembled.",
+      "No receipt supplied by this change: incompatible source trees and native resource closure are not materialized.",
+      "source_commits equals sources[id].commit from the pinned registry. shared_sources equals shared_file_owners. file_pins uses res:// paths and resolved V03 Git blob SHAs.",
+      "modules/provides versions equal describe_module(id).version and source_commit, including path_versions for support groups.",
+      "Package resource_hashes must cover the entire actual PCK filesystem with SHA256 of delivered files, including dependencies and import/remap files; hashes of original source files are insufficient for compiled files.",
+      "A known historical package ID keeps its pinned hash. Register a rebuilt composite with a new content-addressed package ID and exact provides/recipe, referenced by module_packages.",
+      "module_packages explicitly chooses the actual transport of each module/support group. Historical published_packages are discovery metadata, never automatic fallback.",
+      "directory_files contains the actual exported closure under each required directory, with res:// or user:// file paths.",
+      "Bindings with no resource source are supplied by bind_service, not invented scenes or PCKs."
+    ],
+    "initialization": {
+      "api": "bind_initializer(module_id,factory,initialize,release)",
+      "factory": "optional async Callable(resource,descriptor,context) -> unparented Node",
+      "initialize": "required for pinned procedural/mixed modules; async Callable(instance,descriptor,context) -> {ready,readiness:{scene,services,gameplay},interfaces,error}",
+      "release": "optional async Callable(instance); node exit remains responsible for its own resource-store leases",
+      "context": [
+        "module_id",
+        "requested_readiness",
+        "selector",
+        "report",
+        "dependency_interfaces",
+        "unresolved_bindings",
+        "coordinates_adapter"
+      ],
+      "report": "Callable({completed:number,total:number|null,unit:string}); measurements only, never elapsed-time percentages",
+      "resources": "Plain .tres/.res/audio/texture/material resources use initialization=resource, scene_path empty; no dummy scene needed.",
+      "shutdown": "await shutdown() before removing loader to await custom cleanup; ordinary lease release is await release_module(owner_token). Return dictionaries can hold Resource references; callers drop them when done."
+    },
+    "progress": {
+      "module_progress": "current module/stage counts; total=null and indeterminate=true when unknown",
+      "overall_progress": "actual completed graph operations, dependency counts, current-stage indeterminacy",
+      "presentation_signals": [
+        "progress(message)",
+        "measured_progress(completed,total,message)"
+      ],
+      "no_fake_timer": true,
+      "loading_contract_stage_map": {
+        "REGISTERED": "RESOLVING",
+        "RESOLVING": "RESOLVING",
+        "PREPARING": "ACQUIRING",
+        "LOADING": "PREPARING",
+        "INITIALIZING": "CREATING",
+        "READY": "READY",
+        "FAILED": "FAILED"
+      },
+      "separation": "No PLACING or SERVICES work is fabricated; services/gameplay readiness must be explicitly confirmed by a host initializer and actual binding providers."
+    },
+    "platforms": {
+      "web": "Explicit HTTPS base URL for verified existing chunk format; bounded single-attempt requests, cache by SHA256, no browser URL discovery.",
+      "android": "Embedded res:// resources, embedded/local PCK files, user:// caches, explicit absolute external paths. Never implicit HTTP or a no-op native ensure_module.",
+      "pck_lifetime": "Persistent process-wide ledger; ref release never unmounts a PCK. A failed mount validation or version collision requires a fresh process.",
+      "existing_viewer_mounts": "Use a fresh session or explicitly adopt verified existing mount receipts before load; never silently remount or ignore cached resources."
+    },
+    "future_host_requirements": [
+      "Materialize the pinned source/file ownership recipe and native resource closure in the ordinary CI assembler.",
+      "Emit the actual assembly receipt and package resource hashes; do not generate fake successful provenance from desired pins.",
+      "Bind factories/readiness/cleanup to the existing module initialization interfaces, prepared station resource store and procedural constructors.",
+      "Bind TZ67 world callbacks/services separately; pass V05 coordinates to gameplay outside this loader.",
+      "Connect existing loading UI to structured progress/indeterminate state in the next authorized integration step."
+    ],
+    "gameplay_changed": false,
+    "autoload_added": false,
+    "world_created": false,
+    "tests_or_builds_run": false
+  }
+}
