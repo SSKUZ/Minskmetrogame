@@ -62,6 +62,11 @@
       "source": "uruchye",
       "commit": "cc78402ae5db559022389d6596e28460dec006cb",
       "blob": "5a23f71311d0d84ca129778877812dd0b2d025d5"
+    },
+    "metro2/tools/automated_deploy/static_world/prebuild.gd": {
+      "source": "full_line",
+      "commit": "4889e2ccf741c3362b20f77b6671a1c78f5063dd",
+      "blob": "a37e4c2425c452ce499a97da3c285b5a40603905"
     }
   },
   "nonloading_literals": {
@@ -70,6 +75,13 @@
     ],
     "metro2/viewers/module_pack_loader.gd": [
       "res://modules/stations/"
+    ],
+    "metro2/tools/automated_deploy/static_world/prebuild.gd": [
+      "res://modules/line/prebuilt/base",
+      "res://scripts/infrastructure/station_infrastructure.gd",
+      "res://tools/automated_deploy/static_world/station_clock_runtime.gd",
+      "res://scripts/station/uruchye_architecture.gd",
+      "res://tools/automated_deploy/static_world/uruchye_ad_runtime.gd"
     ]
   },
   "nonloading_json_fields": {
@@ -145,6 +157,24 @@
         "proof_resource": "res://assets/cab_r21/cab_r21.json"
       },
       "member": "assets/cab_r21/malinovka_departure_petrovshchina.mp3"
+    }
+  },
+  "generated_resources": {
+    "metro2/modules/line/prebuilt/tunnels.json": {
+      "kind": "native_tunnel_resources",
+      "source": "full_line",
+      "compiler": "metro2/tools/automated_deploy/static_world/prebuild.gd",
+      "compiler_blob": "a37e4c2425c452ce499a97da3c285b5a40603905",
+      "inputs": [
+        "metro2/tools/automated_deploy/static_world/prebuild.gd",
+        "metro2/modules/line/line_path.gd",
+        "metro2/modules/line/route_layout.json",
+        "metro2/modules/line/line_tunnel_generator.gd",
+        "metro2/audio/data/route_stations.json"
+      ],
+      "output_prefix": "modules/line/prebuilt",
+      "resource_only": true,
+      "main_scene_run": false
     }
   }
 }

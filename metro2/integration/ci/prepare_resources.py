@@ -11,6 +11,7 @@ import subprocess
 from urllib.parse import unquote
 from pathlib import Path, PurePosixPath
 from recover_sources import SourceRecovery
+from generated_resources import materialize_generated
 
 REPO = Path(__file__).resolve().parents[3]
 INTEGRATION = REPO / 'metro2/integration'
@@ -186,6 +187,14 @@ class SourceRepository:
         return winner[1], winner[2]
 
     def files(self, path):
+        generated = POLICY.get('generated_resources', {}).get(path)
+        if generated:
+            require(generated['kind'] == 'native_tunnel_resources' and generated['resource_only'] is True and generated['main_scene_run'] is False, 'GENERATED_RESOURCE_RULE_INVALID: ' + path)
+            owner = generated['source']
+            commit = SOURCES[owner]
+            compiler = self.listing(commit, generated['compiler']).get(generated['compiler'])
+            require(compiler == generated['compiler_blob'], 'GENERATED_COMPILER_VERSION_CONFLICT: ' + path)
+            return {path: {'blob': None, 'commit': commit, 'owner': owner, 'generated': generated}}
         owner, commit = self.owner(path)
         if path in OVERRIDES:
             self.fetch(commit)
@@ -281,6 +290,11 @@ def plan():
                         require(seed != name, 'RETIRED_SCENE_DEPENDENCY: ' + name)
                         continue
                     own_files[name] = spec
+                    if spec.get('generated'):
+                        for dependency in spec['generated']['inputs']:
+                            links.setdefault(name, set()).add(dependency)
+                            todo.append(dependency)
+                        continue # Index is produced by the pinned CI compiler, not Git.
                     if spec.get('recovery') or PurePosixPath(name).suffix not in TEXT or PurePosixPath(name).name in POLICY.get('provenance_only_manifests', []):
                         continue
                     data = repository.blob(spec['blob']).decode('utf-8')
@@ -408,6 +422,7 @@ def plan():
     with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
         stream.write('matrix=' + json.dumps({'include': output['jobs']}, separators=(',', ':')) + '\n')
     print('Pinned modules:', len(ACTIVE), 'resource units:', len(units), 'unresolved modules:', len(errors))
+    if errors: print(json.dumps({'module_errors': errors}, ensure_ascii=False, indent=2), flush=True)
 
 
 def restore_parts(stage):
@@ -476,7 +491,7 @@ def prepare(unit, platform, fingerprint):
                 spec = plan_data['files'][path]
                 local = stage / path.removeprefix('metro2/')
                 local.parent.mkdir(parents=True, exist_ok=True)
-                if spec.get('recovery'):
+                if spec.get('recovery') or spec.get('generated'):
                     source_map[resource(path)] = spec['unit']
                     continue
                 if spec.get('restore_from'):
@@ -510,6 +525,7 @@ def prepare(unit, platform, fingerprint):
             helper.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / 'metro2/tools/automated_deploy/pack_module.gd', helper)
             command_log(['godot', '--headless', '--path', str(stage), '--editor', '--import'], output / 'import.log')
+            materialize_generated(specifications, stage, source_map, unit, platform, CI, POLICY, command_log)
             write(CI / 'pack-control.json', {'unit': unit, 'platform': platform, 'sources': source_map,
                   'output': str(cache / 'resources.pck.partial'), 'metadata': str(cache / 'packed.json'),
                   'excluded': PINS['preservation_policies']['npc_pack_cleanup']['exclude_runtime_paths'] + PINS['preservation_policies']['uruchye_pack_cleanup']['excluded_sources']})
@@ -640,6 +656,9 @@ def collect():
         receipt['packages'] = {k: v for k, v in receipt['packages'].items() if v['provides']}
         write(CI / 'index' / ('assembly-receipt-' + platform + '.json'), receipt)
     write(CI / 'index/resource-preparation-status.json', {'format': 'metro2.resource-preparation-status/1', 'ready': not errors and not plan_data['errors'], 'errors': errors, 'module_errors': plan_data['errors'], 'kits': list(records.values())})
+    if errors or plan_data['errors']:
+        # The reason must also be visible without downloading a status artifact.
+        print(json.dumps({'module_errors': plan_data['errors'], 'artifact_errors': errors}, ensure_ascii=False, indent=2), flush=True)
     require(not errors and not plan_data['errors'], 'RESOURCE_PREPARATION_INCOMPLETE: see machine-readable status and job logs')
 
 
