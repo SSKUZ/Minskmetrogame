@@ -67,6 +67,9 @@
   "nonloading_literals": {
     "metro2/audio/controllers/route_info_binding.gd": [
       "res://modules/stations/%s/%s.gd"
+    ],
+    "metro2/viewers/module_pack_loader.gd": [
+      "res://modules/stations/"
     ]
   },
   "nonloading_json_fields": {
