@@ -40,17 +40,24 @@ var _last_error: Dictionary = {}
 var _source_commits: Dictionary = {}
 var _web_base_url := ""
 
-func configure(assembly_receipt: Dictionary, pins_path: String = Registry.DEFAULT_PINS, web_base_url: String = "") -> Dictionary:
+func configure(assembly_receipt: Dictionary = {}, pins_path: String = Registry.DEFAULT_PINS, web_base_url: String = "") -> Dictionary:
     if _busy or not _leases.is_empty(): return _failure("", "REGISTERED", "LOADER_IN_USE", "Release leases before reconfiguration")
     if not is_inside_tree(): return _failure("", "UNREGISTERED", "LOADER_NOT_IN_TREE", "Add loader to the SceneTree first")
     var normalized: Dictionary = Registry.read_pins(pins_path)
     if not str(normalized.get("error", "")).is_empty(): return _failure("", "UNREGISTERED", str(normalized.error), pins_path)
+    var registration_only: bool = assembly_receipt.is_empty()
+    if registration_only:
+        # Empty evidence registers desired pins only. It cannot satisfy _matches
+        # or _recipe_matches and therefore cannot authorize loading stale files.
+        assembly_receipt = {"format": "metro2.module-assembly/1", "modules": {}, "packages": {}, "module_packages": {}, "directory_files": {}, "shared_sources": {}, "source_commits": {}, "file_pins": {}}
     if assembly_receipt.get("format", "") != "metro2.module-assembly/1":
         return _failure("", "UNREGISTERED", "ASSEMBLY_RECEIPT_REQUIRED", "Actual local/package source provenance is required")
     var receipt_check: Dictionary = _validate_receipt(assembly_receipt)
     if not receipt_check.ready: return receipt_check
     _registry.clear()
     _records.clear()
+    _initializers.clear()
+    _bindings.clear()
     _pins = normalized.pins
     _source_commits.clear()
     for source_id in normalized.sources: _source_commits[source_id] = normalized.sources[source_id].commit
@@ -87,7 +94,7 @@ func configure(assembly_receipt: Dictionary, pins_path: String = Registry.DEFAUL
         _source.name = "MetroUnifiedPackageSource"
         get_tree().root.add_child(_source)
     if not _source.source_progress.is_connected(_source_sample): _source.source_progress.connect(_source_sample)
-    return {"ready": true, "registered": _registry.size(), "error": null}
+    return {"ready": true, "registration_ready": true, "resources_ready": false, "registration_only": registration_only, "registered": _registry.size(), "error": null}
 
 func register_module(entry: Dictionary) -> Dictionary:
     if _busy or not _leases.is_empty(): return _failure("", "REGISTERED", "REGISTRY_IN_USE", "Registration is immutable during loading/leases")
@@ -131,24 +138,25 @@ func describe_module(id: String) -> Dictionary:
     result.loading_state = _records[id].state
     return result
 
-func load_module(id: String, parent: Node = null, requested_readiness: String = "scene") -> Dictionary:
+func load_module(id: String, parent: Node = null, requested_readiness: String = "scene", parameters: Dictionary = {}) -> Dictionary:
     if not is_inside_tree(): return _failure(id, "UNREGISTERED", "LOADER_NOT_IN_TREE", "No SceneTree")
     while _busy: await get_tree().process_frame
     _busy = true
     _last_error = {}
-    var result: Dictionary = await _load(id, parent, requested_readiness)
+    var result: Dictionary = await _load(id, parent, requested_readiness, parameters)
     _busy = false
     _current_id = ""
     if result.ready: module_ready.emit(result)
     else: module_failed.emit(result)
     return result
 
-func _load(requested_id: String, parent: Node, level: String) -> Dictionary:
+func _load(requested_id: String, parent: Node, level: String, parameters: Dictionary) -> Dictionary:
     if not level in ["scene", "services", "gameplay"]: return _failure(requested_id, "RESOLVING", "READINESS_LEVEL_INVALID", level)
     var canonical: Dictionary = _canonical(requested_id)
     if not canonical.ready: return canonical
     var id: String = canonical.module_id
     var root: Dictionary = _registry[id]
+    if root.get("loadable", true) == false: return _failure(id, "RESOLVING", "SOURCE_REFERENCE_ONLY", id)
     if root.source_kind in ["binding", "resource_group", "package"]:
         return _failure(id, "RESOLVING", "NO_MODULE_ENTRY_POINT", "Load these through a source dependency")
     var resource_only: bool = root.initialization == "resource" and root.scene_path.is_empty()
@@ -191,7 +199,7 @@ func _load(requested_id: String, parent: Node, level: String) -> Dictionary:
     var resource: Resource = _records[id].resource
     var instance: Node = null
     var hooks: Dictionary = _initializers.get(id, {})
-    var context := {"module_id": id, "requested_readiness": level, "selector": canonical.selector,
+    var context := {"parameters": parameters.duplicate(true), "module_id": id, "requested_readiness": level, "selector": canonical.selector,
         "report": _initialization_sample.bind(id), "dependency_interfaces": _binding_interfaces(graph),
         "unresolved_bindings": unresolved.duplicate(), "coordinates_adapter": "res://integration/station_stop_adapter.gd"}
     var initialization := {"ready": resource_only, "readiness": {"scene": resource_only, "services": false, "gameplay": false}, "interfaces": {}}
@@ -268,7 +276,11 @@ func _visit(id: String, marks: Dictionary, graph: Array, unresolved: Array, leve
         marks[id] = 2
         return {"ready": true}
     marks[id] = 1
-    for requirement in entry.dependencies:
+    var requirements: Array = entry.dependencies.duplicate()
+    if level in ["services", "gameplay"]:
+        for service in entry.get("service_dependencies", []):
+            if not service in requirements: requirements.append(service)
+    for requirement in requirements:
         var dependency: String = str(requirement.get("module_id", "")) if requirement is Dictionary else str(requirement)
         var target: Dictionary = _canonical(dependency)
         if not target.ready: return _failure(id, "RESOLVING", "DEPENDENCY_UNAVAILABLE", dependency + ": " + str(target.error.code), dependency)

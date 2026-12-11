@@ -2,13 +2,31 @@ extends RefCounted
 ## A runtime VIEW of TZ90.2 pins, not a second hand-maintained module catalogue.
 ## Build provenance is supplied by the actual resource assembler, never inferred
 ## from the presence of files or an old publication's date.
+const BINDINGS_PATH := "res://integration/module_resource_bindings.json"
 const DEFAULT_PINS := "res://integration/version_contracts_tz90_2_1.json"
 
 static func read_pins(path: String = DEFAULT_PINS) -> Dictionary:
     var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
     if not parsed is Dictionary or not parsed.get("modules", {}) is Dictionary:
         return {"error": "PIN_REGISTRY_INVALID", "modules": {}}
-    return normalize(parsed)
+    var normalized: Dictionary = normalize(parsed)
+    var bindings: Variant = JSON.parse_string(FileAccess.get_file_as_string(BINDINGS_PATH))
+    if not bindings is Dictionary or bindings.get("format") != "metro2.module-bindings/1":
+        return {"error": "MODULE_BINDINGS_INVALID", "modules": {}}
+    if str(bindings.get("pins_sha256", "")) != FileAccess.get_sha256(path):
+        return {"error": "MODULE_BINDING_PIN_CONFLICT", "modules": {}}
+    if not bindings.get("modules") is Dictionary or bindings.modules.size() != parsed.modules.size():
+        return {"error": "MODULE_BINDINGS_INCOMPLETE", "modules": {}}
+    for id in bindings.modules:
+        if not normalized.modules.has(id): return {"error": "MODULE_BINDING_ID_UNKNOWN", "modules": {}}
+        var entry: Dictionary = normalized.modules[id]
+        var bound: Dictionary = bindings.modules[id]
+        for field in ["source_commit", "source_path", "scene_path", "dependencies", "source_kind", "package_path", "platform_support"]:
+            if entry[field] != bound.get(field): return {"error": "MODULE_BINDING_VERSION_CONFLICT", "modules": {}}
+        for field in ["resource_status", "initialization_contract", "loadable", "source_tree_bindings", "service_dependencies"]:
+            entry[field] = bound.get(field, [] if field in ["service_dependencies", "source_tree_bindings"] else {})
+    normalized.bindings = bindings
+    return normalized
 
 static func resource_path(path: String) -> String:
     return "res://" + path.trim_prefix("metro2/") if path.begins_with("metro2/") else path

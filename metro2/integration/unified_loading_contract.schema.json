@@ -227,8 +227,8 @@
     }
   },
   "x-metro2": {
-    "task": "90.3.1",
-    "basis_commit": "901a5961609e807cb6d89b30a1a5cbb970b04d8b",
+    "task": "90.3.2",
+    "basis_commit": "cbf4d7d777745314789d2a9523e1d31e04bf0d77",
     "pin_registry": "res://integration/version_contracts_tz90_2_1.json",
     "coordinate_adapter": "res://integration/station_stop_adapter.gd",
     "entry_point": "res://integration/unified_module_loader.gd",
@@ -268,11 +268,15 @@
         "report",
         "dependency_interfaces",
         "unresolved_bindings",
-        "coordinates_adapter"
+        "coordinates_adapter",
+        "parameters"
       ],
       "report": "Callable({completed:number,total:number|null,unit:string}); measurements only, never elapsed-time percentages",
       "resources": "Plain .tres/.res/audio/texture/material resources use initialization=resource, scene_path empty; no dummy scene needed.",
-      "shutdown": "await shutdown() before removing loader to await custom cleanup; ordinary lease release is await release_module(owner_token). Return dictionaries can hold Resource references; callers drop them when done."
+      "shutdown": "await shutdown() before removing loader to await custom cleanup; ordinary lease release is await release_module(owner_token). Return dictionaries can hold Resource references; callers drop them when done.",
+      "binding_installation": "module_bindings.install(loader,actual_receipt,host_bindings,web_url); optional empty receipt registers sources only and cannot authorize resource loading.",
+      "load": "await module_bindings.load_module(id,parent,parameters,requested_readiness); parameters do not overwrite resource/version pins.",
+      "host_prepare": "Optional prepare(instance,context) binds existing initialization interfaces before completion observation; it must return {ready,error}."
     },
     "progress": {
       "module_progress": "current module/stage counts; total=null and indeterminate=true when unknown",
@@ -302,13 +306,15 @@
     "future_host_requirements": [
       "Materialize the pinned source/file ownership recipe and native resource closure in the ordinary CI assembler.",
       "Emit the actual assembly receipt and package resource hashes; do not generate fake successful provenance from desired pins.",
-      "Bind factories/readiness/cleanup to the existing module initialization interfaces, prepared station resource store and procedural constructors.",
       "Bind TZ67 world callbacks/services separately; pass V05 coordinates to gameplay outside this loader.",
-      "Connect existing loading UI to structured progress/indeterminate state in the next authorized integration step."
+      "Connect existing loading UI to structured progress/indeterminate state in the next authorized integration step.",
+      "Provide source-specific completion observers for procedural constructors without existing completion flags; READY remains blocked until real evidence is supplied."
     ],
     "gameplay_changed": false,
     "autoload_added": false,
     "world_created": false,
-    "tests_or_builds_run": false
+    "tests_or_builds_run": false,
+    "module_binding_coordinator": "res://integration/module_bindings.gd",
+    "source_bindings": "res://integration/module_resource_bindings.json"
   }
 }
