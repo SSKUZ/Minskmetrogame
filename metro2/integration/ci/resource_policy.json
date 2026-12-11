@@ -48,5 +48,15 @@
   "publication": false,
   "resolved_blob_commit": "40fa188132484db90cce6a7163077f98d5e2fad6",
   "http_chunk_bytes": 16777216,
-  "max_blob_bytes": 268435456
+  "max_blob_bytes": 268435456,
+  "provenance_only_manifests": [
+    "portable_module.json"
+  ],
+  "source_file_owners": {
+    "metro2/assets/signage_v54/moscow_line.svg": {
+      "source": "v106",
+      "commit": "2202a8874a15b6058755e25b39a0a67b264b77dd",
+      "blob": "b5c5a0235f5acaa4457b56d9c3e01af6eb76b83f"
+    }
+  }
 }

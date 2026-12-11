@@ -160,6 +160,10 @@ class SourceRepository:
     def owner(self, path):
         if path in OVERRIDES:
             return 'resolved_v03', POLICY['resolved_blob_commit']
+        if path in POLICY.get('source_file_owners', {}):
+            declared = POLICY['source_file_owners'][path]
+            require(SOURCES.get(declared['source']) == declared['commit'], 'EXPLICIT_SOURCE_OWNER_VERSION_CONFLICT: ' + path)
+            return declared['source'], declared['commit']
         if path in PINS['shared_file_owners']:
             key = PINS['shared_file_owners'][path]
             return key, SOURCES[key]
@@ -187,6 +191,8 @@ class SourceRepository:
             require(actual == OVERRIDES[path], 'V03_OVERRIDE_CONFLICT: ' + path)
             return {path: {'blob': actual, 'commit': commit, 'owner': owner}}
         result = self.listing(commit, path)
+        if path in POLICY.get('source_file_owners', {}):
+            require(result.get(path) == POLICY['source_file_owners'][path]['blob'], 'EXPLICIT_SOURCE_BLOB_CONFLICT: ' + path)
         if not result and path.endswith(('.glb', '.gltf')):
             parent = posixpath.dirname(path)
             manifest_name = parent + '/parts/manifest.json'
@@ -246,12 +252,16 @@ def plan():
             own_files, seen = {}, set()
             while todo:
                 seed = relative(todo.pop())
+                if PurePosixPath(seed).suffix in POLICY['source_only_extensions']:
+                    continue # Optional source/provenance links do not authorize runtime assets.
                 if seed in seen:
                     continue
                 seen.add(seed)
                 acquired = repository.files(seed)
                 for name, spec in acquired.items():
-                    if resource(name).removesuffix('.import').removesuffix('.remap') in exclusions or PurePosixPath(name).suffix in POLICY['source_only_extensions']:
+                    if PurePosixPath(name).suffix in POLICY['source_only_extensions']:
+                        continue # Provenance/tooling links are not runtime resources.
+                    if resource(name).removesuffix('.import').removesuffix('.remap') in exclusions:
                         require(seed != name, 'EXCLUDED_RESOURCE_EXPLICITLY_REQUIRED: ' + name)
                         continue
                     if name in own_files:
@@ -261,11 +271,12 @@ def plan():
                         require(seed != name, 'RETIRED_SCENE_DEPENDENCY: ' + name)
                         continue
                     own_files[name] = spec
-                    if PurePosixPath(name).suffix not in TEXT:
+                    if PurePosixPath(name).suffix not in TEXT or PurePosixPath(name).name in POLICY.get('provenance_only_manifests', []):
                         continue
                     data = repository.blob(spec['blob']).decode('utf-8')
                     refs = re.findall(r'''["']res://([^"'\r\n]+)["']''', data)
                     for ref in refs:
+                        ref = ref.split('::', 1)[0] # Godot subresource/metadata anchor, not part of a filename.
                         if name in POLICY['metadata_dispatchers'] and ('res://' + ref in optional or ref.startswith('modules/stations/')):
                             continue
                         # Dynamic construction cannot be treated as a confirmed file.
@@ -330,6 +341,12 @@ def plan():
         pending = list(needed)
         while pending:
             path = pending.pop()
+            # A referenced resource provider is an atomic kit. In particular a
+            # GLB's external textures/parts cannot be inferred from GDScript.
+            for sibling in units[known[path]['unit']]['files']:
+                if sibling not in needed:
+                    needed.add(sibling)
+                    pending.append(sibling)
             for reference in links.get(path, set()):
                 targets = [p for p in known if under(p, reference)]
                 if not targets:
@@ -364,9 +381,12 @@ def plan():
               'file_pins': {resource(p): v for p, v in OVERRIDES.items()},
               'modules': modules, 'group_units': group_units, 'units': units, 'files': known, 'errors': errors, 'jobs': []}
     for unit, info in units.items():
+        if info['error']:
+            continue # Preserve the diagnostic in the plan; do not install Godot for a doomed job.
         for platform, profile in POLICY['profiles'].items():
             identity = {'unit': unit, 'files': {p: known[p] for p in info['stage_files']}, 'godot': POLICY['godot'], 'platform': platform, 'profile': profile, 'tool_hash': tool_hash}
             output['jobs'].append({'unit': unit, 'platform': platform, 'fingerprint': digest(canonical(identity))})
+    require(output['jobs'], 'NO_PREPARABLE_RESOURCE_UNITS: inspect plan diagnostics')
     require(len(output['jobs']) <= POLICY['max_matrix_jobs'], 'MATRIX_LIMIT_EXCEEDED')
     write(CI / 'plan.json', output)
     with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
@@ -558,7 +578,8 @@ def collect():
             if item.get('preparation_status') != 'PREPARED': continue
             for source, dependencies in item.get('resource_dependencies', {}).items():
                 for target in dependencies:
-                    require(target in platform_paths or target + '.remap' in platform_paths or target + '.import' in platform_paths, 'PREPARED_RESOURCE_DEPENDENCY_MISSING: ' + source + ' -> ' + target)
+                    if target not in platform_paths and target + '.remap' not in platform_paths and target + '.import' not in platform_paths:
+                        errors.append({'module_id': unit, 'platform': platform, 'error': 'PREPARED_RESOURCE_DEPENDENCY_MISSING: ' + source + ' -> ' + target})
             for entry in item.get('script_classes', []):
                 name = entry['class']
                 require(name not in classes or classes[name] == entry, 'SCRIPT_CLASS_VERSION_CONFLICT: ' + name)
