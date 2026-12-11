@@ -64,6 +64,7 @@ jobs:
           sparse-checkout: |
             /metro2/integration/
             /metro2/tools/automated_deploy/pack_module.gd
+            /.github/scripts/native-resource-godot.sh
       - uses: actions/download-artifact@v4
         with:
           name: metro2-resource-plan
@@ -72,13 +73,20 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .metro2-resources/cache
-          key: metro2-kit-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}
+          key: metro2-kit-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}${{ matrix.unit == 'support-shared-full_line' && format('-gl43-{0}', hashFiles('.github/scripts/native-resource-godot.sh')) || '' }}
       - id: imports
         if: steps.prepared.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v4
         with:
           path: .metro2-resources/stage/.godot/imported
           key: metro2-import-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}
+      - name: Install software OpenGL for native resource compilation
+        if: matrix.unit == 'support-shared-full_line' && steps.prepared.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y xvfb xauth libgl1-mesa-dri libglx-mesa0
       - name: Install official Godot 4.3 editor for resource import
         if: steps.prepared.outputs.cache-hit != 'true'
         shell: bash
@@ -92,7 +100,12 @@ jobs:
           sha512sum --check --ignore-missing SHA512-SUMS.txt
           unzip -q Godot_v4.3-stable_linux.x86_64.zip
           chmod +x Godot_v4.3-stable_linux.x86_64
-          ln -s "$RUNNER_TEMP/metro2-godot/Godot_v4.3-stable_linux.x86_64" "$RUNNER_TEMP/metro2-godot/godot"
+          if [[ "$RESOURCE_UNIT" == "support-shared-full_line" ]]; then
+            chmod +x "$GITHUB_WORKSPACE/.github/scripts/native-resource-godot.sh"
+            ln -s "$GITHUB_WORKSPACE/.github/scripts/native-resource-godot.sh" "$RUNNER_TEMP/metro2-godot/godot"
+          else
+            ln -s "$RUNNER_TEMP/metro2-godot/Godot_v4.3-stable_linux.x86_64" "$RUNNER_TEMP/metro2-godot/godot"
+          fi
           echo "$RUNNER_TEMP/metro2-godot" >> "$GITHUB_PATH"
       - name: Prepare or reuse the exact compatible resource kit
         shell: bash
@@ -104,7 +117,7 @@ jobs:
         if: success() && steps.prepared.outputs.cache-hit != 'true'
         with:
           path: .metro2-resources/cache
-          key: metro2-kit-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}
+          key: metro2-kit-godot43-${{ matrix.platform }}-${{ matrix.unit }}-${{ matrix.fingerprint }}${{ matrix.unit == 'support-shared-full_line' && format('-gl43-{0}', hashFiles('.github/scripts/native-resource-godot.sh')) || '' }}
       - uses: actions/cache/save@v4
         if: success() && steps.prepared.outputs.cache-hit != 'true' && steps.imports.outputs.cache-hit != 'true'
         with:
