@@ -142,9 +142,17 @@ def artifact(apk):
         require(any(p.startswith('lib/arm64-v8a/') and p.endswith('.so') for p in paths), 'NATIVE_ARM64_LIBRARY_MISSING')
         require(not any(p.startswith(('lib/armeabi-v7a/', 'lib/x86/', 'lib/x86_64/')) for p in paths), 'UNEXPECTED_ANDROID_ABI')
         require(bundle.read('assets/integration/assembly-receipt-android.json') == receipt_path.read_bytes(), 'APK_RECEIPT_MISSING_OR_CHANGED')
-        cache = bundle.read('assets/.godot/global_script_class_cache.cfg').decode()
+        # Classes from separately mounted PCK kits are not registered in
+        # Godot's boot-project cache before the kits are mounted at runtime.
+        # Validate their pinned source paths against the assembled kits instead.
+        packaged_sources = set()
+        for pack in receipt['packages'].values():
+            packaged_sources.update(pack['resource_hashes'])
+        boot_cache = bundle.read('assets/.godot/global_script_class_cache.cfg').decode()
         for item in classes:
-            require(item['class'] in cache and item['path'] in cache, 'APK_SCRIPT_CLASS_MISSING: ' + item['class'])
+            source = item['path']
+            require(source in packaged_sources or (item['class'] in boot_cache and source in boot_cache),
+                    'APK_SCRIPT_CLASS_SOURCE_MISSING: ' + item['class'] + ' at ' + source)
         for pack in list(receipt['packages'].values()) + [receipt['boot_package']]:
             path = 'assets/' + pack['package_path'][6:]
             h = hashlib.sha256()
