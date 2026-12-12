@@ -9,8 +9,34 @@ const WEB_ROUTE := "res://integration/web_route_binding.gd"
 var entry: Node3D
 var route_binding: RefCounted
 var diagnostic: Dictionary = {}
+var _startup_layer: CanvasLayer
+var _startup_label: Label
+
+func _show_startup(message: String, failed: bool = false) -> void:
+    if not is_instance_valid(_startup_layer):
+        _startup_layer = CanvasLayer.new()
+        _startup_layer.layer = 100
+        add_child(_startup_layer)
+        var panel := ColorRect.new()
+        panel.color = Color(0.035, 0.055, 0.085, 1.0)
+        panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        _startup_layer.add_child(panel)
+        _startup_label = Label.new()
+        _startup_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        _startup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        _startup_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        _startup_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        _startup_layer.add_child(_startup_label)
+    _startup_label.text = message
+    if failed:
+        push_error(message)
+
+func _startup_failed(result: Dictionary, stage: String) -> void:
+    var error: Dictionary = result.get("error", {})
+    _fail(str(error.get("code", "STARTUP_FAILED")), stage + ": " + str(error.get("message", "No details")))
 
 func _ready() -> void:
+    _show_startup("Минское метро 2.0\\nПодготовка игрового меню…")
     if receipt_path.is_empty(): receipt_path = "res://integration/assembly-receipt-" + ("android" if OS.has_feature("android") else "web") + ".json"
     var receipt: Variant = JSON.parse_string(FileAccess.get_file_as_string(receipt_path))
     if not receipt is Dictionary or receipt.get("format") != "metro2.module-assembly/1":
@@ -35,7 +61,7 @@ func _ready() -> void:
     add_child(entry)
     var configured: Dictionary = entry.configure(receipt)
     if not configured.ready:
-        diagnostic = configured
+        _startup_failed(configured, "World configuration")
         return
     # Normal native application: one entry composes the pinned 15-station host.
     # Explicit adoption remains available for an already assembled WEB host.
@@ -52,21 +78,25 @@ func _ready() -> void:
         route_binding = load(WEB_ROUTE).new()
         var bound: Dictionary = route_binding.bind_existing(line, entry.bindings, supplied)
         if not bound.ready:
-            diagnostic = bound
+            _startup_failed(bound, "Route binding")
             return
         for id in bound.host_bindings:
             var installed: Dictionary = entry.bindings.bind_host(str(id), bound.host_bindings[id])
             if not installed.ready:
-                diagnostic = installed
+                _startup_failed(installed, "Host binding")
                 return
         var wired: Dictionary = entry.bind_world(bound.world_bindings)
         if not wired.ready:
-            diagnostic = wired
+            _startup_failed(wired, "World services")
             return
     # The approved menu owns splash, ten photos, music, percentages and choices.
     var started: Dictionary = await entry.start_menu()
-    if not started.ready: diagnostic = started
+    if not started.ready:
+        _startup_failed(started, "Main menu")
+        return
+    if is_instance_valid(_startup_layer):
+        _startup_layer.queue_free()
 
 func _fail(code: String, message: String) -> void:
     diagnostic = {"ready": false, "error": {"code": code, "message": message}}
-    push_error("Android route startup: " + code + ": " + message)
+    _show_startup("Минское метро 2.0\\nОшибка запуска: " + code + "\\n" + message, true)
