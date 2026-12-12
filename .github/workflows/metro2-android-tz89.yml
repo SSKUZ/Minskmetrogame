@@ -48,10 +48,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - name: Prepare official Godot 4.3 and Android SDK
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Prepare official Godot 4.3 export environment
         run: |
           set -euo pipefail
-          sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0' > build/android/logs/sdk.log 2>&1
           mkdir -p "$RUNNER_TEMP/godot43" "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.config/godot"
           cd "$RUNNER_TEMP/godot43"
           base='https://github.com/godotengine/godot-builds/releases/download/4.3-stable'
