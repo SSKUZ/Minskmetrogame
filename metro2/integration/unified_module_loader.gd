@@ -61,7 +61,9 @@ func configure(assembly_receipt: Dictionary = {}, pins_path: String = Registry.D
     _pins = normalized.pins
     _source_commits.clear()
     for source_id in normalized.sources: _source_commits[source_id] = normalized.sources[source_id].commit
-    _receipt = assembly_receipt.duplicate(true)
+    # The receipt is immutable provenance data. Deep-copying every resource hash
+    # on Android duplicates a very large nested manifest on the main thread.
+    _receipt = assembly_receipt
     for id in normalized.modules:
         var registered: Dictionary = register_module(normalized.modules[id])
         if not registered.ready:
