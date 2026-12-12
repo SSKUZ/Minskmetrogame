@@ -44,8 +44,21 @@ func _initialize() -> void:
             return
         file.store_buffer(FileAccess.get_file_as_bytes(str(path)))
         file.close()
+    # Boot logo loading precedes normal resource import/remaps in Godot 4.3
+    # and explicitly expects PNG. Rasterize the exact approved SVG in CI only.
+    var splash_source: String = target.path_join("branding/android/launch_splash.svg")
+    var splash_target: String = target.path_join("branding/android/launch_splash.png")
+    var image := Image.new()
+    if image.load_svg_from_string(FileAccess.get_file_as_string(splash_source)) != OK or image.is_empty():
+        _fail("APPROVED_SPLASH_SVG_DECODE_FAILED: " + splash_source)
+        return
+    if image.save_png(splash_target) != OK:
+        _fail("APPROVED_SPLASH_PNG_WRITE_FAILED: " + splash_target)
+        return
     var descriptor := {"sha256":FileAccess.get_sha256(output),"package_path":"res://resource-kits/native-integration.pck",
-        "resource_hashes":hashes,"platform_support":["android"],"integration_commit":spec.integration_commit}
+        "resource_hashes":hashes,"platform_support":["android"],"integration_commit":spec.integration_commit,
+        "boot_splash":{"source":"res://branding/android/launch_splash.svg","source_sha256":FileAccess.get_sha256(splash_source),
+            "file":"res://branding/android/launch_splash.png","sha256":FileAccess.get_sha256(splash_target),"conversion":"Godot 4.3 SVG rasterization; original dimensions and design"}}
     var metadata := FileAccess.open(OS.get_environment("METRO_ANDROID_BOOT_METADATA"),FileAccess.WRITE)
     if metadata == null:
         _fail("BOOT_METADATA_WRITE_FAILED")

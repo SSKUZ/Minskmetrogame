@@ -87,6 +87,7 @@ def stage(target):
     for name in BOOT: shutil.copyfile(ROOT / 'integration' / name, integration / name)
     # Apply only compatible TZ89 platform settings to this same game entry.
     project = (ROOT / 'project.godot').read_text()
+    project = project.replace('boot_splash/image="res://branding/android/launch_splash.svg"', 'boot_splash/image="res://branding/android/launch_splash.png"')
     project = project.replace('[display]', '[display]\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\nwindow/handheld/orientation=0', 1)
     project += '\n[input_devices]\npointing/emulate_mouse_from_touch=true\npointing/emulate_touch_from_mouse=false\n'
     project = project.replace('textures/vram_compression/import_etc2_astc=true', 'textures/vram_compression/import_etc2_astc=true\ntextures/vram_compression/import_s3tc_bptc=false')
