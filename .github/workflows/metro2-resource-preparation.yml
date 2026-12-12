@@ -21,7 +21,7 @@ concurrency:
 jobs:
   plan:
     env:
-      METRO_RESOURCE_PLATFORM: ${{ startsWith(github.ref_name, 'feature/metro2-auto/integration/android-full-apk-') && 'android' || '' }}
+      METRO_RESOURCE_PLATFORM: ${{ (startsWith(github.ref_name, 'feature/metro2-auto/integration/android-full-apk-') || startsWith(github.ref_name, 'feature/metro2-auto/integration/android-sdk-setup-fix-')) && 'android' || '' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     outputs:
@@ -168,5 +168,5 @@ jobs:
 
   android:
     needs: index
-    if: startsWith(github.ref_name, 'feature/metro2-auto/integration/android-full-apk-')
+    if: (startsWith(github.ref_name, 'feature/metro2-auto/integration/android-full-apk-') || startsWith(github.ref_name, 'feature/metro2-auto/integration/android-sdk-setup-fix-'))
     uses: ./.github/workflows/metro2-android-tz89.yml
