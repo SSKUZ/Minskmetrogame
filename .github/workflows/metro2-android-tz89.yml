@@ -47,14 +47,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install Android SDK command-line tools and required packages
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
       - name: Prepare official Godot 4.3 and Android SDK
         run: |
           set -euo pipefail
-          # Hosted Ubuntu runners already include Android SDK command-line tools.
-          # setup-android@v3 requests the retired SDK package 'tools'.
-          : "${ANDROID_HOME:?Android SDK is required on the GitHub runner}"
-          command -v sdkmanager >/dev/null
-          sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0' > build/android/logs/sdk.log 2>&1
+          : "${ANDROID_HOME:?Android SDK is required}"
           mkdir -p "$RUNNER_TEMP/godot43" "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.config/godot"
           cd "$RUNNER_TEMP/godot43"
           base='https://github.com/godotengine/godot-builds/releases/download/4.3-stable'
