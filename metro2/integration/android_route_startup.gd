@@ -68,6 +68,9 @@ func _ready() -> void:
     entry = scene.instantiate()
     add_child(entry)
     _show_startup("Минское метро 2.0\nНастройка загрузчика…")
+    # A deferred stage allows the startup canvas to render before synchronous
+    # registration. It also distinguishes a script error from a slow loader.
+    await get_tree().process_frame
     var configured: Dictionary = entry.configure(receipt)
     if not configured.ready:
         _startup_failed(configured, "World configuration")
