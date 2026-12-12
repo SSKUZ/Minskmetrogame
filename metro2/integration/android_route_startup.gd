@@ -36,7 +36,7 @@ func _startup_failed(result: Dictionary, stage: String) -> void:
     _fail(str(error.get("code", "STARTUP_FAILED")), stage + ": " + str(error.get("message", "No details")))
 
 func _ready() -> void:
-    _show_startup("Минское метро 2.0\\nПодготовка игрового меню…")
+    _show_startup("Минское метро 2.0\nПодготовка игрового меню…")
     if receipt_path.is_empty(): receipt_path = "res://integration/assembly-receipt-" + ("android" if OS.has_feature("android") else "web") + ".json"
     var receipt: Variant = JSON.parse_string(FileAccess.get_file_as_string(receipt_path))
     if not receipt is Dictionary or receipt.get("format") != "metro2.module-assembly/1":
@@ -49,16 +49,25 @@ func _ready() -> void:
             return
         var verifier: Node = load("res://integration/unified_package_source.gd").new()
         add_child(verifier)
+        verifier.source_progress.connect(func(sample: Dictionary) -> void:
+            var completed: int = int(sample.get("completed", 0))
+            var total: int = int(sample.get("total", 0))
+            var progress := "" if total <= 0 else " (" + str(int(100.0 * float(completed) / float(total))) + "%)"
+            _show_startup("Минское метро 2.0\nПроверка стартовых ресурсов" + progress)
+        )
+        _show_startup("Минское метро 2.0\nПодключение стартового пакета…")
         var prepared: Dictionary = await verifier.prepare_package("native-integration-boot", boot)
         if not prepared.ready:
             _fail(str(prepared.error.code), str(prepared.error.message))
             return
+    _show_startup("Минское метро 2.0\nСоздание игрового меню…")
     var scene: PackedScene = load(ENTRY_SCENE) as PackedScene
     if scene == null:
         _fail("WORLD_ENTRY_RESOURCE_MISSING", ENTRY_SCENE)
         return
     entry = scene.instantiate()
     add_child(entry)
+    _show_startup("Минское метро 2.0\nНастройка загрузчика…")
     var configured: Dictionary = entry.configure(receipt)
     if not configured.ready:
         _startup_failed(configured, "World configuration")
@@ -90,6 +99,7 @@ func _ready() -> void:
             _startup_failed(wired, "World services")
             return
     # The approved menu owns splash, ten photos, music, percentages and choices.
+    _show_startup("Минское метро 2.0\nЗагрузка главного меню…")
     var started: Dictionary = await entry.start_menu()
     if not started.ready:
         _startup_failed(started, "Main menu")
@@ -99,4 +109,4 @@ func _ready() -> void:
 
 func _fail(code: String, message: String) -> void:
     diagnostic = {"ready": false, "error": {"code": code, "message": message}}
-    _show_startup("Минское метро 2.0\\nОшибка запуска: " + code + "\\n" + message, true)
+    _show_startup("Минское метро 2.0\nОшибка запуска: " + code + "\n" + message, true)
