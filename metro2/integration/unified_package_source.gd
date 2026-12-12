@@ -1,5 +1,6 @@
-extends "res://viewers/module_pack_loader.gd"
-## Reuses the existing pack verifier and chunk/cache format. The legacy viewer's
+extends Node
+## Retains the existing verifier and chunk/cache format without inheriting the viewer.
+## The legacy viewer's
 ## ensure_module/native-success shortcut and browser URL discovery are NOT used.
 ## One process-wide mount ledger; freeing a scene never claims to unmount a PCK.
 signal source_progress(sample: Dictionary)
@@ -200,3 +201,28 @@ func _adopt_verified_mount(id: String, info: Dictionary) -> Dictionary:
     mounted_digests[str(info.sha256)] = mounted_packages[id]
     for path in hashes: mounted_paths[path] = hashes[path]
     return {"ready": true, "error": null, "mounted_storage": "persistent_accounted"}
+
+
+func _verified_file(path: String, digest: String, consumer: WeakRef) -> bool:
+    var input := FileAccess.open(path,FileAccess.READ)
+    if input==null: return false
+    var hash := HashingContext.new()
+    hash.start(HashingContext.HASH_SHA256)
+    var slice_started: int=Time.get_ticks_usec()
+    while input.get_position()<input.get_length():
+        if not _consumer_alive(consumer):
+            input.close()
+            return false
+        hash.update(input.get_buffer(262144))
+        if Time.get_ticks_usec()-slice_started>=2000:
+            await get_tree().process_frame
+            slice_started=Time.get_ticks_usec()
+    input.close()
+    return hash.finish().hex_encode()==digest
+
+
+func _consumer_alive(consumer: WeakRef) -> bool:
+    if consumer==null: return true
+    var node: Node=consumer.get_ref() as Node
+    return is_instance_valid(node) and node.is_inside_tree()
+

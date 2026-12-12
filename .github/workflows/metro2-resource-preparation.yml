@@ -4,6 +4,10 @@ on:
     branches: ['feature/metro2-auto/integration/**']
     paths:
       - '.github/workflows/metro2-resource-preparation.yml'
+      - '.github/workflows/metro2-android-tz89.yml'
+      - 'metro2/platforms/android/**'
+      - 'metro2/project.godot'
+      - 'metro2/integration/**'
       - 'metro2/integration/ci/**'
       - 'metro2/integration/module_resource_bindings.json'
       - 'metro2/integration/version_contracts_tz90_2_1.json'
@@ -16,6 +20,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   plan:
+    env:
+      METRO_RESOURCE_PLATFORM: ${{ startsWith(github.ref_name, 'feature/metro2-auto/integration/android-full-apk-') && 'android' || '' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     outputs:
@@ -159,3 +165,8 @@ jobs:
           path: .metro2-resources/index/
           retention-days: 7
           if-no-files-found: warn
+
+  android:
+    needs: index
+    if: startsWith(github.ref_name, 'feature/metro2-auto/integration/android-full-apk-')
+    uses: ./.github/workflows/metro2-android-tz89.yml

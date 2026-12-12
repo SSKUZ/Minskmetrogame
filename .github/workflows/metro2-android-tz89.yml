@@ -1,0 +1,120 @@
+name: Metro2 native Android full-line APK
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metro2-native-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /metro2/integration/
+            /metro2/platforms/android/
+            /metro2/project.godot
+      - uses: actions/download-artifact@v4
+        with:
+          name: metro2-resource-plan
+          path: .metro2-resources
+      - uses: actions/download-artifact@v4
+        with:
+          name: metro2-resource-assembly-index
+          path: .metro2-resources/index
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: metro2-resources-*-android
+          path: .metro2-resources/artifacts
+      - name: Require all pinned local resources and stage the existing entry
+        run: |
+          set -euo pipefail
+          mkdir -p build/android/logs
+          python3 metro2/platforms/android/prepare.py stage "$RUNNER_TEMP/metro2-android" 2>&1 | tee build/android/logs/staging.log
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Prepare official Godot 4.3 and Android SDK
+        run: |
+          set -euo pipefail
+          sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0' > build/android/logs/sdk.log 2>&1
+          mkdir -p "$RUNNER_TEMP/godot43" "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.config/godot"
+          cd "$RUNNER_TEMP/godot43"
+          base='https://github.com/godotengine/godot-builds/releases/download/4.3-stable'
+          curl --fail --location --retry 3 "$base/Godot_v4.3-stable_linux.x86_64.zip" -o Godot_v4.3-stable_linux.x86_64.zip
+          curl --fail --location --retry 3 "$base/Godot_v4.3-stable_export_templates.tpz" -o Godot_v4.3-stable_export_templates.tpz
+          curl --fail --location --retry 3 "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          sha512sum --check --ignore-missing SHA512-SUMS.txt
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          unzip -p Godot_v4.3-stable_export_templates.tpz templates/android_debug.apk > "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          echo "$RUNNER_TEMP/godot43" >> "$GITHUB_PATH"
+          debug_key="$RUNNER_TEMP/metro2-debug.keystore"
+          keytool -genkeypair -keystore "$debug_key" -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000 > "$GITHUB_WORKSPACE/build/android/logs/debug-signing.log" 2>&1
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$debug_key"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - name: Package current integration sources and retain approved branding
+        env:
+          METRO_ANDROID_INPUT: ${{ github.workspace }}/build/android/native-assembly-input.json
+          METRO_ANDROID_BOOT_METADATA: ${{ github.workspace }}/build/android/native-boot-package.json
+        run: |
+          set -euo pipefail
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/android/pack-stage --script "$GITHUB_WORKSPACE/metro2/platforms/android/pack_boot.gd" 2>&1 | tee build/android/logs/boot-pack.log
+          if rg 'SCRIPT ERROR:|ERROR:' build/android/logs/boot-pack.log; then exit 1; fi
+          python3 metro2/platforms/android/prepare.py finalize
+      - name: Mandatory native boot resource import
+        run: |
+          set -euo pipefail
+          Godot_v4.3-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/metro2-android" --editor --import --quit 2>&1 | tee build/android/logs/import.log
+          if rg 'SCRIPT ERROR:|ERROR:' build/android/logs/import.log; then exit 1; fi
+      - name: Export one complete native ARM64 debug APK
+        run: |
+          set -euo pipefail
+          Godot_v4.3-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/metro2-android" --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-full-line-arm64-debug.apk" 2>&1 | tee build/android/logs/export.log
+          if rg 'SCRIPT ERROR:|ERROR:' build/android/logs/export.log; then exit 1; fi
+          test -s build/android/MinskMetro2-full-line-arm64-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-full-line-arm64-debug.apk > build/android/logs/signature.log
+          python3 metro2/platforms/android/prepare.py artifact build/android/MinskMetro2-full-line-arm64-debug.apk 2>&1 | tee build/android/logs/packaging.log
+          sha256sum build/android/MinskMetro2-full-line-arm64-debug.apk > build/android/SHA256SUMS.txt
+      - name: Save installable APK only after successful native export
+        uses: actions/upload-artifact@v4
+        with:
+          name: MinskMetro2-full-line-arm64-debug-${{ github.sha }}
+          path: |
+            build/android/*.apk
+            build/android/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Save exact build diagnostics without claiming gameplay validation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MinskMetro2-android-diagnostics-${{ github.sha }}
+          path: |
+            build/android/logs/
+            build/android/native-boot-package.json
+          if-no-files-found: warn
+          retention-days: 14

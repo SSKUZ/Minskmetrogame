@@ -414,6 +414,9 @@ def plan():
         if info['error']:
             continue # Preserve the diagnostic in the plan; do not install Godot for a doomed job.
         for platform, profile in POLICY['profiles'].items():
+            selected_platform = os.environ.get('METRO_RESOURCE_PLATFORM', '')
+            require(not selected_platform or selected_platform in POLICY['profiles'], 'RESOURCE_PLATFORM_UNSUPPORTED')
+            if selected_platform and platform != selected_platform: continue
             identity = {'unit': unit, 'files': {p: known[p] for p in info['stage_files']}, 'godot': POLICY['godot'], 'platform': platform, 'profile': profile, 'tool_hash': tool_hash}
             output['jobs'].append({'unit': unit, 'platform': platform, 'fingerprint': digest(canonical(identity))})
     require(output['jobs'], 'NO_PREPARABLE_RESOURCE_UNITS: inspect plan diagnostics')
@@ -592,7 +595,7 @@ def collect():
                 item['preparation_status'] = 'FAILED'
                 item['error'] = 'ACTUAL_ARTIFACT_HASH_CONFLICT'
         records[(item['module_id'], item['platform'])] = item
-    for platform in POLICY['profiles']:
+    for platform in sorted({job['platform'] for job in plan_data['jobs']}):
         receipt = {'format': 'metro2.module-assembly/1', **{k: plan_data[k] for k in ['source_commits', 'shared_sources', 'file_pins']}, 'modules': {}, 'packages': {}, 'module_packages': {}, 'directory_files': {}}
         platform_paths, unit_packages = {}, {}
         for unit in plan_data['units']:

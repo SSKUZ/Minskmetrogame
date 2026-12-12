@@ -1,8 +1,8 @@
 extends Node3D
 ## Native shell over the SAME world entry/menu/loader. No WebView, browser API,
 ## secondary gameplay, restriction to two stations, or retired full_line PCK.
-const EntryScene = preload("res://integration/game_world_entry.tscn")
-const WebRoute = preload("res://integration/web_route_binding.gd")
+const ENTRY_SCENE := "res://integration/game_world_entry.tscn"
+const WEB_ROUTE := "res://integration/web_route_binding.gd"
 @export_file("*.json") var receipt_path := ""
 @export var native_line_path: NodePath
 @export var service_provider_path: NodePath
@@ -16,7 +16,22 @@ func _ready() -> void:
     if not receipt is Dictionary or receipt.get("format") != "metro2.module-assembly/1":
         _fail("ANDROID_ASSEMBLY_RECEIPT_REQUIRED", receipt_path)
         return
-    entry = EntryScene.instantiate()
+    if OS.has_feature("android"):
+        var boot: Dictionary = receipt.get("boot_package", {})
+        if boot.get("platform_support", []) != ["android"] or not str(boot.get("package_path", "")).begins_with("res://resource-kits/"):
+            _fail("NATIVE_BOOT_PACKAGE_REQUIRED", receipt_path)
+            return
+        var verifier: Node = load("res://integration/unified_package_source.gd").new()
+        add_child(verifier)
+        var prepared: Dictionary = await verifier.prepare_package("native-integration-boot", boot)
+        if not prepared.ready:
+            _fail(str(prepared.error.code), str(prepared.error.message))
+            return
+    var scene: PackedScene = load(ENTRY_SCENE) as PackedScene
+    if scene == null:
+        _fail("WORLD_ENTRY_RESOURCE_MISSING", ENTRY_SCENE)
+        return
+    entry = scene.instantiate()
     add_child(entry)
     var configured: Dictionary = entry.configure(receipt)
     if not configured.ready:
@@ -34,7 +49,7 @@ func _ready() -> void:
         if not supplied is Dictionary:
             _fail("WORLD_SERVICE_BINDINGS_INVALID", "world_bindings must return actual objects/Callables")
             return
-        route_binding = WebRoute.new()
+        route_binding = load(WEB_ROUTE).new()
         var bound: Dictionary = route_binding.bind_existing(line, entry.bindings, supplied)
         if not bound.ready:
             diagnostic = bound
