@@ -39,6 +39,7 @@ jobs:
           config_version=5
           [application]
           config/name="Минское метро 2.0 — Главное меню"
+          config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
           run/main_scene="res://modules/startup_main_menu/startup_main_menu.tscn"
           config/features=PackedStringArray("4.3", "GL Compatibility")
           [display]
@@ -62,7 +63,7 @@ jobs:
           s=s.replace('version/code=906','version/code=907')
           s=s.replace('version/name="0.90.6-full-line"','version/name="0.90.7-menu-only"')
           s=s.replace('package/unique_name="by.sskuz.minskmetro2.experimental"','package/unique_name="by.sskuz.minskmetro2.menuonly"')
-          s=s.replace('launcher_icons/main_192x192="res://branding/android/icon_foreground.svg"','launcher_icons/main_192x192=""')
+          s=s.replace('launcher_icons/main_192x192="res://branding/android/icon_foreground.svg"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"')
           p.write_text(s)
           PY
       - uses: actions/setup-java@v4
