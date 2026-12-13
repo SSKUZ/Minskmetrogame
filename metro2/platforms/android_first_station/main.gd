@@ -170,13 +170,14 @@ func _launch(selected: Dictionary) -> void:
     if cancelled:
         await _discard()
         return
-    var markers: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modules/stations/malinovka/operational_markers.json"))
-    var stops: Array = markers.get("stops",[]).filter(func(stop):return int(stop.track)==1 and int(stop.direction_z)==-1)
-    if stops.size()!=1 or not stops[0].has("train_root_stop_z"):
+    # TZ93 Android-only stop: read the actual staged station marker, so the
+    # four-car train and its platform stop paint cannot diverge.
+    var stop_marker := station.get_node_or_null("Connections/Track1NoseStop") as Marker3D
+    if stop_marker == null or not stop_marker.has_meta("train_root_stop_z"):
         _fail("MALINOVKA_TRACK1_OPERATIONAL_STOP_MISSING")
         return
     consist = train_packed.instantiate() as Node3D
-    consist.spawn_z = float(stops[0].train_root_stop_z)
+    consist.spawn_z = float(stop_marker.get_meta("train_root_stop_z"))
     station.add_child(consist)
     menu.world_load_progress(3,6,"Состав, открытые двери и пассажирские проходы")
     var consist_ready: bool = await consist.prepare(self,platform_nav)
