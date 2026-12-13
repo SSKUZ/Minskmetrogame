@@ -86,6 +86,19 @@ def stage_train(target, repository):
             pending.extend(selected)
             continue
         payload = raw(path) if 'metro2/'+path in names else restore(path)
+        # Artwork textures are referenced by JSON mount records and dynamic load(),
+        # so the GDScript res:// dependency scanner cannot discover them.
+        # Stage the exact authored assets, without altering geometry or materials.
+        if path == 'assets/saloon_v49/mounts.json':
+            mounts = json.loads(payload)
+            for car in mounts.values():
+                for mount in car['mounts']:
+                    asset = mount['asset']
+                    if not asset.startswith('res://assets/'):
+                        raise RuntimeError('V106_UNSAFE_ARTWORK_RESOURCE: '+asset)
+                    pending.append(asset[len('res://'):])
+                    if mount['kind'] == 'line_diagram':
+                        pending.append('assets/signage_v54/moscow_line.svg')
         if PurePosixPath(path).suffix in TEXT:
             text = payload.decode()
             if path == 'scripts/v106_four_cars_preview.gd':
