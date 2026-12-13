@@ -6,7 +6,7 @@ const SIGN_WIDTH := 0.16
 const SIGN_HEIGHT := 0.115
 const SIGN_Y := 1.28
 const EDGE_MARGIN := 0.10
-const SURFACE_OFFSET := 0.003
+const SURFACE_OFFSET := 0.09
 
 static func restore(train: Node3D, door_system: Node) -> void:
     var material := StandardMaterial3D.new()
@@ -24,31 +24,17 @@ static func restore(train: Node3D, door_system: Node) -> void:
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
     material.render_priority = 2
     var all_leaves: Array = door_system.get("leaves")
-    # Use the working intermediate cars as the sole body-depth reference.
-    # Head cars have different geometry; never raycast their interior meshes.
-    var reference_x := {}
     for car in train.get_children():
         if not car is Node3D or not str(car.name).begins_with("OriginalV106Car"):
             continue
-        if not str(car.name).ends_with("02") and not str(car.name).ends_with("03"):
-            continue
-        for direction in [-1.0, 1.0]:
-            for leaf in all_leaves:
-                var part: Dictionary = leaf
-                var root := part["parts"][0]["node"] as Node3D
-                if root == null or not car.is_ancestor_of(root):
-                    continue
-                var center: Vector3 = part["center"]
-                if signf(center.x) != direction:
-                    continue
-                var bounds: AABB = part["parts"][0]["bounds"]
-                var outside := bounds.position.x if direction < 0.0 else bounds.end.x
-                var key := str(int(direction))
-                if not reference_x.has(key):
-                    reference_x[key] = []
-                (reference_x[key] as Array).append(absf(outside))
-    for car in train.get_children():
-        if not car is Node3D or not str(car.name).begins_with("OriginalV106Car"):
+        # The intermediate cars were correct before this rebuild: preserve
+        # their imported stickers and do not create replacement quads.
+        if str(car.name).ends_with("02") or str(car.name).ends_with("03"):
+            var stale := car.get_node_or_null("FixedBodyWarningSigns")
+            if stale != null:
+                stale.queue_free()
+            for original in car.find_children("passenger-door-caution*", "MeshInstance3D", true, false):
+                (original as MeshInstance3D).show()
             continue
         for node in car.find_children("passenger-door-caution*", "MeshInstance3D", true, false):
             (node as MeshInstance3D).hide()
@@ -84,16 +70,10 @@ static func restore(train: Node3D, door_system: Node) -> void:
                 var b: AABB = second["parts"][0]["bounds"]
                 var side_x: float = (first["center"] as Vector3).x
                 var direction := -1.0 if side_x < 0.0 else 1.0
-                var key := str(int(direction))
-                if not reference_x.has(key) or (reference_x[key] as Array).is_empty():
-                    push_warning("V106 caution: missing intermediate-car reference for side " + key)
-                    continue
-                var depths: Array = reference_x[key]
-                depths.sort()
-                var reference_depth: float = depths[int(depths.size() / 2)]
-                # All cars share the authored car-local side axes. Mirror only X
-                # by door side; Z comes from each car's own door openings.
-                var x := direction * (reference_depth + SURFACE_OFFSET)
+                # Each head car uses its OWN door geometry. The outermost
+                # leaf face plus clearance prevents the sign being buried.
+                var outer_face := maxf(maxf(absf(a.position.x), absf(a.end.x)), maxf(absf(b.position.x), absf(b.end.x)))
+                var x := direction * (outer_face + SURFACE_OFFSET)
                 var start_z := minf(a.position.z, b.position.z) - EDGE_MARGIN - SIGN_WIDTH * 0.5
                 var end_z := maxf(a.end.z, b.end.z) + EDGE_MARGIN + SIGN_WIDTH * 0.5
                 _make_sign(holder, material, Vector3(x, SIGN_Y, start_z), pair, "A")
