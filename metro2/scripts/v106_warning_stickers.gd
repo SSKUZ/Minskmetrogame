@@ -7,7 +7,6 @@ const SIGN_HEIGHT := 0.115
 const SIGN_Y := 1.28
 const EDGE_MARGIN := 0.10
 const SURFACE_OFFSET := 0.003
-const MAX_SKIN_DISTANCE_FROM_DOOR := 0.16
 
 static func restore(train: Node3D, door_system: Node) -> void:
     var material := StandardMaterial3D.new()
@@ -25,11 +24,32 @@ static func restore(train: Node3D, door_system: Node) -> void:
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
     material.render_priority = 2
     var all_leaves: Array = door_system.get("leaves")
+    # Use the working intermediate cars as the sole body-depth reference.
+    # Head cars have different geometry; never raycast their interior meshes.
+    var reference_x := {}
     for car in train.get_children():
         if not car is Node3D or not str(car.name).begins_with("OriginalV106Car"):
             continue
-        # Imported GLB warning meshes are the cause of overlapping decals.
-        # Hide ALL of them, including those nested under moving door leaves.
+        if not str(car.name).ends_with("02") and not str(car.name).ends_with("03"):
+            continue
+        for direction in [-1.0, 1.0]:
+            for leaf in all_leaves:
+                var part: Dictionary = leaf
+                var root := part["parts"][0]["node"] as Node3D
+                if root == null or not car.is_ancestor_of(root):
+                    continue
+                var center: Vector3 = part["center"]
+                if signf(center.x) != direction:
+                    continue
+                var bounds: AABB = part["parts"][0]["bounds"]
+                var outside := bounds.position.x if direction < 0.0 else bounds.end.x
+                var key := str(int(direction))
+                if not reference_x.has(key):
+                    reference_x[key] = []
+                (reference_x[key] as Array).append(absf(outside))
+    for car in train.get_children():
+        if not car is Node3D or not str(car.name).begins_with("OriginalV106Car"):
+            continue
         for node in car.find_children("passenger-door-caution*", "MeshInstance3D", true, false):
             (node as MeshInstance3D).hide()
         var old := car.get_node_or_null("FixedBodyWarningSigns")
@@ -64,18 +84,21 @@ static func restore(train: Node3D, door_system: Node) -> void:
                 var b: AABB = second["parts"][0]["bounds"]
                 var side_x: float = (first["center"] as Vector3).x
                 var direction := -1.0 if side_x < 0.0 else 1.0
-                var outer_face_x := maxf(maxf(absf(a.position.x), absf(a.end.x)), maxf(absf(b.position.x), absf(b.end.x)))
-                var x := direction * (outer_face_x + SURFACE_OFFSET)
+                var key := str(int(direction))
+                if not reference_x.has(key) or (reference_x[key] as Array).is_empty():
+                    push_warning("V106 caution: missing intermediate-car reference for side " + key)
+                    continue
+                var depths: Array = reference_x[key]
+                depths.sort()
+                var reference_depth: float = depths[int(depths.size() / 2)]
+                # All cars share the authored car-local side axes. Mirror only X
+                # by door side; Z comes from each car's own door openings.
+                var x := direction * (reference_depth + SURFACE_OFFSET)
                 var start_z := minf(a.position.z, b.position.z) - EDGE_MARGIN - SIGN_WIDTH * 0.5
                 var end_z := maxf(a.end.z, b.end.z) + EDGE_MARGIN + SIGN_WIDTH * 0.5
-                for placement in [{"z":start_z,"edge":"A"},{"z":end_z,"edge":"B"}]:
-                    var z: float = placement["z"]
-                    var skin_x := _body_surface_x(car, direction, SIGN_Y, z, x)
-                    if is_nan(skin_x):
-                        push_warning("V106 caution: no exterior body skin at %s side=%s z=%s" % [car.name, direction, z])
-                        continue # Never leave a detached warning floating at the door AABB.
-                    _make_sign(holder, material, Vector3(skin_x, SIGN_Y, z), pair, placement["edge"])
-                    created += 1
+                _make_sign(holder, material, Vector3(x, SIGN_Y, start_z), pair, "A")
+                _make_sign(holder, material, Vector3(x, SIGN_Y, end_z), pair, "B")
+                created += 2
         print("V106_WARNING_FIXED ", car.name, " signs=", created)
 
 static func _make_sign(holder: Node3D, material: Material, pos: Vector3, pair: int, edge: String) -> void:
@@ -90,50 +113,3 @@ static func _make_sign(holder: Node3D, material: Material, pos: Vector3, pair: i
     sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     holder.add_child(sign)
 
-## Find the ACTUAL body skin at the sign position by ray/triangle intersection.
-## AABB and door-panel centers are not body-surface coordinates.
-static func _body_surface_x(car: Node3D, side: float, y: float, z: float, fallback: float) -> float:
-    var from := Vector3(side * 2.5, y, z)
-    var ray := Vector3(-side, 0.0, 0.0)
-    var nearest := INF
-    var hit_x := NAN
-    for node in car.find_children("*", "MeshInstance3D", true, false):
-        var mesh_node := node as MeshInstance3D
-        if mesh_node.mesh == null or not mesh_node.visible:
-            continue
-        var name_lower := str(mesh_node.name).to_lower()
-        if name_lower.begins_with("passenger-door") or name_lower.begins_with("bodycaution") or name_lower.begins_with("minskdoor"):
-            continue
-        var pose: Transform3D = car.global_transform.affine_inverse() * mesh_node.global_transform
-        var box: AABB = pose * mesh_node.get_aabb()
-        if y < box.position.y or y > box.end.y or z < box.position.z or z > box.end.z:
-            continue
-        for surface in range(mesh_node.mesh.get_surface_count()):
-            if mesh_node.mesh.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
-                continue
-            var arrays := mesh_node.mesh.surface_get_arrays(surface)
-            var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-            var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-            var count := indices.size() if not indices.is_empty() else verts.size()
-            for i in range(0, count - 2, 3):
-                var ia := indices[i] if not indices.is_empty() else i
-                var ib := indices[i + 1] if not indices.is_empty() else i + 1
-                var ic := indices[i + 2] if not indices.is_empty() else i + 2
-                var a: Vector3 = pose * verts[ia]
-                var b: Vector3 = pose * verts[ib]
-                var cc: Vector3 = pose * verts[ic]
-                # Only outward-facing, nearly vertical panels near the door skin
-                # qualify. Interior panels and transverse trim must not win.
-                var normal := (b-a).cross(cc-a)
-                if normal.length_squared() < 0.00000001:
-                    continue
-                normal = normal.normalized()
-                if absf(normal.x) < 0.90:
-                    continue
-                var hit = Geometry3D.ray_intersects_triangle(from, ray, a, b, cc)
-                if hit is Vector3 and absf(hit.x-fallback) <= MAX_SKIN_DISTANCE_FROM_DOOR:
-                    var distance: float = from.distance_to(hit)
-                    if distance < nearest:
-                        nearest = distance
-                        hit_x = hit.x + side * SURFACE_OFFSET
-    return hit_x
