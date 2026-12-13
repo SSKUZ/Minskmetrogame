@@ -69,7 +69,7 @@ def stage():
     staged_warning = TARGET / warning_path
     require(source_warning.is_file() and staged_warning.is_file(),
             'TZ95_WARNING_SOURCE_MISSING')
-    require('reference_depth' in source_warning.read_text(),
+    require('outer_face + SURFACE_OFFSET' in source_warning.read_text(),
             'TZ95_WARNING_FIX_NOT_PRESENT')
     shutil.copyfile(source_warning, staged_warning)
     # TZ95: keep the complete published finish recipe from the pinned V106\n    # dependency closure; do not overwrite it with an older branch snapshot.\n    # One-second slideshow, Android-only; never modify the approved Web menu.
