@@ -1,0 +1,106 @@
+"""CI-only staging of pinned menu, Malinovka and the existing walking surface."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import shutil
+import sys
+
+REPO = Path(__file__).resolve().parents[3]
+TARGET = REPO / 'build/tz91'
+CONFIG = json.loads((Path(__file__).parent / 'contract.json').read_text())
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+def copy(path, source_root):
+    source = REPO / source_root / 'metro2' / path
+    require(source.is_file(), 'REQUIRED_SOURCE_MISSING: '+str(source))
+    target = TARGET / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+
+def stage():
+    require(os.environ.get('GITHUB_ACTIONS') == 'true', 'CI_ONLY')
+    require(not TARGET.exists(), 'STAGE_ALREADY_EXISTS')
+    TARGET.mkdir(parents=True)
+    source = REPO / 'menu-source/metro2/modules/startup_main_menu'
+    shutil.copytree(source, TARGET / 'modules/startup_main_menu', ignore=shutil.ignore_patterns('source','*.md','.godot'))
+    station = REPO / 'station-source/metro2/modules/stations/malinovka'
+    exclusions = json.loads((station / 'pack_exclusions.json').read_text())
+    require(exclusions.get('schema') == 1 and exclusions.get('module') == 'malinovka', 'TZ76_1_POLICY_INVALID')
+    excluded = set(exclusions['sources'])
+    for value in excluded:
+        require(value.startswith('art/') and '..' not in Path(value).parts and (station/value).is_file(), 'TZ76_1_EXCLUSION_INVALID: '+value)
+    def ignore(parent, names):
+        base = Path(parent).relative_to(station)
+        def skipped(name):
+            relative = str(base/name)
+            original = relative.removesuffix('.import').removesuffix('.remap')
+            return relative in excluded or original in excluded or name.endswith(('.md','.py')) or name in ['.git','.godot']
+        return [n for n in names if skipped(n)]
+    shutil.copytree(station, TARGET / 'modules/stations/malinovka', ignore=ignore)
+    for path in ['modules/gameplay/player_controller.gd','modules/gameplay/world_geometry.gd',
+                 'modules/gameplay/walk_lite.gd','modules/gameplay/station_seating.gd',
+                 'modules/gameplay/gameplay_rules.json','modules/line/build_budget.gd',
+                 'scripts/passengers/passenger_navigation.gd','viewers/inspection_camera.gd','viewers/flight_joystick.gd']:
+        copy(path, 'walking-source')
+    copy('integration/safe_spawn_validator.gd','.')
+    shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
+    art = TARGET / 'platforms/android_first_station/approved_splash.jpg'
+    require(art.is_file() and hashlib.sha256(art.read_bytes()).hexdigest() == '28dbf81f85a24bb7aa97fd34c46dc27bd28a7c0f418772f54b51b8fb2181fe49','APPROVED_SPLASH_MISSING_OR_CHANGED')
+    # Only this staged Android menu changes its canvas/safe-area boundary.
+    script = TARGET / 'modules/startup_main_menu/startup_main_menu.gd'
+    text = script.read_text()
+    before = 'if OS.has_feature("android") and not OS.has_feature("web"):'
+    require(text.count(before) == 1, 'MENU_LAYOUT_VERSION_CONFLICT')
+    script.write_text(text.replace(before, 'if false: # TZ91: full canvas; adapter applies content-only safe insets',1))
+    scene = TARGET / 'modules/startup_main_menu/startup_main_menu.tscn'
+    text = scene.read_text()
+    before = 'path="res://modules/startup_main_menu/startup_main_menu.gd"'
+    require(text.count(before) == 1, 'MENU_SCENE_VERSION_CONFLICT')
+    scene.write_text(text.replace(before, 'path="res://platforms/android_first_station/menu_adapter.gd"',1))
+    # Validate direct resource paths; dynamic ART/audio directories retain their
+    # approved module files. No module substitution or generated placeholder.
+    require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
+    preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
+    import re
+    preset = re.sub(r'version/code=\d+', 'version/code=9101',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.91.1-Malinovka"',preset)
+    preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
+    preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
+    preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json"')
+    (TARGET/'export_presets.cfg').write_text(preset)
+    (TARGET/'project.godot').write_text('''config_version=5
+[application]
+config/name="Минское метро 2.0"
+config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
+run/main_scene="res://platforms/android_first_station/main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0,0,0,1)
+config/quit_on_go_back=false
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/handheld/orientation=0
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+[input_devices]
+pointing/emulate_mouse_from_touch=true
+pointing/emulate_touch_from_mouse=false
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=false
+environment/defaults/default_clear_color=Color(0,0,0,1)
+''')
+    print('TZ91_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; no trains/NPC/other stations',flush=True)
+
+if __name__ == '__main__':
+    try: stage()
+    except Exception as error:
+        print('TZ91_STAGING_ERROR: '+str(error),file=sys.stderr,flush=True)
+        raise

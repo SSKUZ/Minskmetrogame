@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "menu_commit": "389cc5762bf1867e8ae0143902c7e76b8ca78cd2",
+  "station_commit": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+  "walking_commit": "40fa188132484db90cce6a7163077f98d5e2fad6",
+  "navigation_commit": "ff786cb13c5fceb5f7b7aff898b68650bedbdc9d",
+  "station_scene": "res://modules/stations/malinovka/malinovka.tscn",
+  "spawn_marker": "PassengerAnchors/PlatformCentre",
+  "minimum_splash_seconds": 3,
+  "station_module": "malinovka",
+  "mode": "passenger",
+  "environment": {
+    "source": "metro2/viewers/module_viewer.gd",
+    "source_commit": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+    "background": [
+      0.08,
+      0.1,
+      0.13
+    ],
+    "ambient_color": [
+      0.85,
+      0.9,
+      1
+    ],
+    "ambient_energy": 0.42,
+    "sun_energy": 0.15,
+    "sun_degrees": [
+      -47,
+      -38,
+      0
+    ]
+  }
+}

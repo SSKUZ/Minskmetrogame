@@ -1,0 +1,302 @@
+extends Node3D
+## A station-only host for native PlayerController; no train, NPC or route owner.
+const Player = preload("res://modules/gameplay/player_controller.gd")
+const Walking = preload("res://modules/gameplay/walk_lite.gd")
+const Navigation = preload("res://scripts/passengers/passenger_navigation.gd")
+const Validator = preload("res://integration/safe_spawn_validator.gd")
+const Joystick = preload("res://viewers/flight_joystick.gd")
+const Startup = preload("res://platforms/android_first_station/startup.gd")
+const MENU := "res://modules/startup_main_menu/startup_main_menu.tscn"
+var config: Dictionary
+var menu: Node3D
+var world: Node3D
+var station: Node3D
+var player: CharacterBody3D
+var camera: Camera3D
+var walking: RefCounted = Walking.new()
+var navigation: RefCounted = Navigation.new()
+var validator: RefCounted = Validator.new()
+var rules: Dictionary
+var controls: CanvasLayer
+var joystick: Control
+var return_button: Button
+var camera_touch_id := -1
+var playing := false
+var loading := false
+var region_busy := false
+var recovering := false
+var cancelled := false
+var diagnostic := ""
+# Native walking controller compatibility. These expose view/floor context only;
+# no consist, timetable, movement controller or train scene is instantiated.
+var train: Node:
+    get: return self
+var line: Node:
+    get: return self
+var path: Node:
+    get: return self
+var interaction: Node:
+    get: return self
+var driver_seated := false
+var camera_mode := "walk"
+
+func _ready() -> void:
+    get_tree().quit_on_go_back = false
+    get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+    get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+    config = JSON.parse_string(FileAccess.get_file_as_string("res://platforms/android_first_station/contract.json"))
+    rules = JSON.parse_string(FileAccess.get_file_as_string("res://modules/gameplay/gameplay_rules.json"))
+    var startup: CanvasLayer = Startup.new()
+    add_child(startup)
+    if ResourceLoader.load_threaded_request(MENU) != OK:
+        startup.report(0,"Не удалось начать загрузку меню")
+        return
+    var progress: Array = []
+    while true:
+        var status: int = ResourceLoader.load_threaded_get_status(MENU,progress)
+        if status == ResourceLoader.THREAD_LOAD_LOADED: break
+        if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+            startup.report(0,"Ошибка ресурсов главного меню")
+            return
+        startup.report(33.0*(float(progress[0]) if not progress.is_empty() else 0.0),"Подготовка ресурсов меню · этап 1/3")
+        await get_tree().process_frame
+    var packed := ResourceLoader.load_threaded_get(MENU) as PackedScene
+    menu = packed.instantiate() as Node3D
+    menu.hold_startup = true
+    var prepared := [false]
+    menu.module_prepared.connect(func():prepared[0]=true,CONNECT_ONE_SHOT)
+    menu.set_launch_handler(_launch)
+    add_child(menu)
+    startup.report(66,"Подготовка оформления, музыки и фотографий · этап 2/3")
+    while not prepared[0]: await get_tree().process_frame
+    await startup.finish(float(config.minimum_splash_seconds))
+    menu.finish_startup()
+    startup.queue_free()
+
+func _launch(selected: Dictionary) -> void:
+    if loading or playing:
+        menu.world_load_failed("Предыдущая загрузка ещё завершается. Вернитесь к выбору и повторите запуск.")
+        return
+    if selected.get("mode") != "passenger" or selected.get("place_id") != "malinovka":
+        menu.world_load_failed("В этой APK подключена только Малиновка в режиме пассажира")
+        return
+    loading = true
+    cancelled = false
+    diagnostic = ""
+    menu._presentation.return_requested.connect(_cancel_load,CONNECT_ONE_SHOT)
+    menu.world_load_progress(0,0,"Чтение ресурсов станции «Малиновка»")
+    var source: String = str(config.station_scene)
+    if ResourceLoader.load_threaded_request(source) != OK:
+        _fail("STATION_RESOURCE_UNAVAILABLE: "+source)
+        return
+    var progress: Array = []
+    while true:
+        var status: int = ResourceLoader.load_threaded_get_status(source,progress)
+        if status == ResourceLoader.THREAD_LOAD_LOADED: break
+        if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+            _fail("STATION_RESOURCE_LOAD_FAILED: "+source)
+            return
+        menu.world_load_progress(float(progress[0]) if not progress.is_empty() else 0,4,"Ресурсы станции")
+        await get_tree().process_frame
+    var packed := ResourceLoader.load_threaded_get(source) as PackedScene
+    if cancelled:
+        loading = false
+        return
+    world = Node3D.new()
+    world.name = "MalinovkaPassengerWorld"
+    world.hide()
+    add_child(world)
+    station = packed.instantiate() as Node3D
+    world.add_child(station)
+    _environment()
+    menu.world_load_progress(1,4,"Исходная станция создана; подготовка коллизий")
+    await get_tree().process_frame
+    var data: Dictionary = await walking.describe_station(station)
+    if cancelled:
+        await _discard()
+        return
+    if not Walking.verify_floor(data) or not navigation.read_prepared(data.get("navigation",{}),station.global_transform):
+        _fail("PLATFORM_GEOMETRY_UNCONFIRMED")
+        return
+    station.set_meta("metro_walk_lite_data",data)
+    player = Player.new()
+    world.add_child(player)
+    player.initialize(self,rules.walking)
+    camera = Camera3D.new()
+    player.eye.add_child(camera)
+    menu.world_load_progress(2,4,"Проверка безопасного появления на платформе")
+    var spawn: Dictionary = await _safe_spawn()
+    if cancelled:
+        await _discard()
+        return
+    if not spawn.ready:
+        _fail(str(spawn.get("error",{})))
+        return
+    player.spawn_at(spawn.native_spawn_anchor)
+    player.yaw = spawn.transform.basis.get_euler().y
+    player.pitch = spawn.transform.basis.get_euler().x
+    player._eye_pose()
+    player.active = false
+    _build_controls()
+    menu.world_load_progress(3,4,"Управление пассажиром подготовлено")
+    await menu.world_load_finished()
+    if cancelled:
+        await _discard()
+        return
+    if menu._presentation.return_requested.is_connected(_cancel_load): menu._presentation.return_requested.disconnect(_cancel_load)
+    menu.process_mode = Node.PROCESS_MODE_DISABLED
+    menu._canvas.hide()
+    world.show()
+    controls.show()
+    camera.make_current()
+    playing = true
+    loading = false
+    player.active = true
+
+func _safe_spawn() -> Dictionary:
+    var authored: Node3D = station.get_node_or_null(str(config.spawn_marker)) as Node3D
+    if authored == null: return {"ready":false,"error":{"code":"SPAWN_SOURCE_MARKER_MISSING"}}
+    var point: Vector3 = navigation.free_point(authored.global_position)
+    if not point.is_finite() or not await walking.prepare_region(station,point,18.0):
+        return {"ready":false,"error":{"code":"SPAWN_WALKING_AREA_UNAVAILABLE"}}
+    var candidate := Marker3D.new()
+    station.add_child(candidate)
+    candidate.global_transform = Transform3D(authored.global_basis,point)
+    var nav: Dictionary = station.get_meta("metro_walk_lite_data").navigation
+    var bounds: Array = nav.walk
+    var obstacles: Array = []
+    for box in nav.obstacles: obstacles.append(Rect2(float(box[0]),float(box[1]),float(box[2]),float(box[3])))
+    var checked: Dictionary = await validator.validate_player({"module_id":"malinovka","spawn_type":"player_passenger",
+        "owner":station,"marker":candidate,"player":player,"look_basis":candidate.global_basis,
+        "local_bounds":AABB(Vector3(float(bounds[0]),float(nav.height),float(bounds[1])),Vector3(float(bounds[2]),0,float(bounds[3]))),
+        "obstacles":obstacles,"source_marker":{"commit":str(config.station_commit),"path":"metro2/modules/stations/malinovka/malinovka.tscn","anchor":"/"+str(config.spawn_marker),"derivation":"native navigation free_point, then real capsule and floor queries"}})
+    candidate.queue_free()
+    return checked
+
+func _environment() -> void:
+    var data: Dictionary = config.environment
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color(float(data.background[0]),float(data.background[1]),float(data.background[2]))
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color(float(data.ambient_color[0]),float(data.ambient_color[1]),float(data.ambient_color[2]))
+    environment.ambient_light_energy = float(data.ambient_energy)
+    var node := WorldEnvironment.new()
+    node.environment = environment
+    world.add_child(node)
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(float(data.sun_degrees[0]),float(data.sun_degrees[1]),float(data.sun_degrees[2]))
+    sun.light_energy = float(data.sun_energy)
+    world.add_child(sun)
+
+func _build_controls() -> void:
+    controls = CanvasLayer.new()
+    controls.layer = 50
+    world.add_child(controls)
+    controls.hide()
+    joystick = Joystick.new()
+    controls.add_child(joystick)
+    joystick.axis_changed.connect(func(axis:Vector2):player.stick=axis if playing else Vector2.ZERO)
+    return_button = Button.new()
+    return_button.text = "В главное меню"
+    return_button.custom_minimum_size = Vector2(190,54)
+    controls.add_child(return_button)
+    return_button.pressed.connect(return_to_menu)
+    get_viewport().size_changed.connect(_control_layout)
+    _control_layout()
+
+func _control_layout() -> void:
+    if not is_instance_valid(joystick): return
+    var viewport := get_viewport().get_visible_rect().size
+    var safe := DisplayServer.get_display_safe_area()
+    var physical := Vector2(DisplayServer.window_get_size())
+    var inset := Vector4.ZERO
+    if physical.x > 0 and physical.y > 0 and safe.size.x > 0 and safe.size.y > 0:
+        var ratio := viewport/physical
+        var start := Vector2(safe.position-DisplayServer.window_get_position()).clamp(Vector2.ZERO,physical)
+        var end := Vector2(safe.end-DisplayServer.window_get_position()).clamp(Vector2.ZERO,physical)
+        inset = Vector4(start.x*ratio.x,start.y*ratio.y,(physical.x-end.x)*ratio.x,(physical.y-end.y)*ratio.y)
+    var side: float = clampf((viewport.y-inset.y-inset.w)*0.25,145,220)
+    joystick.position = Vector2(inset.x+24,viewport.y-side-inset.w-24)
+    joystick.size = Vector2(side,side)
+    return_button.position = Vector2(viewport.x-inset.z-214,inset.y+24)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if not playing: return
+    if event.is_action_pressed("ui_cancel"):
+        return_to_menu()
+        get_viewport().set_input_as_handled()
+    elif event is InputEventScreenTouch:
+        if event.pressed and camera_touch_id == -1 and not joystick.contains_screen_point(event.position): camera_touch_id=event.index
+        elif not event.pressed and event.index == camera_touch_id: camera_touch_id=-1
+    elif event is InputEventScreenDrag and event.index == camera_touch_id:
+        player.look(event.relative)
+        get_viewport().set_input_as_handled()
+    elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): player.look(event.relative)
+
+func walking_area_ready(point: Vector3) -> bool:
+    return is_instance_valid(station) and walking.covers(station,point)
+
+func request_walk_area() -> void:
+    if region_busy or not is_instance_valid(player): return
+    region_busy = true
+    await walking.prepare_region(station,player.global_position+player.velocity*0.5,18.0)
+    region_busy = false
+
+func update_car_membership(_previous: Vector3) -> void:
+    pass # TZ91 deliberately contains no consist; keep the native walking hook.
+
+func position_at(z: float) -> Vector3:
+    return Vector3(0,navigation.height,z) # Actual platform floor, only for the native fall guard.
+
+func respawn(_message: String) -> void:
+    if recovering or not playing: return
+    recovering = true
+    player.active = false
+    joystick.reset()
+    var proof: Dictionary = await _safe_spawn()
+    if proof.ready and playing:
+        player.spawn_at(proof.native_spawn_anchor)
+    else:
+        diagnostic = "Не удалось подтвердить безопасное восстановление"
+        await return_to_menu()
+    recovering = false
+
+func _cancel_load() -> void:
+    cancelled = true
+
+func _fail(reason: String) -> void:
+    diagnostic = reason
+    menu.world_load_failed(reason)
+    _discard()
+
+func _discard() -> void:
+    if is_instance_valid(world):
+        world.get_parent().remove_child(world)
+        world.queue_free()
+    world = null
+    station = null
+    player = null
+    controls = null
+    region_busy = false
+    loading = false
+    await get_tree().process_frame
+
+func return_to_menu() -> void:
+    if not playing: return
+    playing = false
+    player.active = false
+    joystick.reset()
+    camera_touch_id = -1
+    await _discard()
+    menu.process_mode = Node.PROCESS_MODE_INHERIT
+    menu._canvas.show()
+    menu._return_from_loading()
+    await menu._show_screen("mode")
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+        if playing: return_to_menu()
+        elif loading:
+            cancelled = true
+            menu._return_from_loading()

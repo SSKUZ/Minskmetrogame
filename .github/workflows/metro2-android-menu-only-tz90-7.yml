@@ -1,88 +1,64 @@
-name: Metro2 Android branded startup menu
+name: Metro2 Android TZ91 Malinovka passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-menu-branded-startup-fix
+      - feature/metro2-auto/integration/android-first-station-tz91
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
-  workflow_dispatch:
+      - metro2/platforms/android_first_station/**
+      - metro2/integration/safe_spawn_validator.gd
 permissions:
   contents: read
 jobs:
-  menu_apk:
+  malinovka_apk:
     runs-on: ubuntu-22.04
     timeout-minutes: 35
     steps:
-      - name: Checkout menu-only workflow and Android export preset
+      - name: Checkout TZ91 integration and Android configuration
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
             .github/workflows/metro2-android-menu-only-tz90-7.yml
+            metro2/platforms/android_first_station
             metro2/platforms/android/export_presets.cfg
+            metro2/integration/safe_spawn_validator.gd
           sparse-checkout-cone-mode: false
-      - name: Checkout post-TZ88 responsive menu with approved music and sounds
+      - name: Checkout approved responsive menu and all ten loading photos
         uses: actions/checkout@v4
         with:
-          ref: feature/metro2-auto/startup_main_menu/responsive-loading-no-fullscreen
+          ref: 389cc5762bf1867e8ae0143902c7e76b8ca78cd2
           path: menu-source
-          sparse-checkout: |
-            metro2/modules/startup_main_menu
+          sparse-checkout: metro2/modules/startup_main_menu
           sparse-checkout-cone-mode: false
-      - name: Stage standalone Godot 4.3 menu project
+      - name: Checkout currently published Malinovka with TZ76.1 policy
+        uses: actions/checkout@v4
+        with:
+          ref: 7da95421ec5a6da8ba925c27b4bedffffc3d4e06
+          path: station-source
+          sparse-checkout: metro2/modules/stations/malinovka
+          sparse-checkout-cone-mode: false
+      - name: Checkout native walking interfaces without trains or NPC scenes
+        uses: actions/checkout@v4
+        with:
+          ref: 40fa188132484db90cce6a7163077f98d5e2fad6
+          path: walking-source
+          sparse-checkout: |
+            metro2/modules/gameplay/player_controller.gd
+            metro2/modules/gameplay/world_geometry.gd
+            metro2/modules/gameplay/walk_lite.gd
+            metro2/modules/gameplay/station_seating.gd
+            metro2/modules/gameplay/gameplay_rules.json
+            metro2/modules/line/build_budget.gd
+            metro2/scripts/passengers/passenger_navigation.gd
+            metro2/viewers/inspection_camera.gd
+            metro2/viewers/flight_joystick.gd
+          sparse-checkout-cone-mode: false
+      - name: Stage the actual station, branded startup and approved menu
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/menu-only/modules/startup_main_menu build/android
-          cp -a menu-source/metro2/modules/startup_main_menu/. build/menu-only/modules/startup_main_menu/
-          rm -rf build/menu-only/modules/startup_main_menu/images/source
-          # Keep the existing authored startup screen visible for at least 3 seconds.
-          # The separately approved full-screen artwork is not present in this source.
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("build/menu-only/modules/startup_main_menu/startup_main_menu.gd")
-          s = p.read_text()
-          before = '    _prepared = true\n    module_prepared.emit()\n    if not hold_startup: finish_startup()'
-          after = '    _prepared = true\n    module_prepared.emit()\n    if not hold_startup:\n        var remaining := 3000 - (Time.get_ticks_msec() - _startup_started_msec)\n        if remaining > 0: await get_tree().create_timer(float(remaining) / 1000.0).timeout\n        finish_startup()'
-          s = s.replace('func _ready() -> void:\n', 'var _startup_started_msec := 0\n\nfunc _ready() -> void:\n    _startup_started_msec = Time.get_ticks_msec()\n', 1)
-          if before not in s: raise SystemExit("Expected startup lifecycle not found")
-          s = s.replace(before, after, 1)
-          p.write_text(s)
-          PY
-          cat > build/menu-only/project.godot <<'EOF'
-          config_version=5
-          [application]
-          config/name="Минское метро 2.0 — Главное меню"
-          config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
-          run/main_scene="res://modules/startup_main_menu/startup_main_menu.tscn"
-          config/features=PackedStringArray("4.3", "GL Compatibility")
-          [application/boot_splash]
-          show_image=false
-          bg_color=Color(0.035, 0.055, 0.085, 1)
-          [display]
-          window/size/viewport_width=1280
-          window/size/viewport_height=720
-          window/handheld/orientation=0
-          window/handheld/immersive_mode=true
-          window/stretch/mode="canvas_items"
-          window/stretch/aspect="expand"
-          [input_devices]
-          pointing/emulate_mouse_from_touch=true
-          [rendering]
-          renderer/rendering_method="gl_compatibility"
-          renderer/rendering_method.mobile="gl_compatibility"
-          textures/vram_compression/import_etc2_astc=true
-          EOF
-          cp metro2/platforms/android/export_presets.cfg build/menu-only/export_presets.cfg
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('build/menu-only/export_presets.cfg')
-          s=p.read_text()
-          s=s.replace('version/code=906','version/code=911')
-          s=s.replace('version/name="0.90.6-full-line"','version/name="0.90.11-branded-start"')
-          s=s.replace('package/unique_name="by.sskuz.minskmetro2.experimental"','package/unique_name="by.sskuz.minskmetro2.menuonly"')
-          s=s.replace('launcher_icons/main_192x192="res://branding/android/icon_foreground.svg"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"')
-          p.write_text(s)
-          PY
+          mkdir -p build/android
+          python3 metro2/platforms/android_first_station/stage.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -90,6 +66,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          log-accepted-android-sdk-licenses: false
       - name: Install official Godot 4.3 editor and native Android template
         shell: bash
         run: |
@@ -116,19 +93,19 @@ jobs:
       - name: Mandatory Godot resource import (no scene or gameplay launch)
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/menu-only --editor --import --quit > build/android/import.log 2>&1 || { cat build/android/import.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz91 --editor --import --quit > build/android/import.log 2>&1 || { cat build/android/import.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/import.log; then exit 1; fi
-      - name: Export signed native ARM64 menu-only APK
+      - name: Export signed native ARM64 Malinovka passenger APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/menu-only --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-menu-only-arm64-debug.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz91 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ91-Malinovka-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-menu-only-arm64-debug.apk
-          sha256sum build/android/MinskMetro2-menu-only-arm64-debug.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ91-Malinovka-ARM64.apk
+          sha256sum build/android/MinskMetro2-Android-TZ91-Malinovka-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-menu-branded-start-arm64-${{ github.sha }}
+          name: MinskMetro2-Android-TZ91-Malinovka-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
@@ -139,6 +116,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-menu-only-export-logs-${{ github.sha }}
+          name: MinskMetro2-Android-TZ91-Malinovka-logs-${{ github.sha }}
           path: build/android/*.log
           if-no-files-found: warn
