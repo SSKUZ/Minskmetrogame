@@ -63,6 +63,21 @@ def stage():
     copy('integration/safe_spawn_validator.gd','.')
     from train_resources import stage_train
     stage_train(TARGET, REPO)
+    # TZ94: restore the last approved head-saloon cleanup recipe without
+    # downgrading later caution UV correction, destination signs or cab badge.
+    finish_source = REPO / 'finish-source/metro2/modules/trains/v106'
+    for name in ('saloon_finish.gd', 'visual_finish.json'):
+        original = finish_source / name
+        require(original.is_file(), 'TZ94_HEAD_SALOON_SOURCE_MISSING: '+name)
+        (TARGET / 'modules/trains/v106' / name).write_bytes(original.read_bytes())
+    # One-second slideshow, Android-only; never modify the approved Web menu.
+    presentation = TARGET / 'modules/startup_main_menu/loading/presentation.json'
+    slides = json.loads(presentation.read_text())
+    require(len(slides.get('slides', [])) == 10 and slides.get('slide_seconds') == 3.0,
+            'TZ94_LOADING_PRESENTATION_CONFLICT')
+    slides['slide_seconds'] = 1.0
+    slides['crossfade_seconds'] = 0.18
+    presentation.write_text(json.dumps(slides, ensure_ascii=False, indent=2)+'\\n')
     shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
     art = TARGET / 'platforms/android_first_station/approved_splash.jpg'
     require(art.is_file() and hashlib.sha256(art.read_bytes()).hexdigest() == '28dbf81f85a24bb7aa97fd34c46dc27bd28a7c0f418772f54b51b8fb2181fe49','APPROVED_SPLASH_MISSING_OR_CHANGED')
@@ -82,8 +97,8 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=9301',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.93.1-Malinovka-V106-Stop"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=9401',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.94.1-Malinovka-V106-Restored"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json"')
@@ -113,7 +128,7 @@ textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=false
 environment/defaults/default_clear_color=Color(0,0,0,1)
 ''')
-    print('TZ93_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
+    print('TZ94_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
 
 if __name__ == '__main__':
     try: stage()
