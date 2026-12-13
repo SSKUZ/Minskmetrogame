@@ -63,6 +63,15 @@ def stage():
     copy('integration/safe_spawn_validator.gd','.')
     from train_resources import stage_train
     stage_train(TARGET, REPO)
+    # Android-only warning placement fix. Preserve every other pinned V106 asset.
+    warning_path = 'scripts/v106_warning_stickers.gd'
+    source_warning = REPO / 'metro2' / warning_path
+    staged_warning = TARGET / warning_path
+    require(source_warning.is_file() and staged_warning.is_file(),
+            'TZ95_WARNING_SOURCE_MISSING')
+    require('MAX_SKIN_DISTANCE_FROM_DOOR' in source_warning.read_text(),
+            'TZ95_WARNING_FIX_NOT_PRESENT')
+    shutil.copyfile(source_warning, staged_warning)
     # TZ95: keep the complete published finish recipe from the pinned V106\n    # dependency closure; do not overwrite it with an older branch snapshot.\n    # One-second slideshow, Android-only; never modify the approved Web menu.
     presentation = TARGET / 'modules/startup_main_menu/loading/presentation.json'
     slides = json.loads(presentation.read_text())
