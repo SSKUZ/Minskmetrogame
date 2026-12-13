@@ -6,7 +6,8 @@ const SIGN_WIDTH := 0.16
 const SIGN_HEIGHT := 0.115
 const SIGN_Y := 1.28
 const EDGE_MARGIN := 0.10
-const SURFACE_OFFSET := 0.008
+const SURFACE_OFFSET := 0.003
+const MAX_SKIN_DISTANCE_FROM_DOOR := 0.16
 
 static func restore(train: Node3D, door_system: Node) -> void:
     var material := StandardMaterial3D.new()
@@ -67,9 +68,14 @@ static func restore(train: Node3D, door_system: Node) -> void:
                 var x := direction * (outer_face_x + SURFACE_OFFSET)
                 var start_z := minf(a.position.z, b.position.z) - EDGE_MARGIN - SIGN_WIDTH * 0.5
                 var end_z := maxf(a.end.z, b.end.z) + EDGE_MARGIN + SIGN_WIDTH * 0.5
-                _make_sign(holder, material, Vector3(_body_surface_x(car, direction, SIGN_Y, start_z, x), SIGN_Y, start_z), pair, "A")
-                _make_sign(holder, material, Vector3(_body_surface_x(car, direction, SIGN_Y, end_z, x), SIGN_Y, end_z), pair, "B")
-                created += 2
+                for placement in [{"z":start_z,"edge":"A"},{"z":end_z,"edge":"B"}]:
+                    var z: float = placement["z"]
+                    var skin_x := _body_surface_x(car, direction, SIGN_Y, z, x)
+                    if is_nan(skin_x):
+                        push_warning("V106 caution: no exterior body skin at %s side=%s z=%s" % [car.name, direction, z])
+                        continue # Never leave a detached warning floating at the door AABB.
+                    _make_sign(holder, material, Vector3(skin_x, SIGN_Y, z), pair, placement["edge"])
+                    created += 1
         print("V106_WARNING_FIXED ", car.name, " signs=", created)
 
 static func _make_sign(holder: Node3D, material: Material, pos: Vector3, pair: int, edge: String) -> void:
@@ -90,7 +96,7 @@ static func _body_surface_x(car: Node3D, side: float, y: float, z: float, fallba
     var from := Vector3(side * 2.5, y, z)
     var ray := Vector3(-side, 0.0, 0.0)
     var nearest := INF
-    var hit_x := fallback
+    var hit_x := NAN
     for node in car.find_children("*", "MeshInstance3D", true, false):
         var mesh_node := node as MeshInstance3D
         if mesh_node.mesh == null or not mesh_node.visible:
@@ -116,8 +122,16 @@ static func _body_surface_x(car: Node3D, side: float, y: float, z: float, fallba
                 var a: Vector3 = pose * verts[ia]
                 var b: Vector3 = pose * verts[ib]
                 var cc: Vector3 = pose * verts[ic]
+                # Only outward-facing, nearly vertical panels near the door skin
+                # qualify. Interior panels and transverse trim must not win.
+                var normal := (b-a).cross(cc-a)
+                if normal.length_squared() < 0.00000001:
+                    continue
+                normal = normal.normalized()
+                if absf(normal.x) < 0.90:
+                    continue
                 var hit = Geometry3D.ray_intersects_triangle(from, ray, a, b, cc)
-                if hit is Vector3:
+                if hit is Vector3 and absf(hit.x-fallback) <= MAX_SKIN_DISTANCE_FROM_DOOR:
                     var distance: float = from.distance_to(hit)
                     if distance < nearest:
                         nearest = distance
