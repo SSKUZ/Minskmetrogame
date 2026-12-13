@@ -1,8 +1,8 @@
-name: Metro2 post-TZ88 Android menu APK repackaged
+name: Metro2 Android menu fullscreen screen fit
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-menu-zip-republish
+      - feature/metro2-auto/integration/android-menu-immersive-fit
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
   workflow_dispatch:
@@ -46,6 +46,7 @@ jobs:
           window/size/viewport_width=1280
           window/size/viewport_height=720
           window/handheld/orientation=0
+          window/handheld/immersive_mode=true
           window/stretch/mode="canvas_items"
           window/stretch/aspect="expand"
           [input_devices]
@@ -60,8 +61,8 @@ jobs:
           from pathlib import Path
           p=Path('build/menu-only/export_presets.cfg')
           s=p.read_text()
-          s=s.replace('version/code=906','version/code=909')
-          s=s.replace('version/name="0.90.6-full-line"','version/name="0.90.9-menu-post88"')
+          s=s.replace('version/code=906','version/code=910')
+          s=s.replace('version/name="0.90.6-full-line"','version/name="0.90.10-menu-screenfit"')
           s=s.replace('package/unique_name="by.sskuz.minskmetro2.experimental"','package/unique_name="by.sskuz.minskmetro2.menuonly"')
           s=s.replace('launcher_icons/main_192x192="res://branding/android/icon_foreground.svg"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"')
           p.write_text(s)
@@ -111,7 +112,7 @@ jobs:
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-menu-post88-repacked-arm64-${{ github.sha }}
+          name: MinskMetro2-menu-immersive-fit-arm64-${{ github.sha }}
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
