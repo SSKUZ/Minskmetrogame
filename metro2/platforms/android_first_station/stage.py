@@ -7,7 +7,7 @@ import shutil
 import sys
 
 REPO = Path(__file__).resolve().parents[3]
-TARGET = REPO / 'build/tz91'
+TARGET = REPO / 'build/tz92'
 CONFIG = json.loads((Path(__file__).parent / 'contract.json').read_text())
 
 def require(value, message):
@@ -47,6 +47,8 @@ def stage():
                  'scripts/passengers/passenger_navigation.gd','viewers/inspection_camera.gd','viewers/flight_joystick.gd']:
         copy(path, 'walking-source')
     copy('integration/safe_spawn_validator.gd','.')
+    from train_resources import stage_train
+    stage_train(TARGET, REPO)
     shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
     art = TARGET / 'platforms/android_first_station/approved_splash.jpg'
     require(art.is_file() and hashlib.sha256(art.read_bytes()).hexdigest() == '28dbf81f85a24bb7aa97fd34c46dc27bd28a7c0f418772f54b51b8fb2181fe49','APPROVED_SPLASH_MISSING_OR_CHANGED')
@@ -66,8 +68,8 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=9101',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.91.1-Malinovka"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=9201',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.92.1-Malinovka-V106"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json"')
@@ -97,10 +99,11 @@ textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=false
 environment/defaults/default_clear_color=Color(0,0,0,1)
 ''')
-    print('TZ91_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; no trains/NPC/other stations',flush=True)
+    print('TZ92_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
 
 if __name__ == '__main__':
     try: stage()
     except Exception as error:
-        print('TZ91_STAGING_ERROR: '+str(error),file=sys.stderr,flush=True)
+        print('TZ92_STAGING_ERROR: '+str(error),file=sys.stderr,flush=True)
         raise
+

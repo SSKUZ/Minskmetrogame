@@ -27,9 +27,15 @@ var region_busy := false
 var recovering := false
 var cancelled := false
 var diagnostic := ""
-# Native walking controller compatibility. These expose view/floor context only;
-# no consist, timetable, movement controller or train scene is instantiated.
+# Existing walking interfaces scoped to one stationary, real consist.
+var consist: Node3D
 var train: Node:
+    get: return consist if is_instance_valid(consist) else self
+var passengers: Node:
+    get: return self
+var layout: RefCounted:
+    get: return consist.layout if is_instance_valid(consist) else null
+var timetable: Node:
     get: return self
 var line: Node:
     get: return self
@@ -96,7 +102,7 @@ func _launch(selected: Dictionary) -> void:
         if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
             _fail("STATION_RESOURCE_LOAD_FAILED: "+source)
             return
-        menu.world_load_progress(float(progress[0]) if not progress.is_empty() else 0,4,"Ресурсы станции")
+        menu.world_load_progress(float(progress[0]) if not progress.is_empty() else 0,6,"Ресурсы станции")
         await get_tree().process_frame
     var packed := ResourceLoader.load_threaded_get(source) as PackedScene
     if cancelled:
@@ -109,7 +115,7 @@ func _launch(selected: Dictionary) -> void:
     station = packed.instantiate() as Node3D
     world.add_child(station)
     _environment()
-    menu.world_load_progress(1,4,"Исходная станция создана; подготовка коллизий")
+    menu.world_load_progress(1,6,"Исходная станция создана; подготовка коллизий")
     await get_tree().process_frame
     # Malinovka builds its real platform procedurally as an ArchitectureCollision
     # BoxShape3D (10 x 0.20 x 105 m). The generic scanner only auto-detects
@@ -146,12 +152,46 @@ func _launch(selected: Dictionary) -> void:
         _fail("PLATFORM_NAVIGATION_INVALID")
         return
     station.set_meta("metro_walk_lite_data",data)
+    menu.world_load_progress(2,6,"Подготовка четырёх вагонов V106")
+    var train_source: String = str(config.train_scene)
+    if ResourceLoader.load_threaded_request(train_source) != OK:
+        _fail("V106_RESOURCE_UNAVAILABLE: "+train_source)
+        return
+    var train_progress: Array = []
+    while true:
+        var train_status: int = ResourceLoader.load_threaded_get_status(train_source,train_progress)
+        if train_status == ResourceLoader.THREAD_LOAD_LOADED: break
+        if train_status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+            _fail("V106_RESOURCE_LOAD_FAILED: "+train_source)
+            return
+        menu.world_load_progress(2.0+(float(train_progress[0]) if not train_progress.is_empty() else 0.0),6,"Ресурсы полного состава V106")
+        await get_tree().process_frame
+    var train_packed := ResourceLoader.load_threaded_get(train_source) as PackedScene
+    if cancelled:
+        await _discard()
+        return
+    var markers: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modules/stations/malinovka/operational_markers.json"))
+    var stops: Array = markers.get("stops",[]).filter(func(stop):return int(stop.track)==1 and int(stop.direction_z)==-1)
+    if stops.size()!=1 or not stops[0].has("train_root_stop_z"):
+        _fail("MALINOVKA_TRACK1_OPERATIONAL_STOP_MISSING")
+        return
+    consist = train_packed.instantiate() as Node3D
+    consist.spawn_z = float(stops[0].train_root_stop_z)
+    station.add_child(consist)
+    menu.world_load_progress(3,6,"Состав, открытые двери и пассажирские проходы")
+    var consist_ready: bool = await consist.prepare(self,platform_nav)
+    if cancelled:
+        await _discard()
+        return
+    if not consist_ready:
+        _fail(str(consist.failure))
+        return
     player = Player.new()
     world.add_child(player)
     player.initialize(self,rules.walking)
     camera = Camera3D.new()
     player.eye.add_child(camera)
-    menu.world_load_progress(2,4,"Проверка безопасного появления на платформе")
+    menu.world_load_progress(4,6,"Проверка безопасного появления на платформе")
     var spawn: Dictionary = await _safe_spawn()
     if cancelled:
         await _discard()
@@ -165,7 +205,7 @@ func _launch(selected: Dictionary) -> void:
     player._eye_pose()
     player.active = false
     _build_controls()
-    menu.world_load_progress(3,4,"Управление пассажиром подготовлено")
+    menu.world_load_progress(5,6,"Управление пассажиром подготовлено")
     await menu.world_load_finished()
     if cancelled:
         await _discard()
@@ -299,6 +339,19 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): player.look(event.relative)
 
 func walking_area_ready(point: Vector3) -> bool:
+    if is_instance_valid(consist) and consist.assembled:
+        for car in layout.cars:
+            var state: Dictionary = car.get_meta("metro_walk_lite_train",{})
+            if state.is_empty(): continue
+            var local: Vector3 = car.to_local(point)
+            var box: AABB = state.bounds
+            if box.grow(0.20).has_point(local): return true
+            for door in layout.doors:
+                if door.car==car and layout.usable(door) and absf(local.z-door.marker.position.z)<0.70 and absf(local.y-door.marker.position.y)<0.65 and absf(local.x)<2.9:
+                    if not walking.covers(station,layout.landing(door,0.80),0.5):
+                        request_walk_area()
+                        return false
+                    return true
     return is_instance_valid(station) and walking.covers(station,point)
 
 func request_walk_area() -> void:
@@ -307,8 +360,46 @@ func request_walk_area() -> void:
     await walking.prepare_region(station,player.global_position+player.velocity*0.5,18.0)
     region_busy = false
 
-func update_car_membership(_previous: Vector3) -> void:
-    pass # TZ91 deliberately contains no consist; keep the native walking hook.
+func adopt(car: Node3D) -> bool:
+    # Native player attachment contract, no timetable or dispatch is activated.
+    return is_instance_valid(consist) and layout.cars.has(car)
+
+func _passage(car: Node3D, previous: Vector3, point: Vector3) -> bool:
+    var a: Vector3 = car.to_local(previous)
+    var b: Vector3 = car.to_local(point)
+    for door in layout.doors:
+        if door.car!=car or not layout.platform_selected or not layout.usable(door): continue
+        var p: Vector3 = door.marker.position
+        if absf(b.z-p.z)>0.70 or absf(b.y-p.y)>0.60: continue
+        if signf(b.x)!=float(door.side) or maxf(absf(a.x),absf(b.x))<1.10: continue
+        var landing: Vector3 = layout.landing(door,0.80)
+        if walking.covers(station,landing,0.5) and navigation.clear_segment(landing,layout.landing(door)):
+            return true
+    return false
+
+func update_car_membership(previous: Vector3) -> void:
+    # Same native threshold, carrier and doorway contract as player_interaction;
+    # only the optional line dispatcher is absent for this stationary APK.
+    if not is_instance_valid(consist): return
+    if is_instance_valid(player.aboard):
+        var car: Node3D = player.aboard
+        var local: Vector3 = car.to_local(player.global_position)
+        if absf(local.x)>1.50 and _passage(car,previous,player.global_position):
+            player.attach_car(null)
+            player.reparent(world,true)
+    else:
+        for car in layout.cars:
+            var state: Dictionary = car.get_meta("metro_walk_lite_train",{})
+            if state.is_empty(): continue
+            var local: Vector3 = car.to_local(player.global_position)
+            var box: AABB = state.bounds
+            if absf(local.x)>1.10 or local.z<box.position.z or local.z>box.end.z or absf(local.y-float(state.floor))>0.60: continue
+            if _passage(car,previous,player.global_position):
+                player.attach_car(car)
+            else:
+                player.global_position = previous
+                player.velocity = Vector3.ZERO
+            return
 
 func position_at(z: float) -> Vector3:
     return Vector3(0,navigation.height,z) # Actual platform floor, only for the native fall guard.
@@ -321,6 +412,7 @@ func respawn(_message: String) -> void:
     var proof: Dictionary = await _safe_spawn()
     if proof.ready and playing:
         player.spawn_at(proof.native_spawn_anchor)
+        if player.get_parent()!=world: player.reparent(world,true)
     else:
         diagnostic = "Не удалось подтвердить безопасное восстановление"
         await return_to_menu()
@@ -338,6 +430,7 @@ func _discard() -> void:
     if is_instance_valid(world):
         world.get_parent().remove_child(world)
         world.queue_free()
+    consist = null
     world = null
     station = null
     player = null
@@ -364,3 +457,4 @@ func _notification(what: int) -> void:
         elif loading:
             cancelled = true
             menu._return_from_loading()
+

@@ -1,8 +1,8 @@
-name: Metro2 Android TZ91 Malinovka passenger
+name: Metro2 Android TZ92 Malinovka V106 passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz91-native-floor-contract
+      - feature/metro2-auto/integration/android-v106-tz92
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
@@ -12,9 +12,9 @@ permissions:
 jobs:
   malinovka_apk:
     runs-on: ubuntu-22.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
-      - name: Checkout TZ91 integration and Android configuration
+      - name: Checkout TZ92 integration and Android configuration
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -30,7 +30,7 @@ jobs:
           path: menu-source
           sparse-checkout: metro2/modules/startup_main_menu
           sparse-checkout-cone-mode: false
-      - name: Checkout currently published Malinovka with TZ76.1 policy
+      - name: Checkout currently published Malinovka with TZ76.1 policy (station unchanged)
         uses: actions/checkout@v4
         with:
           ref: 7da95421ec5a6da8ba925c27b4bedffffc3d4e06
@@ -53,12 +53,12 @@ jobs:
             metro2/viewers/inspection_camera.gd
             metro2/viewers/flight_joystick.gd
           sparse-checkout-cone-mode: false
-      - name: Stage the actual station, branded startup and approved menu
+      - name: Stage original station, four-car V106 dependency closure and approved menu
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build/android
-          python3 metro2/platforms/android_first_station/stage.py
+          python3 metro2/platforms/android_first_station/stage.py 2>&1 | tee build/android/stage.log
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -93,22 +93,23 @@ jobs:
       - name: Mandatory Godot resource import (no scene or gameplay launch)
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz91 --editor --import --quit > build/android/import.log 2>&1 || { cat build/android/import.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/import.log 2>&1 || { cat build/android/import.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/import.log; then exit 1; fi
-      - name: Export signed native ARM64 Malinovka passenger APK
+      - name: Export signed native ARM64 Malinovka V106 passenger APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz91 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ91-Malinovka-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ92-Malinovka-V106-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ91-Malinovka-ARM64.apk
-          sha256sum build/android/MinskMetro2-Android-TZ91-Malinovka-ARM64.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ92-Malinovka-V106-ARM64.apk
+          sha256sum build/android/MinskMetro2-Android-TZ92-Malinovka-V106-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ91-Malinovka-ARM64
+          name: MinskMetro2-Android-TZ92-Malinovka-V106-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
+            build/android/v106-resources.json
           compression-level: 0
           retention-days: 30
           if-no-files-found: error
@@ -118,19 +119,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="tz91-android-${GITHUB_SHA:0:12}"
+          tag="tz92-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
-            "build/android/MinskMetro2-Android-TZ91-Malinovka-ARM64.apk" \
+            "build/android/MinskMetro2-Android-TZ92-Malinovka-V106-ARM64.apk" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Минское метро 2.0 — Android TZ91 Малиновка (${GITHUB_SHA:0:12})" \
-            --notes "Прямая загрузка APK без распаковки ZIP. Отладочная ARM64 сборка с меню и станцией Малиновка." \
+            --title "Минское метро 2.0 — Android TZ92 Малиновка V106 (${GITHUB_SHA:0:12})" \
+            --notes "Прямая загрузка APK без распаковки ZIP. Отладочная ARM64 сборка со станцией Малиновка и полным четырёхвагонным V106. Импорт и экспорт выполняет только CI; игровой запуск не выполнялся." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ91-Malinovka-logs-${{ github.sha }}
+          name: MinskMetro2-Android-TZ92-Malinovka-logs-${{ github.sha }}
           path: build/android/*.log
           if-no-files-found: warn
+

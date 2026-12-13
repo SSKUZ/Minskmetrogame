@@ -29,5 +29,12 @@
       -38,
       0
     ]
-  }
+  },
+  "train_commit": "5f38d0966e6a0f5efb87a7f120d6f3ef4164df20",
+  "train_scene": "res://platforms/android_first_station/static_v106.tscn",
+  "train_mode": "stationary_native_v106",
+  "train_stop_source": "res://modules/stations/malinovka/operational_markers.json",
+  "train_track": 1,
+  "train_direction_z": -1,
+  "train_validation_status": "PENDING_DEVICE_REVIEW"
 }
