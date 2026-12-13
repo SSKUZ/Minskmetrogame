@@ -1,8 +1,8 @@
-name: Metro2 Android menu fullscreen screen fit
+name: Metro2 Android branded startup menu
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-menu-immersive-fit
+      - feature/metro2-auto/integration/android-menu-branded-startup
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
   workflow_dispatch:
@@ -35,6 +35,19 @@ jobs:
           mkdir -p build/menu-only/modules/startup_main_menu build/android
           cp -a menu-source/metro2/modules/startup_main_menu/. build/menu-only/modules/startup_main_menu/
           rm -rf build/menu-only/modules/startup_main_menu/images/source
+          # Keep the existing authored startup screen visible for at least 3 seconds.
+          # The separately approved full-screen artwork is not present in this source.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build/menu-only/modules/startup_main_menu/startup_main_menu.gd")
+          s = p.read_text()
+          before = '    _prepared = true\\n    module_prepared.emit()\\n    if not hold_startup: finish_startup()'
+          after = '    _prepared = true\\n    module_prepared.emit()\\n    if not hold_startup:\\n        var remaining := 3000 - (Time.get_ticks_msec() - _startup_started_msec)\\n        if remaining > 0: await get_tree().create_timer(float(remaining) / 1000.0).timeout\\n        finish_startup()'
+          s = s.replace('func _ready() -> void:\\n', 'var _startup_started_msec := 0\\n\\nfunc _ready() -> void:\\n    _startup_started_msec = Time.get_ticks_msec()\\n', 1)
+          if before not in s: raise SystemExit("Expected startup lifecycle not found")
+          s = s.replace(before, after, 1)
+          p.write_text(s)
+          PY
           cat > build/menu-only/project.godot <<'EOF'
           config_version=5
           [application]
@@ -42,6 +55,9 @@ jobs:
           config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
           run/main_scene="res://modules/startup_main_menu/startup_main_menu.tscn"
           config/features=PackedStringArray("4.3", "GL Compatibility")
+          [application/boot_splash]
+          show_image=false
+          bg_color=Color(0.035, 0.055, 0.085, 1)
           [display]
           window/size/viewport_width=1280
           window/size/viewport_height=720
@@ -61,8 +77,8 @@ jobs:
           from pathlib import Path
           p=Path('build/menu-only/export_presets.cfg')
           s=p.read_text()
-          s=s.replace('version/code=906','version/code=910')
-          s=s.replace('version/name="0.90.6-full-line"','version/name="0.90.10-menu-screenfit"')
+          s=s.replace('version/code=906','version/code=911')
+          s=s.replace('version/name="0.90.6-full-line"','version/name="0.90.11-branded-start"')
           s=s.replace('package/unique_name="by.sskuz.minskmetro2.experimental"','package/unique_name="by.sskuz.minskmetro2.menuonly"')
           s=s.replace('launcher_icons/main_192x192="res://branding/android/icon_foreground.svg"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"')
           p.write_text(s)
@@ -112,7 +128,7 @@ jobs:
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-menu-immersive-fit-arm64-${{ github.sha }}
+          name: MinskMetro2-menu-branded-start-arm64-${{ github.sha }}
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
