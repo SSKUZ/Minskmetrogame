@@ -77,7 +77,7 @@ def stage():
             'TZ94_LOADING_PRESENTATION_CONFLICT')
     slides['slide_seconds'] = 1.0
     slides['crossfade_seconds'] = 0.18
-    presentation.write_text(json.dumps(slides, ensure_ascii=False, indent=2)+'\\n')
+    presentation.write_text(json.dumps(slides, ensure_ascii=False, indent=2)+'\n')
     shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
     art = TARGET / 'platforms/android_first_station/approved_splash.jpg'
     require(art.is_file() and hashlib.sha256(art.read_bytes()).hexdigest() == '28dbf81f85a24bb7aa97fd34c46dc27bd28a7c0f418772f54b51b8fb2181fe49','APPROVED_SPLASH_MISSING_OR_CHANGED')
