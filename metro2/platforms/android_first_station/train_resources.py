@@ -30,7 +30,11 @@ def stage_train(target, repository):
     names = set(git('ls-tree', '-r', '--name-only', COMMIT, '--', 'metro2').decode().splitlines())
     done = set()
     pending = ['modules/trains/v106/v106_train.tscn', 'scripts/passengers/passenger_train_adapter.gd',
-               'modules/passengers/v106_seats.json', 'assets/saloon_v46/']
+               'modules/passengers/v106_seats.json', 'assets/saloon_v46/',
+               # Runtime FileAccess JSON and warning artwork are not preload dependencies.
+               'modules/trains/v106/visual_finish.json',
+               'assets/saloon_v49/mounts.json',
+               'assets/v106_warning/v106_warning_caution.png']
     evidence = {}
     cab = None
 
