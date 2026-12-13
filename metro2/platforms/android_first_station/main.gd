@@ -111,7 +111,16 @@ func _launch(selected: Dictionary) -> void:
     _environment()
     menu.world_load_progress(1,4,"Исходная станция создана; подготовка коллизий")
     await get_tree().process_frame
-    var data: Dictionary = await walking.describe_station(station)
+    # Malinovka builds its real platform procedurally as an ArchitectureCollision
+    # BoxShape3D (10 x 0.20 x 105 m). The generic scanner only auto-detects
+    # a mesh named IslandPlatform, which this station does not contain.
+    # Derive the walk bounds from the actual physical slab, never from a
+    # guessed rectangle or a replacement floor mesh.
+    var platform_nav: Dictionary = _native_platform_navigation()
+    if platform_nav.is_empty():
+        _fail("PLATFORM_NATIVE_SLAB_NOT_FOUND")
+        return
+    var data: Dictionary = await walking.describe_station(station, platform_nav)
     if cancelled:
         await _discard()
         return
@@ -152,6 +161,39 @@ func _launch(selected: Dictionary) -> void:
     playing = true
     loading = false
     player.active = true
+
+func _native_platform_navigation() -> Dictionary:
+    var marker: Node3D = station.get_node_or_null(str(config.spawn_marker)) as Node3D
+    if marker == null:
+        return {}
+    var center: Vector3 = station.to_local(marker.global_position)
+    var best: Dictionary = {}
+    var best_area := 0.0
+    for node in station.find_children("ArchitectureCollision", "StaticBody3D", true, false):
+        var body := node as StaticBody3D
+        for child in body.get_children():
+            if not child is CollisionShape3D or child.disabled or not child.shape is BoxShape3D:
+                continue
+            var shape := child.shape as BoxShape3D
+            var box: AABB = station.global_transform.affine_inverse() * child.global_transform * AABB(-shape.size * 0.5, shape.size)
+            var top := box.end.y
+            if box.size.y > 0.40 or box.size.x < 4.0 or box.size.z < 20.0:
+                continue
+            if absf(top - center.y) > 0.15:
+                continue
+            if not Rect2(box.position.x, box.position.z, box.size.x, box.size.z).has_point(Vector2(center.x, center.z)):
+                continue
+            var area := box.size.x * box.size.z
+            if area <= best_area:
+                continue
+            best_area = area
+            var margin := 0.35
+            best = {"height": top,
+                "area": [box.position.x, box.position.z, box.size.x, box.size.z],
+                "walk": [box.position.x + margin, box.position.z + margin,
+                    box.size.x - 2.0 * margin, box.size.z - 2.0 * margin],
+                "obstacles": []}
+    return best
 
 func _safe_spawn() -> Dictionary:
     var authored: Node3D = station.get_node_or_null(str(config.spawn_marker)) as Node3D
