@@ -2,7 +2,7 @@ name: Metro2 Android TZ91 Malinovka passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz91-direct-apk-download
+      - feature/metro2-auto/integration/android-tz91-platform-floor-fix
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
