@@ -21,6 +21,7 @@ jobs:
           sparse-checkout: |
             .github/workflows/metro2-android-menu-only-tz90-7.yml
             metro2/platforms/android_first_station
+            metro2/scripts/v106_warning_stickers.gd
             metro2/platforms/android/export_presets.cfg
             metro2/integration/safe_spawn_validator.gd
           sparse-checkout-cone-mode: false
