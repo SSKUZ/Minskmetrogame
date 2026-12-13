@@ -41,6 +41,20 @@ def stage():
             return relative in excluded or original in excluded or name.endswith(('.md','.py')) or name in ['.git','.godot']
         return [n for n in names if skipped(n)]
     shutil.copytree(station, TARGET / 'modules/stations/malinovka', ignore=ignore)
+    # TZ93: Android-only first-track stop and mirror; the pinned source station
+    # and its second track, exit stairs, tunnel mouths and platform stay intact.
+    staged_station = TARGET / 'modules/stations/malinovka/malinovka.gd'
+    source_text = staged_station.read_text()
+    changes = {
+        'return ZA+2.10 if side>0.0 else ZB-2.10':
+            'return ZA+10.40 if side>0.0 else ZB-2.10',
+        'root.position.z=ZA+1.0 if side>0.0 else ZB-1.0':
+            'root.position.z=ZA+9.30 if side>0.0 else ZB-1.0',
+    }
+    for old, new in changes.items():
+        require(source_text.count(old) == 1, 'TZ93_STATION_SOURCE_CONFLICT: '+old)
+        source_text = source_text.replace(old, new, 1)
+    staged_station.write_text(source_text)
     for path in ['modules/gameplay/player_controller.gd','modules/gameplay/world_geometry.gd',
                  'modules/gameplay/walk_lite.gd','modules/gameplay/station_seating.gd',
                  'modules/gameplay/gameplay_rules.json','modules/line/build_budget.gd',
@@ -68,8 +82,8 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=9201',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.92.1-Malinovka-V106"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=9301',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.93.1-Malinovka-V106-Stop"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json"')
@@ -99,7 +113,7 @@ textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=false
 environment/defaults/default_clear_color=Color(0,0,0,1)
 ''')
-    print('TZ92_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
+    print('TZ93_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
 
 if __name__ == '__main__':
     try: stage()
