@@ -2,7 +2,7 @@ name: Metro2 Android branded startup menu
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-menu-branded-startup
+      - feature/metro2-auto/integration/android-menu-branded-startup-fix
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
   workflow_dispatch:
@@ -41,9 +41,9 @@ jobs:
           from pathlib import Path
           p = Path("build/menu-only/modules/startup_main_menu/startup_main_menu.gd")
           s = p.read_text()
-          before = '    _prepared = true\\n    module_prepared.emit()\\n    if not hold_startup: finish_startup()'
-          after = '    _prepared = true\\n    module_prepared.emit()\\n    if not hold_startup:\\n        var remaining := 3000 - (Time.get_ticks_msec() - _startup_started_msec)\\n        if remaining > 0: await get_tree().create_timer(float(remaining) / 1000.0).timeout\\n        finish_startup()'
-          s = s.replace('func _ready() -> void:\\n', 'var _startup_started_msec := 0\\n\\nfunc _ready() -> void:\\n    _startup_started_msec = Time.get_ticks_msec()\\n', 1)
+          before = '    _prepared = true\n    module_prepared.emit()\n    if not hold_startup: finish_startup()'
+          after = '    _prepared = true\n    module_prepared.emit()\n    if not hold_startup:\n        var remaining := 3000 - (Time.get_ticks_msec() - _startup_started_msec)\n        if remaining > 0: await get_tree().create_timer(float(remaining) / 1000.0).timeout\n        finish_startup()'
+          s = s.replace('func _ready() -> void:\n', 'var _startup_started_msec := 0\n\nfunc _ready() -> void:\n    _startup_started_msec = Time.get_ticks_msec()\n', 1)
           if before not in s: raise SystemExit("Expected startup lifecycle not found")
           s = s.replace(before, after, 1)
           p.write_text(s)
