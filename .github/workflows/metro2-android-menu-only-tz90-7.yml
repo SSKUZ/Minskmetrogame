@@ -1,8 +1,8 @@
-name: Metro2 Android TZ93 Malinovka V106 passenger
+name: Metro2 Android TZ94 Malinovka V106 passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz93-malinovka-train-stop
+      - feature/metro2-auto/integration/android-tz94-v106-restoration
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - name: Checkout TZ93 integration and Android configuration
+      - name: Checkout TZ94 integration and Android configuration
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -52,6 +52,15 @@ jobs:
             metro2/scripts/passengers/passenger_navigation.gd
             metro2/viewers/inspection_camera.gd
             metro2/viewers/flight_joystick.gd
+          sparse-checkout-cone-mode: false
+      - name: Checkout approved head-saloon ceiling and artifact cleanup (preserve newer V106 controls)
+        uses: actions/checkout@v4
+        with:
+          ref: feature/metro2-auto/v106/head-saloon-cleanup-and-interior-tickers
+          path: finish-source
+          sparse-checkout: |
+            metro2/modules/trains/v106/saloon_finish.gd
+            metro2/modules/trains/v106/visual_finish.json
           sparse-checkout-cone-mode: false
       - name: Stage original station, four-car V106 dependency closure and approved menu
         shell: bash
@@ -98,14 +107,14 @@ jobs:
       - name: Export signed native ARM64 Malinovka V106 passenger APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ93-Malinovka-V106-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ94-Malinovka-V106-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ93-Malinovka-V106-ARM64.apk
-          sha256sum build/android/MinskMetro2-Android-TZ93-Malinovka-V106-ARM64.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ94-Malinovka-V106-ARM64.apk
+          sha256sum build/android/MinskMetro2-Android-TZ94-Malinovka-V106-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ93-Malinovka-V106-ARM64
+          name: MinskMetro2-Android-TZ94-Malinovka-V106-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
@@ -119,20 +128,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="tz93-android-${GITHUB_SHA:0:12}"
+          tag="tz94-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
-            "build/android/MinskMetro2-Android-TZ93-Malinovka-V106-ARM64.apk" \
+            "build/android/MinskMetro2-Android-TZ94-Malinovka-V106-ARM64.apk" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Минское метро 2.0 — Android TZ93 Малиновка V106 (${GITHUB_SHA:0:12})" \
-            --notes "Прямая загрузка APK без распаковки ZIP. Отладочная ARM64 сборка со станцией Малиновка, полным четырёхвагонным V106 и Android-only остановкой 10 м от головного торца. Импорт и экспорт выполняет только CI; игровой запуск не выполнялся." \
+            --title "Минское метро 2.0 — Android TZ94 Малиновка V106 (${GITHUB_SHA:0:12})" \
+            --notes "Прямая загрузка APK без распаковки ZIP. Отладочная ARM64 сборка со станцией Малиновка, полным четырёхвагонным V106 и Android-only остановкой 10 м от головного торца, восстановленным потолком и очисткой салона головных вагонов, сохранёнными поздними предупреждающими наклейками и логотипом Минсктранс; фотографии загрузки переключаются раз в секунду. Импорт и экспорт выполняет только CI; игровой запуск не выполнялся." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ93-Malinovka-logs-${{ github.sha }}
+          name: MinskMetro2-Android-TZ94-Malinovka-logs-${{ github.sha }}
           path: build/android/*.log
           if-no-files-found: warn
 
