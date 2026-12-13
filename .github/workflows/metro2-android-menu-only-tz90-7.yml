@@ -2,13 +2,13 @@ name: Metro2 Android TZ91 Malinovka passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-first-station-tz91
+      - feature/metro2-auto/integration/android-tz91-direct-apk-download
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
       - metro2/integration/safe_spawn_validator.gd
 permissions:
-  contents: read
+  contents: write
 jobs:
   malinovka_apk:
     runs-on: ubuntu-22.04
@@ -112,6 +112,21 @@ jobs:
           compression-level: 0
           retention-days: 30
           if-no-files-found: error
+      - name: Publish direct APK download without ZIP extraction
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="tz91-android-${GITHUB_SHA:0:12}"
+          gh release create "$tag" \
+            "build/android/MinskMetro2-Android-TZ91-Malinovka-ARM64.apk" \
+            "build/android/SHA256SUMS.txt" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Минское метро 2.0 — Android TZ91 Малиновка (${GITHUB_SHA:0:12})" \
+            --notes "Прямая загрузка APK без распаковки ZIP. Отладочная ARM64 сборка с меню и станцией Малиновка." \
+            --prerelease
       - name: Save export logs only on failure
         if: failure()
         uses: actions/upload-artifact@v4
