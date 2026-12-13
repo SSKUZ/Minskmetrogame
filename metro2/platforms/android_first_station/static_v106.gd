@@ -18,7 +18,20 @@ func _ready() -> void:
     set_process_unhandled_input(false)
 
 func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
+    # TZ95: native finish rules deliberately skip hidden geometry. The loading
+    # world is hidden by the Android host, unlike the published V106 module.
+    # Restore ancestor visibility only for this synchronous assembly call;
+    # there is no await/render frame before its original state is restored.
+    var hidden_ancestors: Array[Node3D] = []
+    var ancestor: Node = self
+    while ancestor != null:
+        if ancestor is Node3D and not ancestor.visible:
+            hidden_ancestors.append(ancestor)
+            ancestor.show()
+        ancestor = ancestor.get_parent()
     super._attach_fourth_car(third_car, third_bounds)
+    for hidden in hidden_ancestors:
+        hidden.hide()
     _ui_layer.hide()
     camera.current = false
     if not is_instance_valid(door_system) or not door_system.validated:
@@ -33,7 +46,24 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
     if layout.cars.size() != 4:
         failure = "V106_REQUIRES_FOUR_ORIGINAL_CARS"
         return
+    for car in layout.cars:
+        if not car.has_meta("v49_visuals"):
+            failure = "V106_PUBLISHED_INTERIOR_NOT_APPLIED: "+str(car.name)
+            return
+        if str(car.name) in ["OriginalV106Car01","OriginalV106Car04"]:
+            if not car.has_meta("clean_saloon_finish") or not car.has_node("GoodmixUprightV54"):
+                failure = "V106_SAVED_FINISH_OR_GOODMIX_NOT_APPLIED: "+str(car.name)
+                return
     assembled = true
+
+func _decorate_consist() -> void:
+    # Exact published visual pipeline from viewers/v106_inspection.gd at
+    # 5f38d0966e6a0f5efb87a7f120d6f3ef4164df20. No new visual implementation.
+    # The native v106_train parent subsequently applies the latest head-car
+    # cleanup, current body-warning restoration, shield and destination signs.
+    preload("res://scripts/depot/saloon_advertising_v46.gd").decorate(self,train,door_system)
+    preload("res://scripts/depot/saloon_realism_v49.gd").apply(train,door_system)
+    preload("res://scripts/depot/goodmix_restore.gd").apply(train)
 
 func prepare(service: Node, platform: Dictionary) -> bool:
     var started: int = Time.get_ticks_msec()
@@ -110,3 +140,4 @@ func _input(_event: InputEvent) -> void:
 
 func _unhandled_input(_event: InputEvent) -> void:
     pass
+

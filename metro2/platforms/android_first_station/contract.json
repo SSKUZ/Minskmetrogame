@@ -36,5 +36,17 @@
   "train_stop_source": "res://modules/stations/malinovka/operational_markers.json",
   "train_track": 1,
   "train_direction_z": -1,
-  "train_validation_status": "PENDING_DEVICE_REVIEW"
+  "train_validation_status": "PENDING_DEVICE_REVIEW",
+  "train_visual_pipeline": {
+    "source_commit": "5f38d0966e6a0f5efb87a7f120d6f3ef4164df20",
+    "source_script": "metro2/viewers/v106_inspection.gd",
+    "decorators": [
+      "res://scripts/depot/saloon_advertising_v46.gd",
+      "res://scripts/depot/saloon_realism_v49.gd",
+      "res://scripts/depot/goodmix_restore.gd"
+    ],
+    "native_finish": "res://modules/trains/v106/visual_finish.json",
+    "cleanup_visibility": "synchronous_assembly_ancestor_visibility_restored_before_next_frame",
+    "validation_status": "PENDING_DEVICE_REVIEW"
+  }
 }

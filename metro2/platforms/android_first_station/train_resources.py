@@ -34,7 +34,11 @@ def stage_train(target, repository):
                # Runtime FileAccess JSON and warning artwork are not preload dependencies.
                'modules/trains/v106/visual_finish.json',
                'assets/saloon_v49/mounts.json',
-               'assets/v106_warning/v106_warning_caution.png']
+               'assets/v106_warning/v106_warning_caution.png',
+               # TZ95: use the published train-only visual pipeline and its
+               # transitive resources (including the original Goodmix JPEG).
+               'scripts/depot/saloon_realism_v49.gd',
+               'scripts/depot/goodmix_restore.gd']
     evidence = {}
     cab = None
 
@@ -140,3 +144,4 @@ def stage_train(target, repository):
         'source_commit':COMMIT, 'cab_archive_sha256':ARCHIVE_SHA256,
         'files':evidence, 'scene_execution':False}, indent=2))
     print('TZ92_V106_STAGED: four original GLBs, native cab, original finishes and explicit dependency closure', flush=True)
+

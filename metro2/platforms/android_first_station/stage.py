@@ -63,14 +63,7 @@ def stage():
     copy('integration/safe_spawn_validator.gd','.')
     from train_resources import stage_train
     stage_train(TARGET, REPO)
-    # TZ94: restore the last approved head-saloon cleanup recipe without
-    # downgrading later caution UV correction, destination signs or cab badge.
-    finish_source = REPO / 'finish-source/metro2/modules/trains/v106'
-    for name in ('saloon_finish.gd', 'visual_finish.json'):
-        original = finish_source / name
-        require(original.is_file(), 'TZ94_HEAD_SALOON_SOURCE_MISSING: '+name)
-        (TARGET / 'modules/trains/v106' / name).write_bytes(original.read_bytes())
-    # One-second slideshow, Android-only; never modify the approved Web menu.
+    # TZ95: keep the complete published finish recipe from the pinned V106\n    # dependency closure; do not overwrite it with an older branch snapshot.\n    # One-second slideshow, Android-only; never modify the approved Web menu.
     presentation = TARGET / 'modules/startup_main_menu/loading/presentation.json'
     slides = json.loads(presentation.read_text())
     require(len(slides.get('slides', [])) == 10 and slides.get('slide_seconds') == 3.0,
@@ -97,8 +90,8 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=9401',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.94.1-Malinovka-V106-Restored"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=9501',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.95.1-Malinovka-V106-Restored"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json"')
@@ -128,11 +121,12 @@ textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=false
 environment/defaults/default_clear_color=Color(0,0,0,1)
 ''')
-    print('TZ94_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
+    print('TZ95_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
 
 if __name__ == '__main__':
     try: stage()
     except Exception as error:
         print('TZ92_STAGING_ERROR: '+str(error),file=sys.stderr,flush=True)
         raise
+
 
