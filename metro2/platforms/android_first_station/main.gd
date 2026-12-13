@@ -124,8 +124,26 @@ func _launch(selected: Dictionary) -> void:
     if cancelled:
         await _discard()
         return
-    if not Walking.verify_floor(data) or not navigation.read_prepared(data.get("navigation",{}),station.global_transform):
-        _fail("PLATFORM_GEOMETRY_UNCONFIRMED")
+    # The native slab was already verified by its real CollisionShape3D.
+    # The generic walker expects an IslandPlatform mesh or a full scan and can
+    # reject this procedural station even though the actual slab is present.
+    # Preserve scanned obstacles when available; otherwise seed the physical
+    # slab record directly (no visual or collision geometry is fabricated).
+    if not Walking.verify_floor(data):
+        var slab_record: Dictionary = platform_nav.get("native_slab_record", {})
+        if slab_record.is_empty():
+            _fail("PLATFORM_NATIVE_SLAB_RECORD_MISSING")
+            return
+        var records: Array = data.get("records", [])
+        records.append(slab_record)
+        data = {"schema": 1, "units": "metres", "records": records,
+            "navigation": platform_nav.duplicate(), "floor_verified": false,
+            "bench_seats": data.get("bench_seats", [])}
+        if not Walking.verify_floor(data):
+            _fail("PLATFORM_NATIVE_SLAB_VERIFICATION_FAILED")
+            return
+    if not navigation.read_prepared(data.get("navigation",{}),station.global_transform):
+        _fail("PLATFORM_NAVIGATION_INVALID")
         return
     station.set_meta("metro_walk_lite_data",data)
     player = Player.new()
@@ -188,11 +206,15 @@ func _native_platform_navigation() -> Dictionary:
                 continue
             best_area = area
             var margin := 0.35
+            var local_pose: Transform3D = station.global_transform.affine_inverse() * child.global_transform
+            var slab_record: Dictionary = Walking.box_record(
+                AABB(-shape.size * 0.5, shape.size), local_pose, "existing_physical_box")
+            slab_record["bounds"] = [Walking.array3(box.position), Walking.array3(box.size)]
             best = {"height": top,
                 "area": [box.position.x, box.position.z, box.size.x, box.size.z],
                 "walk": [box.position.x + margin, box.position.z + margin,
                     box.size.x - 2.0 * margin, box.size.z - 2.0 * margin],
-                "obstacles": []}
+                "obstacles": [], "native_slab_record": slab_record}
     return best
 
 func _safe_spawn() -> Dictionary:
