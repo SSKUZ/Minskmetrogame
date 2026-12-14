@@ -4,6 +4,7 @@ on:
     branches:
       - feature/metro2-auto/integration/android-tz95-v106-final-restoration
       - feature/metro2-auto/integration/android-tz95-warning-surface-fix
+      - feature/metro2-auto/integration/android-walk-speed-150
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
