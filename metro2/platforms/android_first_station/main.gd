@@ -397,6 +397,17 @@ func walking_area_ready(point: Vector3) -> bool:
                         request_walk_area()
                         return false
                     return true
+    if is_instance_valid(active_route):
+        var actual: Node3D = active_route.station_at_point(point)
+        if is_instance_valid(actual) and actual != station:
+            station = actual
+            navigation = active_route.navigation_for(actual)
+    if is_instance_valid(station) and not walking.covers(station,point):
+        request_walk_area()
+        # The verified native navigation slab bounds movement while local
+        # collision shapes are prepared asynchronously.
+        if is_instance_valid(navigation) and navigation.platform_area.has_point(Vector2(point.x,point.z)):
+            return true
     return is_instance_valid(station) and walking.covers(station,point)
 
 func request_walk_area() -> void:
