@@ -11,6 +11,7 @@ var config: Dictionary
 var menu: Node3D
 var world: Node3D
 var station: Node3D
+var selected_station_id := "malinovka"
 var player: CharacterBody3D
 var camera: Camera3D
 var walking: RefCounted = Walking.new()
@@ -83,15 +84,16 @@ func _launch(selected: Dictionary) -> void:
     if loading or playing:
         menu.world_load_failed("Предыдущая загрузка ещё завершается. Вернитесь к выбору и повторите запуск.")
         return
-    if selected.get("mode") != "passenger" or selected.get("place_id") != "malinovka":
-        menu.world_load_failed("В этой APK подключена только Малиновка в режиме пассажира")
+    if selected.get("mode") != "passenger" or not str(selected.get("place_id", "")) in ["malinovka", "petrovshchina"]:
+        menu.world_load_failed("В этой APK доступны Малиновка и Петровщина в режиме пассажира")
         return
+    selected_station_id = str(selected.get("place_id"))
     loading = true
     cancelled = false
     diagnostic = ""
     menu._presentation.return_requested.connect(_cancel_load,CONNECT_ONE_SHOT)
     menu.world_load_progress(0,0,"Чтение ресурсов станции «Малиновка»")
-    var source: String = str(config.station_scene)
+    var source: String = str(config.station_scene) if selected_station_id == "malinovka" else "res://modules/stations/petrovshchina/petrovshchina.tscn"
     if ResourceLoader.load_threaded_request(source) != OK:
         _fail("STATION_RESOURCE_UNAVAILABLE: "+source)
         return
@@ -109,7 +111,7 @@ func _launch(selected: Dictionary) -> void:
         loading = false
         return
     world = Node3D.new()
-    world.name = "MalinovkaPassengerWorld"
+    world.name = "PassengerWorld_" + selected_station_id
     world.hide()
     add_child(world)
     station = packed.instantiate() as Node3D
@@ -152,41 +154,42 @@ func _launch(selected: Dictionary) -> void:
         _fail("PLATFORM_NAVIGATION_INVALID")
         return
     station.set_meta("metro_walk_lite_data",data)
-    menu.world_load_progress(2,6,"Подготовка четырёх вагонов V106")
-    var train_source: String = str(config.train_scene)
-    if ResourceLoader.load_threaded_request(train_source) != OK:
-        _fail("V106_RESOURCE_UNAVAILABLE: "+train_source)
-        return
-    var train_progress: Array = []
-    while true:
-        var train_status: int = ResourceLoader.load_threaded_get_status(train_source,train_progress)
-        if train_status == ResourceLoader.THREAD_LOAD_LOADED: break
-        if train_status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-            _fail("V106_RESOURCE_LOAD_FAILED: "+train_source)
+    if selected_station_id == "malinovka":
+        menu.world_load_progress(2,6,"Подготовка четырёх вагонов V106")
+        var train_source: String = str(config.train_scene)
+        if ResourceLoader.load_threaded_request(train_source) != OK:
+            _fail("V106_RESOURCE_UNAVAILABLE: "+train_source)
             return
-        menu.world_load_progress(2.0+(float(train_progress[0]) if not train_progress.is_empty() else 0.0),6,"Ресурсы полного состава V106")
-        await get_tree().process_frame
-    var train_packed := ResourceLoader.load_threaded_get(train_source) as PackedScene
-    if cancelled:
-        await _discard()
-        return
-    # TZ93 Android-only stop: read the actual staged station marker, so the
-    # four-car train and its platform stop paint cannot diverge.
-    var stop_marker := station.get_node_or_null("Connections/Track1NoseStop") as Marker3D
-    if stop_marker == null or not stop_marker.has_meta("train_root_stop_z"):
-        _fail("MALINOVKA_TRACK1_OPERATIONAL_STOP_MISSING")
-        return
-    consist = train_packed.instantiate() as Node3D
-    consist.spawn_z = float(stop_marker.get_meta("train_root_stop_z"))
-    station.add_child(consist)
-    menu.world_load_progress(3,6,"Состав, открытые двери и пассажирские проходы")
-    var consist_ready: bool = await consist.prepare(self,platform_nav)
-    if cancelled:
-        await _discard()
-        return
-    if not consist_ready:
-        _fail(str(consist.failure))
-        return
+        var train_progress: Array = []
+        while true:
+            var train_status: int = ResourceLoader.load_threaded_get_status(train_source,train_progress)
+            if train_status == ResourceLoader.THREAD_LOAD_LOADED: break
+            if train_status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+                _fail("V106_RESOURCE_LOAD_FAILED: "+train_source)
+                return
+            menu.world_load_progress(2.0+(float(train_progress[0]) if not train_progress.is_empty() else 0.0),6,"Ресурсы полного состава V106")
+            await get_tree().process_frame
+        var train_packed := ResourceLoader.load_threaded_get(train_source) as PackedScene
+        if cancelled:
+            await _discard()
+            return
+        # TZ93 Android-only stop: read the actual staged station marker, so the
+        # four-car train and its platform stop paint cannot diverge.
+        var stop_marker := station.get_node_or_null("Connections/Track1NoseStop") as Marker3D
+        if stop_marker == null or not stop_marker.has_meta("train_root_stop_z"):
+            _fail("MALINOVKA_TRACK1_OPERATIONAL_STOP_MISSING")
+            return
+        consist = train_packed.instantiate() as Node3D
+        consist.spawn_z = float(stop_marker.get_meta("train_root_stop_z"))
+        station.add_child(consist)
+        menu.world_load_progress(3,6,"Состав, открытые двери и пассажирские проходы")
+        var consist_ready: bool = await consist.prepare(self,platform_nav)
+        if cancelled:
+            await _discard()
+            return
+        if not consist_ready:
+            _fail(str(consist.failure))
+            return
     player = Player.new()
     world.add_child(player)
     player.initialize(self,rules.walking)
@@ -271,10 +274,10 @@ func _safe_spawn() -> Dictionary:
     var bounds: Array = nav.walk
     var obstacles: Array = []
     for box in nav.obstacles: obstacles.append(Rect2(float(box[0]),float(box[1]),float(box[2]),float(box[3])))
-    var checked: Dictionary = await validator.validate_player({"module_id":"malinovka","spawn_type":"player_passenger",
+    var checked: Dictionary = await validator.validate_player({"module_id":selected_station_id,"spawn_type":"player_passenger",
         "owner":station,"marker":candidate,"player":player,"look_basis":candidate.global_basis,
         "local_bounds":AABB(Vector3(float(bounds[0]),float(nav.height),float(bounds[1])),Vector3(float(bounds[2]),0,float(bounds[3]))),
-        "obstacles":obstacles,"source_marker":{"commit":str(config.station_commit),"path":"metro2/modules/stations/malinovka/malinovka.tscn","anchor":"/"+str(config.spawn_marker),"derivation":"native navigation free_point, then real capsule and floor queries"}})
+        "obstacles":obstacles,"source_marker":{"commit":str(config.station_commit) if selected_station_id == "malinovka" else "android-petrovshchina-source","path":"metro2/modules/stations/" + selected_station_id + "/" + selected_station_id + ".tscn","anchor":"/"+str(config.spawn_marker),"derivation":"native navigation free_point, then real capsule and floor queries"}})
     candidate.queue_free()
     return checked
 
