@@ -11,6 +11,8 @@ func _ready() -> void:
     route_end_distance = float(line.path.lower_z)-_train_bounds.position.z
     camera.clear_current()
     _ui_layer.hide()
+    # The driver view is a fixed, natural perspective rather than a wide inspector lens.
+    camera.fov = 72.0
 
 func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
     info_binding = InputPort.new()
@@ -52,6 +54,8 @@ func _install_inspection_ui() -> void:
     _flight_ui=preload("res://scripts/depot/mobile_inspection_ui.gd").new()
     _ui_layer.add_child(_flight_ui)
     _flight_ui.call("initialize",self)
+    var flight_button: Control = _flight_ui.get("_flight") as Control
+    if is_instance_valid(flight_button): flight_button.hide()
 
 func _decorate_consist() -> void:
     preload("res://scripts/depot/saloon_advertising_v46.gd").decorate(self,train,door_system)
