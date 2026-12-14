@@ -6,15 +6,12 @@ const Navigation = preload("res://scripts/passengers/passenger_navigation.gd")
 const Validator = preload("res://integration/safe_spawn_validator.gd")
 const Joystick = preload("res://viewers/flight_joystick.gd")
 const Startup = preload("res://platforms/android_first_station/startup.gd")
-const RouteTunnel = preload("res://platforms/android_first_station/route_tunnel.gd")
 const MENU := "res://modules/startup_main_menu/startup_main_menu.tscn"
 var config: Dictionary
 var menu: Node3D
 var world: Node3D
 var station: Node3D
 var selected_station_id := "malinovka"
-var next_station: Node3D
-var interstation_tunnel: Node3D
 var player: CharacterBody3D
 var camera: Camera3D
 var walking: RefCounted = Walking.new()
@@ -158,31 +155,6 @@ func _launch(selected: Dictionary) -> void:
         return
     station.set_meta("metro_walk_lite_data",data)
     if selected_station_id == "malinovka":
-        # Route assembly uses real authored station sockets. The next station
-        # is placed beyond the first station rather than on top of it.
-        var next_scene := load("res://modules/stations/petrovshchina/petrovshchina.tscn") as PackedScene
-        if next_scene == null:
-            _fail("PETROVSHCHINA_ROUTE_RESOURCE_UNAVAILABLE")
-            return
-        next_station = next_scene.instantiate() as Node3D
-        world.add_child(next_station)
-        var departure := station.get_node_or_null("Connections/Entry") as Marker3D
-        var arrival := next_station.get_node_or_null("Connections/Exit") as Marker3D
-        if departure == null or arrival == null:
-            _fail("ROUTE_AUTHORED_TRACK_SOCKETS_MISSING")
-            return
-        # Train travels toward increasing Z from Malinovka to Petrovshchina.
-        # 800 m between socket centres; actual distance is kept in metadata.
-        var spacing := 800.0
-        next_station.position = departure.global_position + Vector3(0,0,spacing) - arrival.position
-        var from_z := departure.global_position.z
-        var to_z := arrival.global_position.z
-        if absf(to_z - from_z - spacing) > 0.01:
-            _fail("ROUTE_STATION_SOCKET_ALIGNMENT_FAILED")
-            return
-        next_station.set_meta("metro_route_from", "malinovka")
-        next_station.set_meta("metro_route_distance_m", spacing)
-    if selected_station_id == "malinovka":
         menu.world_load_progress(2,6,"Подготовка четырёх вагонов V106")
         var train_source: String = str(config.train_scene)
         if ResourceLoader.load_threaded_request(train_source) != OK:
@@ -223,18 +195,6 @@ func _launch(selected: Dictionary) -> void:
     player.initialize(self,rules.walking)
     camera = Camera3D.new()
     player.eye.add_child(camera)
-    if selected_station_id == "malinovka" and is_instance_valid(next_station) and is_instance_valid(consist):
-        var from_socket := station.get_node_or_null("Connections/Entry") as Marker3D
-        var to_socket := next_station.get_node_or_null("Connections/Exit") as Marker3D
-        if from_socket == null or to_socket == null:
-            _fail("ROUTE_TUNNEL_SOCKETS_MISSING")
-            return
-        interstation_tunnel = RouteTunnel.new()
-        interstation_tunnel.name = "MalinovkaPetrovshchinaTunnel"
-        interstation_tunnel.center_x = from_socket.global_position.x
-        world.add_child(interstation_tunnel)
-        interstation_tunnel.set_route_limits(from_socket.global_position.z + 16.0, to_socket.global_position.z - 16.0)
-        interstation_tunnel.configure(consist, AABB(Vector3(-2,-2,-85), Vector3(4,5,170)), camera)
     menu.world_load_progress(4,6,"Проверка безопасного появления на платформе")
     var spawn: Dictionary = await _safe_spawn()
     if cancelled:
@@ -475,8 +435,6 @@ func _discard() -> void:
         world.get_parent().remove_child(world)
         world.queue_free()
     consist = null
-    next_station = null
-    interstation_tunnel = null
     world = null
     station = null
     player = null
