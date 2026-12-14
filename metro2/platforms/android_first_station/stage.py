@@ -41,6 +41,11 @@ def stage():
             return relative in excluded or original in excluded or name.endswith(('.md','.py')) or name in ['.git','.godot']
         return [n for n in names if skipped(n)]
     shutil.copytree(station, TARGET / 'modules/stations/malinovka', ignore=ignore)
+    # Independent existing Petrovshchina station: preserve its authored module.
+    petrovshchina = REPO / 'metro2/modules/stations/petrovshchina'
+    require((petrovshchina / 'petrovshchina.tscn').is_file(), 'PETROVSHCHINA_SOURCE_MISSING')
+    shutil.copytree(petrovshchina, TARGET / 'modules/stations/petrovshchina',
+                    ignore=shutil.ignore_patterns('*.md', '*.py', '.godot'))
     # TZ93: Android-only first-track stop and mirror; the pinned source station
     # and its second track, exit stairs, tunnel mouths and platform stay intact.
     staged_station = TARGET / 'modules/stations/malinovka/malinovka.gd'
