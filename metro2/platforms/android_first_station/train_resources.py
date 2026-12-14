@@ -109,6 +109,17 @@ def stage_train(target, repository):
                         pending.append('assets/signage_v54/moscow_line.svg')
         if PurePosixPath(path).suffix in TEXT:
             text = payload.decode()
+            if path == 'scripts/depot/goodmix_restore.gd':
+                # The original dark Goodmix faces may be split into several
+                # meshes; the authored upright print replaces every old face.
+                anchor = '        if not found.end:'
+                if text.count(anchor) != 1:
+                    raise RuntimeError('GOODMIX_RESTORE_SOURCE_CONFLICT')
+                text = text.replace(anchor, '''        for old_face in car.find_children("*","MeshInstance3D",true,false):
+            var label := str(old_face.name).to_lower()
+            if label.contains("goodmix") and not label.contains("frame"):
+                old_face.hide()
+''' + anchor, 1)
             if path == 'scripts/v106_four_cars_preview.gd':
                 # Only this staged static APK omits the optional line INFO service.
                 # Native model assembly, doors, cab, decorations and lighting are unchanged.
