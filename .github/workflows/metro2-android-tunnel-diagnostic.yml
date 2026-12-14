@@ -2,7 +2,7 @@ name: Metro2 Android TZ96 native tunnel diagnostic
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/tz96-tunnel-loader-diagnostic
+      - feature/metro2-auto/integration/tz96-tunnel-readiness-fix
     paths:
       - .github/workflows/metro2-android-tunnel-diagnostic.yml
       - metro2/platforms/android_first_station/**
