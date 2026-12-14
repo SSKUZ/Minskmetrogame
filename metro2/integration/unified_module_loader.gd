@@ -318,6 +318,7 @@ func _canonical(id: String) -> Dictionary:
             if selector.has(key) and selector[key] != next_selector[key]: return _failure(id, "RESOLVING", "ALIAS_SELECTOR_CONFLICT", key)
             selector[key] = next_selector[key]
         id = str(entry.get("target", ""))
+    return _failure(id, "RESOLVING", "ALIAS_RESOLUTION_FAILED", id)
 
 func _prepare(id: String) -> Dictionary:
     var entry: Dictionary = _registry[id]
@@ -427,6 +428,7 @@ func _load_resource(id: String) -> Dictionary:
         if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS: return _failure(id, "LOADING", "RESOURCE_LOAD_FAILED", path)
         _sample(id, "LOADING", float(measured[0]) if not measured.is_empty() else 0.0, 1.0 if not measured.is_empty() else null, "resources")
         await get_tree().process_frame
+    return _failure(id, "LOADING", "RESOURCE_LOAD_FAILED", path)
 
 func release_module(owner_token: String) -> Dictionary:
     while _busy: await get_tree().process_frame
