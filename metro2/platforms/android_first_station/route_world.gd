@@ -130,7 +130,11 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         branch.transform = socket.transform*Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
         node.add_child(branch)
         var binding: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://platforms/android_first_station/depot_connection.json"))
-        Portal.new().build_connector(branch,provider,binding,samples,width,top)
+        var geometry := Portal.new()
+        geometry.build_connector(branch,provider,binding,samples,width,top)
+        # Native sections use +X on first track. The -Z exit basis reverses X;
+        # use the same authored mirroring operation as the station connectors.
+        geometry.mirror_children(branch)
         provider.free()
     elif id=="v106":
         var started: int = Time.get_ticks_msec()

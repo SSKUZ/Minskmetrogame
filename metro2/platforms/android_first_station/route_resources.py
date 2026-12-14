@@ -47,6 +47,34 @@ def stage_route(target, repository):
             out.write_bytes(git('show',commit+':'+name))
     copy_scope(DEPOT,'modules/depots/depot_malinovka')
     copy_scope(CONNECTOR,'modules/tunnel_connector')
+    # Android-only contact-rail alignment. Running rails, gauge, switches and
+    # all independent depot source geometry remain unchanged.
+    depot_script = target/'modules/depots/depot_malinovka/depot_malinovka.gd'
+    depot_text = depot_script.read_text()
+    require(depot_text.count('x-1.50') == 2, 'DEPOT_CONTACT_SIDE_INTERFACE_CONFLICT')
+    depot_text = depot_text.replace('x-1.50','x+1.48')
+    depot_text = depot_text.replace('Vector3(x+side*1.52,',
+        'Vector3(x+side*(1.48 if is_equal_approx(x,0.992) else 1.52),')
+    depot_script.write_text(depot_text)
+    # Existing recorded announcements; no synthetic audio or PCM duplicates.
+    catalog = json.loads(git('show','HEAD:metro2/audio/data/audio_catalog.json'))
+    selected = {'voice_1_045','voice_1_051','voice_1_086','voice_1_092','voice_1_020'}
+    assets = [item for item in catalog['assets'] if item['event_id'] in selected]
+    require({item['event_id'] for item in assets} == selected, 'ROUTE_INFO_RECORDINGS_MISSING')
+    for item in assets:
+        require(not item.get('playback_segments'), 'ROUTE_INFO_REQUIRES_PREPARED_RECORDING: '+item['event_id'])
+        path = item.get('prepared_resource',item['resource'])
+        require(path.startswith('res://audio/'), 'ROUTE_INFO_RESOURCE_PATH_INVALID')
+        dest = target/path[6:]
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_bytes(git('show','HEAD:metro2/'+path[6:]))
+    save(target/'audio/data/android_route_catalog.json',{
+        'assets':assets,
+        'route_events':{'malinovka|arrival|forward':'voice_1_051',
+                        'malinovka|next_station|forward':'voice_1_086',
+                        'petrovshchina|arrival|forward':'voice_1_045',
+                        'petrovshchina|next_station|forward':'voice_1_092'},
+        'service_notice_events':['voice_1_020']})
     for path in ('modules/tunnels/tunnel_section_16m.tscn','modules/tunnels/tunnel_section_16m.gd',
                  'modules/tunnels/tunnel_parameters.json','modules/tunnels/materials'):
         copy_scope(TUNNEL,path)
@@ -100,7 +128,23 @@ def stage_route(target, repository):
             # Keep the authored 2 m lining rings when using the native TZ69
             # geometry bank. Omitting this step reverted the arch to its coarse
             # original profile during Android-only CI resource generation.
-            text = text.replace('    super._ready()','    _prepare_bank()\n    _subdivide_lining()',1)
+            text = text.replace('    super._ready()','    _prepare_bank()\n    _android_detail_ready = true',1)
+            require(text.count(']: shell.add_vertex(vertex)')==1, 'TUNNEL_LINING_UV_INTERFACE_CONFLICT')
+            # Preserve UVs/tangents when retessellating the native lining.
+            text = text.replace(']: shell.add_vertex(vertex)',
+                ']:\n                shell.set_uv(Vector2(vertex.z,vertex.y+absf(vertex.x)))\n                shell.add_vertex(vertex)')
+            text = text.replace('    _shell=shell.commit()','    shell.generate_tangents()\n    _shell=shell.commit()',1)
+            text += '''
+var _android_detail_ready := false
+
+func _new_section() -> Node3D:
+    var section: Node3D = super._new_section()
+    if _android_detail_ready:
+        # Use the approved native technical variant, including its cable trays,
+        # cabinets, junction boxes, service doors and complete lining.
+        _variant(section,"E",16.0)
+    return section
+'''
         if path=='modules/line/static_resource_store.gd':
             start = text.index('func _download(')
             end = text.index('func _read_embedded_archive(',start)
@@ -148,8 +192,17 @@ def stage_route(target, repository):
     for id in ('malinovka','petrovshchina'):
         binding = json.loads((target/f'modules/stations/{id}/tunnel_connections.json').read_text())
         markers = json.loads((target/f'modules/stations/{id}/operational_markers.json').read_text())
-        north = next(s for s in binding['sockets'] if s['id']=='Track1North')['position']
-        south = next(s for s in binding['sockets'] if s['id']=='Track1South')['position']
+        sockets = json.loads((target/'native_station_connections.json').read_text())['stations'][id]
+        # Entry and Exit are authored first-track route markers, not inferred
+        # cardinal names. Keep the existing station transform and leading cab.
+        south = sockets['Entry']
+        north = sockets['Exit']
+        require(south[2] > north[2] and south[0] == north[0],
+                'ROUTE_FIRST_TRACK_DIRECTION_CONFLICT: '+id)
+        for marker,position in [('Track1South',south),('Track1North',north)]:
+            actual = next(item for item in binding['sockets'] if item['id']==marker)
+            require(actual['position'] == position,
+                    'ROUTE_CONNECTOR_SOCKET_CONFLICT: '+id+'/'+marker)
         extent = float(binding['connector_length_m'])+section
         stop = next(s for s in markers['stops'] if s['track']==1 and s['direction_z']==-1)['train_root_stop_z']
         if id=='malinovka':
@@ -194,7 +247,7 @@ def make_registry(target):
     current = os.environ['GITHUB_SHA']
     sources = {'android':{'commit':current},'v106':{'commit':'5f38d0966e6a0f5efb87a7f120d6f3ef4164df20'},
                'malinovka':{'commit':'7da95421ec5a6da8ba925c27b4bedffffc3d4e06'},
-               'petrovshchina':{'commit':BASE},'depot_malinovka':{'commit':DEPOT},'native_tunnel':{'commit':TUNNEL},'connector':{'commit':CONNECTOR}}
+               'petrovshchina':{'commit':'fedacc8322c0aff44799dfe449d090166f75afd2'},'depot_malinovka':{'commit':DEPOT},'native_tunnel':{'commit':TUNNEL},'connector':{'commit':CONNECTOR}}
     specs = {'malinovka':('malinovka','modules/stations/malinovka/malinovka.tscn'),
              'petrovshchina':('petrovshchina','modules/stations/petrovshchina/petrovshchina.tscn'),
              'depot_malinovka':('depot_malinovka','modules/depots/depot_malinovka/depot_malinovka.tscn'),

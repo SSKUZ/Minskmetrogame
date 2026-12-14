@@ -10,6 +10,9 @@ const MENU := "res://modules/startup_main_menu/startup_main_menu.tscn"
 var active_route: Node3D
 var route_role := "passenger"
 var route_status: Label
+var route_hud: VBoxContainer
+var route_speed: Label
+var route_location: Label
 var config: Dictionary
 var menu: Node3D
 var world: Node3D
@@ -360,6 +363,12 @@ func _control_layout() -> void:
     joystick.position = Vector2(inset.x+24,viewport.y-side-inset.w-24)
     joystick.size = Vector2(side,side)
     return_button.position = Vector2(viewport.x-inset.z-214,inset.y+24)
+    if is_instance_valid(route_status):
+        route_status.position = Vector2(inset.x+20,viewport.y-inset.w-72)
+        route_status.size.x = maxf(120,viewport.x-inset.x-inset.z-40)
+    if is_instance_valid(route_hud):
+        route_hud.position = Vector2(inset.x+16,inset.y+14)
+        route_hud.size.x = maxf(120,viewport.x-inset.x-inset.z-250)
 
 func _unhandled_input(event: InputEvent) -> void:
     if not playing: return
@@ -588,6 +597,9 @@ func _launch_route(selected: Dictionary) -> void:
         return
     consist = loaded.instance
     active_route.train = consist
+    if not consist.info_binding.initialize_audio():
+        _fail("ROUTE_ANNOUNCER_RESOURCES_NOT_READY")
+        return
     player = Player.new()
     world.add_child(player)
     player.initialize(self,rules.walking)
@@ -640,9 +652,13 @@ func _launch_route(selected: Dictionary) -> void:
     route_status = Label.new()
     # Keep route messages below the native cab HUD; the top-left area belongs to speed and controls.
     route_status.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-    route_status.position = Vector2(20,-110)
+    route_status.position = Vector2(20,-72)
+    route_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    route_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     route_status.add_theme_font_size_override("font_size",16)
     controls.add_child(route_status)
+    _build_route_hud()
+    _control_layout()
     if mode=="driver": joystick.hide()
     active_route.streamer.register_player(player)
     menu.world_load_progress(6,8,"Подготовка следующей станции — Петровщина")
@@ -668,3 +684,22 @@ func _launch_route(selected: Dictionary) -> void:
     active_route.ready_for_service = true
     consist.service_ready = true
     notice("Депо Малиновка → Малиновка → Петровщина" if mode=="driver" else "Войдите в вагон. Отправление после посадки")
+
+func _build_route_hud() -> void:
+    route_hud = VBoxContainer.new()
+    route_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    route_hud.add_theme_constant_override("separation",4)
+    controls.add_child(route_hud)
+    route_speed = Label.new()
+    route_speed.add_theme_font_size_override("font_size",22)
+    route_hud.add_child(route_speed)
+    route_location = Label.new()
+    route_location.add_theme_font_size_override("font_size",16)
+    route_location.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    route_hud.add_child(route_location)
+
+func _process(_delta: float) -> void:
+    if not playing or not is_instance_valid(active_route) or not is_instance_valid(route_hud): return
+    route_speed.text = "%.0f км/ч" % (absf(consist.speed)*3.6)
+    var info: Dictionary = consist.info_binding.passenger_information()
+    route_location.text = "%s\n→ %s" % [str(info.get("current_station","")),str(info.get("next_station",""))]

@@ -28,6 +28,10 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
             ancestor.show()
         ancestor = ancestor.get_parent()
     super._attach_fourth_car(third_car,third_bounds)
+    # The deferred fourth-car assembly adds native cab buttons and diagnostics
+    # after _install_inspection_ui; suppress those duplicates as well.
+    for child in _ui_layer.get_children():
+        if child is CanvasItem and child!=_flight_ui: child.hide()
     for node in hidden: node.hide()
     _ui_layer.hide()
     camera.clear_current()
@@ -47,11 +51,10 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
 
 func _install_inspection_ui() -> void:
     # Restore the approved native touch controller, door and informator overlay.
+    # Only the native mobile cab deck belongs in the Android game.
+    # Standalone inspector widgets and their diagnostics remain in their source.
     for child in _ui_layer.get_children():
-        if child is HBoxContainer and (child.name=="ViewModes" or child.get_child_count()==2):
-            child.hide()
-        if child is VBoxContainer and child.name=="CameraMovement":
-            child.hide()
+        if child is CanvasItem: child.hide()
     _flight_ui=preload("res://scripts/depot/mobile_inspection_ui.gd").new()
     _ui_layer.add_child(_flight_ui)
     _flight_ui.call("initialize",self)
@@ -61,7 +64,11 @@ func _install_inspection_ui() -> void:
 func _decorate_consist() -> void:
     preload("res://scripts/depot/saloon_advertising_v46.gd").decorate(self,train,door_system)
     preload("res://scripts/depot/saloon_realism_v49.gd").apply(train,door_system)
-    preload("res://scripts/depot/goodmix_restore.gd").apply(train)
+    # Retire only the obsolete Goodmix faces; preserve every other advertisement.
+    for car in train.get_children():
+        for node in car.find_children("*","MeshInstance3D",true,false):
+            if str(node.name).to_lower().contains("goodmix"):
+                node.hide()
 
 func assigned_cab_direction() -> int:
     return 1 # One departure trip toward -Z; reversor manoeuvres do not swap trips.
