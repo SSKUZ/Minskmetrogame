@@ -60,6 +60,14 @@ def stage():
                  'modules/gameplay/gameplay_rules.json','modules/line/build_budget.gd',
                  'scripts/passengers/passenger_navigation.gd','viewers/inspection_camera.gd','viewers/flight_joystick.gd']:
         copy(path, 'walking-source')
+    # Android-only walking speed: preserve the published gameplay module.
+    gameplay_rules = TARGET / 'modules/gameplay/gameplay_rules.json'
+    gameplay_data = json.loads(gameplay_rules.read_text())
+    walking_rules = gameplay_data['walking']
+    require(isinstance(walking_rules.get('speed'), (int, float)) and walking_rules['speed'] > 0,
+            'ANDROID_WALK_SPEED_SOURCE_INVALID')
+    walking_rules['speed'] = round(float(walking_rules['speed']) * 1.5, 6)
+    gameplay_rules.write_text(json.dumps(gameplay_data, ensure_ascii=False, indent=2) + '\n')
     copy('integration/safe_spawn_validator.gd','.')
     from train_resources import stage_train
     stage_train(TARGET, REPO)
