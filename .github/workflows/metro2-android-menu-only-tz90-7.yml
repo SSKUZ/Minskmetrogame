@@ -5,8 +5,10 @@ on:
       - feature/metro2-auto/integration/android-first-full-route-tz96
       - feature/metro2-auto/integration/android-tz96-parse-fix
       - feature/metro2-auto/integration/android-tz96-tunnel-mesh-ci
+      - feature/metro2-auto/integration/android-tz96-base-coverage-fix
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
+      - metro2/modules/line/line_tunnel.gd
       - metro2/platforms/android_first_station/**
       - metro2/integration/safe_spawn_validator.gd
       - metro2/integration/unified_module_loader.gd
