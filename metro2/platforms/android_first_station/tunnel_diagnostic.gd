@@ -63,7 +63,18 @@ func _process(_delta: float) -> void:
         label.text = "SUCCESS: base_ready = true; %d/%d tiles" % [count,total]
         return
     if Time.get_ticks_msec()-started > 60000:
-        _fail("TIMEOUT: base_ready=false; tiles=%d/%d; pool=%d; coverage=%s" % [count,total,pool,str(tunnel._base_coverage.size())])
+        var uncovered: Array[String] = []
+        for slot in tunnel._base_required_slots:
+            if not bool(tunnel._base_coverage.get(slot, false)):
+                uncovered.append(str(slot))
+        var missing: Array[String] = []
+        for key in tunnel._base_wanted:
+            if not tunnel._base_active.has(key):
+                missing.append(str(key))
+        _fail("TIMEOUT: tiles=%d/%d pool=%d pool_ready=%s busy=%s required=%d uncovered=%s missing=%s" % [
+            count, total, pool, str(tunnel._pool_ready), str(tunnel._base_busy),
+            tunnel._base_required_slots.size(), ",".join(uncovered), ",".join(missing)
+        ])
 
 func _fail(reason: String) -> void:
     finished = true
