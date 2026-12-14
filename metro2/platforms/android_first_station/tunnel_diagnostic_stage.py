@@ -24,9 +24,10 @@ for item in (root/"modules/line").iterdir():
     '[gd_scene load_steps=2 format=3]\n'
     '[ext_resource type="Script" path="res://platforms/android_first_station/tunnel_diagnostic.gd" id="1"]\n'
     '[node name="TunnelDiagnostic" type="Node3D"]\nscript = ExtResource("1")\n')
+(platform/'diagnostic_icon.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#184060"/></svg>')
 project = root/"project.godot"
 text = project.read_text()
-text = re.sub(r'config/icon="[^"]*"\n','',text)
+text = re.sub(r'config/icon="[^"]*"', 'config/icon="res://platforms/android_first_station/diagnostic_icon.svg"',text)
 text = text.replace('res://platforms/android_first_station/main.tscn',
                     'res://platforms/android_first_station/tunnel_diagnostic.tscn')
 project.write_text(text)
