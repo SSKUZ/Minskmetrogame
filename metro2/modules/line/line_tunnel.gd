@@ -166,12 +166,14 @@ func _pump() -> void:
 func _index_base() -> void:
     _base_slots.clear()
     _base_coverage.clear()
+    var base_upper: float=-INF
     # A prepared span can straddle a 16 m boundary. Register its overlap
     # with every touched slot, not only the slot containing its midpoint.
     for key in base_spans:
         var desc: Dictionary=base_spans[key]
         var low: float=float(desc.low)
         var high: float=float(desc.high)
+        base_upper=maxf(base_upper,high)
         if high<=low: continue
         for slot in range(floori(low/16.0),ceili(high/16.0)):
             if not _base_slots.has(slot): _base_slots[slot]=[]
@@ -180,7 +182,7 @@ func _index_base() -> void:
         var keys: Array=_base_slots[slot]
         keys.sort_custom(func(a: String,b: String): return float(base_spans[a].low)<float(base_spans[b].low))
         var slot_low: float=maxf(float(slot)*16.0,path.lower_z)
-        var slot_high: float=minf(float(slot+1)*16.0,float(path.upper_z))
+        var slot_high: float=minf(float(slot+1)*16.0,base_upper)
         var cursor: float=slot_low
         var complete: bool=slot_high>slot_low
         for key in keys:
