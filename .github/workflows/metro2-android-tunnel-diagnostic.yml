@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/metro2-android-tunnel-diagnostic.yml
       - metro2/platforms/android_first_station/**
+      - metro2/modules/line/line_tunnel.gd
       - metro2/integration/safe_spawn_validator.gd
       - metro2/integration/unified_module_loader.gd
 permissions:
