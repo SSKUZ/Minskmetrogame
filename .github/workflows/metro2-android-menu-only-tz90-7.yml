@@ -6,6 +6,7 @@ on:
       - feature/metro2-auto/integration/android-tz95-warning-surface-fix
       - feature/metro2-auto/integration/android-walk-speed-150
       - feature/metro2-auto/integration/android-petrovshchina-station
+      - feature/metro2-auto/integration/android-first-interstation-tunnel
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
@@ -24,6 +25,7 @@ jobs:
             .github/workflows/metro2-android-menu-only-tz90-7.yml
             metro2/platforms/android_first_station
             metro2/modules/stations/petrovshchina
+            metro2/scripts/tunnel_lightweight_straight.gd
             metro2/scripts/v106_warning_stickers.gd
             metro2/platforms/android/export_presets.cfg
             metro2/integration/safe_spawn_validator.gd
