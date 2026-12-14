@@ -1,0 +1,162 @@
+name: Metro2 Android TZ96 native tunnel diagnostic
+on:
+  push:
+    branches:
+      - feature/metro2-auto/integration/tz96-tunnel-loader-diagnostic
+    paths:
+      - .github/workflows/metro2-android-tunnel-diagnostic.yml
+      - metro2/platforms/android_first_station/**
+      - metro2/integration/safe_spawn_validator.gd
+      - metro2/integration/unified_module_loader.gd
+permissions:
+  contents: write
+jobs:
+  malinovka_apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout TZ96 integration and Android configuration
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/workflows/metro2-android-tunnel-diagnostic.yml
+            metro2/platforms/android_first_station
+            metro2/modules/stations/petrovshchina
+            metro2/scripts/v106_warning_stickers.gd
+            metro2/platforms/android/export_presets.cfg
+            metro2/integration/safe_spawn_validator.gd
+            metro2/integration/unified_module_loader.gd
+          sparse-checkout-cone-mode: false
+      - name: Checkout approved responsive menu and all ten loading photos
+        uses: actions/checkout@v4
+        with:
+          ref: 389cc5762bf1867e8ae0143902c7e76b8ca78cd2
+          path: menu-source
+          sparse-checkout: metro2/modules/startup_main_menu
+          sparse-checkout-cone-mode: false
+      - name: Checkout currently published Malinovka with TZ76.1 policy (station unchanged)
+        uses: actions/checkout@v4
+        with:
+          ref: 7da95421ec5a6da8ba925c27b4bedffffc3d4e06
+          path: station-source
+          sparse-checkout: metro2/modules/stations/malinovka
+          sparse-checkout-cone-mode: false
+      - name: Checkout native walking interfaces without trains or NPC scenes
+        uses: actions/checkout@v4
+        with:
+          ref: 40fa188132484db90cce6a7163077f98d5e2fad6
+          path: walking-source
+          sparse-checkout: |
+            metro2/modules/gameplay/player_controller.gd
+            metro2/modules/gameplay/world_geometry.gd
+            metro2/modules/gameplay/walk_lite.gd
+            metro2/modules/gameplay/station_seating.gd
+            metro2/modules/gameplay/gameplay_rules.json
+            metro2/modules/line/build_budget.gd
+            metro2/scripts/passengers/passenger_navigation.gd
+            metro2/viewers/inspection_camera.gd
+            metro2/viewers/flight_joystick.gd
+          sparse-checkout-cone-mode: false
+      - name: Stage original station, four-car V106 dependency closure and approved menu
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/android
+          python3 metro2/platforms/android_first_station/stage.py 2>&1 | tee build/android/stage.log
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Install official Godot 4.3 editor and native Android template
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot43" "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.config/godot"
+          cd "$RUNNER_TEMP/godot43"
+          base='https://github.com/godotengine/godot-builds/releases/download/4.3-stable'
+          curl --fail --location --retry 3 "$base/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
+          curl --fail --location --retry 3 "$base/Godot_v4.3-stable_export_templates.tpz" -o templates.tpz
+          unzip -q godot.zip
+          unzip -p templates.tpz templates/android_debug.apk > "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          echo "$RUNNER_TEMP/godot43" >> "$GITHUB_PATH"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/menu-debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$RUNNER_TEMP/menu-debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - name: Mandatory Godot resource import (no scene or gameplay launch)
+        run: |
+          set -euo pipefail
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/import.log 2>&1 || { cat build/android/import.log; exit 1; }
+          if grep -E 'SCRIPT ERROR:|ERROR:' build/android/import.log; then exit 1; fi
+      - name: Compile the existing native tunnel resources for the selected route
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Godot 4.3 headless uses the dummy renderer, which cannot expose
+          # PrimitiveMesh surfaces needed by the existing static resource compiler.
+          # Use software OpenGL under a virtual display: resource compilation only,
+          # without opening or testing any game or scene.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+          LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --audio-driver Dummy --rendering-method gl_compatibility --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
+          if grep -E 'SCRIPT ERROR:|ERROR:' build/android/tunnel-resources.log; then exit 1; fi
+          python3 metro2/platforms/android_first_station/route_resources.py finalize
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/final-import.log 2>&1 || { cat build/android/final-import.log; exit 1; }
+          if grep -E 'SCRIPT ERROR:|ERROR:' build/android/final-import.log; then exit 1; fi
+      - name: Keep only native tunnel resources and original runtime dependencies
+        run: |
+          set -euo pipefail
+          python3 metro2/platforms/android_first_station/tunnel_diagnostic_stage.py
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/diagnostic-import.log 2>&1 || { cat build/android/diagnostic-import.log; exit 1; }
+          if grep -E 'SCRIPT ERROR:|ERROR:' build/android/diagnostic-import.log; then cat build/android/diagnostic-import.log; exit 1; fi
+      - name: Export signed native ARM64 tunnel diagnostic APK
+        run: |
+          set -euo pipefail
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Tunnel-Diagnostic-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Tunnel-Diagnostic-ARM64.apk
+          test "$(stat -c%s build/android/MinskMetro2-Tunnel-Diagnostic-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
+          sha256sum build/android/MinskMetro2-Tunnel-Diagnostic-ARM64.apk > build/android/SHA256SUMS.txt
+      - name: Publish freshly packaged APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MinskMetro2-Tunnel-Diagnostic-ARM64
+          path: |
+            build/android/*.apk
+            build/android/SHA256SUMS.txt
+            build/android/v106-resources.json
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+      - name: Publish direct diagnostic APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="tz96-tunnel-diagnostic-${GITHUB_SHA:0:12}"
+          gh release create "$tag" "build/android/MinskMetro2-Tunnel-Diagnostic-ARM64.apk" "build/android/SHA256SUMS.txt" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Минское метро 2.0 — Tunnel Loader Diagnostic" \
+            --notes "Small Android diagnostic using original native LineTunnel and compiled local tunnel resources. No full train or station models. Device run not performed by CI." --prerelease
+      - name: Save export logs only on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MinskMetro2-Tunnel-Diagnostic-logs-${{ github.sha }}
+          path: build/android/*.log
+          if-no-files-found: warn
+
+
+
