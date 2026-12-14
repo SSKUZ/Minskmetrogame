@@ -6,6 +6,7 @@ on:
       - feature/metro2-auto/integration/android-tz96-parse-fix
       - feature/metro2-auto/integration/android-tz96-tunnel-mesh-ci
       - feature/metro2-auto/integration/android-tz96-base-coverage-fix
+      - feature/metro2-auto/integration/android-tz96-feedback-fixes
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/modules/line/line_tunnel.gd
