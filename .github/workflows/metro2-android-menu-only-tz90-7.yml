@@ -113,7 +113,7 @@ jobs:
           # without opening or testing any game or scene.
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-          LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
+          LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/tunnel-resources.log; then exit 1; fi
           python3 metro2/platforms/android_first_station/route_resources.py finalize
           Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/final-import.log 2>&1 || { cat build/android/final-import.log; exit 1; }
