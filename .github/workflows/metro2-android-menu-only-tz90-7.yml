@@ -3,10 +3,12 @@ on:
   push:
     branches:
       - feature/metro2-auto/integration/android-first-full-route-tz96
+      - feature/metro2-auto/integration/android-tz96-parse-fix
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
       - metro2/integration/safe_spawn_validator.gd
+      - metro2/integration/unified_module_loader.gd
 permissions:
   contents: write
 jobs:
@@ -24,6 +26,7 @@ jobs:
             metro2/scripts/v106_warning_stickers.gd
             metro2/platforms/android/export_presets.cfg
             metro2/integration/safe_spawn_validator.gd
+            metro2/integration/unified_module_loader.gd
           sparse-checkout-cone-mode: false
       - name: Checkout approved responsive menu and all ten loading photos
         uses: actions/checkout@v4
