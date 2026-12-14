@@ -63,9 +63,13 @@
   "route_motion_controller": "res://modules/line/line_train.gd",
   "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
   "route_no_network_required": true,
-  "integration_task": "TZ97",
-  "integration_base": "02ce6326b9e66196e0b4a87ecbe6f7f0b4c40206",
-  "driver_camera_fov_degrees": 72,
-  "route_direction_source": "Connections/Entry -> Connections/Exit; native -Z",
-  "informator_catalog": "res://audio/data/android_route_catalog.json"
+  "integration_task": "TZ98",
+  "integration_base": "ab58c06dd7c213d50c03fadc7c080565a46af6ae",
+  "driver_camera_fov_degrees": 60,
+  "route_direction_source": "180 degree station frames; native Track2North -> Track2South; world -Z",
+  "informator_catalog": "res://audio/data/android_route_catalog.json",
+  "driver_camera_fov_axis": "horizontal_KEEP_WIDTH",
+  "service_brake_multiplier": 2,
+  "emergency_brake_multiplier": 1,
+  "station_frame_validation_status": "PENDING_DEVICE_REVIEW"
 }

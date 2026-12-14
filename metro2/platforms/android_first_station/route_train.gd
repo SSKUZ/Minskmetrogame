@@ -12,7 +12,8 @@ func _ready() -> void:
     camera.clear_current()
     _ui_layer.hide()
     # The driver view is a fixed, natural perspective rather than a wide inspector lens.
-    _cab_fov = 72.0
+    _cab_fov = 60.0
+    camera.keep_aspect = Camera3D.KEEP_WIDTH
     camera.fov = _cab_fov
 
 func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
@@ -89,8 +90,14 @@ func _update_camera() -> void:
             camera.global_transform = line.host.player.eye.global_transform
         return
     super._update_camera()
-    if camera_mode=="cabin" and is_instance_valid(camera):
-        camera.fov = 72.0
+    if is_instance_valid(camera):
+        # Godot fov is horizontal only with KEEP_WIDTH. Lock the cab to 60
+        # horizontal degrees on phones/tablets without changing passenger view.
+        if camera_mode=="cabin":
+            camera.keep_aspect = Camera3D.KEEP_WIDTH
+            camera.fov = 60.0
+        else:
+            camera.keep_aspect = Camera3D.KEEP_HEIGHT
 
 func _zoom_view(ratio: float) -> void:
     # Cab zoom is configured once, not altered by pinch gestures in a trip.

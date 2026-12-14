@@ -73,7 +73,10 @@ func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -
         node.line = self
     elif id in ["malinovka","petrovshchina"]:
         var index: int = 0 if id=="malinovka" else 1
-        node.position.z = float(stations[index].root_z)
+        var datum: Dictionary = layout.station_datums[id]
+        var offset: Array = datum.placement_origin_local
+        node.transform = Transform3D(Basis(Vector3.UP,deg_to_rad(float(datum.placement_yaw_degrees))),
+            Vector3(float(offset[0]),float(offset[1]),float(stations[index].root_z)+float(offset[2])))
     return node
 
 func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary) -> Dictionary:
@@ -106,9 +109,21 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         if not navigation.read_prepared(data.navigation,node.global_transform):
             return {"ready":false,"error":{"code":"PLATFORM_NAVIGATION_INVALID","message":id}}
         platform_data[index] = {"navigation":navigation,"node":node}
-        var marker := node.get_node_or_null("Connections/Track1NoseStop") as Node3D
-        if marker!=null and marker.has_meta("train_root_stop_z"):
-            stations[index].stop_z = float(stations[index].root_z)+float(marker.get_meta("train_root_stop_z"))
+        # Active trip now uses native track 2 in the rotated station. Store
+        # the train REFERENCE stop with the same full transform as its sockets.
+        # Do not reuse the old native track-1 marker after rotating architecture.
+        var datum: Dictionary = layout.station_datums[id]
+        var route_stop := Marker3D.new()
+        route_stop.name = "AndroidRouteReferenceStop"
+        route_stop.position = Vector3((node.get_node("Connections/"+str(datum.entry_socket)) as Node3D).position.x,0,float(datum.native_train_root_stop_z))
+        route_stop.set_meta("native_track",int(datum.active_native_track))
+        route_stop.set_meta("native_direction_z",int(datum.active_native_direction_z))
+        node.get_node("Connections").add_child(route_stop)
+        stations[index].stop_z = route_stop.global_position.z
+        var route_entry := node.get_node("Connections/"+str(datum.entry_socket)) as Node3D
+        var route_exit := node.get_node("Connections/"+str(datum.exit_socket)) as Node3D
+        if route_entry.global_position.z<=route_exit.global_position.z or absf(route_stop.global_position.x-0.992)>0.001:
+            return {"ready":false,"error":{"code":"ROTATED_STATION_ROUTE_FRAME_CONFLICT","message":id}}
         if not await host.walking.prepare_region(node,node.get_node("PassengerAnchors/PlatformCentre").global_position,18.0):
             return {"ready":false,"error":{"code":"WALKING_REGION_FAILED","message":id}}
     elif id=="depot_malinovka":

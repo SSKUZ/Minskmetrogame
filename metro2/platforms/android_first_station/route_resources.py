@@ -113,6 +113,11 @@ def stage_route(target, repository):
             # The catalogue is a dispatcher, not a request for every station.
             text = text[:text.index('const SCENES')] + text[text.index('const StaticStation'):]
             text = text.replace('const StaticStation', 'const SCENES := {"malinovka":"res://modules/stations/malinovka/malinovka.tscn","petrovshchina":"res://modules/stations/petrovshchina/petrovshchina.tscn"}\nconst StaticStation',1)
+        if path=='scripts/v106_four_cars_preview.gd':
+            before = '        speed = maxf(speed-dt*SERVICE_BRAKE_DECEL*brake_request*adhesion,0.0)'
+            require(text.count(before)==1, 'V106_SERVICE_BRAKE_INTERFACE_CONFLICT')
+            text = text.replace(before,'''        var service_gain: float = 1.0 if is_instance_valid(cab_runtime) and bool(cab_runtime.emergency) else 2.0
+        speed = maxf(speed-dt*SERVICE_BRAKE_DECEL*service_gain*brake_request*adhesion,0.0)''',1)
         if path=='modules/line/line_train.gd':
             text = text.replace('const LineInfo = preload("res://modules/line/line_info.gd")','')
             text = text.replace('return LineInfo.new()','return null # The route adapter supplies its explicit cab state port.')
@@ -146,6 +151,11 @@ func _new_section() -> Node3D:
     return section
 '''
         if path=='modules/line/static_resource_store.gd':
+            # Embedded resources work offline on native Android as well as Web.
+            gate = '    if not OS.has_feature("web"):'
+            require(text.count(gate)==1, 'ANDROID_EMBEDDED_ARCHIVE_GATE_CONFLICT')
+            text = text.replace(gate,
+                '    if not OS.has_feature("web") and str(archive.get("embedded_path","")).is_empty():',1)
             start = text.index('func _download(')
             end = text.index('func _read_embedded_archive(',start)
             text = text[:start]+'''func _download(info: Dictionary, reference: WeakRef) -> PackedByteArray:
@@ -173,6 +183,13 @@ func _new_section() -> Node3D:
     compiler = git('show','HEAD:metro2/tools/automated_deploy/static_world/prebuild.gd').decode()
     compiler = compiler.replace('load("res://modules/line/line_path.gd").new()','load("res://platforms/android_first_station/route_path.gd").new()')
     compiler = compiler.replace('ceili(96.0/16.0)','ceili(route.upper_z/16.0)').replace('minf(float(slot+1)*16.0,96.0)','minf(float(slot+1)*16.0,route.upper_z)')
+    # The native module replaces the old rail mesh and hides its round shell
+    # when technical lining is used. Classify the ACTUAL native replacements
+    # into the existing base pool, not only the legacy resource identities.
+    old_meshes = 'if mesh==builder._shell or mesh==builder._floor or mesh==builder._rail or (mesh is ArrayMesh and mesh in builder._contact_meshes):'
+    require(compiler.count(old_meshes)==1, 'NATIVE_TUNNEL_BASE_CLASSIFICATION_CONFLICT')
+    compiler = compiler.replace(old_meshes,
+        'if mesh==builder._shell or mesh==builder._floor or mesh==builder._rail or mesh==builder._rail_profile or node.name in ["TechnicalLiningAndSoffit","PanelReveals","ConcreteJoints"] or (mesh is ArrayMesh and mesh in builder._contact_meshes):',1)
     dest = target/'tools/automated_deploy/static_world/prebuild.gd'
     dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_text(compiler)
@@ -204,15 +221,28 @@ func _new_section() -> Node3D:
             require(actual['position'] == position,
                     'ROUTE_CONNECTOR_SOCKET_CONFLICT: '+id+'/'+marker)
         extent = float(binding['connector_length_m'])+section
-        stop = next(s for s in markers['stops'] if s['track']==1 and s['direction_z']==-1)['train_root_stop_z']
+        # Rotate both stations about their platform centre. Native track 2 now
+        # occupies route track 1; native North is arrival, South is departure.
+        # This is a proper rotation (positive determinant), never a mirror.
+        z_sum = float(north[2])+float(south[2])
+        x_sum = float(sockets['Entry'][0])+float(sockets['Track2Entry'][0])
+        native_stop = float(next(item for item in markers['stops']
+                                if item['track']==2 and item['direction_z']==1)['train_root_stop_z'])
+        stop = z_sum-native_stop
         if id=='malinovka':
+            # Retain TZ97's 10 m head / approximately 14 m tail clearance.
             stop = float(markers['boarding_z'][0])+10.0-float(markers['consist_local_z'][0])
+            native_stop = z_sum-stop
         datums[id] = {'stop_local_z':stop,'entry_local':[south[0],south[1],south[2]+extent],
                       'exit_local':[north[0],north[1],north[2]-extent],
                       'low_local_z':north[2]-extent,'high_local_z':south[2]+extent,
                       'low_profile':[3.15,7.0],'high_profile':[3.15,7.0],
                       'portal_shape':'round','source_connections':binding['source_geometry'],
-                      'owned_connector_extent_m':extent}
+                      'owned_connector_extent_m':extent,
+                      'placement_yaw_degrees':180.0,'placement_origin_local':[x_sum,0,z_sum],
+                      'active_native_track':2,'active_native_direction_z':1,
+                      'entry_socket':'Track2North','exit_socket':'Track2South',
+                      'native_train_root_stop_z':native_stop}
     entry = depot['operation']['entry']
     upper = float(entry[2])-section
     first_root = upper-depot_span-float(datums['malinovka']['entry_local'][2])
