@@ -73,6 +73,10 @@ def stage():
             'ANDROID_WALK_SPEED_SOURCE_INVALID')
     walking_rules['speed'] = round(float(walking_rules['speed']) * 1.5, 6)
     gameplay_rules.write_text(json.dumps(gameplay_data, ensure_ascii=False, indent=2) + '\n')
+    # Retain the existing 16 m tunnel builder as a separate Android resource.
+    # No tunnel is spawned in the station-only modes until the route controller
+    # owns two aligned station sockets and the complete train motion lifecycle.
+    copy('scripts/tunnel_lightweight_straight.gd','.')
     copy('integration/safe_spawn_validator.gd','.')
     from train_resources import stage_train
     stage_train(TARGET, REPO)
