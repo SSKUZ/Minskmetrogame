@@ -6,6 +6,7 @@ const Navigation = preload("res://scripts/passengers/passenger_navigation.gd")
 const Validator = preload("res://integration/safe_spawn_validator.gd")
 const Joystick = preload("res://viewers/flight_joystick.gd")
 const Startup = preload("res://platforms/android_first_station/startup.gd")
+const RouteTunnel = preload("res://platforms/android_first_station/route_tunnel.gd")
 const MENU := "res://modules/startup_main_menu/startup_main_menu.tscn"
 var config: Dictionary
 var menu: Node3D
@@ -222,6 +223,18 @@ func _launch(selected: Dictionary) -> void:
     player.initialize(self,rules.walking)
     camera = Camera3D.new()
     player.eye.add_child(camera)
+    if selected_station_id == "malinovka" and is_instance_valid(next_station) and is_instance_valid(consist):
+        var from_socket := station.get_node_or_null("Connections/Entry") as Marker3D
+        var to_socket := next_station.get_node_or_null("Connections/Exit") as Marker3D
+        if from_socket == null or to_socket == null:
+            _fail("ROUTE_TUNNEL_SOCKETS_MISSING")
+            return
+        interstation_tunnel = RouteTunnel.new()
+        interstation_tunnel.name = "MalinovkaPetrovshchinaTunnel"
+        interstation_tunnel.center_x = from_socket.global_position.x
+        world.add_child(interstation_tunnel)
+        interstation_tunnel.set_route_limits(from_socket.global_position.z + 16.0, to_socket.global_position.z - 16.0)
+        interstation_tunnel.configure(consist, AABB(Vector3(-2,-2,-85), Vector3(4,5,170)), camera)
     menu.world_load_progress(4,6,"Проверка безопасного появления на платформе")
     var spawn: Dictionary = await _safe_spawn()
     if cancelled:
