@@ -10,6 +10,7 @@ on:
       - feature/metro2-auto/integration/android-tunnel-runtime
       - feature/metro2-auto/integration/android-native-station-connectors
       - feature/metro2-auto/integration/android-native-connector-datums
+      - feature/metro2-auto/integration/android-native-connector-runtime
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
