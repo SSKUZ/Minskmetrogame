@@ -167,7 +167,7 @@ func _open_original_door(car: Node3D, frame: Node3D) -> bool:
         pivot.queue_free()
         error_message = "ORIGINAL_INTERCAR_DOOR_GEOMETRY_UNRESOLVED: "+str(car.name)
         return false
-    pivot.rotation.y = PI*0.5
+    pivot.rotation.y = 0.0 # Original doors stay closed until passenger interaction.
     for door in pivot.get_children(): _rebind_material_frame(door,car)
     frame.set_meta("android_original_door_open",true)
     return true
