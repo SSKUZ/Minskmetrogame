@@ -12,6 +12,7 @@ var menu: Node3D
 var world: Node3D
 var station: Node3D
 var selected_station_id := "malinovka"
+var native_connections: Dictionary = {}
 var player: CharacterBody3D
 var camera: Camera3D
 var walking: RefCounted = Walking.new()
@@ -116,6 +117,9 @@ func _launch(selected: Dictionary) -> void:
     add_child(world)
     station = packed.instantiate() as Node3D
     world.add_child(station)
+    if not _read_native_station_connections():
+        _fail("STATION_BASE_NATIVE_CONNECTIONS_INVALID")
+        return
     _environment()
     menu.world_load_progress(1,6,"Исходная станция создана; подготовка коллизий")
     await get_tree().process_frame
@@ -224,8 +228,29 @@ func _launch(selected: Dictionary) -> void:
     loading = false
     player.active = true
 
+func _station_spawn_marker() -> Node3D:
+    if selected_station_id == "petrovshchina":
+        return station.get_node_or_null("PassengerAnchors/PlatformCentre") as Node3D
+    return station.get_node_or_null(str(config.spawn_marker)) as Node3D
+
+func _read_native_station_connections() -> bool:
+    var source := "res://native_station_connections.json"
+    if not FileAccess.file_exists(source): return false
+    var document: Variant = JSON.parse_string(FileAccess.get_file_as_string(source))
+    if not document is Dictionary or int(document.get("schema",0)) != 1: return false
+    var stations: Dictionary = document.get("stations",{})
+    if not stations.has(selected_station_id): return false
+    native_connections = stations[selected_station_id]
+    for socket in ["Entry","Exit","Track2Entry","Track2Exit"]:
+        var node := station.get_node_or_null("Connections/" + socket) as Marker3D
+        var coordinates: Array = native_connections.get(socket,[])
+        if node == null or coordinates.size() != 3: return false
+        var expected := Vector3(float(coordinates[0]),float(coordinates[1]),float(coordinates[2]))
+        if node.position.distance_to(expected) > 0.001: return false
+    return true
+
 func _native_platform_navigation() -> Dictionary:
-    var marker: Node3D = station.get_node_or_null(str(config.spawn_marker)) as Node3D
+    var marker: Node3D = _station_spawn_marker()
     if marker == null:
         return {}
     var center: Vector3 = station.to_local(marker.global_position)
@@ -262,7 +287,7 @@ func _native_platform_navigation() -> Dictionary:
     return best
 
 func _safe_spawn() -> Dictionary:
-    var authored: Node3D = station.get_node_or_null(str(config.spawn_marker)) as Node3D
+    var authored: Node3D = _station_spawn_marker()
     if authored == null: return {"ready":false,"error":{"code":"SPAWN_SOURCE_MARKER_MISSING"}}
     var point: Vector3 = navigation.free_point(authored.global_position)
     if not point.is_finite() or not await walking.prepare_region(station,point,18.0):
@@ -277,7 +302,7 @@ func _safe_spawn() -> Dictionary:
     var checked: Dictionary = await validator.validate_player({"module_id":selected_station_id,"spawn_type":"player_passenger",
         "owner":station,"marker":candidate,"player":player,"look_basis":candidate.global_basis,
         "local_bounds":AABB(Vector3(float(bounds[0]),float(nav.height),float(bounds[1])),Vector3(float(bounds[2]),0,float(bounds[3]))),
-        "obstacles":obstacles,"source_marker":{"commit":str(config.station_commit) if selected_station_id == "malinovka" else "android-petrovshchina-source","path":"metro2/modules/stations/" + selected_station_id + "/" + selected_station_id + ".tscn","anchor":"/"+str(config.spawn_marker),"derivation":"native navigation free_point, then real capsule and floor queries"}})
+        "obstacles":obstacles,"source_marker":{"commit":str(config.station_commit) if selected_station_id == "malinovka" else "android-petrovshchina-source","path":"metro2/modules/stations/" + selected_station_id + "/" + selected_station_id + ".tscn","anchor":"/PassengerAnchors/PlatformCentre" if selected_station_id == "petrovshchina" else "/"+str(config.spawn_marker),"derivation":"native navigation free_point, then real capsule and floor queries"}})
     candidate.queue_free()
     return checked
 
