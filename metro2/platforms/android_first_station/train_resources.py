@@ -112,7 +112,7 @@ def stage_train(target, repository):
             if path == 'scripts/depot/goodmix_restore.gd':
                 # The original dark Goodmix faces may be split into several
                 # meshes; the authored upright print replaces every old face.
-                anchor = '        if not found.end:'
+                anchor = '        car.add_child(holder)'
                 if text.count(anchor) != 1:
                     raise RuntimeError('GOODMIX_RESTORE_SOURCE_CONFLICT')
                 text = text.replace(anchor, '''        for old_face in car.find_children("*","MeshInstance3D",true,false):
