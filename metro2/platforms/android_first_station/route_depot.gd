@@ -1,4 +1,5 @@
 extends "res://modules/depots/depot_malinovka/depot_malinovka.gd"
-## The original depot, with only the single playable consist in this scenario.
-func _parked_train(_data: Dictionary) -> void:
-    pass # Do not instantiate the standalone module's decorative extra trains.
+## Preserve the authored depot's parked consists on neighbouring tracks.
+## The playable V106 remains the separately instantiated route train.
+func _parked_train(data: Dictionary) -> void:
+    super._parked_train(data)
