@@ -12,7 +12,8 @@ func _ready() -> void:
     camera.clear_current()
     _ui_layer.hide()
     # The driver view is a fixed, natural perspective rather than a wide inspector lens.
-    camera.fov = 72.0
+    _cab_fov = 72.0
+    camera.fov = _cab_fov
 
 func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
     info_binding = InputPort.new()
@@ -83,6 +84,11 @@ func _update_camera() -> void:
     super._update_camera()
     if camera_mode=="cabin" and is_instance_valid(camera):
         camera.fov = 72.0
+
+func _zoom_view(ratio: float) -> void:
+    # Cab zoom is configured once, not altered by pinch gestures in a trip.
+    if camera_mode=="cabin": return
+    super._zoom_view(ratio)
 
 func _input(event: InputEvent) -> void:
     if is_instance_valid(line) and line.host.route_role=="driver" and line.host.playing:
