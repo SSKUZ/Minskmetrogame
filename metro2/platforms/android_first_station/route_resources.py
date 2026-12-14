@@ -100,7 +100,7 @@ def stage_route(target, repository):
             # Keep the authored 2 m lining rings when using the native TZ69
             # geometry bank. Omitting this step reverted the arch to its coarse
             # original profile during Android-only CI resource generation.
-            text = text.replace('    super._ready()','    _prepare_bank()\\n    _subdivide_lining()',1)
+            text = text.replace('    super._ready()','    _prepare_bank()\n    _subdivide_lining()',1)
         if path=='modules/line/static_resource_store.gd':
             start = text.index('func _download(')
             end = text.index('func _read_embedded_archive(',start)
