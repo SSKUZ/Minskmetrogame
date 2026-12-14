@@ -69,6 +69,8 @@ func driver_has_control() -> bool:
     return is_instance_valid(line) and line.host.playing and (line.host.route_role=="driver" or is_instance_valid(line.automatic))
 
 func _set_camera_mode(mode: String) -> void:
+    # The free-flight inspection camera is not a playable driving mode.
+    if mode=="flight" and is_instance_valid(line) and line.host.route_role=="driver": return
     camera_mode = mode
     if is_instance_valid(camera): _update_camera()
 
@@ -79,6 +81,8 @@ func _update_camera() -> void:
             camera.global_transform = line.host.player.eye.global_transform
         return
     super._update_camera()
+    if camera_mode=="cabin" and is_instance_valid(camera):
+        camera.fov = 72.0
 
 func _input(event: InputEvent) -> void:
     if is_instance_valid(line) and line.host.route_role=="driver" and line.host.playing:
