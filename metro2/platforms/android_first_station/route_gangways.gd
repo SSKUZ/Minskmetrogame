@@ -196,7 +196,13 @@ func _rebind_material_frame(mesh: MeshInstance3D, car: Node3D) -> void:
             mesh.set_surface_override_material(surface,material)
 
 func _physics_process(_delta: float) -> void:
+    var passenger: Node3D = owner_route.host.player if is_instance_valid(owner_route.host.player) else null
     for link in links:
+        for frame in [link.a, link.b]:
+            var hinge := frame.get_node_or_null("OriginalIntercarDoorHinge") as Node3D
+            if hinge != null:
+                var nearby: bool = passenger != null and passenger.global_position.distance_to(frame.global_position) < 1.65
+                hinge.rotation.y = move_toward(hinge.rotation.y, PI * 0.5 if nearby else 0.0, _delta * 2.5)
         var floor: float = float(link.car_a.get_meta("metro_walk_lite_train").floor)
         var a: Vector3 = link.a.to_global(Vector3(0,floor,0))
         var b: Vector3 = link.b.to_global(Vector3(0,floor,0))
