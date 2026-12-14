@@ -6,9 +6,9 @@ import re
 root = Path("build/tz92")
 assert (root/"modules/line/prebuilt/tunnels.json").is_file()
 for relative in ("modules/stations","modules/depots","modules/trains","modules/startup_main_menu",
-                 "modules/passengers","assets","audio","scripts","viewers","integration"):
+                 "modules/passengers","assets","audio","viewers","integration"):
     shutil.rmtree(root/relative,ignore_errors=True)
-# Keep actual line-tunnel, route path, build budget, static store and embedded archives.
+# Keep actual line-tunnel, route path, build budget, static store and embedded archives.\n# Original LinePath requires its authored depot profile script.\nprofile = root/"scripts/depot/route_profile.gd"\nassert profile.is_file()\nfor item in (root/"scripts").iterdir():\n    if item.name != "depot":\n        if item.is_dir(): shutil.rmtree(item)\n        else: item.unlink()\nfor item in (root/"scripts/depot").iterdir():\n    if item.name != "route_profile.gd": item.unlink()
 platform = root/"platforms/android_first_station"
 for item in platform.iterdir():
     if item.name not in ("tunnel_diagnostic.gd","route_path.gd"):
