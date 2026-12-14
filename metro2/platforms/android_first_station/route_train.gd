@@ -43,8 +43,15 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
     assembled = true
 
 func _install_inspection_ui() -> void:
-    # Keep the actual cab's own touch controls. Omit only standalone inspection UI.
-    pass
+    # Restore the approved native touch controller, door and informator overlay.
+    for child in _ui_layer.get_children():
+        if child is HBoxContainer and (child.name=="ViewModes" or child.get_child_count()==2):
+            child.hide()
+        if child is VBoxContainer and child.name=="CameraMovement":
+            child.hide()
+    _flight_ui=preload("res://scripts/depot/mobile_inspection_ui.gd").new()
+    _ui_layer.add_child(_flight_ui)
+    _flight_ui.call("initialize",self)
 
 func _decorate_consist() -> void:
     preload("res://scripts/depot/saloon_advertising_v46.gd").decorate(self,train,door_system)
