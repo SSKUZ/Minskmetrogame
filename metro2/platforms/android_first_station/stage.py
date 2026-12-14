@@ -46,6 +46,28 @@ def stage():
     require((petrovshchina / 'petrovshchina.tscn').is_file(), 'PETROVSHCHINA_SOURCE_MISSING')
     shutil.copytree(petrovshchina, TARGET / 'modules/stations/petrovshchina',
                     ignore=shutil.ignore_patterns('*.md', '*.py', '.godot'))
+    # Station Base connection datums: derive directly from each authored scene.
+    # No fabricated interstation distance, tunnel offset or replacement adapter.
+    import re
+    connector_manifest = {'schema': 1, 'units': 'metres', 'stations': {}}
+    for station_id in ('malinovka', 'petrovshchina'):
+        scene_path = TARGET / 'modules/stations' / station_id / (station_id + '.tscn')
+        authored_scene = scene_path.read_text()
+        sockets = {}
+        for socket in ('Entry', 'Exit', 'Track2Entry', 'Track2Exit'):
+            pattern = (r'\\[node name="' + socket +
+                       r'" type="Marker3D" parent="Connections"\\]\\s*position = Vector3\\(([^)]+)\\)')
+            match = re.search(pattern, authored_scene)
+            require(match is not None, 'STATION_BASE_SOCKET_MISSING: ' + station_id + '/' + socket)
+            coords = [float(value.strip()) for value in match.group(1).split(',')]
+            require(len(coords) == 3, 'STATION_BASE_SOCKET_COORDINATES_INVALID: ' + station_id)
+            sockets[socket] = coords
+        require(sockets['Entry'][0] == sockets['Exit'][0],
+                'STATION_BASE_TRACK1_SOCKET_MISMATCH: ' + station_id)
+        connector_manifest['stations'][station_id] = sockets
+    connector_path = TARGET / 'platforms/android_first_station/native_station_connections.json'
+    connector_path.parent.mkdir(parents=True, exist_ok=True)
+    connector_path.write_text(json.dumps(connector_manifest, ensure_ascii=False, indent=2) + '\\n')
     # TZ93: Android-only first-track stop and mirror; the pinned source station
     # and its second track, exit stairs, tunnel mouths and platform stay intact.
     staged_station = TARGET / 'modules/stations/malinovka/malinovka.gd'
