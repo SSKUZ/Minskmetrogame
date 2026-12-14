@@ -42,10 +42,24 @@ def stage():
         return [n for n in names if skipped(n)]
     shutil.copytree(station, TARGET / 'modules/stations/malinovka', ignore=ignore)
     # Independent existing Petrovshchina station: preserve its authored module.
-    petrovshchina = REPO / 'metro2/modules/stations/petrovshchina'
-    require((petrovshchina / 'petrovshchina.tscn').is_file(), 'PETROVSHCHINA_SOURCE_MISSING')
-    shutil.copytree(petrovshchina, TARGET / 'modules/stations/petrovshchina',
-                    ignore=shutil.ignore_patterns('*.md', '*.py', '.godot'))
+    # Pin the complete later authored station, not the stale Android snapshot.
+    petrov_commit = 'fedacc8322c0aff44799dfe449d090166f75afd2'
+    import subprocess
+    subprocess.check_call(['git', '-C', str(REPO), 'fetch', '--quiet',
+                           '--filter=blob:none', '--depth=1', 'origin', petrov_commit])
+    station_prefix = 'metro2/modules/stations/petrovshchina/'
+    names = subprocess.check_output(['git', '-C', str(REPO), 'ls-tree', '-r',
+                                     '--name-only', petrov_commit, '--', station_prefix]).decode().splitlines()
+    require(any(name == station_prefix+'petrovshchina.tscn' for name in names),
+            'PETROVSHCHINA_PINNED_SCENE_MISSING')
+    for name in names:
+        relative = Path(name[len(station_prefix):])
+        if relative.suffix in ('.md', '.py') or '.godot' in relative.parts:
+            continue
+        dest = TARGET / 'modules/stations/petrovshchina' / relative
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(subprocess.check_output(['git', '-C', str(REPO),
+                                                   'show', petrov_commit+':'+name]))
     # Station Base connection datums: derive directly from each authored scene.
     # No fabricated interstation distance, tunnel offset or replacement adapter.
     import re
