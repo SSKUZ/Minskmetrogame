@@ -638,8 +638,10 @@ func _launch_route(selected: Dictionary) -> void:
         consist._set_camera_mode("cabin")
     _build_controls()
     route_status = Label.new()
-    route_status.position = Vector2(24,22)
-    route_status.add_theme_font_size_override("font_size",20)
+    # Keep route messages below the native cab HUD; the top-left area belongs to speed and controls.
+    route_status.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+    route_status.position = Vector2(20,-110)
+    route_status.add_theme_font_size_override("font_size",16)
     controls.add_child(route_status)
     if mode=="driver": joystick.hide()
     active_route.streamer.register_player(player)
