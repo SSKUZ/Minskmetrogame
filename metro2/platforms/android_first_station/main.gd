@@ -7,6 +7,9 @@ const Validator = preload("res://integration/safe_spawn_validator.gd")
 const Joystick = preload("res://viewers/flight_joystick.gd")
 const Startup = preload("res://platforms/android_first_station/startup.gd")
 const MENU := "res://modules/startup_main_menu/startup_main_menu.tscn"
+var active_route: Node3D
+var route_role := "passenger"
+var route_status: Label
 var config: Dictionary
 var menu: Node3D
 var world: Node3D
@@ -41,8 +44,8 @@ var timetable: Node:
     get: return self
 var line: Node:
     get: return self
-var path: Node:
-    get: return self
+var path:
+    get: return active_route.path if is_instance_valid(active_route) else self
 var interaction: Node:
     get: return self
 var driver_seated := false
@@ -82,6 +85,9 @@ func _ready() -> void:
     startup.queue_free()
 
 func _launch(selected: Dictionary) -> void:
+    if config.get("first_route_enabled",false):
+        await _launch_route(selected)
+        return
     if loading or playing:
         menu.world_load_failed("Предыдущая загрузка ещё завершается. Вернитесь к выбору и повторите запуск.")
         return
@@ -287,6 +293,7 @@ func _native_platform_navigation() -> Dictionary:
     return best
 
 func _safe_spawn() -> Dictionary:
+    if not is_instance_valid(station): return {"ready":false,"error":{"code":"SAFE_PLATFORM_NOT_RESIDENT"}}
     var authored: Node3D = _station_spawn_marker()
     if authored == null: return {"ready":false,"error":{"code":"SPAWN_SOURCE_MARKER_MISSING"}}
     var point: Vector3 = navigation.free_point(authored.global_position)
@@ -356,6 +363,9 @@ func _control_layout() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if not playing: return
+    if route_role=="driver" and is_instance_valid(active_route):
+        if event.is_action_pressed("ui_cancel"): return_to_menu()
+        return
     if event.is_action_pressed("ui_cancel"):
         return_to_menu()
         get_viewport().set_input_as_handled()
@@ -368,6 +378,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): player.look(event.relative)
 
 func walking_area_ready(point: Vector3) -> bool:
+    if is_instance_valid(active_route) and is_instance_valid(active_route.gangways) and active_route.gangways.covers(point): return true
     if is_instance_valid(consist) and consist.assembled:
         for car in layout.cars:
             var state: Dictionary = car.get_meta("metro_walk_lite_train",{})
@@ -377,6 +388,11 @@ func walking_area_ready(point: Vector3) -> bool:
             if box.grow(0.20).has_point(local): return true
             for door in layout.doors:
                 if door.car==car and layout.usable(door) and absf(local.z-door.marker.position.z)<0.70 and absf(local.y-door.marker.position.y)<0.65 and absf(local.x)<2.9:
+                    if is_instance_valid(active_route):
+                        var actual: Node3D = active_route.station_at_point(layout.landing(door,0.80))
+                        if is_instance_valid(actual):
+                            station = actual
+                            navigation = active_route.navigation_for(actual)
                     if not walking.covers(station,layout.landing(door,0.80),0.5):
                         request_walk_area()
                         return false
@@ -384,6 +400,12 @@ func walking_area_ready(point: Vector3) -> bool:
     return is_instance_valid(station) and walking.covers(station,point)
 
 func request_walk_area() -> void:
+    if is_instance_valid(active_route) and is_instance_valid(player):
+        var actual: Node3D = active_route.station_at_point(player.global_position)
+        if is_instance_valid(actual):
+            station = actual
+            navigation = active_route.navigation_for(actual)
+            selected_station_id = "petrovshchina" if str(actual.name).contains("petrovshchina") else "malinovka"
     if region_busy or not is_instance_valid(player): return
     region_busy = true
     await walking.prepare_region(station,player.global_position+player.velocity*0.5,18.0)
@@ -402,11 +424,19 @@ func _passage(car: Node3D, previous: Vector3, point: Vector3) -> bool:
         if absf(b.z-p.z)>0.70 or absf(b.y-p.y)>0.60: continue
         if signf(b.x)!=float(door.side) or maxf(absf(a.x),absf(b.x))<1.10: continue
         var landing: Vector3 = layout.landing(door,0.80)
+        if is_instance_valid(active_route):
+            var actual: Node3D = active_route.station_at_point(landing)
+            if is_instance_valid(actual):
+                station = actual
+                navigation = active_route.navigation_for(actual)
+                selected_station_id = "petrovshchina" if str(actual.name).contains("petrovshchina") else "malinovka"
         if walking.covers(station,landing,0.5) and navigation.clear_segment(landing,layout.landing(door)):
             return true
     return false
 
 func update_car_membership(previous: Vector3) -> void:
+    if is_instance_valid(active_route) and active_route.has_method("transfer_between_cars"):
+        if active_route.transfer_between_cars(previous): return
     # Same native threshold, carrier and doorway contract as player_interaction;
     # only the optional line dispatcher is absent for this stationary APK.
     if not is_instance_valid(consist): return
@@ -456,6 +486,11 @@ func _fail(reason: String) -> void:
     _discard()
 
 func _discard() -> void:
+    cancelled = true
+    if is_instance_valid(menu) and menu._presentation.return_requested.is_connected(_cancel_load):
+        menu._presentation.return_requested.disconnect(_cancel_load)
+    if is_instance_valid(active_route): await active_route.shutdown()
+    active_route = null
     if is_instance_valid(world):
         world.get_parent().remove_child(world)
         world.queue_free()
@@ -487,3 +522,136 @@ func _notification(what: int) -> void:
             cancelled = true
             menu._return_from_loading()
 
+
+
+func notice(message: String) -> void:
+    if is_instance_valid(route_status): route_status.text = message
+
+func _launch_route(selected: Dictionary) -> void:
+    if loading or playing: return
+    var mode: String = str(selected.get("mode",""))
+    var place: String = str(selected.get("place_id",""))
+    if not ((mode=="driver" and place in ["malinovka","depot_malinovka"]) or (mode=="passenger" and place=="malinovka")):
+        menu.world_load_failed("Подключены: Машинист → Депо Малиновка; Пассажир → Малиновка")
+        return
+    route_role = mode
+    driver_seated = mode=="driver"
+    loading = true
+    cancelled = false
+    diagnostic = ""
+    menu._presentation.return_requested.connect(_cancel_load,CONNECT_ONE_SHOT)
+    menu.world_load_progress(0,8,"Проверка локальных ресурсов маршрута")
+    active_route = preload("res://platforms/android_first_station/route_world.gd").new()
+    world = active_route
+    add_child(world)
+    var result: Dictionary = await active_route.initialize(self)
+    if not result.ready:
+        _fail(str(result.get("error")))
+        return
+    _environment()
+    if mode=="driver":
+        menu.world_load_progress(1,8,"Электродепо Малиновка и штатный выезд")
+        var depot: Dictionary = await active_route.loader.load_module("depot_malinovka",world,"scene")
+        if not depot.ready:
+            _fail(str(depot.get("error")))
+            return
+        active_route.tokens.depot_malinovka = str(depot.release.owner_token)
+    menu.world_load_progress(2,8,"Станция Малиновка и соединительные модули")
+    active_route.streamer.set_startup_target(0)
+    var deadline: int = Time.get_ticks_msec()+180000
+    while not active_route.streamer.is_service_ready(0):
+        if cancelled:
+            await _discard()
+            return
+        if active_route.streamer.state(0)==active_route.streamer.State.FAILED or Time.get_ticks_msec()>deadline:
+            _fail("MALINOVKA_LOAD_FAILED: "+active_route.streamer.station_error(0))
+            return
+        await get_tree().process_frame
+    station = active_route.station_instance(0)
+    selected_station_id = "malinovka"
+    navigation = active_route.navigation_for(station)
+    menu.world_load_progress(3,8,"Полный V106 и штатная кабина")
+    var loaded: Dictionary = await active_route.loader.load_module("v106",world,"scene")
+    if not loaded.ready:
+        _fail(str(loaded.get("error")))
+        return
+    consist = loaded.instance
+    active_route.train = consist
+    player = Player.new()
+    world.add_child(player)
+    player.initialize(self,rules.walking)
+    camera = Camera3D.new()
+    player.eye.add_child(camera)
+    if mode=="passenger":
+        if not active_route.select_platform(0):
+            _fail("MALINOVKA_BOARDING_LANDINGS_INVALID")
+            return
+        consist.door_system.request_side(-1,0.0)
+    else:
+        consist.door_system.request_close()
+    if not await walking.prepare_train(self):
+        _fail("NATIVE_TRAIN_WALKING_FAILED")
+        return
+    if not await active_route.prepare_gangways():
+        _fail(str(active_route.gangways.error_message))
+        return
+    menu.world_load_progress(4,8,"Потоковые секции тоннеля")
+    var tunnel: Dictionary = await active_route.loader.load_module("tunnels",world,"scene")
+    if not tunnel.ready:
+        _fail(str(tunnel.get("error")))
+        return
+    deadline = Time.get_ticks_msec()+180000
+    while not tunnel.instance.base_ready:
+        if cancelled:
+            await _discard()
+            return
+        if Time.get_ticks_msec()>deadline:
+            _fail("TUNNEL_BASE_PREPARATION_TIMED_OUT")
+            return
+        await get_tree().process_frame
+    menu.world_load_progress(5,8,"Безопасное размещение и управление")
+    if mode=="passenger":
+        var spawn: Dictionary = await _safe_spawn()
+        if not spawn.ready:
+            _fail(str(spawn.get("error")))
+            return
+        player.spawn_at(spawn.native_spawn_anchor)
+        player.yaw = spawn.transform.basis.get_euler().y
+        player.pitch = spawn.transform.basis.get_euler().x
+        player._eye_pose()
+        player.active = false
+    else:
+        player.active = false
+        player.capsule.set_deferred("disabled",true)
+        camera = consist.camera
+        consist._set_camera_mode("cabin")
+    _build_controls()
+    route_status = Label.new()
+    route_status.position = Vector2(24,22)
+    route_status.add_theme_font_size_override("font_size",20)
+    controls.add_child(route_status)
+    if mode=="driver": joystick.hide()
+    active_route.streamer.register_player(player)
+    menu.world_load_progress(6,8,"Подготовка следующей станции — Петровщина")
+    active_route.streamer.refresh()
+    if mode=="passenger":
+        active_route.automatic = preload("res://platforms/android_first_station/route_automatic.gd").new()
+        world.add_child(active_route.automatic)
+        active_route.automatic.initialize(self)
+    menu.world_load_progress(7,8,"Передача управления")
+    await menu.world_load_finished()
+    if cancelled:
+        await _discard()
+        return
+    if menu._presentation.return_requested.is_connected(_cancel_load): menu._presentation.return_requested.disconnect(_cancel_load)
+    menu.process_mode = Node.PROCESS_MODE_DISABLED
+    menu._canvas.hide()
+    controls.show()
+    if mode=="driver": consist._ui_layer.show()
+    camera.make_current()
+    playing = true
+    loading = false
+    player.active = mode=="passenger"
+    active_route.ready_for_service = true
+    consist.service_ready = true
+    notice("Депо Малиновка → Малиновка → Петровщина" if mode=="driver" else "Войдите в вагон. Отправление после посадки")

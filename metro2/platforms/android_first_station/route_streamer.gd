@@ -1,0 +1,39 @@
+extends "res://modules/line/station_streamer.gd"
+## Preserve the existing single demand/retention/pump. Only bridge construction
+## and readiness to the universal loader; no NPC readiness is claimed.
+var ownership: Dictionary = {}
+
+func is_service_ready(index: int) -> bool:
+    return is_loaded(index) and state(index)==State.SERVICE_READY
+
+func _load_station(index: int) -> bool:
+    var id: String = str(line.stations[index].module_id)
+    _states[index] = State.SCENE_CREATING
+    _loading_id = id
+    var result: Dictionary = await line.loader.load_module(id,line,"scene",{"index":index})
+    _loading_id = ""
+    if not result.get("ready",false): return _load_failed(index,str(result.get("error")))
+    var instance := result.instance as Node3D
+    if not _wanted.has(index):
+        await line.loader.release_module(str(result.release.owner_token))
+        return true
+    instances[index] = instance
+    ownership[instance] = str(result.release.owner_token)
+    var budget = BuildBudget.new(self,2000)
+    _scene_bounds[index] = await _measure_station(instance,budget)
+    budget.release_sources()
+    _states[index] = State.SERVICE_READY
+    station_loaded.emit(index,instance)
+    return true
+
+func _prepare_service(index: int, node: Node3D) -> bool:
+    return is_instance_valid(node) and is_service_ready(index)
+
+func _dispose_station(node: Node3D) -> void:
+    if ownership.has(node):
+        var token: String = ownership[node]
+        ownership.erase(node)
+        await line.loader.release_module(token)
+    elif is_instance_valid(node):
+        node.queue_free()
+        await get_tree().process_frame

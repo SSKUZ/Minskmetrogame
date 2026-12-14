@@ -145,3 +145,4 @@ def stage_train(target, repository):
         'files':evidence, 'scene_execution':False}, indent=2))
     print('TZ92_V106_STAGED: four original GLBs, native cab, original finishes and explicit dependency closure', flush=True)
 
+

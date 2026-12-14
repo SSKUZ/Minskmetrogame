@@ -94,6 +94,7 @@ def stage():
     require(isinstance(walking_rules.get('speed'), (int, float)) and walking_rules['speed'] > 0,
             'ANDROID_WALK_SPEED_SOURCE_INVALID')
     walking_rules['speed'] = round(float(walking_rules['speed']) * 1.5, 6)
+    walking_rules['collision_policy']['intercar_passage'] = True
     gameplay_rules.write_text(json.dumps(gameplay_data, ensure_ascii=False, indent=2) + '\n')
     copy('integration/safe_spawn_validator.gd','.')
     from train_resources import stage_train
@@ -116,6 +117,8 @@ def stage():
     slides['crossfade_seconds'] = 0.18
     presentation.write_text(json.dumps(slides, ensure_ascii=False, indent=2)+'\n')
     shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
+    from route_resources import stage_route
+    stage_route(TARGET, REPO)
     art = TARGET / 'platforms/android_first_station/approved_splash.jpg'
     require(art.is_file() and hashlib.sha256(art.read_bytes()).hexdigest() == '28dbf81f85a24bb7aa97fd34c46dc27bd28a7c0f418772f54b51b8fb2181fe49','APPROVED_SPLASH_MISSING_OR_CHANGED')
     # Only this staged Android menu changes its canvas/safe-area boundary.
@@ -134,11 +137,11 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=9501',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.95.1-Malinovka-V106-Restored"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=9601',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.96.1-First-Route"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
-    preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json"')
+    preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json,*.bin"')
     (TARGET/'export_presets.cfg').write_text(preset)
     (TARGET/'project.godot').write_text('''config_version=5
 [application]
@@ -165,12 +168,13 @@ textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=false
 environment/defaults/default_clear_color=Color(0,0,0,1)
 ''')
-    print('TZ95_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
+    print('TZ96_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
 
 if __name__ == '__main__':
     try: stage()
     except Exception as error:
         print('TZ92_STAGING_ERROR: '+str(error),file=sys.stderr,flush=True)
         raise
+
 
 

@@ -32,7 +32,7 @@
   },
   "train_commit": "5f38d0966e6a0f5efb87a7f120d6f3ef4164df20",
   "train_scene": "res://platforms/android_first_station/static_v106.tscn",
-  "train_mode": "stationary_native_v106",
+  "train_mode": "manual_cab_or_existing_automatic_service",
   "train_stop_source": "res://modules/stations/malinovka/operational_markers.json",
   "train_track": 1,
   "train_direction_z": -1,
@@ -48,5 +48,19 @@
     "native_finish": "res://modules/trains/v106/visual_finish.json",
     "cleanup_visibility": "synchronous_assembly_ancestor_visibility_restored_before_next_frame",
     "validation_status": "PENDING_DEVICE_REVIEW"
-  }
+  },
+  "first_route_enabled": true,
+  "route_basis": "d923b9ead9ad6a5549900b7ed6fa59446fdfc926",
+  "route_modules": [
+    "depot_malinovka",
+    "malinovka",
+    "petrovshchina",
+    "v106",
+    "tunnels",
+    "tunnel_16m",
+    "tunnel_connector"
+  ],
+  "route_motion_controller": "res://modules/line/line_train.gd",
+  "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
+  "route_no_network_required": true
 }

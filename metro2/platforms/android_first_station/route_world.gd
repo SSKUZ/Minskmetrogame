@@ -1,0 +1,221 @@
+extends Node3D
+## Composition of existing loader, LinePath, LineTrain, StationStreamer and
+## LineTunnel. This host integrates their interfaces; it does not integrate speed.
+const Loader = preload("res://integration/unified_module_loader.gd")
+const RoutePath = preload("res://platforms/android_first_station/route_path.gd")
+const Streamer = preload("res://platforms/android_first_station/route_streamer.gd")
+const Connector = preload("res://modules/tunnel_connector/metro_tunnel_connector.gd")
+const Portal = preload("res://modules/tunnel_connector/portal_geometry.gd")
+const Navigation = preload("res://scripts/passengers/passenger_navigation.gd")
+const Walking = preload("res://modules/gameplay/walk_lite.gd")
+const Automatic = preload("res://platforms/android_first_station/route_automatic.gd")
+var host: Node3D
+var loader: Node
+var path: RefCounted = RoutePath.new()
+var layout: Dictionary
+var stations: Array[Dictionary] = []
+var train: Node3D
+var streamer: Node
+var tunnels: Array[Node3D] = []
+var gameplay: Node # Explicitly absent: no dispatcher, NPC or timetable is started.
+var passengers: Node # No second NPC controller or empty substitute.
+var automatic: Node
+var gangways: Node3D
+var station_sound_origin: Marker3D
+var _stream_status: Label
+var platform_data: Dictionary = {}
+var tokens: Dictionary = {}
+var ready_for_service := false
+var _depot_releasing := false
+
+func initialize(owner_host: Node3D) -> Dictionary:
+    host = owner_host
+    layout = JSON.parse_string(FileAccess.get_file_as_string("res://modules/line/route_layout.json"))
+    if not path.configure_route(layout,{"station_ids":["malinovka","petrovshchina"]}):
+        return {"ready":false,"error":"LINE_PATH_CONFIGURATION_FAILED"}
+    stations = path.stations
+    for i in range(stations.size()): stations[i]["title"] = ["МАЛИНОВКА","ПЕТРОВЩИНА"][i]
+    station_sound_origin = Marker3D.new()
+    add_child(station_sound_origin)
+    _stream_status = Label.new()
+    _stream_status.hide()
+    add_child(_stream_status)
+    loader = Loader.new()
+    add_child(loader)
+    var receipt: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://integration/route_assembly.json"))
+    var result: Dictionary = loader.configure(receipt)
+    if not result.ready: return result
+    for id in ["malinovka","petrovshchina","depot_malinovka","v106","tunnels","tunnel_connector","tunnel_16m"]:
+        if not loader.bind_initializer(id,_factory,_initialize_module):
+            return {"ready":false,"error":"MODULE_INITIALIZER_UNBOUND: "+id}
+    streamer = Streamer.new()
+    add_child(streamer)
+    streamer.station_loaded.connect(_station_loaded)
+    streamer.station_unloading.connect(_station_unloading)
+    streamer.loading_changed.connect(func(message: String): host.notice(message))
+    streamer.configure(self,null)
+    # Retain the native pump after initial selection even without TZ67 dispatch.
+    streamer._startup_target = 0
+    return {"ready":true}
+
+func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -> Node:
+    var node := (resource as PackedScene).instantiate() as Node3D
+    var id: String = str(descriptor.module_id)
+    if id=="v106":
+        node.line = self
+        var start: float = float(layout.depot_train_root_z) if host.route_role=="driver" else float(stations[0].stop_z)
+        node.set_meta("android_start_z",start)
+        node.process_priority = -10
+    elif id=="depot_malinovka":
+        node.set_script(preload("res://platforms/android_first_station/route_depot.gd"))
+    elif id=="tunnels":
+        node.path = path
+        node.line = self
+    elif id in ["malinovka","petrovshchina"]:
+        var index: int = 0 if id=="malinovka" else 1
+        node.position.z = float(stations[index].root_z)
+    return node
+
+func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary) -> Dictionary:
+    if host.cancelled: return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED"}}
+    var id: String = str(descriptor.module_id)
+    if id in ["malinovka","petrovshchina"]:
+        var index: int = 0 if id=="malinovka" else 1
+        var binding: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modules/stations/"+id+"/tunnel_connections.json"))
+        var connector := Connector.new()
+        node.add_child(connector)
+        var native_scene := load("res://modules/tunnels/tunnel_section_16m.tscn") as PackedScene
+        if not await connector.prepare(node,binding,native_scene):
+            return {"ready":false,"error":{"code":"STATION_CONNECTOR_FAILED","message":connector.error_message}}
+        var saved_station: Node3D = host.station
+        var saved_id: String = host.selected_station_id
+        host.station = node
+        host.selected_station_id = id
+        var nav: Dictionary = host._native_platform_navigation()
+        host.station = saved_station
+        host.selected_station_id = saved_id
+        if nav.is_empty(): return {"ready":false,"error":{"code":"NATIVE_PLATFORM_SLAB_MISSING","message":id}}
+        var data: Dictionary = await host.walking.describe_station(node,nav)
+        if not Walking.verify_floor(data):
+            var records: Array = data.get("records",[])
+            records.append(nav.native_slab_record)
+            data = {"schema":1,"units":"metres","records":records,"navigation":nav,"floor_verified":false,"bench_seats":data.get("bench_seats",[])}
+        if not Walking.verify_floor(data): return {"ready":false,"error":{"code":"PLATFORM_FLOOR_UNCONFIRMED","message":id}}
+        node.set_meta("metro_walk_lite_data",data)
+        var navigation = Navigation.new()
+        if not navigation.read_prepared(data.navigation,node.global_transform):
+            return {"ready":false,"error":{"code":"PLATFORM_NAVIGATION_INVALID","message":id}}
+        platform_data[index] = {"navigation":navigation,"node":node}
+        var marker := node.get_node_or_null("Connections/Track1NoseStop") as Node3D
+        if marker!=null and marker.has_meta("train_root_stop_z"):
+            stations[index].stop_z = float(stations[index].root_z)+float(marker.get_meta("train_root_stop_z"))
+        if not await host.walking.prepare_region(node,node.get_node("PassengerAnchors/PlatformCentre").global_position,18.0):
+            return {"ready":false,"error":{"code":"WALKING_REGION_FAILED","message":id}}
+    elif id=="depot_malinovka":
+        var socket := node.get_node_or_null("Connections/TunnelEntry") as Node3D
+        if socket==null: return {"ready":false,"error":{"code":"DEPOT_EXIT_MARKER_MISSING"}}
+        var scene := load("res://modules/tunnels/tunnel_section_16m.tscn") as PackedScene
+        var provider := scene.instantiate() as Node3D
+        provider.call("_prepare_bank")
+        var samples: Array[Vector2] = []
+        var width := 0.0
+        var top := -INF
+        for i in range(41):
+            var point: Vector2 = provider.call("_smooth_profile",float(i)/4.0)
+            samples.append(point)
+            width = maxf(width,absf(point.x))
+            top = maxf(top,point.y)
+        var branch := Node3D.new()
+        branch.name = "NativeDepotExitConnector"
+        branch.transform = socket.transform*Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
+        node.add_child(branch)
+        var binding: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://platforms/android_first_station/depot_connection.json"))
+        Portal.new().build_connector(branch,provider,binding,samples,width,top)
+        provider.free()
+    elif id=="v106":
+        var started: int = Time.get_ticks_msec()
+        while not node.assembled and node.failure.is_empty():
+            if host.cancelled or Time.get_ticks_msec()-started>120000:
+                return {"ready":false,"error":{"code":"V106_ASSEMBLY_CANCELLED_OR_TIMED_OUT"}}
+            await get_tree().process_frame
+        if not node.failure.is_empty(): return {"ready":false,"error":{"code":"V106_ASSEMBLY_FAILED","message":node.failure}}
+    elif id=="tunnels":
+        node.configure(train.train,train._train_bounds,host.camera)
+        tunnels.append(node)
+    return {"ready":true,"readiness":{"scene":true,"services":true,"gameplay":false},"interfaces":{}}
+
+func station_instance(index: int) -> Node3D:
+    return streamer.station(index) if is_instance_valid(streamer) else null
+
+func _station_loaded(index: int, station: Node3D) -> void:
+    for tunnel in tunnels: tunnel.station_track_changed(index,true)
+
+func _station_unloading(index: int, station: Node3D) -> void:
+    for tunnel in tunnels: tunnel.station_track_changed(index,false)
+    platform_data.erase(index)
+    if host.station==station: host.station = null
+    if is_instance_valid(train): train.release_station(station)
+
+func select_platform(index: int) -> bool:
+    if not platform_data.has(index) or not is_instance_valid(train): return false
+    var nav: RefCounted = platform_data[index].navigation
+    return train.layout.select_platform(nav.platform_area,nav.height,nav)>=16
+
+func station_at_point(point: Vector3) -> Node3D:
+    for index in platform_data:
+        var node: Node3D = platform_data[index].node
+        var nav: RefCounted = platform_data[index].navigation
+        if nav.platform_area.grow(3.0).has_point(Vector2(point.x,point.z)): return node
+    return null
+
+func navigation_for(node: Node3D) -> RefCounted:
+    for entry in platform_data.values():
+        if entry.node==node: return entry.navigation
+    return null
+
+func prepare_gangways() -> bool:
+    gangways = preload("res://platforms/android_first_station/route_gangways.gd").new()
+    add_child(gangways)
+    return await gangways.prepare(self)
+
+func transfer_between_cars(_previous: Vector3) -> bool:
+    return is_instance_valid(gangways) and gangways.transfer()
+
+func doorways_clear() -> bool:
+    if not is_instance_valid(host.player): return true
+    for door in train.layout.doors:
+        var local: Vector3 = door.car.to_local(host.player.global_position)
+        if absf(local.z-door.marker.position.z)<0.80 and absf(absf(local.x)-absf(door.marker.position.x))<0.55 and absf(local.y-door.marker.position.y)<2.0:
+            return false
+    return true
+
+func _physics_process(_delta: float) -> void:
+    if not ready_for_service or not is_instance_valid(train): return
+    train.layout.platform_selected = false
+    for record in stations:
+        if absf(train.distance-float(record.stop_z))<1.5 and absf(train.speed)<0.05:
+            select_platform(int(record.index))
+            break
+    if train.layout.platform_selected:
+        train.door_system.side_targets[1] = false
+    elif absf(train.speed)>0.05:
+        train.door_system.request_close()
+    host.walking.update_doors(host)
+
+func _process(_delta: float) -> void:
+    if not ready_for_service or not is_instance_valid(train): return
+    if not _depot_releasing and tokens.has("depot_malinovka") and train.distance+train._train_bounds.end.z<float(layout.depot_tunnel_upper_z):
+        _depot_releasing = true
+        var token: String = tokens.depot_malinovka
+        tokens.erase("depot_malinovka")
+        await loader.release_module(token)
+
+func shutdown() -> void:
+    ready_for_service = false
+    if is_instance_valid(train): train.service_ready = false
+    if is_instance_valid(automatic): automatic.set_physics_process(false)
+    if is_instance_valid(streamer):
+        streamer.set_process(false)
+        streamer._startup_target = -1
+        streamer._wanted.clear()
+    if is_instance_valid(loader): await loader.shutdown()

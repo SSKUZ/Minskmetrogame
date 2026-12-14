@@ -1,0 +1,245 @@
+"""CI-only assembly of the native short route and its immutable source evidence."""
+from pathlib import Path
+import hashlib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+BASE = 'd923b9ead9ad6a5549900b7ed6fa59446fdfc926'
+DEPOT = '7a00a0d4e01cc7860ea1a25268052f18e36018df'
+CONNECTOR = 'a25789fc3ed228fc2a468c45a2287b3ba9cc0995'
+TUNNEL = '0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821'
+PETROV = '627e80e87863569338ae7dcfd8dc3d6203644ade'
+FOLDER = Path(__file__).parent
+REPO = FOLDER.parents[2]
+TARGET = REPO/'build/tz92'
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+def save(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+
+def git(*args):
+    return subprocess.check_output(['git','-C',str(REPO),*args])
+
+def stage_route(target, repository):
+    require(os.environ.get('GITHUB_ACTIONS')=='true','CI_ONLY_ROUTE_ASSEMBLY')
+    for commit in (DEPOT,CONNECTOR,TUNNEL,PETROV):
+        git('fetch','--quiet','--filter=blob:none','--depth=1','origin',commit)
+    def copy_scope(commit, prefix, missing_only=False):
+        files = git('ls-tree','-r','--name-only',commit,'--','metro2/'+prefix).decode().splitlines()
+        require(files,'ROUTE_SOURCE_SCOPE_MISSING: '+prefix)
+        for name in files:
+            path = Path(name[7:])
+            if path.suffix in ('.md','.py') or '.godot' in path.parts:
+                continue
+            out = target/path
+            if missing_only and out.exists():
+                continue
+            out.parent.mkdir(parents=True,exist_ok=True)
+            out.write_bytes(git('show',commit+':'+name))
+    copy_scope(DEPOT,'modules/depots/depot_malinovka')
+    copy_scope(CONNECTOR,'modules/tunnel_connector')
+    for path in ('modules/tunnels/tunnel_section_16m.tscn','modules/tunnels/tunnel_section_16m.gd',
+                 'modules/tunnels/tunnel_parameters.json','modules/tunnels/materials'):
+        copy_scope(TUNNEL,path)
+    # Keep the Android station geometry; add only its missing approved interfaces.
+    copy_scope(PETROV,'modules/stations/petrovshchina/tunnel_connections.json',True)
+    copy_scope(PETROV,'modules/stations/petrovshchina/operational_markers.json',True)
+    copy_scope(PETROV,'modules/stations/petrovshchina/connector_trackwork.gd',True)
+    # The source depot scripts are required by the native TZ69 section provider.
+    pending = ['modules/line/line_path.gd','modules/line/line_train.gd',
+               'modules/line/line_tunnel.gd','modules/line/line_tunnel_generator.gd',
+               'modules/line/station_streamer.gd','integration/unified_module_loader.gd',
+               'modules/gameplay/automatic_service.gd','modules/core/module_catalog.gd',
+               'modules/tunnels/tunnel_section_16m.tscn',
+               'modules/tunnel_connector/portal_geometry.gd']
+    for name in ('route_path.gd','route_world.gd','route_streamer.gd','route_train.gd','route_automatic.gd'):
+        pending.append('platforms/android_first_station/'+name)
+    seen = set()
+    skip = {'integration/module_resource_bindings.json','integration/version_contracts_tz90_2_1.json',
+            'integration/route_assembly.json','modules/line/route_layout.json',
+            'platforms/android_first_station/depot_connection.json'}
+    while pending:
+        path = pending.pop()
+        if path in seen or path in skip or path.startswith('modules/line/prebuilt/'):
+            continue
+        seen.add(path)
+        out = target/path
+        if not out.exists():
+            local = repository/'metro2'/path
+            payload = local.read_bytes() if local.is_file() else git('show','HEAD:metro2/'+path)
+            out.parent.mkdir(parents=True,exist_ok=True)
+            out.write_bytes(payload)
+        if out.suffix not in ('.gd','.tscn','.gdshader'):
+            continue
+        text = out.read_text()
+        if path=='modules/core/module_catalog.gd':
+            # The catalogue is a dispatcher, not a request for every station.
+            text = text[:text.index('const SCENES')] + text[text.index('const StaticStation'):]
+            text = text.replace('const StaticStation', 'const SCENES := {"malinovka":"res://modules/stations/malinovka/malinovka.tscn","petrovshchina":"res://modules/stations/petrovshchina/petrovshchina.tscn"}\nconst StaticStation',1)
+        if path=='modules/line/line_train.gd':
+            text = text.replace('const LineInfo = preload("res://modules/line/line_info.gd")','')
+            text = text.replace('return LineInfo.new()','return null # The route adapter supplies its explicit cab state port.')
+            require(text.count('spawn_z=430.0')==1,'LINE_TRAIN_START_INTERFACE_CONFLICT')
+            text = text.replace('spawn_z=430.0','spawn_z=float(get_meta("android_start_z",430.0))')
+        if path=='modules/line/station_streamer.gd':
+            text = text.replace('is_service_ready(index) and vehicle.line.passengers.platform_ready(index)', 'is_service_ready(index) and (not is_instance_valid(vehicle.line.passengers) or vehicle.line.passengers.platform_ready(index))')
+        if path=='modules/line/line_tunnel.gd':
+            text = text.replace('96.0','float(path.upper_z)')
+        if path=='modules/line/line_tunnel_generator.gd':
+            text = text.replace('extends "res://scripts/tunnel_lightweight_straight.gd"','extends "res://modules/tunnels/tunnel_section_16m.gd"',1)
+            text = text.replace('    super._ready()','    _prepare_bank()',1)
+        if path=='modules/line/static_resource_store.gd':
+            start = text.index('func _download(')
+            end = text.index('func _read_embedded_archive(',start)
+            text = text[:start]+'''func _download(info: Dictionary, reference: WeakRef) -> PackedByteArray:
+    var embedded: String = str(info.get("embedded_path",""))
+    if not embedded.is_empty(): return await _read_embedded_archive(info,embedded,reference)
+    error_message = "ANDROID_LOCAL_ARCHIVE_REQUIRED: "+str(info.get("file",""))
+    return PackedByteArray()
+
+'''+text[end:]
+            text = text.replace('not path.trim_prefix("res://").begins_with("modules/stations/")','not (path.trim_prefix("res://").begins_with("modules/stations/") or path.trim_prefix("res://").begins_with("modules/line/prebuilt/"))')
+        if path=='modules/tunnel_connector/portal_geometry.gd':
+            # Optional depot endpoint parameters; existing station defaults are
+            # byte-for-byte identical coordinates. Original loft/rail builder.
+            for symbol,z in [('a','z0'),('b','z0'),('c','z1'),('d','z1')]:
+                old = 'Vector3(rail_x+'+symbol+'.x,'+symbol+'.y,'+z+')'
+                new = ('Vector3(lerpf(signf(rail_x)*float(binding.track.get("depot_rail_center",0.8075)),rail_x,smoothstep(0,2,'+z+'))+'
+                       +symbol+'.x,'+symbol+'.y+lerpf(float(binding.track.get("depot_rail_head_y",0)),0,smoothstep(0,2,'+z+')),'+z+')')
+                require(text.count(old)==1,'DEPOT_RAIL_INTERFACE_CONFLICT: '+old)
+                text = text.replace(old,new)
+        out.write_text(text)
+        for ref in re.findall(r'res://([^\s\"\'\)]+)',text):
+            if '%' not in ref and not ref.endswith('/') and not ref.startswith('.godot/'):
+                pending.append(ref)
+    # Reuse the existing resource-only compiler, not a game or FullLine scene.
+    compiler = git('show','HEAD:metro2/tools/automated_deploy/static_world/prebuild.gd').decode()
+    compiler = compiler.replace('load("res://modules/line/line_path.gd").new()','load("res://platforms/android_first_station/route_path.gd").new()')
+    compiler = compiler.replace('ceili(96.0/16.0)','ceili(route.upper_z/16.0)').replace('minf(float(slot+1)*16.0,96.0)','minf(float(slot+1)*16.0,route.upper_z)')
+    dest = target/'tools/automated_deploy/static_world/prebuild.gd'
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    dest.write_text(compiler)
+    rules = json.loads((target/'modules/gameplay/gameplay_rules.json').read_text())
+    stock = json.loads((target/'modules/stations/malinovka/operational_markers.json').read_text())
+    depot = json.loads((target/'modules/depots/depot_malinovka/depot_layout.json').read_text())
+    section = 16.0
+    # A short depot throat is one conservative train envelope, rounded to native
+    # sections. Interstation design length follows the existing service profile.
+    depot_span = section*math.ceil(float(stock['consist_length_m'])/section)
+    speed = float(rules['service']['cruise_speed'])
+    accel = float(rules['service']['acceleration_estimate'])
+    decel = float(rules['service']['braking_deceleration'])
+    design_time = 60.0
+    interstation = section*math.ceil(max(section,speed*(design_time-speed/(2*accel)-speed/(2*decel)))/section)
+    datums = {}
+    for id in ('malinovka','petrovshchina'):
+        binding = json.loads((target/f'modules/stations/{id}/tunnel_connections.json').read_text())
+        markers = json.loads((target/f'modules/stations/{id}/operational_markers.json').read_text())
+        north = next(s for s in binding['sockets'] if s['id']=='Track1North')['position']
+        south = next(s for s in binding['sockets'] if s['id']=='Track1South')['position']
+        extent = float(binding['connector_length_m'])+section
+        stop = next(s for s in markers['stops'] if s['track']==1 and s['direction_z']==-1)['train_root_stop_z']
+        if id=='malinovka':
+            stop = float(markers['boarding_z'][0])+10.0-float(markers['consist_local_z'][0])
+        datums[id] = {'stop_local_z':stop,'entry_local':[south[0],south[1],south[2]+extent],
+                      'exit_local':[north[0],north[1],north[2]-extent],
+                      'low_local_z':north[2]-extent,'high_local_z':south[2]+extent,
+                      'low_profile':[3.15,7.0],'high_profile':[3.15,7.0],
+                      'portal_shape':'round','source_connections':binding['source_geometry'],
+                      'owned_connector_extent_m':extent}
+    entry = depot['operation']['entry']
+    upper = float(entry[2])-section
+    first_root = upper-depot_span-float(datums['malinovka']['entry_local'][2])
+    root_stop = float(depot['operation']['head_stop'][2])-float(stock['consist_local_z'][1])
+    layout = {'schema_version':2,'units':'metres','station_module_ids':['malinovka','petrovshchina'],
+              'first_station_root_z':first_root,'tunnel_lengths_m':[interstation],
+              'tunnel_bends_m':[0.0],'station_datums':datums,'stop_tolerance_m':0.5,
+              'depot_tunnel_upper_z':upper,'depot_train_root_z':root_stop,
+              'depot_socket_z':float(entry[2]),'depot_rail_head_y':0.087,
+              'depot_connection_length_m':section,'depot_clear_span_m':depot_span,
+              'coordinate_status':'PROJECT_PENDING_DEVICE_REVIEW','surveyed_metro_distances':False,
+              'design_duration_seconds':design_time,'distance_formula':'ceil16(v*(t-v/(2*a)-v/(2*b))); existing service estimates, not measured travel time',
+              'streaming':{'retain_neighbours':1,'prefetch_min_m':400,'load_estimate_seconds':20,'load_margin_seconds':12,
+                           'braking_deceleration_mps2':decel,'approach_guard_m':60,'camera_radius_m':340,
+                           'refresh_seconds':0.25,'retry_seconds':15,'max_attempts':3,'service_timeout_seconds':180},
+              'free_camera':{'station_exterior_margin':20,'station_tunnel_margin':16,'train_end_margin':16,'train_side_margin':10,'train_top_margin':10,'station_retention_margin':152}}
+    save(target/'modules/line/route_layout.json',layout)
+    save(target/'audio/data/route_stations.json',{'station_ids':['malinovka','petrovshchina']})
+    save(target/'platforms/android_first_station/depot_connection.json',{
+        'standard':'MetroTunnelConnector/1','connector_length_m':16,'profile_transition_m':[8.5,12,13,16],
+        'station_mouth':{'half_width':float(depot['tunnel']['clear_width'])/2,'top_y':float(depot['tunnel']['clear_height']),
+                         'crown_rise':0,'floor_y':-0.24,'retain_depth':0},
+        'track':{'rail_head_y':0.087,'depot_rail_head_y':0.087,'depot_rail_center':0.762,'rail_centres':[-0.762,0.762],'head_width':0.075,
+                 'foundation_width':float(depot['tunnel']['clear_width']),'foundation_top_y':-0.24,'foundation_bottom_y':-0.46,
+                 'conductor_offset':-1.52,'conductor_underside_y':0.14}})
+    temporary = repository/'build/android/tunnel-source'
+    save(repository/'build/android/tunnel-control.json',{'module':'full_line','source_commit':TUNNEL,
+         'destination':str(temporary),'index':str(target/'modules/line/prebuilt/tunnels.json')})
+    make_registry(target)
+
+def make_registry(target):
+    current = os.environ['GITHUB_SHA']
+    sources = {'android':{'commit':current},'v106':{'commit':'5f38d0966e6a0f5efb87a7f120d6f3ef4164df20'},
+               'malinovka':{'commit':'7da95421ec5a6da8ba925c27b4bedffffc3d4e06'},
+               'petrovshchina':{'commit':BASE},'depot_malinovka':{'commit':DEPOT},'native_tunnel':{'commit':TUNNEL},'connector':{'commit':CONNECTOR}}
+    specs = {'malinovka':('malinovka','modules/stations/malinovka/malinovka.tscn'),
+             'petrovshchina':('petrovshchina','modules/stations/petrovshchina/petrovshchina.tscn'),
+             'depot_malinovka':('depot_malinovka','modules/depots/depot_malinovka/depot_malinovka.tscn'),
+             'v106':('v106','platforms/android_first_station/route_train.tscn'),
+             'tunnels':('android','platforms/android_first_station/route_tunnel_runtime.tscn'),
+             'tunnel_16m':('native_tunnel','modules/tunnels/tunnel_section_16m.tscn'),
+             'tunnel_connector':('connector','modules/tunnel_connector/connector.tscn')}
+    pins = {'format':'metro2.integration.version-contracts','sources':sources,'modules':{},'shared_file_owners':{}}
+    for id,(source,scene) in specs.items():
+        pins['modules'][id] = {'source':source,'scene':'res://'+scene,'paths':['metro2/'+str(Path(scene).parent)],'requires':[],'status':'scoped_android_composition'}
+    pins_path = target/'integration/version_contracts_tz90_2_1.json'
+    save(pins_path,pins)
+    bound = {}
+    modules = {}
+    for id,(source,scene) in specs.items():
+        commit = sources[source]['commit']
+        bound[id] = {'source_commit':commit,'source_path':'res://'+scene,'scene_path':'res://'+scene,'dependencies':[],
+                     'source_kind':'mixed','package_path':'','platform_support':['web','android','desktop'],
+                     'resource_status':'prepared_local','initialization_contract':'callback','loadable':True,
+                     'source_tree_bindings':[],'service_dependencies':[]}
+        modules[id] = {'version':commit,'source_commit':commit,'path_versions':{}}
+    save(target/'integration/module_resource_bindings.json',{'format':'metro2.module-bindings/1',
+         'pins_sha256':hashlib.sha256(pins_path.read_bytes()).hexdigest(),'modules':bound})
+    hashes = {str(p.relative_to(target)):hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in target.rglob('*') if p.is_file() and '.godot' not in p.parts
+              and p.name!='route_assembly.json'}
+    save(target/'integration/route_assembly.json',{'format':'metro2.module-assembly/1','modules':modules,'packages':{},
+         'module_packages':{},'directory_files':{},'shared_sources':{},'file_pins':{},
+         'source_commits':{id:value['commit'] for id,value in sources.items()},'resource_hashes':hashes,
+         'composition':{'integration':current,'native_interfaces':BASE,'petrovshchina_connector_delta':PETROV,
+                        'station_geometry_preserved':True,'coordinate_status':'PROJECT_PENDING_DEVICE_REVIEW'}})
+
+def finalize():
+    require(os.environ.get('GITHUB_ACTIONS')=='true','CI_ONLY_ROUTE_FINALIZE')
+    path = TARGET/'modules/line/prebuilt/tunnels.json'
+    document = json.loads(path.read_text())
+    require(document.get('base') and document.get('spans'),'NATIVE_TUNNEL_PREPARATION_EMPTY')
+    folder = REPO/'build/android/tunnel-source'
+    for span in document['spans'].values():
+        for archive in span.get('archives',[]):
+            source = folder/archive['file']
+            require(source.is_file(),'NATIVE_TUNNEL_ARCHIVE_MISSING: '+str(source))
+            require(hashlib.sha256(source.read_bytes()).hexdigest()==archive['sha256'],'NATIVE_TUNNEL_ARCHIVE_HASH_CONFLICT')
+            shutil.copyfile(source,path.parent/source.name)
+            archive['embedded_path'] = 'res://modules/line/prebuilt/'+source.name
+    save(path,document)
+    make_registry(TARGET)
+    print('TZ96_NATIVE_ROUTE_RESOURCES_READY: local archives; no HTTP/gameplay launch')
+
+if __name__=='__main__':
+    require(sys.argv[1:] == ['finalize'],'Use stage_route from the existing stage.py')
+    finalize()

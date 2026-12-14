@@ -1,0 +1,78 @@
+extends "res://modules/line/line_train.gd"
+## The original LineTrain owns traction, inertia, braking, bogies and car poses.
+const PassengerLayout = preload("res://scripts/passengers/passenger_train_adapter.gd")
+const InputPort = preload("res://platforms/android_first_station/route_input_port.gd")
+var layout: RefCounted = PassengerLayout.new()
+var assembled := false
+var failure := ""
+
+func _ready() -> void:
+    super._ready()
+    route_end_distance = float(line.path.lower_z)-_train_bounds.position.z
+    camera.clear_current()
+    _ui_layer.hide()
+
+func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
+    info_binding = InputPort.new()
+    info_binding.owner_route = line
+    info_binding.passenger_mode = line.host.route_role=="passenger"
+    add_child(info_binding)
+    var hidden: Array[Node3D] = []
+    var ancestor: Node = self
+    while ancestor!=null:
+        if ancestor is Node3D and not ancestor.visible:
+            hidden.append(ancestor)
+            ancestor.show()
+        ancestor = ancestor.get_parent()
+    super._attach_fourth_car(third_car,third_bounds)
+    for node in hidden: node.hide()
+    _ui_layer.hide()
+    camera.clear_current()
+    if not is_instance_valid(door_system) or not door_system.validated or not is_instance_valid(cab_runtime) or not cab_runtime.ready_for_play:
+        failure = "V106_NATIVE_SERVICES_NOT_READY"
+        return
+    cab_runtime.bind_trip_direction(1,true)
+    cab_runtime.direction = 1
+    layout.configure(train,door_system)
+    if layout.cars.size()!=4:
+        failure = "V106_FOUR_CARS_REQUIRED"
+        return
+    cab_runtime.set_process_input(line.host.route_role=="driver")
+    cab_runtime.set_process_unhandled_input(line.host.route_role=="driver")
+    camera_mode = "cabin" if line.host.route_role=="driver" else "walk"
+    assembled = true
+
+func _install_inspection_ui() -> void:
+    # Keep the actual cab's own touch controls. Omit only standalone inspection UI.
+    pass
+
+func _decorate_consist() -> void:
+    preload("res://scripts/depot/saloon_advertising_v46.gd").decorate(self,train,door_system)
+    preload("res://scripts/depot/saloon_realism_v49.gd").apply(train,door_system)
+    preload("res://scripts/depot/goodmix_restore.gd").apply(train)
+
+func assigned_cab_direction() -> int:
+    return 1 # One departure trip toward -Z; reversor manoeuvres do not swap trips.
+
+func driver_has_control() -> bool:
+    return is_instance_valid(line) and line.host.playing and (line.host.route_role=="driver" or is_instance_valid(line.automatic))
+
+func _set_camera_mode(mode: String) -> void:
+    camera_mode = mode
+    if is_instance_valid(camera): _update_camera()
+
+func _update_camera() -> void:
+    if not is_instance_valid(line): return
+    if camera_mode=="walk":
+        if is_instance_valid(line.host.player) and is_instance_valid(camera):
+            camera.global_transform = line.host.player.eye.global_transform
+        return
+    super._update_camera()
+
+func _input(event: InputEvent) -> void:
+    if is_instance_valid(line) and line.host.route_role=="driver" and line.host.playing:
+        super._input(event)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if is_instance_valid(line) and line.host.route_role=="driver" and line.host.playing:
+        super._unhandled_input(event)

@@ -25,11 +25,13 @@ func _layout() -> void:
 
 func _request_launch() -> void:
     var selected: Dictionary = get_selection()
-    if selected.get("mode") != "passenger" or selected.get("place_id") != "malinovka":
-        var body := _open_dialog("ПЕРВАЯ ИГРОВАЯ ВЕРСИЯ")
-        var message := Label.new()
-        message.text = "В этой APK доступна прогулка: Пассажир → Малиновка. Остальные станции и режим машиниста пока не подключены."
-        message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        body.add_child(message)
+    var mode: String = str(selected.get("mode",""))
+    var place: String = str(selected.get("place_id",""))
+    if (mode=="passenger" and place=="malinovka") or (mode=="driver" and place in ["malinovka","depot_malinovka"]):
+        super._request_launch()
         return
-    super._request_launch()
+    var body := _open_dialog("ПЕРВЫЙ ИГРОВОЙ МАРШРУТ")
+    var message := Label.new()
+    message.text = "Подключены: Машинист → Депо Малиновка; Пассажир → Малиновка. Остальные карточки сохранены для следующих этапов."
+    message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.add_child(message)
