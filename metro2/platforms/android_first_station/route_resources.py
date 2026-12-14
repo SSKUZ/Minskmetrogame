@@ -96,7 +96,11 @@ def stage_route(target, repository):
             text = text.replace('96.0','float(path.upper_z)')
         if path=='modules/line/line_tunnel_generator.gd':
             text = text.replace('extends "res://scripts/tunnel_lightweight_straight.gd"','extends "res://modules/tunnels/tunnel_section_16m.gd"',1)
-            text = text.replace('    super._ready()','    _prepare_bank()',1)
+            require(text.count('    super._ready()')==1,'TUNNEL_GENERATOR_READY_INTERFACE_CONFLICT')
+            # Keep the authored 2 m lining rings when using the native TZ69
+            # geometry bank. Omitting this step reverted the arch to its coarse
+            # original profile during Android-only CI resource generation.
+            text = text.replace('    super._ready()','    _prepare_bank()\\n    _subdivide_lining()',1)
         if path=='modules/line/static_resource_store.gd':
             start = text.index('func _download(')
             end = text.index('func _read_embedded_archive(',start)
