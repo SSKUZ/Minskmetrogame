@@ -7,6 +7,7 @@ on:
       - feature/metro2-auto/integration/android-walk-speed-150
       - feature/metro2-auto/integration/android-petrovshchina-station
       - feature/metro2-auto/integration/android-first-interstation-tunnel
+      - feature/metro2-auto/integration/android-tunnel-runtime
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/platforms/android_first_station/**
