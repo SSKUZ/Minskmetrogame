@@ -42,3 +42,32 @@ func _dispose_station(node: Node3D) -> void:
     elif is_instance_valid(node):
         node.queue_free()
         await get_tree().process_frame
+
+func refresh() -> void:
+    if not is_instance_valid(line): return
+    if _startup_target>=0 and not is_instance_valid(line.gameplay):
+        _wanted.clear()
+        _wanted[_startup_target] = true
+        _retention.clear()
+        _retention[_startup_target] = PLAYER
+        _next_index = _startup_target
+        if not _busy:
+            _busy = true
+            call_deferred("_pump")
+        return
+    if is_instance_valid(line.gameplay) and line.gameplay.direct_driver and line.tokens.has("depot_malinovka") and absf(line.train.speed)<0.05 and line.train.distance>float(line.layout.depot_socket_z):
+        _wanted.clear()
+        _retention.clear()
+        _next_index = -1
+        return
+    super.refresh()
+    if is_instance_valid(line.gameplay) and line.gameplay.running:
+        var waiting: int = line.gameplay.timetable.platform_shuttle_station()
+        if waiting>=0:
+            # One physical train may depart, but it does not demand distant
+            # station scenes while the real character remains on this platform.
+            _wanted.clear()
+            _wanted[waiting] = true
+            _retention.clear()
+            _retention[waiting] = PLAYER|CAMERA
+            _next_index = waiting

@@ -1,0 +1,40 @@
+extends "res://modules/gameplay/virtual_train_service.gd"
+## Native hidden-reuse safety and minute headway, no second train or scheduler.
+func _approach(index: int,travel_direction: int,train: Node3D) -> Dictionary:
+    var incoming: int = -travel_direction if (index==0 and travel_direction>0) or (index==service.line.stations.size()-1 and travel_direction<0) else travel_direction
+    service.line.bind_trip_direction(incoming)
+    return super._approach(index,travel_direction,train)
+
+func _audio_quiet(train: Node3D) -> bool:
+    if train.info_binding.audio.announcer.is_busy(): return false
+    for kind in ["AudioStreamPlayer","AudioStreamPlayer3D","AudioStreamPlayer2D"]:
+        for player in train.find_children("*",kind,true,false):
+            if player.playing and player.volume_db>float(_policy.shuttle.recycle_below_db): return false
+    return true
+
+func _activate(data: Dictionary,slot: Dictionary,index: int,candidate: Dictionary) -> bool:
+    var centre: float = float(_policy.track_x[str(candidate.direction)])
+    for tunnel in service.line.tunnels:
+        if is_equal_approx(tunnel.center_x,centre): continue
+        # The existing LineTunnel already owns both conductor variants. Rebind
+        # its parameter only while the original consist is hidden and unoccupied.
+        if tunnel._base_busy or tunnel._busy:
+            if not data.has("track_binding_at"): data.track_binding_at = _now()
+            if _now()-float(data.track_binding_at)>60.0:
+                _block_call("Не завершена подготовка пути. Доступен штатный повтор.")
+            data.attempts = maxi(0,int(data.attempts)-1)
+            data.reason = "Подготовка существующих ресурсов встречного пути"
+            return false
+        for key in tunnel._base_active.keys(): tunnel._release_base(tunnel._base_active[key])
+        tunnel._base_active.clear()
+        for key in tunnel._route_active.keys():
+            var section: Node3D = tunnel._route_active[key]
+            tunnel._store.release_chunk(section)
+            section.queue_free()
+        tunnel._route_active.clear()
+        tunnel.center_x = centre
+        tunnel.base_ready = false
+        tunnel.sync_to_view()
+    service.train.trip_direction = int(candidate.direction)
+    service.train.select_assigned_cab()
+    return super._activate(data,slot,index,candidate)

@@ -1,0 +1,131 @@
+extends "res://modules/gameplay/gameplay_service.gd"
+## Android host binds the existing TZ67 service to its already-created player,
+## loader and walking geometry. No second player, train or automatic authority.
+var host: Node3D
+var last_error := ""
+
+func initialize_route(world: Node3D) -> Dictionary:
+    line = world
+    host = world.host
+    train = world.train
+    player = host.player
+    rules = host.rules
+    _geometry = host.walking
+    role = host.route_role
+    direct_driver = role=="driver"
+    driver_seated = direct_driver
+    _safe_station = host.selected_start_index
+    start_station = _safe_station
+    line.gameplay = self
+    line.passengers = host
+    timetable = preload("res://platforms/android_first_station/route_virtual_service.gd").new()
+    timetable.initialize(self)
+    if not timetable.available: return {"ready":false,"error":"TZ67_DISPATCH_PARAMETERS_MISSING"}
+    interaction = preload("res://platforms/android_first_station/route_interaction.gd").new()
+    add_child(interaction)
+    interaction.initialize(self)
+    automatic = preload("res://platforms/android_first_station/route_automatic.gd").new()
+    add_child(automatic)
+    automatic.initialize(self)
+    line.automatic = automatic
+    ui = preload("res://platforms/android_first_station/route_gameplay_ui.gd").new()
+    add_child(ui)
+    ui.initialize(self)
+    ui.hide()
+    return {"ready":true}
+
+func start_route() -> bool:
+    prepared = true
+    running = true
+    timetable.register_current_train()
+    if role=="driver":
+        timetable.cancel()
+        automatic.disable()
+        _set_automatic(false)
+        if not _activate_direct_driver():
+            running = false
+            last_error = "LEADING_CAB_CONTROL_TRANSFER_FAILED"
+            return false
+    else:
+        _set_automatic(true)
+        _retire_train(true) # Hidden before the player's first gameplay frame.
+        timetable.schedule(start_station)
+        _use_character_view()
+    ui.show()
+    line.streamer.clear_startup_target()
+    _sync_host()
+    for tunnel in line.tunnels: tunnel.configure(train.train,train._train_bounds,host.camera)
+    return true
+
+func switch_role(next_role: String) -> void:
+    if next_role=="driver":
+        if not is_instance_valid(player.aboard) or player.aboard!=first_car():
+            ui.notice("Войдите в назначенную ведущую кабину")
+            return
+        var seat: Vector3 = train.cab_runtime.to_global(Vector3(-0.55,0.08,2.12))
+        if player.global_position.distance_to(seat)>1.5:
+            ui.notice("Подойдите к рабочему месту машиниста")
+            return
+    super.switch_role(next_role)
+    _sync_host()
+
+func _driver_to_passenger() -> void:
+    if station_at_train()<0 or absf(train.speed)>0.05:
+        ui.notice("Покинуть пульт можно после остановки на готовой станции")
+        return
+    var demand: float = float(train.cab_runtime.controller_value)
+    _ensure_player()
+    var car: Node3D = first_car()
+    var feet: Vector3 = train.cab_runtime.to_global(Vector3(0.05,1.073-train.cab_runtime.POSITION.y,2.18))
+    if not _geometry.covers(car,feet,0.30):
+        ui.notice("Пол ведущей кабины ещё не подготовлен")
+        return
+    player.attach_car(car)
+    direct_driver = false
+    driver_seated = true
+    player.active = true
+    super.leave_driver(true) # Native cab-local exit; never a station teleport.
+    role = "passenger"
+    _set_automatic(true)
+    automatic.enable(demand)
+    timetable.handover(train)
+    line.streamer.register_player(player)
+    _use_character_view()
+
+func walk_action() -> void:
+    if direct_driver:
+        _driver_to_passenger()
+    else:
+        super.walk_action()
+    _sync_host()
+
+func _use_character_view() -> void:
+    if train.camera_mode!="walk" or not train.camera.is_current(): train.activate_character_view(player.eye)
+    var projection := player.eye.get_node_or_null("PassengerGameCamera") as Camera3D
+    if projection!=null:
+        train.camera.keep_aspect = projection.keep_aspect
+        train.camera.fov = projection.fov
+    host.camera = train.camera
+
+func _sync_host() -> void:
+    host.route_role = role
+    host.driver_seated = driver_seated
+    host.camera = train.camera
+    train.cab_runtime.set_process_input(role=="driver" and driver_seated)
+    train.cab_runtime.set_process_unhandled_input(role=="driver" and driver_seated)
+    if is_instance_valid(host.joystick): host.joystick.visible = not driver_seated
+    if train.camera_mode=="walk": _use_character_view()
+
+func request_walk_area() -> void:
+    host.request_walk_area()
+
+func respawn(message: String) -> void:
+    host.respawn(message)
+
+func _process(_delta: float) -> void:
+    if not running: return
+    _sync_host()
+    line._start_service_if_ready()
+    if train.camera_mode=="walk": train._update_camera()
+    if role=="passenger" and not is_instance_valid(player.aboard):
+        host.notice(timetable.status_text())

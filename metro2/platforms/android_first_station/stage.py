@@ -64,6 +64,8 @@ def stage():
     # No fabricated interstation distance, tunnel offset or replacement adapter.
     import re
     connector_manifest = {'schema': 1, 'units': 'metres', 'stations': {}}
+    # New stations are staged by their pinned native modules in stage_route;
+    # their socket contract, rather than a legacy scene marker, is authoritative.
     for station_id in ('malinovka', 'petrovshchina'):
         scene_path = TARGET / 'modules/stations' / station_id / (station_id + '.tscn')
         authored_scene = scene_path.read_text()
@@ -156,8 +158,8 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=10001',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.100.1-Android-Fixes"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=10101',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.101.1-Five-Stations"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json,*.bin"')

@@ -12,7 +12,7 @@ func configure_route(data: Dictionary, information: Dictionary) -> bool:
     depot_socket_z = float(data.depot_socket_z)
     spans[0].high = upper_z
     lower_z = float(stations[-1].low)
-    spans.pop_back() # No next interstation beyond Petrovshchina in this task.
+    spans.pop_back() # No next interstation beyond Institut Kultury in this task.
     return true
 
 func position_at(z: float, track_x: float = 0.992) -> Vector3:

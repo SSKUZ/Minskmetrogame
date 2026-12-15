@@ -3,6 +3,7 @@ extends "res://modules/line/line_train.gd"
 const PassengerLayout = preload("res://scripts/passengers/passenger_train_adapter.gd")
 const InputPort = preload("res://platforms/android_first_station/route_input_port.gd")
 var layout: RefCounted = PassengerLayout.new()
+var trip_direction := 1
 var assembled := false
 var failure := ""
 var _platform_view := Transform3D.IDENTITY
@@ -74,10 +75,10 @@ func _decorate_consist() -> void:
                 node.hide()
 
 func assigned_cab_direction() -> int:
-    return 1 # One departure trip toward -Z; reversor manoeuvres do not swap trips.
+    return trip_direction # Manual reversor manoeuvres do not reassign the leading cab.
 
 func driver_has_control() -> bool:
-    return is_instance_valid(line) and line.host.playing and (line.host.route_role=="driver" or is_instance_valid(line.automatic))
+    return is_instance_valid(line) and line.host.playing and ((is_instance_valid(line.gameplay) and line.gameplay.driver_seated) or (is_instance_valid(line.automatic) and line.host.route_role=="passenger"))
 
 func _set_camera_mode(mode: String) -> void:
     # The free-flight inspection camera is not a playable driving mode.

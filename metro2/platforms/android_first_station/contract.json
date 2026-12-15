@@ -52,9 +52,12 @@
   "first_route_enabled": true,
   "route_basis": "d923b9ead9ad6a5549900b7ed6fa59446fdfc926",
   "route_modules": [
-    "depot_malinovka",
     "malinovka",
     "petrovshchina",
+    "mihalovo",
+    "grushevka",
+    "institut_kultury",
+    "depot_malinovka",
     "v106",
     "tunnels",
     "tunnel_16m",
@@ -63,8 +66,8 @@
   "route_motion_controller": "res://modules/line/line_train.gd",
   "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
   "route_no_network_required": true,
-  "integration_task": "TZ100",
-  "integration_base": "d916d5ad9218d3f524b64bf3e94196a31b95d133",
+  "integration_task": "TZ101",
+  "integration_base": "d02dd244a87823c127a33b617d6962aad5662d43",
   "driver_camera_fov_degrees": 62,
   "route_direction_source": "180 degree station frames; native Track2North -> Track2South; world -Z",
   "informator_catalog": "res://audio/data/android_route_catalog.json",
@@ -80,5 +83,26 @@
   "malinovka_light_layer": 32,
   "v106_saloon_light_layer": 16,
   "train_door_pockets": "fixed inboard lining; measured native head/tail door bounds and existing SLIDE_METERS",
-  "loading_progress": "real stage completion with smoothed display and indeterminate activity during long operations"
+  "loading_progress": "real stage completion with smoothed display and indeterminate activity during long operations",
+  "station_ids": [
+    "malinovka",
+    "petrovshchina",
+    "mihalovo",
+    "grushevka",
+    "institut_kultury"
+  ],
+  "station_sources": {
+    "malinovka": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+    "petrovshchina": "fedacc8322c0aff44799dfe449d090166f75afd2",
+    "mihalovo": "367a94e63d8dff40529e59df90caa284d37dbca6",
+    "grushevka": "10f499f93cc9c706c18034f904f35df60a95c9ca",
+    "institut_kultury": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a"
+  },
+  "gameplay_services": {
+    "automatic": "res://modules/gameplay/automatic_service.gd",
+    "single_train_reuse": "res://modules/gameplay/virtual_train_service.gd",
+    "roles": "res://modules/gameplay/gameplay_service.gd",
+    "interval_seconds": 60,
+    "npc_enabled": false
+  }
 }

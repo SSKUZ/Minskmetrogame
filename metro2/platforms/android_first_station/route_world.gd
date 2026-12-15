@@ -17,7 +17,7 @@ var stations: Array[Dictionary] = []
 var train: Node3D
 var streamer: Node
 var tunnels: Array[Node3D] = []
-var gameplay: Node # Explicitly absent: no dispatcher, NPC or timetable is started.
+var gameplay: Node # Existing TZ67 service bound to the Android host.
 var passengers: Node # No second NPC controller or empty substitute.
 var automatic: Node
 var gangways: Node3D
@@ -31,10 +31,10 @@ var _depot_releasing := false
 func initialize(owner_host: Node3D) -> Dictionary:
     host = owner_host
     layout = JSON.parse_string(FileAccess.get_file_as_string("res://modules/line/route_layout.json"))
-    if not path.configure_route(layout,{"station_ids":["malinovka","petrovshchina"]}):
+    if not path.configure_route(layout,{"station_ids":layout.station_module_ids}):
         return {"ready":false,"error":"LINE_PATH_CONFIGURATION_FAILED"}
     stations = path.stations
-    for i in range(stations.size()): stations[i]["title"] = ["МАЛИНОВКА","ПЕТРОВЩИНА"][i]
+    for i in range(stations.size()): stations[i]["title"] = ["МАЛИНОВКА","ПЕТРОВЩИНА","МИХАЛОВО","ГРУШЕВКА","ИНСТИТУТ КУЛЬТУРЫ"][i]
     station_sound_origin = Marker3D.new()
     add_child(station_sound_origin)
     _stream_status = Label.new()
@@ -45,7 +45,7 @@ func initialize(owner_host: Node3D) -> Dictionary:
     var receipt: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://integration/route_assembly.json"))
     var result: Dictionary = loader.configure(receipt)
     if not result.ready: return result
-    for id in ["malinovka","petrovshchina","depot_malinovka","v106","tunnels","tunnel_connector","tunnel_16m"]:
+    for id in (layout.station_module_ids+["depot_malinovka","v106","tunnels","tunnel_connector","tunnel_16m"]):
         if not loader.bind_initializer(id,_factory,_initialize_module):
             return {"ready":false,"error":"MODULE_INITIALIZER_UNBOUND: "+id}
     streamer = Streamer.new()
@@ -55,7 +55,7 @@ func initialize(owner_host: Node3D) -> Dictionary:
     streamer.loading_changed.connect(func(message: String): host.notice(message))
     streamer.configure(self,null)
     # Retain the native pump after initial selection even without TZ67 dispatch.
-    streamer._startup_target = 0
+    streamer._startup_target = -1
     return {"ready":true}
 
 func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -> Node:
@@ -63,7 +63,7 @@ func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -
     var id: String = str(descriptor.module_id)
     if id=="v106":
         node.line = self
-        var start: float = float(layout.depot_train_root_z) if host.route_role=="driver" else float(stations[0].stop_z)
+        var start: float = float(layout.depot_train_root_z) if host.route_role=="driver" else float(stations[host.selected_start_index].stop_z)
         node.set_meta("android_start_z",start)
         node.process_priority = -10
     elif id=="depot_malinovka":
@@ -71,8 +71,8 @@ func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -
     elif id=="tunnels":
         node.path = path
         node.line = self
-    elif id in ["malinovka","petrovshchina"]:
-        var index: int = 0 if id=="malinovka" else 1
+    elif id in layout.station_module_ids:
+        var index: int = layout.station_module_ids.find(id)
         var datum: Dictionary = layout.station_datums[id]
         var offset: Array = datum.placement_origin_local
         node.transform = Transform3D(Basis(Vector3.UP,deg_to_rad(float(datum.placement_yaw_degrees))),
@@ -82,8 +82,8 @@ func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -
 func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary) -> Dictionary:
     if host.cancelled: return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED"}}
     var id: String = str(descriptor.module_id)
-    if id in ["malinovka","petrovshchina"]:
-        var index: int = 0 if id=="malinovka" else 1
+    if id in layout.station_module_ids:
+        var index: int = layout.station_module_ids.find(id)
         var binding: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modules/stations/"+id+"/tunnel_connections.json"))
         # Petrovshchina names its original scene markers Entry/Exit. The native
         # connector contract already owns all four named sockets and positions.
@@ -127,7 +127,7 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         var navigation = Navigation.new()
         if not navigation.read_prepared(data.navigation,node.global_transform):
             return {"ready":false,"error":{"code":"PLATFORM_NAVIGATION_INVALID","message":id}}
-        platform_data[index] = {"navigation":navigation,"node":node}
+        platform_data[index] = {"navigation":navigation,"node":node,"agents":[]}
         # Active trip now uses native track 2 in the rotated station. Store
         # the train REFERENCE stop with the same full transform as its sockets.
         # Do not reuse the old native track-1 marker after rotating architecture.
@@ -138,7 +138,7 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         route_stop.set_meta("native_track",int(datum.active_native_track))
         route_stop.set_meta("native_direction_z",int(datum.active_native_direction_z))
         node.get_node("Connections").add_child(route_stop)
-        stations[index].stop_z = route_stop.global_position.z
+        stations[index].stop_z = float(stations[index].root_z)+float(datum.reverse_stop_local_z) if is_instance_valid(train) and train.trip_direction<0 else route_stop.global_position.z
         var route_entry := node.get_node("Connections/"+str(datum.entry_socket)) as Node3D
         var route_exit := node.get_node("Connections/"+str(datum.exit_socket)) as Node3D
         if route_entry.global_position.z<=route_exit.global_position.z or absf(route_stop.global_position.x-0.992)>0.001:
@@ -235,20 +235,36 @@ func _physics_process(_delta: float) -> void:
             select_platform(int(record.index))
             break
     if train.layout.platform_selected:
-        train.door_system.side_targets[1] = false
+        var side: int = 0
+        for door in train.layout.doors:
+            if door.available:
+                side = int(door.side)
+                break
+        if side!=0: train.door_system.side_targets[-side] = false
     elif absf(train.speed)>0.05:
         train.door_system.request_close()
     host.walking.update_doors(host)
 
 func _process(_delta: float) -> void:
     if not ready_for_service or not is_instance_valid(train): return
-    if not _depot_releasing and tokens.has("depot_malinovka") and train.distance+train._train_bounds.end.z<float(layout.depot_tunnel_upper_z):
+    var viewer := get_viewport().get_camera_3d()
+    var depot_hidden: bool = viewer!=null and viewer.global_position.z+viewer.far< -32.0
+    var player_clear: bool = not is_instance_valid(host.player) or not host.player.active or host.player.global_position.z< -32.0
+    if depot_hidden and player_clear and not _depot_releasing and tokens.has("depot_malinovka") and train.distance+train._train_bounds.end.z<float(layout.depot_tunnel_upper_z):
         _depot_releasing = true
         var token: String = tokens.depot_malinovka
         tokens.erase("depot_malinovka")
         await loader.release_module(token)
 
 func shutdown() -> void:
+    if is_instance_valid(gameplay):
+        gameplay.running = false
+        gameplay.timetable.cancel()
+        gameplay.set_process(false)
+        gameplay.set_physics_process(false)
+        if is_instance_valid(gameplay.ui):
+            gameplay.ui.set_process(false)
+            gameplay.ui.hide()
     ready_for_service = false
     if is_instance_valid(train): train.service_ready = false
     if is_instance_valid(automatic): automatic.set_physics_process(false)
@@ -314,3 +330,15 @@ func _localize_repeated_station_geometry(station: Node3D,light_layer: int) -> vo
             original.get_parent().add_child(node)
         original.hide()
         original.queue_free()
+
+func bind_trip_direction(direction: int) -> void:
+    if direction not in [-1,1]: return
+    for record in stations:
+        var datum: Dictionary = layout.station_datums[str(record.module_id)]
+        record.stop_z = float(record.root_z)+float(datum.stop_local_z if direction>0 else datum.reverse_stop_local_z)
+    if is_instance_valid(train): train.trip_direction = direction
+
+func _start_service_if_ready() -> void:
+    if is_instance_valid(gameplay) and gameplay.running and host.playing:
+        ready_for_service = true
+        train.service_ready = not gameplay.virtual_wait

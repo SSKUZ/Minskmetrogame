@@ -14,6 +14,10 @@ DEPOT = '7a00a0d4e01cc7860ea1a25268052f18e36018df'
 CONNECTOR = 'a25789fc3ed228fc2a468c45a2287b3ba9cc0995'
 TUNNEL = '0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821'
 PETROV = '627e80e87863569338ae7dcfd8dc3d6203644ade'
+STATIONS = ['malinovka','petrovshchina','mihalovo','grushevka','institut_kultury']
+EXTRA_STATIONS = {'mihalovo':'367a94e63d8dff40529e59df90caa284d37dbca6',
+                  'grushevka':'10f499f93cc9c706c18034f904f35df60a95c9ca',
+                  'institut_kultury':'ac7331f6ff41bb42c0d96b391834ae0af8b3da4a'}
 FOLDER = Path(__file__).parent
 REPO = FOLDER.parents[2]
 TARGET = REPO/'build/tz92'
@@ -31,12 +35,20 @@ def git(*args):
 
 def stage_route(target, repository):
     require(os.environ.get('GITHUB_ACTIONS')=='true','CI_ONLY_ROUTE_ASSEMBLY')
-    for commit in (DEPOT,CONNECTOR,TUNNEL,PETROV):
+    for commit in (DEPOT,CONNECTOR,TUNNEL,PETROV,*EXTRA_STATIONS.values()):
         git('fetch','--quiet','--filter=blob:none','--depth=1','origin',commit)
     def copy_scope(commit, prefix, missing_only=False):
         files = git('ls-tree','-r','--name-only',commit,'--','metro2/'+prefix).decode().splitlines()
         require(files,'ROUTE_SOURCE_SCOPE_MISSING: '+prefix)
+        excluded = set()
+        policy_path = 'metro2/'+prefix+'/pack_exclusions.json'
+        if prefix.startswith('modules/stations/') and policy_path in files:
+            policy = json.loads(git('show',commit+':'+policy_path))
+            excluded = set(policy.get('sources',[]))
         for name in files:
+            relative = name.removeprefix('metro2/'+prefix+'/')
+            if relative.removesuffix('.import').removesuffix('.remap') in excluded:
+                continue
             path = Path(name[7:])
             if path.suffix in ('.md','.py') or '.godot' in path.parts:
                 continue
@@ -45,6 +57,22 @@ def stage_route(target, repository):
                 continue
             out.parent.mkdir(parents=True,exist_ok=True)
             out.write_bytes(git('show',commit+':'+name))
+    for station_id,commit in EXTRA_STATIONS.items():
+        copy_scope(commit,'modules/stations/'+station_id)
+    connection_file = target/'native_station_connections.json'
+    connection_data = json.loads(connection_file.read_text())
+    for station_id in EXTRA_STATIONS:
+        scene_text = (target/f'modules/stations/{station_id}/{station_id}.tscn').read_text()
+        points = {}
+        for name in ('Entry','Exit','Track2Entry','Track2Exit'):
+            pattern = r'\[node name="'+name+r'" type="Marker3D" parent="Connections"\]\s*position = Vector3\(([^)]+)\)'
+            match = re.search(pattern,scene_text)
+            require(match is not None, 'STATION_BASE_MARKER_MISSING: '+station_id+'/'+name)
+            points[name] = [float(value.strip()) for value in match.group(1).split(',')]
+        connection_data['stations'][station_id] = points
+    save(connection_file,connection_data)
+    # Copy each module's own declared dependencies through the same closure.
+    # Procedural/resource/mixed station formats and native scenes stay intact.
     copy_scope(DEPOT,'modules/depots/depot_malinovka')
     copy_scope(CONNECTOR,'modules/tunnel_connector')
     # Android-only contact-rail alignment. Running rails, gauge, switches and
@@ -118,7 +146,9 @@ def stage_route(target, repository):
                'modules/gameplay/automatic_service.gd','modules/core/module_catalog.gd',
                'modules/tunnels/tunnel_section_16m.tscn',
                'modules/tunnel_connector/portal_geometry.gd']
-    for name in ('route_path.gd','route_world.gd','route_streamer.gd','route_train.gd','route_automatic.gd'):
+    pending.extend('modules/stations/'+id+'/'+id+'.tscn' for id in EXTRA_STATIONS)
+    for name in ('route_path.gd','route_world.gd','route_streamer.gd','route_train.gd','route_automatic.gd',
+                 'route_session.gd','route_interaction.gd','route_virtual_service.gd','route_gameplay_ui.gd'):
         pending.append('platforms/android_first_station/'+name)
     seen = set()
     skip = {'integration/module_resource_bindings.json','integration/version_contracts_tz90_2_1.json',
@@ -160,10 +190,30 @@ def stage_route(target, repository):
             text = text.replace("var _lamp_materials: Array[BaseMaterial3D] = []","var _lamp_materials: Array[BaseMaterial3D] = []\nvar _android_headlights: Array[Node] = []",1)
             require(text.count("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/cab_v37.gd")
             text = text.replace("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):","    if _android_headlights.is_empty():\n        _android_headlights = train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false)\n    for lamp in _android_headlights:",1)
+        if path=='modules/gameplay/virtual_train_service.gd':
+            text = text.replace('box.end.z>96.0-8.0','box.end.z>float(service.line.path.upper_z)-8.0')
+            text = text.replace('    train.info_binding.audio.train_audio.stop_layers()',
+                '    if train.info_binding.audio.train_audio!=null: train.info_binding.audio.train_audio.stop_layers()')
+            text = text.replace('var player: AudioStreamPlayer=train.info_binding.audio.effects._players.get(channel)',
+                'var player: AudioStreamPlayer=train.info_binding.audio.effects._players.get(channel) if train.info_binding.audio.effects!=null else null')
+            text = text.replace('К Площади Ленина','К Институту культуры').replace('К Пл. Ленина','К Институту культуры').replace('К Уручью','К Малиновке')
+        if path=='modules/gameplay/automatic_service.gd':
+            # Audio for the new stations is outside TZ101. Missing optional
+            # recordings must not disable the existing physical door sequence.
+            missing = '''                        _block("Нет подготовленного объявления о закрытии дверей")
+                        return'''
+            require(text.count(missing)==1, 'TZ67_OPTIONAL_ANNOUNCEMENT_INTERFACE_CONFLICT')
+            text = text.replace(missing,'''                        doors.request_close()
+                        phase=Phase.CLOSING
+                        _phase_at=_now()
+                        return''',1)
+        if path=='modules/gameplay/gameplay_ui.gd':
+            text = text.replace('stick.visible=not service.driver_seated and not service.player.seated and service.train.camera_mode in ["walk","flight"]',
+                'stick.hide() # Existing Android host owns the only movement joystick.')
         if path=='modules/core/module_catalog.gd':
             # The catalogue is a dispatcher, not a request for every station.
             text = text[:text.index('const SCENES')] + text[text.index('const StaticStation'):]
-            text = text.replace('const StaticStation', 'const SCENES := {"malinovka":"res://modules/stations/malinovka/malinovka.tscn","petrovshchina":"res://modules/stations/petrovshchina/petrovshchina.tscn"}\nconst StaticStation',1)
+            text = text.replace('const StaticStation', 'const SCENES := {"malinovka":"res://modules/stations/malinovka/malinovka.tscn","petrovshchina":"res://modules/stations/petrovshchina/petrovshchina.tscn","mihalovo":"res://modules/stations/mihalovo/mihalovo.tscn","grushevka":"res://modules/stations/grushevka/grushevka.tscn","institut_kultury":"res://modules/stations/institut_kultury/institut_kultury.tscn"}\nconst StaticStation',1)
         if path=='scripts/v106_four_cars_preview.gd':
             before = '        speed = maxf(speed-dt*SERVICE_BRAKE_DECEL*brake_request*adhesion,0.0)'
             require(text.count(before)==1, 'V106_SERVICE_BRAKE_INTERFACE_CONFLICT')
@@ -245,6 +295,9 @@ func _new_section() -> Node3D:
     dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_text(compiler)
     rules = json.loads((target/'modules/gameplay/gameplay_rules.json').read_text())
+    # Preserve the approved minute interval; do not inherit an older 30 s demo.
+    rules['dispatch']['shuttle']['target_interval_seconds'] = float(rules['service']['interval'])
+    save(target/'modules/gameplay/gameplay_rules.json',rules)
     stock = json.loads((target/'modules/stations/malinovka/operational_markers.json').read_text())
     depot = json.loads((target/'modules/depots/depot_malinovka/depot_layout.json').read_text())
     section = 16.0
@@ -257,14 +310,16 @@ func _new_section() -> Node3D:
     design_time = 60.0
     interstation = section*math.ceil(max(section,speed*(design_time-speed/(2*accel)-speed/(2*decel)))/section)
     datums = {}
-    for id in ('malinovka','petrovshchina'):
+    for id in STATIONS:
         binding = json.loads((target/f'modules/stations/{id}/tunnel_connections.json').read_text())
         markers = json.loads((target/f'modules/stations/{id}/operational_markers.json').read_text())
         sockets = json.loads((target/'native_station_connections.json').read_text())['stations'][id]
         # Entry and Exit are authored first-track route markers, not inferred
         # cardinal names. Keep the existing station transform and leading cab.
-        south = sockets['Entry']
-        north = sockets['Exit']
+        # Connector bindings own the actual throat boundaries. In Grushevka
+        # and Institut Kultury these intentionally differ from legacy Entry/Exit.
+        south = next(item for item in binding['sockets'] if item['id']=='Track1South')['position']
+        north = next(item for item in binding['sockets'] if item['id']=='Track1North')['position']
         require(south[2] > north[2] and south[0] == north[0],
                 'ROUTE_FIRST_TRACK_DIRECTION_CONFLICT: '+id)
         for marker,position in [('Track1South',south),('Track1North',north)]:
@@ -284,7 +339,12 @@ func _new_section() -> Node3D:
             # Retain TZ97's 10 m head / approximately 14 m tail clearance.
             stop = float(markers['boarding_z'][0])+10.0-float(markers['consist_local_z'][0])
             native_stop = z_sum-stop
-        datums[id] = {'stop_local_z':stop,'entry_local':[south[0],south[1],south[2]+extent],
+        native_reverse = float(next(item for item in markers['stops']
+                                    if item['track']==1 and item['direction_z']==-1)['train_root_stop_z'])
+        # The consist is NOT rotated at terminals. The existing tail cab leads
+        # on return; shift the reference by the fixed four-car envelope sum.
+        reverse_stop = z_sum-native_reverse-sum(float(v) for v in markers['consist_local_z'])
+        datums[id] = {'stop_local_z':stop,'reverse_stop_local_z':reverse_stop,'entry_local':[south[0],south[1],south[2]+extent],
                       'exit_local':[north[0],north[1],north[2]-extent],
                       'low_local_z':north[2]-extent,'high_local_z':south[2]+extent,
                       'low_profile':[3.15,7.0],'high_profile':[3.15,7.0],
@@ -298,9 +358,9 @@ func _new_section() -> Node3D:
     upper = float(entry[2])-section
     first_root = upper-depot_span-float(datums['malinovka']['entry_local'][2])
     root_stop = float(depot['operation']['head_stop'][2])-float(stock['consist_local_z'][1])
-    layout = {'schema_version':2,'units':'metres','station_module_ids':['malinovka','petrovshchina'],
-              'first_station_root_z':first_root,'tunnel_lengths_m':[interstation],
-              'tunnel_bends_m':[0.0],'station_datums':datums,'stop_tolerance_m':0.5,
+    layout = {'schema_version':2,'units':'metres','station_module_ids':STATIONS,
+              'first_station_root_z':first_root,'tunnel_lengths_m':[interstation]*(len(STATIONS)-1),
+              'tunnel_bends_m':[0.0]*(len(STATIONS)-1),'station_datums':datums,'stop_tolerance_m':0.5,
               'depot_tunnel_upper_z':upper,'depot_train_root_z':root_stop,
               'depot_socket_z':float(entry[2]),'depot_rail_head_y':0.087,
               'depot_connection_length_m':section,'depot_clear_span_m':depot_span,
@@ -311,7 +371,7 @@ func _new_section() -> Node3D:
                            'refresh_seconds':0.25,'retry_seconds':15,'max_attempts':3,'service_timeout_seconds':180},
               'free_camera':{'station_exterior_margin':20,'station_tunnel_margin':16,'train_end_margin':16,'train_side_margin':10,'train_top_margin':10,'station_retention_margin':152}}
     save(target/'modules/line/route_layout.json',layout)
-    save(target/'audio/data/route_stations.json',{'station_ids':['malinovka','petrovshchina']})
+    save(target/'audio/data/route_stations.json',{'station_ids':STATIONS})
     save(target/'platforms/android_first_station/depot_connection.json',{
         'standard':'MetroTunnelConnector/1','connector_length_m':16,'profile_transition_m':[8.5,12,13,16],
         'station_mouth':{'half_width':float(depot['tunnel']['clear_width'])/2,'top_y':float(depot['tunnel']['clear_height']),
@@ -336,6 +396,8 @@ def make_registry(target):
              'tunnels':('android','platforms/android_first_station/route_tunnel_runtime.tscn'),
              'tunnel_16m':('native_tunnel','modules/tunnels/tunnel_section_16m.tscn'),
              'tunnel_connector':('connector','modules/tunnel_connector/connector.tscn')}
+    sources.update({id:{'commit':commit} for id,commit in EXTRA_STATIONS.items()})
+    specs.update({id:(id,'modules/stations/'+id+'/'+id+'.tscn') for id in EXTRA_STATIONS})
     pins = {'format':'metro2.integration.version-contracts','sources':sources,'modules':{},'shared_file_owners':{}}
     for id,(source,scene) in specs.items():
         pins['modules'][id] = {'source':source,'scene':'res://'+scene,'paths':['metro2/'+str(Path(scene).parent)],'requires':[],'status':'scoped_android_composition'}
