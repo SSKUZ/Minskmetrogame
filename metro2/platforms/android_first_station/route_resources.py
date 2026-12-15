@@ -62,6 +62,40 @@ def stage_route(target, repository):
             out.write_bytes(git('show',commit+':'+name))
     for station_id,commit in EXTRA_STATIONS.items():
         copy_scope(commit,'modules/stations/'+station_id)
+    # These three procedural stations call load() for their photo textures
+    # inside _ready(). Expose only their referenced local images as native scene
+    # dependencies so the existing threaded ResourceLoader decodes them before
+    # main-thread geometry construction. One ordinary ResourcePreloader per scene.
+    for station_id in ('ploshchad_lenina','oktyabrskaya','ploshchad_pobedy'):
+        folder = target/'modules/stations'/station_id
+        scripts = '\n'.join(path.read_text() for path in folder.rglob('*.gd'))
+        images = []
+        for image in sorted(folder.rglob('*')):
+            if not image.is_file() or image.suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.svg'):
+                continue
+            stem = image.stem
+            used = image.name in scripts or stem in scripts
+            if stem.endswith('_normal') and '_normal.png' in scripts:
+                used = used or stem[:-7] in scripts
+            if used: images.append(image)
+        require(images,'STATION_THREADED_TEXTURES_MISSING: '+station_id)
+        scene = folder/(station_id+'.tscn')
+        text = scene.read_text()
+        require('AndroidThreadedResources' not in text,'STATION_PRELOADER_ALREADY_STAGED: '+station_id)
+        text = re.sub(r'load_steps=(\d+)',lambda match:'load_steps='+str(int(match.group(1))+len(images)),text,count=1)
+        resources = []
+        entries = []
+        resource_names = []
+        for index,image in enumerate(images):
+            resource_id = 'tz104_texture_'+str(index)
+            path = 'res://'+str(image.relative_to(target))
+            resources.append('[ext_resource type="Texture2D" path='+json.dumps(path)+' id='+json.dumps(resource_id)+']')
+            resource_names.append(json.dumps(str(image.relative_to(folder))))
+            entries.append('ExtResource('+json.dumps(resource_id)+')')
+        first,rest = text.split('\n',1)
+        text = first+'\n'+'\n'.join(resources)+'\n'+rest
+        text += '\n[node name="AndroidThreadedResources" type="ResourcePreloader" parent="."]\nresources = [PackedStringArray('+', '.join(resource_names)+'), ['+', '.join(entries)+']]\n'
+        scene.write_text(text)
     connection_file = target/'native_station_connections.json'
     connection_data = json.loads(connection_file.read_text())
     for station_id in EXTRA_STATIONS:
@@ -216,6 +250,18 @@ def stage_route(target, repository):
                         phase=Phase.CLOSING
                         _phase_at=_now()
                         return''',1)
+            obstructed = '''            if not _doorway_clear():
+                phase=Phase.WARNING
+                return'''
+            require(text.count(obstructed)==1, 'TZ104_CLOSING_INTERLOCK_INTERFACE_CONFLICT')
+            text = text.replace(obstructed,'''            if not _doorway_clear():
+                var platform_side: int = int(service.train.cab_runtime.door_side)
+                if platform_side in [-1,1]:
+                    doors.side_targets[platform_side]=true
+                    doors.target_open=true
+                phase=Phase.OPENING
+                _phase_at=_now()
+                return''',1)
         if path=='modules/gameplay/gameplay_ui.gd':
             text = text.replace('stick.visible=not service.driver_seated and not service.player.seated and service.train.camera_mode in ["walk","flight"]',
                 'stick.hide() # Existing Android host owns the only movement joystick.')
@@ -253,10 +299,20 @@ def stage_route(target, repository):
             text = text.replace("        var native: bool=str(record.get(\"label\",\"\"))==\"existing_physical_box\"","        var native: bool=str(record.get(\"label\",\"\")) in [\"existing_physical_box\",\"existing_physical_trimesh\"]",1)
             require(text.count("        var record: Dictionary=data.records[i]\n        var bounds:=")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
             text = text.replace("        var record: Dictionary=data.records[i]\n        var bounds:=","        var record: Dictionary=data.records[i]\n        if bool(record.get(\"native_active\",false)) or record.kind==\"native_static\": continue # Reuse the original shape; never replace a trimesh with its bounds.\n        var bounds:=",1)
+            require(text.count("    if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
+            text = text.replace("    if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):","    if not state.is_empty() and bool(state.ready) and (state.area as AABB).grow(-radius*0.25).has_point(local):",1)
+            require(text.count("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
+            text = text.replace("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()","        if mesh==null: continue\n        if str(root.get(\"station_id\")) in [\"ploshchad_pobedy\",\"oktyabrskaya\"] and node is MeshInstance3D and label.contains(\"vaultsections\"):\n            # Builder.flush merges disconnected oak seat skins by material.\n            # Their common AABB bridges the real passage between bench rows.\n            var wood_only: bool = mesh.get_surface_count()>0\n            for surface in range(mesh.get_surface_count()):\n                var paint = node.get_active_material(surface) as BaseMaterial3D\n                if paint==null or paint.albedo_texture==null or paint.albedo_texture.resource_path.get_file()!=\"bench_oak.jpg\":\n                    wood_only=false\n                    break\n            if wood_only: continue # Dedicated source-sized bench bodies below.\n        var box: AABB=mesh.get_aabb()",1)
+            require(text.count("        for pose in poses:\n            if absf(pose.basis.determinant())<0.0000001: continue")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
+            text = text.replace("        for pose in poses:\n            if absf(pose.basis.determinant())<0.0000001: continue","        var pose_index := 0\n        for pose in poses:\n            pose_index+=1\n            if pose_index%128==0 and not await budget.checkpoint(): return {}\n            if absf(pose.basis.determinant())<0.0000001: continue",1)
+            text += "\nstatic func ensure_station_bench(root: Node3D,origin: Vector3,frame: Transform3D) -> void:\n    var body := StaticBody3D.new()\n    body.name = \"BenchPassengerCollision\"\n    body.transform = frame*Transform3D(Basis.IDENTITY,origin)\n    body.collision_layer = WORLD\n    body.collision_mask = 0\n    var dimensions: Array[Vector3] = [Vector3(0.60,0.34,2.99),Vector3(0.715,0.095,2.99)]\n    var centres: Array[Vector3] = [Vector3(0,0.21,0),Vector3(0,0.4565,0)]\n    for index in range(dimensions.size()):\n        var shape := BoxShape3D.new()\n        shape.size = dimensions[index]\n        var collision := CollisionShape3D.new()\n        collision.shape = shape\n        collision.position = centres[index]\n        body.add_child(collision)\n    body.set_meta(\"portable_collision\",{\"type\":\"compound_boxes\",\"sizes_m\":dimensions,\"centres_m\":centres,\"source\":\"_bench: native base and curved oak seat envelope\"})\n    root.add_child(body)\n"
         if path=='modules/stations/oktyabrskaya/oktyabrskaya.gd':
             require(text.count("            var o := Vector3(CX+side*COL_X,0,z)")==1, 'TZ103_COLUMN_INTERFACE_CONFLICT')
             text = text.replace("            var o := Vector3(CX+side*COL_X,0,z)","            var o := Vector3(CX+side*COL_X,0,z)\n            _android_column_collision(profile,o,FY,5.22)",1)
             text += "\nfunc _android_column_collision(outline: PackedVector2Array,origin: Vector3,bottom: float,top: float) -> void:\n    var points := PackedVector3Array()\n    for point in outline:\n        points.append(Vector3(point.x,bottom,point.y))\n        points.append(Vector3(point.x,top,point.y))\n    var shape := ConvexPolygonShape3D.new()\n    shape.points = points\n    var body := StaticBody3D.new()\n    body.name = \"NativeColumnPassengerCollision\"\n    body.transform = construction_transform*Transform3D(Basis.IDENTITY,origin)\n    body.collision_layer = 1<<16\n    body.set_meta(\"portable_collision\",{\"type\":\"convex\",\"points_m\":points,\"source\":\"_column_profile\",\"units\":\"metres\"})\n    var collider := CollisionShape3D.new()\n    collider.shape = shape\n    body.add_child(collider)\n    add_child(body)\n"
+        if path in ('modules/stations/oktyabrskaya/oktyabrskaya.gd','modules/stations/ploshchad_pobedy/ploshchad_pobedy.gd'):
+            require(text.count("func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return")==1, 'TZ104_BENCH_SOURCE_CONFLICT')
+            text = text.replace("func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return","func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return\n    preload(\"res://modules/gameplay/walk_lite.gd\").ensure_station_bench(self,p,construction_transform)",1)
         if path=='modules/core/module_catalog.gd':
             # The catalogue is a dispatcher, not a request for every station.
             text = text[:text.index('const SCENES')] + text[text.index('const StaticStation'):]

@@ -70,8 +70,8 @@
   "route_motion_controller": "res://modules/line/line_train.gd",
   "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
   "route_no_network_required": true,
-  "integration_task": "TZ103",
-  "integration_base": "281254e95dc8e95d9f6995e8bcd1d0d094c522a2",
+  "integration_task": "TZ104",
+  "integration_base": "edfd938d9b97b28ac12d0ce1aa2bf168d2f62138",
   "driver_camera_fov_degrees": 62,
   "route_direction_source": "180 degree station frames; native Track2North -> Track2South; world -Z",
   "informator_catalog": "res://audio/data/android_route_catalog.json",
@@ -122,6 +122,11 @@
     "missing_primitives": "existing walk_lite data from transformed tread/railing/furniture instances; no render mesh changes",
     "oktyabrskaya_columns": "convex bodies from existing column profile",
     "stairs": "authored physical tread/landing/guardrail geometry; existing passenger step settings unchanged",
-    "validation_status": "PENDING_DEVICE_REVIEW"
-  }
+    "validation_status": "PENDING_DEVICE_REVIEW",
+    "benches": "Pobedy and Oktyabrskaya: native base plus seat boxes per authored bench; disconnected oak skins never use a shared AABB across aisles",
+    "region_cache": "reuse prepared inner area; cooperative budget checkpoints in long instance scans"
+  },
+  "route_preparation": "same universal threaded loader; referenced texture dependencies in the three heavy native scenes; single-pump lookahead only after the current target is ready and no previous occupied station remains",
+  "departure_obstruction_recovery": "CLOSING obstruction reopens platform side through existing OPENING/DWELL states; movement and doorway guards retained",
+  "validation_status": "SOURCE_CHANGES_PENDING_DEVICE_REVIEW"
 }

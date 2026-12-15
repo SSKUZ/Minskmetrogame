@@ -71,3 +71,18 @@ func refresh() -> void:
             _retention.clear()
             _retention[waiting] = PLAYER|CAMERA
             _next_index = waiting
+
+        elif not line.gameplay.virtual_wait:
+            # The RUN target remains authoritative. Once it is ready, use the same
+            # pump to prepare one following heavy station before the current stop.
+            # A player waiting on a platform never generates this demand.
+            var travelling: bool = line.gameplay.direct_driver or is_instance_valid(line.gameplay.player.aboard)
+            if travelling and _next_index>=0 and is_service_ready(_next_index):
+                var following: int = _next_index+_direction
+                if following>=0 and following<line.stations.size() and str(line.stations[following].module_id) in ["ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]:
+                    var occupied_previous := false
+                    for index in _retention:
+                        if int(index)!=_next_index and int(index)!=following:
+                            occupied_previous = true
+                            break
+                    if not occupied_previous: _wanted[following]=true
