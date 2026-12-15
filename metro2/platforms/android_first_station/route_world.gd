@@ -135,7 +135,9 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         host.station = saved_station
         host.selected_station_id = saved_id
         if nav.is_empty(): return {"ready":false,"error":{"code":"NATIVE_PLATFORM_SLAB_MISSING","message":id}}
-        var data: Dictionary = await host.walking.describe_station(node,nav)
+        var data: Dictionary = node.get_meta("metro_walk_lite_data",{}) if node.has_meta("station_prepared") else {}
+        if data.is_empty():
+            data = await host.walking.describe_station(node,nav)
         if not Walking.verify_floor(data):
             var records: Array = data.get("records",[])
             records.append(nav.native_slab_record)

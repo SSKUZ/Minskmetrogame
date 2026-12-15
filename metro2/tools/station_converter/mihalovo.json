@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "module_id": "mihalovo",
+  "source_scene": "res://modules/stations/mihalovo/mihalovo.tscn",
+  "source_commit": "367a94e63d8dff40529e59df90caa284d37dbca6",
+  "chunk_metres": 12,
+  "max_vertices": 60000,
+  "coordinate_system": {
+    "units": "metres",
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "roblox_scale": "UNASSIGNED"
+  },
+  "adapter": "res://tools/station_converter/station_adapter.gd",
+  "construction_scripts": [
+    "res://modules/stations/mihalovo/mihalovo.gd",
+    "res://modules/stations/mihalovo/track_detail.gd"
+  ],
+  "guarded_scripts": [
+    "res://modules/stations/mihalovo/station_infrastructure.gd"
+  ],
+  "retain_paths": [
+    "StationInfrastructure",
+    "HeadDriverMirrorTrack1",
+    "HeadDriverMirrorTrack2",
+    "PolishedGraniteLightReflections"
+  ],
+  "runtime_state": {
+    "StationInfrastructure": [
+      "_displays"
+    ],
+    "PolishedGraniteLightReflections": [
+      "materials",
+      "emitters",
+      "north_end_z"
+    ]
+  },
+  "platform_marker": "PassengerAnchors/PlatformCentre",
+  "stair_layout": "res://modules/stations/mihalovo/art/station_layout.json",
+  "stair_datum": {
+    "x": -5.37,
+    "y": 1.1805
+  },
+  "tread_body_pattern": "ArchitectureCollision*",
+  "functional_sources": [
+    "res://modules/stations/mihalovo/operational_markers.json",
+    "res://modules/stations/mihalovo/tunnel_connections.json",
+    "res://modules/stations/mihalovo/art/station_layout.json",
+    "res://modules/stations/mihalovo/art/wayfinding_source.json"
+  ]
+}

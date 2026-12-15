@@ -1,10 +1,11 @@
-name: Metro2 Android TZ104 Malinovka V106 passenger
+name: Metro2 Android TZ105.1 Malinovka V106 passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz104-ci-parse-fix
+      - feature/metro2-auto/integration/android-tz105-station-converter
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
+      - metro2/tools/station_converter/**
       - metro2/modules/line/line_tunnel.gd
       - metro2/platforms/android_first_station/**
       - metro2/integration/safe_spawn_validator.gd
@@ -16,12 +17,13 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - name: Checkout TZ104 integration and Android configuration
+      - name: Checkout TZ105.1 integration and Android configuration
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
             .github/workflows/metro2-android-menu-only-tz90-7.yml
             metro2/platforms/android_first_station
+            metro2/tools/station_converter
             metro2/modules/stations/petrovshchina
             metro2/scripts/v106_warning_stickers.gd
             metro2/platforms/android/export_presets.cfg
@@ -59,11 +61,17 @@ jobs:
             metro2/viewers/flight_joystick.gd
           sparse-checkout-cone-mode: false
       - name: Stage original station, four-car V106 dependency closure and approved menu
+        id: stage
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build/android
           python3 metro2/platforms/android_first_station/stage.py 2>&1 | tee build/android/stage.log
+      - name: Reuse unchanged Mihalovo conversion inputs
+        uses: actions/cache@v4
+        with:
+          path: build/tz92/generated/stations/mihalovo
+          key: station-converter-godot43-${{ steps.stage.outputs.station_key }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -112,25 +120,32 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/tunnel-resources.log; then exit 1; fi
+          # Compile exactly one station. This tool instantiates only its native
+          # module for resource preparation; no main/game/test scene is launched.
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > build/android/station-converter.log 2>&1 || { cat build/android/station-converter.log; exit 1; }
+          if grep -E 'SCRIPT ERROR:|ERROR:' build/android/station-converter.log; then exit 1; fi
           python3 metro2/platforms/android_first_station/route_resources.py finalize
           Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/final-import.log 2>&1 || { cat build/android/final-import.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/final-import.log; then exit 1; fi
       - name: Export signed native ARM64 Malinovka V106 passenger APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ104-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ105.1-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ104-ARM64.apk
-          test "$(stat -c%s build/android/MinskMetro2-Android-TZ104-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
-          sha256sum build/android/MinskMetro2-Android-TZ104-ARM64.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ105.1-ARM64.apk
+          test "$(stat -c%s build/android/MinskMetro2-Android-TZ105.1-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
+          sha256sum build/android/MinskMetro2-Android-TZ105.1-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ104-ARM64
+          name: MinskMetro2-Android-TZ105.1-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
             build/android/v106-resources.json
+            build/tz92/generated/stations/mihalovo/portable_source.scn
+            build/tz92/generated/stations/mihalovo/portable.json
+            build/tz92/generated/stations/mihalovo/receipt.json
           compression-level: 0
           retention-days: 30
           if-no-files-found: error
@@ -140,20 +155,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="tz104-android-${GITHUB_SHA:0:12}"
+          tag="tz105-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
-            "build/android/MinskMetro2-Android-TZ104-ARM64.apk" \
+            "build/android/MinskMetro2-Android-TZ105.1-ARM64.apk" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Минское метро 2.0 — Android TZ104 Депо Малиновка — Площадь Победы (${GITHUB_SHA:0:12})" \
-            --notes "Нативная ARM64 APK ТЗ101: Малиновка — Петровщина — Михалово — Грушевка — Институт культуры; штатные модули, соединения и ТЗ69; выбор пассажирского старта на пяти станциях; существующие службы ТЗ67 для одного состава, ролей и встречных прибытий с интервалом 60 секунд. Исправления TZ100 сохранены. SHA-256 приложен. Игровой запуск и тестирование не выполнялись." \
+            --title "Минское метро 2.0 — Android TZ105.1 Депо Малиновка — Площадь Победы (${GITHUB_SHA:0:12})" \
+            --notes "ТЗ105.1: предварительная подготовка геометрии Михалово; универсальный преобразователь, отдельные физические формы лестниц и данные для будущего экспортёра. Адресные исправления физических поверхностей Площади Победы и теней фар V106. Исходные модули сохранены. Игровые тесты не выполнялись; результат требует проверки пользователем." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ104-Malinovka-logs-${{ github.sha }}
+          name: MinskMetro2-Android-TZ105.1-Malinovka-logs-${{ github.sha }}
           path: build/android/*.log
           if-no-files-found: warn
 

@@ -227,6 +227,12 @@ def stage_route(target, repository):
             text = text.replace("var _lamp_materials: Array[BaseMaterial3D] = []","var _lamp_materials: Array[BaseMaterial3D] = []\nvar _android_headlights: Array[Node] = []",1)
             require(text.count("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/cab_v37.gd")
             text = text.replace("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):","    if _android_headlights.is_empty():\n        _android_headlights = train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false)\n    for lamp in _android_headlights:",1)
+        if path=="scripts/v106_four_cars_preview.gd":
+            # The two original headlights project 105 m shadow maps with default
+            # bias. Disable only these shadows on Android Compatibility; their
+            # beam colour/energy/cone/range and cab switch remain unchanged.
+            require(text.count("        headlight.shadow_enabled = true")==1,'V106_HEADLIGHT_SHADOW_SOURCE_CONFLICT')
+            text = text.replace("        headlight.shadow_enabled = true","        headlight.shadow_enabled = false",1)
         if path in ('modules/gameplay/automatic_service.gd','modules/gameplay/virtual_train_service.gd'):
             # These existing service deadlines use wall ticks; subtract only
             # time explicitly spent paused so their 60 s headway does not elapse.
@@ -303,6 +309,60 @@ def stage_route(target, repository):
             text = text.replace("    if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):","    if not state.is_empty() and bool(state.ready) and (state.area as AABB).grow(-radius*0.25).has_point(local):",1)
             require(text.count("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
             text = text.replace("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()","        if mesh==null: continue\n        if str(root.get(\"station_id\")) in [\"ploshchad_pobedy\",\"oktyabrskaya\"] and node is MeshInstance3D and label.contains(\"vaultsections\"):\n            # Builder.flush merges disconnected oak seat skins by material.\n            # Their common AABB bridges the real passage between bench rows.\n            var wood_only: bool = mesh.get_surface_count()>0\n            for surface in range(mesh.get_surface_count()):\n                var paint = node.get_active_material(surface) as BaseMaterial3D\n                if paint==null or paint.albedo_texture==null or paint.albedo_texture.resource_path.get_file()!=\"bench_oak.jpg\":\n                    wood_only=false\n                    break\n            if wood_only: continue # Dedicated source-sized bench bodies below.\n        var box: AABB=mesh.get_aabb()",1)
+
+
+            # Prebuilt shapes retain the native bounded walking-region activator.
+            shape_anchor = '        if record.kind=="capsule":'
+            require(text.count(shape_anchor)==1,'PREPARED_REGION_SHAPE_INTERFACE_CONFLICT')
+            text = text.replace(shape_anchor,'''        if record.has("prepared_shape"):
+            collision.shape=record.prepared_shape
+        elif record.kind=="capsule":''',1)
+            scale_anchor = "        if collision.shape is BoxShape3D: collision.shape.size*=scale"
+            require(text.count(scale_anchor)==1,'PREPARED_REGION_SCALE_INTERFACE_CONFLICT')
+            text = text.replace(scale_anchor,'''        if record.has("prepared_pose"):
+            pose=record.prepared_pose
+        elif collision.shape is BoxShape3D: collision.shape.size*=scale''',1)
+
+            # TZ105: thin merged trim/skinning can still have disconnected
+            # footprints, beyond the oak material treated in TZ104. Preserve
+            # actual triangles instead of solidifying their common empty AABB.
+            probe = "        var box: AABB=mesh.get_aabb()"
+            require(text.count(probe)==1,'POBEDY_AGGREGATE_INTERFACE_CONFLICT')
+            text = text.replace(probe,probe+"""
+        if str(root.get("station_id"))=="ploshchad_pobedy" and node is MeshInstance3D and label.contains("vaultsections"):
+            var floor_y: float=float(navigation.get("height",1.1805))
+            var frame: Transform3D=inverse*node.global_transform
+            var envelope: AABB=frame*box
+            var eligible: bool=box.size.y<0.35 or minf(box.size.x,box.size.z)<0.18
+            if eligible and envelope.end.y>floor_y+0.15 and envelope.position.y<floor_y+1.74:
+                var physical: Dictionary=ensure_exact_station_surface(root,node,mesh,frame)
+                if not physical.is_empty(): records.append(physical)
+            continue # An aggregate's enclosing box is never a physical wall.
+""",1)
+            text += """
+static func ensure_exact_station_surface(root: Node3D,node: MeshInstance3D,mesh: Mesh,frame: Transform3D) -> Dictionary:
+    var body: StaticBody3D=node.get_meta("metro_exact_station_body",null)
+    if not is_instance_valid(body):
+        var shape: ConcavePolygonShape3D=mesh.create_trimesh_shape()
+        if shape==null: return {}
+        shape.backface_collision=true
+        body=StaticBody3D.new()
+        body.name="SourceSurfacePassengerCollision"
+        body.transform=frame
+        body.collision_layer=WORLD
+        body.collision_mask=0
+        body.set_meta("metro_native_walk",true)
+        body.set_meta("portable_collision",{"type":"native_triangle_surface","source":str(root.get_path_to(node)),"frame":encode(frame)})
+        var hit:=CollisionShape3D.new()
+        hit.shape=shape
+        body.add_child(hit)
+        root.add_child(body)
+        node.set_meta("metro_exact_station_body",body)
+    var bounds: AABB=frame*mesh.get_aabb()
+    return {"kind":"native_static","label":"existing_physical_trimesh","bounds":[array3(bounds.position),array3(bounds.size)],
+        "size":array3(bounds.size),"pose":encode(frame),"native_active":true}
+"""
+
             require(text.count("        for pose in poses:\n            if absf(pose.basis.determinant())<0.0000001: continue")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
             text = text.replace("        for pose in poses:\n            if absf(pose.basis.determinant())<0.0000001: continue","        var pose_index := 0\n        for pose in poses:\n            pose_index+=1\n            if pose_index%128==0 and not await budget.checkpoint(): return {}\n            if absf(pose.basis.determinant())<0.0000001: continue",1)
             text += "\nstatic func ensure_station_bench(root: Node3D,origin: Vector3,frame: Transform3D) -> void:\n    var body := StaticBody3D.new()\n    body.name = \"BenchPassengerCollision\"\n    body.transform = frame*Transform3D(Basis.IDENTITY,origin)\n    body.collision_layer = WORLD\n    body.collision_mask = 0\n    var dimensions: Array[Vector3] = [Vector3(0.60,0.34,2.99),Vector3(0.715,0.095,2.99)]\n    var centres: Array[Vector3] = [Vector3(0,0.21,0),Vector3(0,0.4565,0)]\n    for index in range(dimensions.size()):\n        var shape := BoxShape3D.new()\n        shape.size = dimensions[index]\n        var collision := CollisionShape3D.new()\n        collision.shape = shape\n        collision.position = centres[index]\n        body.add_child(collision)\n    body.set_meta(\"portable_collision\",{\"type\":\"compound_boxes\",\"sizes_m\":dimensions,\"centres_m\":centres,\"source\":\"_bench: native base and curved oak seat envelope\"})\n    root.add_child(body)\n"
@@ -485,6 +545,8 @@ func _new_section() -> Node3D:
     temporary = repository/'build/android/tunnel-source'
     save(repository/'build/android/tunnel-control.json',{'module':'full_line','source_commit':TUNNEL,
          'destination':str(temporary),'index':str(target/'modules/line/prebuilt/tunnels.json')})
+    from station_conversion import stage as stage_station_conversion
+    stage_station_conversion(repository,target)
     make_registry(target)
 
 def make_registry(target):
@@ -501,6 +563,13 @@ def make_registry(target):
              'tunnel_connector':('connector','modules/tunnel_connector/connector.tscn')}
     sources.update({id:{'commit':commit} for id,commit in EXTRA_STATIONS.items()})
     specs.update({id:(id,'modules/stations/'+id+'/'+id+'.tscn') for id in EXTRA_STATIONS})
+    # Bind exactly one representation; keep the authored scene as fallback.
+    request = target/'station_conversion.json'
+    if request.is_file():
+        from station_conversion import prepared_scene
+        prepared = prepared_scene(target)
+        if prepared:
+            specs['mihalovo'] = ('mihalovo',prepared)
     pins = {'format':'metro2.integration.version-contracts','sources':sources,'modules':{},'shared_file_owners':{}}
     for id,(source,scene) in specs.items():
         pins['modules'][id] = {'source':source,'scene':'res://'+scene,'paths':['metro2/'+str(Path(scene).parent)],'requires':[],'status':'scoped_android_composition'}
