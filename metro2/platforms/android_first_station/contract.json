@@ -67,8 +67,8 @@
   "route_motion_controller": "res://modules/line/line_train.gd",
   "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
   "route_no_network_required": true,
-  "integration_task": "TZ101.2",
-  "integration_base": "e8dda919d56a1217be879fbeb561e4aa779a7158",
+  "integration_task": "TZ102",
+  "integration_base": "f4211a353aeb7a8814010b9fceec495094f06c21",
   "driver_camera_fov_degrees": 62,
   "route_direction_source": "180 degree station frames; native Track2North -> Track2South; world -Z",
   "informator_catalog": "res://audio/data/android_route_catalog.json",
@@ -105,5 +105,7 @@
     "roles": "res://modules/gameplay/gameplay_service.gd",
     "interval_seconds": 60,
     "npc_enabled": false
-  }
+  },
+  "passenger_spawn": "native slab-derived bounded alternatives, same runtime floor/capsule proof; mihalovo/grushevka/institut_kultury",
+  "pause": "SceneTree pause plus pause-adjusted TZ67 service deadlines; approved menu settings and audio buses"
 }

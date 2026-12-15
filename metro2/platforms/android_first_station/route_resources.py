@@ -190,6 +190,12 @@ def stage_route(target, repository):
             text = text.replace("var _lamp_materials: Array[BaseMaterial3D] = []","var _lamp_materials: Array[BaseMaterial3D] = []\nvar _android_headlights: Array[Node] = []",1)
             require(text.count("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/cab_v37.gd")
             text = text.replace("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):","    if _android_headlights.is_empty():\n        _android_headlights = train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false)\n    for lamp in _android_headlights:",1)
+        if path in ('modules/gameplay/automatic_service.gd','modules/gameplay/virtual_train_service.gd'):
+            # These existing service deadlines use wall ticks; subtract only
+            # time explicitly spent paused so their 60 s headway does not elapse.
+            clock = 'return float(Time.get_ticks_msec())/1000.0'
+            require(text.count(clock)==1, 'ANDROID_PAUSE_CLOCK_INTERFACE_CONFLICT: '+path)
+            text = text.replace(clock, 'return float(Time.get_ticks_msec()-int(service.get_tree().root.get_meta("metro_paused_msec",0)))/1000.0',1)
         if path=='modules/gameplay/virtual_train_service.gd':
             text = text.replace('box.end.z>96.0-8.0','box.end.z>float(service.line.path.upper_z)-8.0')
             text = text.replace('    train.info_binding.audio.train_audio.stop_layers()',

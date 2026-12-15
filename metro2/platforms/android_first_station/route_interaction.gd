@@ -24,3 +24,16 @@ func _passage(car: Node3D, from: Vector3, to: Vector3) -> bool:
             if service._geometry.covers(station,landing,0.5): return true
     return false
 
+
+func sit(place: Dictionary) -> void:
+    super.sit(place)
+    # Keep station benches' native orientation and the existing stand action.
+    if seat!=place or place.get("kind","train")=="station": return
+    var car: Node3D = place.car
+    var player: CharacterBody3D = service.player
+    var inward: Vector3 = car.global_basis*Vector3(-signf(float(place.position.x)),0,0)
+    if inward.length_squared()<0.5: return
+    var forward: Vector3 = (player.global_basis.inverse()*inward).normalized()
+    player.yaw = atan2(-forward.x,-forward.z)
+    player.pitch = 0.0
+    player._eye_pose()

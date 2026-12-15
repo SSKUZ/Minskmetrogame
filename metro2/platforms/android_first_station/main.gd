@@ -32,6 +32,7 @@ var rules: Dictionary
 var controls: CanvasLayer
 var joystick: Control
 var return_button: Button
+var pause_menu: CanvasLayer
 var camera_touch_id := -1
 var playing := false
 var loading := false
@@ -272,7 +273,7 @@ func _native_platform_navigation() -> Dictionary:
     # Mihalovo's native _platform() creates its real slab via _collision_box(),
     # whose StaticBody3D is unnamed. Validate the same physical box dimensions,
     # height and marker containment instead of requiring a cosmetic node name.
-    var body_pattern: String = "*" if selected_station_id=="mihalovo" else ("StationStructure*" if selected_station_id=="grushevka" else "ArchitectureCollision")
+    var body_pattern: String = "*" if selected_station_id=="mihalovo" else ("StationStructure*" if selected_station_id in ["grushevka","institut_kultury"] else "ArchitectureCollision")
     for node in station.find_children(body_pattern, "StaticBody3D", true, false):
         var body := node as StaticBody3D
         for child in body.get_children():
@@ -307,13 +308,31 @@ func _safe_spawn() -> Dictionary:
     if not is_instance_valid(station): return {"ready":false,"error":{"code":"SAFE_PLATFORM_NOT_RESIDENT"}}
     var authored: Node3D = _station_spawn_marker()
     if authored == null: return {"ready":false,"error":{"code":"SPAWN_SOURCE_MARKER_MISSING"}}
-    var point: Vector3 = navigation.free_point(authored.global_position)
+    var nav: Dictionary = station.get_meta("metro_walk_lite_data").navigation
+    var candidates: Array[Vector3] = [navigation.free_point(authored.global_position)]
+    # A Station Base centre marker may coincide with real furniture/columns.
+    # Only the three affected stations use bounded alternatives, derived from
+    # their existing horizontal slab. Every point retains native physics proof.
+    if selected_station_id in ["mihalovo","grushevka","institut_kultury"]:
+        var walk: Array = nav.walk
+        for along in [0.5,0.3,0.7]:
+            for across in [0.22,0.78]:
+                var local := Vector3(float(walk[0])+float(walk[2])*across,float(nav.height),float(walk[1])+float(walk[3])*along)
+                candidates.append(station.to_global(local))
+    var checked: Dictionary = {}
+    for point in candidates:
+        if cancelled: return {"ready":false,"error":{"code":"SPAWN_LOAD_CANCELLED"}}
+        checked = await _validate_spawn_point(point,authored,nav)
+        if checked.get("ready",false): return checked
+        if not is_instance_valid(station): break
+    return checked
+
+func _validate_spawn_point(point: Vector3,authored: Node3D,nav: Dictionary) -> Dictionary:
     if not point.is_finite() or not await walking.prepare_region(station,point,18.0):
         return {"ready":false,"error":{"code":"SPAWN_WALKING_AREA_UNAVAILABLE"}}
     var candidate := Marker3D.new()
     station.add_child(candidate)
-    candidate.global_transform = Transform3D(authored.global_basis,point)
-    var nav: Dictionary = station.get_meta("metro_walk_lite_data").navigation
+    candidate.global_transform = Transform3D(Basis(Vector3.UP,authored.global_rotation.y),point)
     var bounds: Array = nav.walk
     var obstacles: Array = []
     for box in nav.obstacles: obstacles.append(Rect2(float(box[0]),float(box[1]),float(box[2]),float(box[3])))
@@ -362,6 +381,9 @@ func _build_controls() -> void:
     controls.add_child(return_button)
     return_button.pressed.connect(return_to_menu)
     get_viewport().size_changed.connect(_control_layout)
+    pause_menu = preload("res://platforms/android_first_station/pause_menu.gd").new()
+    world.add_child(pause_menu)
+    pause_menu.initialize(self)
     _control_layout()
 
 func _control_layout() -> void:
@@ -380,20 +402,23 @@ func _control_layout() -> void:
     joystick.position = Vector2(inset.x+24,viewport.y-side-inset.w-24)
     joystick.size = Vector2(side,side)
     return_button.position = Vector2(viewport.x-inset.z-214,inset.y+24)
+    if is_instance_valid(pause_menu): pause_menu.place_button(Vector2(inset.x+14,inset.y+14))
     if is_instance_valid(route_status):
         route_status.position = Vector2(inset.x+20,viewport.y-inset.w-72)
         route_status.size.x = maxf(120,viewport.x-inset.x-inset.z-40)
     if is_instance_valid(route_hud):
-        route_hud.position = Vector2(inset.x+16,inset.y+14)
-        route_hud.size.x = maxf(120,viewport.x-inset.x-inset.z-250)
+        route_hud.position = Vector2(inset.x+86,inset.y+14)
+        route_hud.size.x = maxf(120,viewport.x-inset.x-inset.z-320)
 
 func _unhandled_input(event: InputEvent) -> void:
     if not playing: return
     if route_role=="driver" and is_instance_valid(active_route):
-        if event.is_action_pressed("ui_cancel"): return_to_menu()
+        if event.is_action_pressed("ui_cancel"):
+            pause_menu.open()
+            get_viewport().set_input_as_handled()
         return
     if event.is_action_pressed("ui_cancel"):
-        return_to_menu()
+        pause_menu.open()
         get_viewport().set_input_as_handled()
     elif event is InputEventScreenTouch:
         if event.pressed and camera_touch_id == -1 and not joystick.contains_screen_point(event.position): camera_touch_id=event.index
@@ -537,6 +562,7 @@ func _discard() -> void:
     station = null
     player = null
     controls = null
+    pause_menu = null
     region_busy = false
     loading = false
     await get_tree().process_frame
@@ -544,6 +570,7 @@ func _discard() -> void:
 func return_to_menu() -> void:
     if not playing: return
     playing = false
+    if is_instance_valid(pause_menu): pause_menu.resume()
     player.active = false
     joystick.reset()
     camera_touch_id = -1
@@ -555,7 +582,7 @@ func return_to_menu() -> void:
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-        if playing: return_to_menu()
+        if playing and is_instance_valid(pause_menu): pause_menu.toggle()
         elif loading:
             cancelled = true
             menu._return_from_loading()
