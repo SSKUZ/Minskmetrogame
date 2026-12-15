@@ -170,9 +170,9 @@
       "embedded_station_archives": 1
     },
     "v106": {
-      "file": "v106-383edf682530987e92c5.pck",
-      "sha256": "383edf682530987e92c54d27cdddf428634e290e59c370c7720fda49e6c4e04c",
-      "bytes": 147394752,
+      "file": "v106-ec2d88ee8bdcb744df7c.pck",
+      "sha256": "ec2d88ee8bdcb744df7c976abe5ca7dcf08380e2582d6eaa2f06fcb389bf39ad",
+      "bytes": 147393472,
       "warmup": [
         "res://assets/cab_r21/cab_r21_0.png",
         "res://assets/cab_r21/cab_r21_1.png",
@@ -256,29 +256,29 @@
       "world_files": [],
       "chunks": [
         {
-          "file": "v106-part-d579097b3c8fffab986a.bin",
+          "file": "v106-part-0e6cc900642fbe6814d3.bin",
           "bytes": 8388608,
-          "sha256": "d579097b3c8fffab986a2607a27ad708db544308099457a076f31b446e0c0268"
+          "sha256": "0e6cc900642fbe6814d3caf985e0f68dd662b92d473e122bc1a4e8018f2e4284"
         },
         {
-          "file": "v106-part-2fa51e07bb1243fb5c35.bin",
+          "file": "v106-part-86e23f9f4e501904aabd.bin",
           "bytes": 8388608,
-          "sha256": "2fa51e07bb1243fb5c359b7e557ae10cd434646bfd5ad6e8915eaa3403ec5065"
+          "sha256": "86e23f9f4e501904aabdde870f2b9c3c369fd7ee3f2e3ab83ed655a001ce8926"
         },
         {
-          "file": "v106-part-d3fcca4828438a400819.bin",
+          "file": "v106-part-fed9ff84325a62857bbc.bin",
           "bytes": 8388608,
-          "sha256": "d3fcca4828438a400819bca279100d136720dead7611f24e2f796467da8c165a"
+          "sha256": "fed9ff84325a62857bbc485fa14b7ba0397d1914f2d1a1c866e67312e01c1b87"
         },
         {
-          "file": "v106-part-a7a443089d0f726086fb.bin",
+          "file": "v106-part-25452213a3bc005c59fd.bin",
           "bytes": 8388608,
-          "sha256": "a7a443089d0f726086fb32271a1bffb875ce79eb34d95a23f6c8a0482c4482dc"
+          "sha256": "25452213a3bc005c59fd9d34463ab4c7ee7bdcecae14f7d1a9f33a661bd374c3"
         },
         {
-          "file": "v106-part-94cd644dfd9c2f3df62c.bin",
+          "file": "v106-part-0dc2a192dd913d776520.bin",
           "bytes": 8388608,
-          "sha256": "94cd644dfd9c2f3df62ce4ce7a8f69e9ee77d9890f2f8969a77f564bd591e25b"
+          "sha256": "0dc2a192dd913d776520638b762a16d2011707468f449c9dc0550308bc0904db"
         },
         {
           "file": "v106-part-793283149434f1bf7750.bin",
@@ -331,19 +331,19 @@
           "sha256": "445215d320aa8a3b6f41ebc09ca3e5f5d3041240fef1e81d4527529507aa155c"
         },
         {
-          "file": "v106-part-38b66d9565d9c9ca80e1.bin",
+          "file": "v106-part-a4e81a67efa2a5b6d5e4.bin",
           "bytes": 8388608,
-          "sha256": "38b66d9565d9c9ca80e10c57e2e99bb0a35496ad7b64b107c0beaedde124fd33"
+          "sha256": "a4e81a67efa2a5b6d5e4ba0dcdbe9e8b80050078363750129542c7665782b245"
         },
         {
-          "file": "v106-part-a7310acfca348f2a6db8.bin",
+          "file": "v106-part-bb4e73b75dffd28c1a3b.bin",
           "bytes": 8388608,
-          "sha256": "a7310acfca348f2a6db899389224c3f6c7be6e3a5368c65b352933cb4e086a3a"
+          "sha256": "bb4e73b75dffd28c1a3b2ad276d4c19dc25640019810e8e08fb7736c99ab3438"
         },
         {
-          "file": "v106-part-7587baf227a402461f7c.bin",
-          "bytes": 4788416,
-          "sha256": "7587baf227a402461f7cfbc0c54d1c4536d4c3076edb8f1b9cc6e68b9a1e09df"
+          "file": "v106-part-613f4fc6575bc7de21f5.bin",
+          "bytes": 4787136,
+          "sha256": "613f4fc6575bc7de21f57e8047598ab89ac7924ed9af118f15539cc9031a849a"
         }
       ]
     },
