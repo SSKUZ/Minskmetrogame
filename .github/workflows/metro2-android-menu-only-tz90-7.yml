@@ -2,7 +2,7 @@ name: Metro2 Android TZ104 Malinovka V106 passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz104-performance-route
+      - feature/metro2-auto/integration/android-tz104-ci-parse-fix
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/modules/line/line_tunnel.gd
