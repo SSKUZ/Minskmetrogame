@@ -58,6 +58,9 @@
     "mihalovo",
     "grushevka",
     "institut_kultury",
+    "ploshchad_lenina",
+    "oktyabrskaya",
+    "ploshchad_pobedy",
     "depot_malinovka",
     "v106",
     "tunnels",
@@ -67,8 +70,8 @@
   "route_motion_controller": "res://modules/line/line_train.gd",
   "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
   "route_no_network_required": true,
-  "integration_task": "TZ102",
-  "integration_base": "f4211a353aeb7a8814010b9fceec495094f06c21",
+  "integration_task": "TZ103",
+  "integration_base": "281254e95dc8e95d9f6995e8bcd1d0d094c522a2",
   "driver_camera_fov_degrees": 62,
   "route_direction_source": "180 degree station frames; native Track2North -> Track2South; world -Z",
   "informator_catalog": "res://audio/data/android_route_catalog.json",
@@ -90,14 +93,20 @@
     "petrovshchina",
     "mihalovo",
     "grushevka",
-    "institut_kultury"
+    "institut_kultury",
+    "ploshchad_lenina",
+    "oktyabrskaya",
+    "ploshchad_pobedy"
   ],
   "station_sources": {
     "malinovka": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
     "petrovshchina": "fedacc8322c0aff44799dfe449d090166f75afd2",
     "mihalovo": "367a94e63d8dff40529e59df90caa284d37dbca6",
     "grushevka": "10f499f93cc9c706c18034f904f35df60a95c9ca",
-    "institut_kultury": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a"
+    "institut_kultury": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a",
+    "ploshchad_lenina": "57566e5788b17da31137f01190ac6af2e7455fd6",
+    "oktyabrskaya": "3236f9af5d192c3d2f81e428e0c6e25f3ae27677",
+    "ploshchad_pobedy": "5b69a8b4a15ed7f389896fabe3c763ef279aa0ff"
   },
   "gameplay_services": {
     "automatic": "res://modules/gameplay/automatic_service.gd",
@@ -106,6 +115,13 @@
     "interval_seconds": 60,
     "npc_enabled": false
   },
-  "passenger_spawn": "native slab-derived bounded alternatives, same runtime floor/capsule proof; mihalovo/grushevka/institut_kultury",
-  "pause": "SceneTree pause plus pause-adjusted TZ67 service deadlines; approved menu settings and audio buses"
+  "passenger_spawn": "existing native markers; Institut Kultury preferred +2.5 m local X, same bounded native floor/capsule proof",
+  "pause": "SceneTree pause plus pause-adjusted TZ67 service deadlines; approved menu settings and audio buses",
+  "station_collision_policy": {
+    "native_shapes": "WORLD layer, retained while resident; native concave floors/stair profiles not replaced by enclosing boxes",
+    "missing_primitives": "existing walk_lite data from transformed tread/railing/furniture instances; no render mesh changes",
+    "oktyabrskaya_columns": "convex bodies from existing column profile",
+    "stairs": "authored physical tread/landing/guardrail geometry; existing passenger step settings unchanged",
+    "validation_status": "PENDING_DEVICE_REVIEW"
+  }
 }

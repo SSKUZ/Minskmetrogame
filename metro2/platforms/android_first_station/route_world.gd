@@ -37,7 +37,7 @@ func initialize(owner_host: Node3D) -> Dictionary:
     if not path.configure_route(layout,{"station_ids":layout.station_module_ids}):
         return {"ready":false,"error":"LINE_PATH_CONFIGURATION_FAILED"}
     stations = path.stations
-    for i in range(stations.size()): stations[i]["title"] = ["МАЛИНОВКА","ПЕТРОВЩИНА","МИХАЛОВО","ГРУШЕВКА","ИНСТИТУТ КУЛЬТУРЫ"][i]
+    for i in range(stations.size()): stations[i]["title"] = ["МАЛИНОВКА","ПЕТРОВЩИНА","МИХАЛОВО","ГРУШЕВКА","ИНСТИТУТ КУЛЬТУРЫ","ПЛОЩАДЬ ЛЕНИНА","ОКТЯБРЬСКАЯ","ПЛОЩАДЬ ПОБЕДЫ"][i]
     station_sound_origin = Marker3D.new()
     add_child(station_sound_origin)
     _stream_status = Label.new()
@@ -75,6 +75,10 @@ func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -
         node.path = path
         node.line = self
     elif id in layout.station_module_ids:
+        if id in ["ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]:
+            var budget = preload("res://modules/line/build_budget.gd").new(self,2000)
+            node.set_meta("metro_line_work",budget)
+            node.set_meta("android_build_budget",budget)
         var index: int = layout.station_module_ids.find(id)
         var datum: Dictionary = layout.station_datums[id]
         var offset: Array = datum.placement_origin_local
@@ -86,6 +90,16 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
     if host.cancelled: return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED"}}
     var id: String = str(descriptor.module_id)
     if id in layout.station_module_ids:
+        var budget: RefCounted = node.get_meta("android_build_budget",null)
+        if budget!=null:
+            var deadline: int = Time.get_ticks_msec()+180000
+            while budget.pending.has(node.get_instance_id()):
+                if host.cancelled or Time.get_ticks_msec()>deadline:
+                    budget.cancel()
+                    return {"ready":false,"error":{"code":"STATION_NATIVE_BUILD_INCOMPLETE","message":id}}
+                await get_tree().process_frame
+            budget.release_sources()
+            node.remove_meta("android_build_budget")
         var index: int = layout.station_module_ids.find(id)
         var binding: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modules/stations/"+id+"/tunnel_connections.json"))
         # Petrovshchina names its original scene markers Entry/Exit. The native
@@ -111,6 +125,7 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         var native_scene := load("res://modules/tunnels/tunnel_section_16m.tscn") as PackedScene
         if not await connector.prepare(node,binding,native_scene):
             return {"ready":false,"error":{"code":"STATION_CONNECTOR_FAILED","message":connector.error_message}}
+        _enable_native_passenger_collisions(node)
         if id=="malinovka": _stabilize_malinovka_lighting(node)
         var saved_station: Node3D = host.station
         var saved_id: String = host.selected_station_id
@@ -207,6 +222,8 @@ func station_at_point(point: Vector3) -> Node3D:
         var node: Node3D = platform_data[index].node
         var nav: RefCounted = platform_data[index].navigation
         if nav.platform_area.grow(3.0).has_point(Vector2(point.x,point.z)): return node
+        # The same station retains its authored stairs and upper landings.
+        if host.walking.covers(node,point,0.5): return node
     return null
 
 func navigation_for(node: Node3D) -> RefCounted:
@@ -345,3 +362,25 @@ func _start_service_if_ready() -> void:
     if is_instance_valid(gameplay) and gameplay.running and host.playing:
         ready_for_service = true
         train.service_ready = not gameplay.virtual_wait
+
+func _enable_native_passenger_collisions(node: Node3D) -> void:
+    # Preserve native box/cylinder/convex/trimesh shapes, including open wells
+    # and closed stair profiles that the lightweight box scanner cannot copy.
+    var native_bounds: Dictionary = {}
+    var inverse: Transform3D = node.global_transform.affine_inverse()
+    for body in node.find_children("*","StaticBody3D",true,false):
+        if body.has_meta("metro_native_walk"): continue
+        if body.collision_layer==0: continue
+        body.collision_layer |= Walking.WORLD
+        body.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+        for child in body.get_children():
+            if not child is CollisionShape3D or child.disabled: continue
+            var dimensions := Vector3.ZERO
+            if child.shape is BoxShape3D: dimensions=child.shape.size
+            elif child.shape is CylinderShape3D: dimensions=Vector3(child.shape.radius*2.0,child.shape.height,child.shape.radius*2.0)
+            if dimensions==Vector3.ZERO: continue
+            var box: AABB = inverse*child.global_transform*AABB(-dimensions*0.5,dimensions)
+            var key: String = str(box.position.snapped(Vector3.ONE*0.001))+str(box.size.snapped(Vector3.ONE*0.001))
+            native_bounds[key] = true
+    node.set_meta("android_native_collision_bounds",native_bounds)
+    node.set_meta("android_native_collision_world",true)

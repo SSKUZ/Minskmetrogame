@@ -14,10 +14,13 @@ DEPOT = '7a00a0d4e01cc7860ea1a25268052f18e36018df'
 CONNECTOR = 'a25789fc3ed228fc2a468c45a2287b3ba9cc0995'
 TUNNEL = '0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821'
 PETROV = '627e80e87863569338ae7dcfd8dc3d6203644ade'
-STATIONS = ['malinovka','petrovshchina','mihalovo','grushevka','institut_kultury']
+STATIONS = ['malinovka','petrovshchina','mihalovo','grushevka','institut_kultury','ploshchad_lenina','oktyabrskaya','ploshchad_pobedy']
 EXTRA_STATIONS = {'mihalovo':'367a94e63d8dff40529e59df90caa284d37dbca6',
                   'grushevka':'10f499f93cc9c706c18034f904f35df60a95c9ca',
-                  'institut_kultury':'ac7331f6ff41bb42c0d96b391834ae0af8b3da4a'}
+                  'institut_kultury':'ac7331f6ff41bb42c0d96b391834ae0af8b3da4a',
+                  'ploshchad_lenina':'57566e5788b17da31137f01190ac6af2e7455fd6',
+                  'oktyabrskaya':'3236f9af5d192c3d2f81e428e0c6e25f3ae27677',
+                  'ploshchad_pobedy':'5b69a8b4a15ed7f389896fabe3c763ef279aa0ff'}
 FOLDER = Path(__file__).parent
 REPO = FOLDER.parents[2]
 TARGET = REPO/'build/tz92'
@@ -202,7 +205,7 @@ def stage_route(target, repository):
                 '    if train.info_binding.audio.train_audio!=null: train.info_binding.audio.train_audio.stop_layers()')
             text = text.replace('var player: AudioStreamPlayer=train.info_binding.audio.effects._players.get(channel)',
                 'var player: AudioStreamPlayer=train.info_binding.audio.effects._players.get(channel) if train.info_binding.audio.effects!=null else null')
-            text = text.replace('К Площади Ленина','К Институту культуры').replace('К Пл. Ленина','К Институту культуры').replace('К Уручью','К Малиновке')
+            text = text.replace('К Площади Ленина','К Площади Победы').replace('К Пл. Ленина','К Площади Победы').replace('К Уручью','К Малиновке')
         if path=='modules/gameplay/automatic_service.gd':
             # Audio for the new stations is outside TZ101. Missing optional
             # recordings must not disable the existing physical door sequence.
@@ -235,10 +238,29 @@ def stage_route(target, repository):
         rough=clamp(original_roughness+0.025*panel,0.0,1.0);
     } else {
         tint=1.0-0.012*patch;''',1)
+        if path=='modules/gameplay/walk_lite.gd':
+            require(text.count("            if not record.is_empty():\n                var bounds: AABB=pose*AABB(-dimensions*0.5,dimensions)")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
+            text = text.replace("            if not record.is_empty():\n                var bounds: AABB=pose*AABB(-dimensions*0.5,dimensions)","            elif native is ConcavePolygonShape3D or native is ConvexPolygonShape3D:\n                var vertices: PackedVector3Array = native.get_faces() if native is ConcavePolygonShape3D else native.points\n                if not vertices.is_empty():\n                    var source_box := AABB(vertices[0],Vector3.ZERO)\n                    for vertex in vertices: source_box = source_box.expand(vertex)\n                    var exact: AABB = pose*source_box\n                    record = box_record(source_box,pose,\"existing_physical_trimesh\")\n                    record[\"kind\"] = \"native_static\"\n                    record[\"bounds\"] = [array3(exact.position),array3(exact.size)]\n            if not record.is_empty():\n                var bounds: AABB=AABB(v(record.bounds[0]),v(record.bounds[1])) if record.has(\"bounds\") else pose*AABB(-dimensions*0.5,dimensions)\n                var owner_body := node.get_parent() as CollisionObject3D\n                record[\"native_active\"] = owner_body!=null and (owner_body.collision_layer & WORLD)!=0",1)
+            require(text.count("        if not semantic and not structural: continue")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
+            text = text.replace("        if not semantic and not structural: continue","        if not mesh is PrimitiveMesh and not semantic and not structural: continue",1)
+            require(text.count("            if bounds.size.length()<0.08: continue")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
+            text = text.replace("            if bounds.size.length()<0.08: continue","            if bounds.size.length()<0.08: continue\n            if mesh is PrimitiveMesh:\n                # A unit-sized batch mesh says nothing about its world-scale\n                # tread, railing or furniture instance. Classify the real pose.\n                var size: Vector3 = bounds.size\n                var tread: bool = size.y<0.35 and maxf(size.x,size.z)>0.3 and minf(size.x,size.z)>0.18\n                var solid: bool = size.y>0.25 and size.x>0.08 and size.z>0.08\n                var rail: bool = mesh is CylinderMesh and size.length()>0.5\n                if not semantic and not (tread or solid or rail): continue\n                # Native platform slabs already carry the finish tiles. Do not\n                # add thousands of coplanar tile/paint collision surfaces.\n                if not navigation.is_empty() and size.y<0.12 and absf(bounds.end.y-float(navigation.height))<0.12: continue\n                var key_native: String = str(bounds.position.snapped(Vector3.ONE*0.001))+str(bounds.size.snapped(Vector3.ONE*0.001))\n                if (root.get_meta(\"android_native_collision_bounds\",{}) as Dictionary).has(key_native): continue",1)
+            require(text.count("    var result: Dictionary={\"schema\":1")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
+            text = text.replace("    var result: Dictionary={\"schema\":1","    if root.get_meta(\"android_native_collision_world\",false): floor_found=false\n    var result: Dictionary={\"schema\":1",1)
+            require(text.count("        if str(record.get(\"label\",\"\"))!=\"existing_physical_box\": continue")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
+            text = text.replace("        if str(record.get(\"label\",\"\"))!=\"existing_physical_box\": continue","        if str(record.get(\"label\",\"\")) not in [\"existing_physical_box\",\"existing_physical_trimesh\"]: continue",1)
+            require(text.count("        var native: bool=str(record.get(\"label\",\"\"))==\"existing_physical_box\"")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
+            text = text.replace("        var native: bool=str(record.get(\"label\",\"\"))==\"existing_physical_box\"","        var native: bool=str(record.get(\"label\",\"\")) in [\"existing_physical_box\",\"existing_physical_trimesh\"]",1)
+            require(text.count("        var record: Dictionary=data.records[i]\n        var bounds:=")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
+            text = text.replace("        var record: Dictionary=data.records[i]\n        var bounds:=","        var record: Dictionary=data.records[i]\n        if bool(record.get(\"native_active\",false)) or record.kind==\"native_static\": continue # Reuse the original shape; never replace a trimesh with its bounds.\n        var bounds:=",1)
+        if path=='modules/stations/oktyabrskaya/oktyabrskaya.gd':
+            require(text.count("            var o := Vector3(CX+side*COL_X,0,z)")==1, 'TZ103_COLUMN_INTERFACE_CONFLICT')
+            text = text.replace("            var o := Vector3(CX+side*COL_X,0,z)","            var o := Vector3(CX+side*COL_X,0,z)\n            _android_column_collision(profile,o,FY,5.22)",1)
+            text += "\nfunc _android_column_collision(outline: PackedVector2Array,origin: Vector3,bottom: float,top: float) -> void:\n    var points := PackedVector3Array()\n    for point in outline:\n        points.append(Vector3(point.x,bottom,point.y))\n        points.append(Vector3(point.x,top,point.y))\n    var shape := ConvexPolygonShape3D.new()\n    shape.points = points\n    var body := StaticBody3D.new()\n    body.name = \"NativeColumnPassengerCollision\"\n    body.transform = construction_transform*Transform3D(Basis.IDENTITY,origin)\n    body.collision_layer = 1<<16\n    body.set_meta(\"portable_collision\",{\"type\":\"convex\",\"points_m\":points,\"source\":\"_column_profile\",\"units\":\"metres\"})\n    var collider := CollisionShape3D.new()\n    collider.shape = shape\n    body.add_child(collider)\n    add_child(body)\n"
         if path=='modules/core/module_catalog.gd':
             # The catalogue is a dispatcher, not a request for every station.
             text = text[:text.index('const SCENES')] + text[text.index('const StaticStation'):]
-            text = text.replace('const StaticStation', 'const SCENES := {"malinovka":"res://modules/stations/malinovka/malinovka.tscn","petrovshchina":"res://modules/stations/petrovshchina/petrovshchina.tscn","mihalovo":"res://modules/stations/mihalovo/mihalovo.tscn","grushevka":"res://modules/stations/grushevka/grushevka.tscn","institut_kultury":"res://modules/stations/institut_kultury/institut_kultury.tscn"}\nconst StaticStation',1)
+            text = text.replace('const StaticStation', 'const SCENES := {"malinovka":"res://modules/stations/malinovka/malinovka.tscn","petrovshchina":"res://modules/stations/petrovshchina/petrovshchina.tscn","mihalovo":"res://modules/stations/mihalovo/mihalovo.tscn","grushevka":"res://modules/stations/grushevka/grushevka.tscn","institut_kultury":"res://modules/stations/institut_kultury/institut_kultury.tscn","ploshchad_lenina":"res://modules/stations/ploshchad_lenina/ploshchad_lenina.tscn","oktyabrskaya":"res://modules/stations/oktyabrskaya/oktyabrskaya.tscn","ploshchad_pobedy":"res://modules/stations/ploshchad_pobedy/ploshchad_pobedy.tscn"}\nconst StaticStation',1)
         if path=='scripts/v106_four_cars_preview.gd':
             before = '        speed = maxf(speed-dt*SERVICE_BRAKE_DECEL*brake_request*adhesion,0.0)'
             require(text.count(before)==1, 'V106_SERVICE_BRAKE_INTERFACE_CONFLICT')
@@ -357,15 +379,15 @@ func _new_section() -> Node3D:
         # This is a proper rotation (positive determinant), never a mirror.
         z_sum = float(north[2])+float(south[2])
         x_sum = float(sockets['Entry'][0])+float(sockets['Track2Entry'][0])
-        native_stop = float(next(item for item in markers['stops']
-                                if item['track']==2 and item['direction_z']==1)['train_root_stop_z'])
+        forward_marker = next(item for item in markers['stops'] if item['track']==2 and item['direction_z']==1)
+        native_stop = float(forward_marker['train_root_stop_z']) if 'train_root_stop_z' in forward_marker else float(forward_marker['nose_z'])+float(markers['consist_local_z'][0])
         stop = z_sum-native_stop
         if id=='malinovka':
             # Retain TZ97's 10 m head / approximately 14 m tail clearance.
             stop = float(markers['boarding_z'][0])+10.0-float(markers['consist_local_z'][0])
             native_stop = z_sum-stop
-        native_reverse = float(next(item for item in markers['stops']
-                                    if item['track']==1 and item['direction_z']==-1)['train_root_stop_z'])
+        reverse_marker = next(item for item in markers['stops'] if item['track']==1 and item['direction_z']==-1)
+        native_reverse = float(reverse_marker['train_root_stop_z']) if 'train_root_stop_z' in reverse_marker else float(reverse_marker['nose_z'])-float(markers['consist_local_z'][0])
         # The consist is NOT rotated at terminals. The existing tail cab leads
         # on return; shift the reference by the fixed four-car envelope sum.
         reverse_stop = z_sum-native_reverse-sum(float(v) for v in markers['consist_local_z'])

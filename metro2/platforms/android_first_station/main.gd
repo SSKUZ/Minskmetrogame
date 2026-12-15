@@ -10,7 +10,7 @@ const MENU := "res://modules/startup_main_menu/startup_main_menu.tscn"
 var active_route: Node3D
 var selected_start_index := 0
 var agents: Array = []
-const CONNECTED_STATIONS := ["malinovka","petrovshchina","mihalovo","grushevka","institut_kultury"]
+const CONNECTED_STATIONS := ["malinovka","petrovshchina","mihalovo","grushevka","institut_kultury","ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]
 var route_role := "passenger"
 var route_status: Label
 var route_hud: VBoxContainer
@@ -264,6 +264,8 @@ func _read_native_station_connections() -> bool:
     return true
 
 func _native_platform_navigation() -> Dictionary:
+    if selected_station_id in ["ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]:
+        return _native_profiled_platform_navigation()
     var marker: Node3D = _station_spawn_marker()
     if marker == null:
         return {}
@@ -309,11 +311,14 @@ func _safe_spawn() -> Dictionary:
     var authored: Node3D = _station_spawn_marker()
     if authored == null: return {"ready":false,"error":{"code":"SPAWN_SOURCE_MARKER_MISSING"}}
     var nav: Dictionary = station.get_meta("metro_walk_lite_data").navigation
-    var candidates: Array[Vector3] = [navigation.free_point(authored.global_position)]
+    var preferred: Vector3 = authored.global_position
+    if selected_station_id=="institut_kultury":
+        preferred += station.global_basis.x.normalized()*2.5
+    var candidates: Array[Vector3] = [navigation.free_point(preferred)]
     # A Station Base centre marker may coincide with real furniture/columns.
-    # Only the three affected stations use bounded alternatives, derived from
+    # Only the affected/new stations use bounded alternatives, derived from
     # their existing horizontal slab. Every point retains native physics proof.
-    if selected_station_id in ["mihalovo","grushevka","institut_kultury"]:
+    if selected_station_id in ["mihalovo","grushevka","institut_kultury","ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]:
         var walk: Array = nav.walk
         for along in [0.5,0.3,0.7]:
             for across in [0.22,0.78]:
@@ -597,7 +602,7 @@ func _launch_route(selected: Dictionary) -> void:
     var mode: String = str(selected.get("mode",""))
     var place: String = str(selected.get("place_id",""))
     if not ((mode=="driver" and place in ["malinovka","depot_malinovka"]) or (mode=="passenger" and place in CONNECTED_STATIONS)):
-        menu.world_load_failed("Подключены: Машинист → Депо Малиновка; Пассажир → пять станций до Института культуры")
+        menu.world_load_failed("Подключены: Машинист → Депо Малиновка; Пассажир → восемь станций до Площади Победы")
         return
     route_role = mode
     selected_start_index = CONNECTED_STATIONS.find(place) if mode=="passenger" else 0
@@ -730,7 +735,7 @@ func _launch_route(selected: Dictionary) -> void:
         _fail(session.last_error)
         return
     consist.service_ready = not session.virtual_wait
-    notice("Депо Малиновка → Институт культуры" if mode=="driver" else "Ожидайте состав на выбранной платформе · интервал 60 с")
+    notice("Депо Малиновка → Площадь Победы" if mode=="driver" else "Ожидайте состав на выбранной платформе · интервал 60 с")
 
 func _build_route_hud() -> void:
     route_hud = VBoxContainer.new()
@@ -819,3 +824,37 @@ func retire_virtual_service() -> void:
 
 func update_service(_record: Dictionary,_speed: float,_acceleration: float) -> void:
     pass # NPC/audio service deliberately remains disconnected in this task.
+
+func _native_profiled_platform_navigation() -> Dictionary:
+    var marker: Node3D = _station_spawn_marker()
+    if marker==null: return {}
+    var center: Vector3 = station.to_local(marker.global_position)
+    var envelope := AABB()
+    var found := false
+    var proof: Dictionary = {}
+    for child in station.find_children("*","CollisionShape3D",true,false):
+        if child.disabled or child.shape==null or child.get_parent().has_meta("metro_native_walk"): continue
+        var local_box := AABB()
+        if child.shape is BoxShape3D:
+            local_box = AABB(-child.shape.size*0.5,child.shape.size)
+        elif child.shape is ConcavePolygonShape3D:
+            var faces: PackedVector3Array = child.shape.get_faces()
+            if faces.is_empty(): continue
+            local_box = AABB(faces[0],Vector3.ZERO)
+            for vertex in faces: local_box = local_box.expand(vertex)
+        else: continue
+        var pose: Transform3D = station.global_transform.affine_inverse()*child.global_transform
+        var box: AABB = pose*local_box
+        if box.size.x<0.7 or box.size.z<1.0 or box.size.y>0.4 or absf(box.end.y-center.y)>0.12: continue
+        envelope = envelope.merge(box) if found else box
+        found = true
+        if proof.is_empty() or box.size.x*box.size.z>float(proof.get("area",0)):
+            proof = {"kind":"native_static","label":"existing_physical_trimesh" if child.shape is ConcavePolygonShape3D else "existing_physical_box",
+                "size":Walking.array3(box.size),"pose":Walking.encode(Transform3D(Basis.IDENTITY,box.get_center())),
+                "bounds":[Walking.array3(box.position),Walking.array3(box.size)],
+                "native_active":true,"area":box.size.x*box.size.z,"source_node":str(station.get_path_to(child))}
+    if not found: return {}
+    var margin := 0.35
+    return {"height":center.y,"area":[envelope.position.x,envelope.position.z,envelope.size.x,envelope.size.z],
+        "walk":[envelope.position.x+margin,envelope.position.z+margin,envelope.size.x-2.0*margin,envelope.size.z-2.0*margin],
+        "obstacles":[],"native_slab_record":proof}

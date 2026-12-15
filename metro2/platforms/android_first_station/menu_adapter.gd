@@ -27,11 +27,11 @@ func _request_launch() -> void:
     var selected: Dictionary = get_selection()
     var mode: String = str(selected.get("mode",""))
     var place: String = str(selected.get("place_id",""))
-    if (mode=="passenger" and place in ["malinovka","petrovshchina","mihalovo","grushevka","institut_kultury"]) or (mode=="driver" and place in ["malinovka","depot_malinovka"]):
+    if (mode=="passenger" and place in ["malinovka","petrovshchina","mihalovo","grushevka","institut_kultury","ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]) or (mode=="driver" and place in ["malinovka","depot_malinovka"]):
         super._request_launch()
         return
     var body := _open_dialog("ПОДКЛЮЧЁННЫЙ УЧАСТОК")
     var message := Label.new()
-    message.text = "Подключены: Машинист → Депо Малиновка; Пассажир → Малиновка, Петровщина, Михалово, Грушевка, Институт культуры. Остальные карточки сохранены для следующих этапов."
+    message.text = "Подключены: Машинист → Депо Малиновка; Пассажир → Малиновка, Петровщина, Михалово, Грушевка, Институт культуры, Площадь Ленина, Октябрьская, Площадь Победы. Остальные карточки сохранены для следующих этапов."
     message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     body.add_child(message)
