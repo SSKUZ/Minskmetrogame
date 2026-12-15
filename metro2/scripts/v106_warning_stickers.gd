@@ -27,15 +27,9 @@ static func restore(train: Node3D, door_system: Node) -> void:
     for car in train.get_children():
         if not car is Node3D or not str(car.name).begins_with("OriginalV106Car"):
             continue
-        # The intermediate cars were correct before this rebuild: preserve
-        # their imported stickers and do not create replacement quads.
-        if str(car.name).ends_with("02") or str(car.name).ends_with("03"):
-            var stale := car.get_node_or_null("FixedBodyWarningSigns")
-            if stale != null:
-                stale.queue_free()
-            for original in car.find_children("passenger-door-caution*", "MeshInstance3D", true, false):
-                (original as MeshInstance3D).show()
-            continue
+        # Rebuild from each car's own native door bounds on ALL four cars.
+        # Imported intermediate-car decals are not guaranteed to have retained
+        # their visible state after the native door/detail cleanup.
         for node in car.find_children("passenger-door-caution*", "MeshInstance3D", true, false):
             (node as MeshInstance3D).hide()
         var old := car.get_node_or_null("FixedBodyWarningSigns")

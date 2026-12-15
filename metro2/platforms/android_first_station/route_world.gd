@@ -259,11 +259,12 @@ func shutdown() -> void:
     if is_instance_valid(loader): await loader.shutdown()
 
 func _stabilize_malinovka_lighting(station: Node3D) -> void:
+    # Layer 16 belongs to V106 saloons; reserve layer 32 for this station.
     # Compatibility selects a limited light list per object. Keep the existing
     # stationary station lights separate from moving train beams/shadow maps.
     # This removes headlight shadow acne on the fascia/cabinet without changing
     # their materials, colours, texture resources or the stationary light output.
-    const STATION_LIGHT_LAYER := 1<<4
+    const STATION_LIGHT_LAYER := 1<<5
     _localize_repeated_station_geometry(station,STATION_LIGHT_LAYER)
     for node in station.find_children("*","Node3D",true,false):
         if node is GeometryInstance3D:

@@ -57,6 +57,7 @@ var camera_mode := "walk"
 
 func _ready() -> void:
     get_tree().quit_on_go_back = false
+    if OS.has_feature("android") and not OS.has_feature("web"): Engine.max_fps = 60
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
     config = JSON.parse_string(FileAccess.get_file_as_string("res://platforms/android_first_station/contract.json"))
@@ -337,7 +338,7 @@ func _environment() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(float(data.sun_degrees[0]),float(data.sun_degrees[1]),float(data.sun_degrees[2]))
     sun.light_energy = float(data.sun_energy)
-    sun.light_cull_mask |= 1<<4 # Preserve the same sunlight on Malinovka's isolated static-light layer.
+    sun.light_cull_mask |= 1<<5 # Preserve the same sunlight on Malinovka's isolated static-light layer.
     world.add_child(sun)
 
 func _build_controls() -> void:

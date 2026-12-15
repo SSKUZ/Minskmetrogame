@@ -96,6 +96,17 @@ def stage_route(target, repository):
     builder = builder.replace(old_key,
         old_key+'+":%d:%d" % [floori(pose.origin.x/6.0),floori(pose.origin.z/12.0)]',1)
     builder_path.write_text(builder)
+    # Re-aim the existing Petrovshchina mirror horizontally along the doors,
+    # rather than towards the rail-bed stop stripe. Stop and platform stay put.
+    mirror_path = target/'modules/stations/petrovshchina/petrovshchina.gd'
+    mirror_text = mirror_path.read_text()
+    old_target = '    var target:=Vector3(.992 if side>0.0 else -11.732,-.158,stop)'
+    require(mirror_text.count(old_target)==1, 'PETROVSHCHINA_MIRROR_AIM_INTERFACE_CONFLICT')
+    mirror_text = mirror_text.replace(old_target,
+        '    var target:=Vector3(CX+side*4.25,eye.y,stop-direction*26.0)',1)
+    mirror_text = mirror_text.replace('root.set_meta("stop_line_target_m",target)',
+        'root.set_meta("platform_door_target_m",target)',1)
+    mirror_path.write_text(mirror_text)
     # Keep the Android station geometry; add only its missing approved interfaces.
     copy_scope(PETROV,'modules/stations/petrovshchina/tunnel_connections.json',True)
     copy_scope(PETROV,'modules/stations/petrovshchina/operational_markers.json',True)
@@ -127,6 +138,28 @@ def stage_route(target, repository):
         if out.suffix not in ('.gd','.tscn','.gdshader'):
             continue
         text = out.read_text()
+        if path=="modules/trains/v106/saloon_finish.gd":
+            require(text.count("const RECIPE := \"res://modules/trains/v106/visual_finish.json\"")==1, "TZ100_NATIVE_PATCH_CONFLICT: modules/trains/v106/saloon_finish.gd")
+            text = text.replace("const RECIPE := \"res://modules/trains/v106/visual_finish.json\"","const RECIPE := \"res://modules/trains/v106/visual_finish.json\"\nvar _material_records: Dictionary = {}",1)
+            require(text.count("        helper._white_leaves(car,doors.get(\"leaves\"),lining)")==1, "TZ100_NATIVE_PATCH_CONFLICT: modules/trains/v106/saloon_finish.gd")
+            text = text.replace("        helper._white_leaves(car,doors.get(\"leaves\"),lining)","        helper._white_leaves(car,doors.get(\"leaves\"),lining)\n        helper._door_pocket_panels(car,doors,lining)",1)
+            require(text.count("        var bounds: AABB=transform*source.get_aabb()\n        var replacement = ArrayMesh.new()")==1, "TZ100_NATIVE_PATCH_CONFLICT: modules/trains/v106/saloon_finish.gd")
+            text = text.replace("        var bounds: AABB=transform*source.get_aabb()\n        var replacement = ArrayMesh.new()","        var bounds: AABB=transform*source.get_aabb()\n        var by_surface: Array = []\n        var has_cuts := false\n        for surface in range(source.mesh.get_surface_count()):\n            var selected: Array[AABB] = []\n            for record in _records_for_material(source.get_active_material(surface),records):\n                var lo := Vector3(float(record.min[0]),float(record.min[1]),float(record.min[2]))\n                var hi := Vector3(float(record.max[0]),float(record.max[1]),float(record.max[2]))\n                var volume := AABB(lo,hi-lo).grow(0.0004)\n                if volume.intersects(bounds): selected.append(volume)\n            has_cuts = has_cuts or not selected.is_empty()\n            by_surface.append(selected)\n        # Keep untouched native resources shared; do not rebuild/discard them.\n        if not has_cuts: continue\n        var replacement = ArrayMesh.new()",1)
+            require(text.count("            var color = _base_color(material)\n            var volumes: Array[AABB]=[]\n            for record in records:\n                if not _same_color(color,record.linear_color):continue\n                var lo = Vector3(float(record.min[0]),float(record.min[1]),float(record.min[2]))\n                var hi = Vector3(float(record.max[0]),float(record.max[1]),float(record.max[2]))\n                var volume = AABB(lo,hi-lo).grow(0.0004)\n                if volume.intersects(bounds):volumes.append(volume)")==1, "TZ100_NATIVE_PATCH_CONFLICT: modules/trains/v106/saloon_finish.gd")
+            text = text.replace("            var color = _base_color(material)\n            var volumes: Array[AABB]=[]\n            for record in records:\n                if not _same_color(color,record.linear_color):continue\n                var lo = Vector3(float(record.min[0]),float(record.min[1]),float(record.min[2]))\n                var hi = Vector3(float(record.max[0]),float(record.max[1]),float(record.max[2]))\n                var volume = AABB(lo,hi-lo).grow(0.0004)\n                if volume.intersects(bounds):volumes.append(volume)","            var volumes: Array[AABB] = by_surface[surface]",1)
+            text += "\nfunc _door_pocket_panels(car: Node3D,doors: Node,paint: StandardMaterial3D) -> void:\n    if car.has_node(\"FixedDoorPocketLining\"): return\n    var holder := Node3D.new()\n    holder.name = \"FixedDoorPocketLining\"\n    holder.set_meta(\"portable_role\",\"fixed_inboard_passenger_door_pocket_lining\")\n    car.add_child(holder)\n    var travel: float = float(doors.get_script().get_script_constant_map()[\"SLIDE_METERS\"])\n    var index := 0\n    for leaf in doors.leaves:\n        var original := leaf.parts[0].node as Node3D\n        if original==null or not car.is_ancestor_of(original): continue\n        var bounds: AABB = leaf.parts[0].bounds\n        var side: float = signf((leaf.center as Vector3).x)\n        var direction: float = float(leaf.direction)\n        var inboard: float = bounds.position.x if side>0.0 else bounds.end.x\n        var edge: float = bounds.end.z if direction>0.0 else bounds.position.z\n        var mesh := BoxMesh.new()\n        mesh.size = Vector3(0.018,bounds.size.y,travel)\n        mesh.material = paint\n        var panel := MeshInstance3D.new()\n        panel.name = \"DoorPocketLining%02d\" % index\n        # The cover is fixed to the body, entirely beyond the closed opening.\n        # Its inboard face stays clear of the full native leaf travel envelope.\n        panel.position = Vector3(inboard-side*0.030,bounds.get_center().y,edge+direction*travel*0.5)\n        panel.mesh = mesh\n        panel.layers = 1 | 16 # Native train geometry and SALOON_LAYER.\n        holder.add_child(panel)\n        index += 1\n\nfunc _records_for_material(material: Material,records: Array) -> Array:\n    var key: int = material.get_instance_id() if material!=null else 0\n    if not _material_records.has(key):\n        var selected: Array = []\n        var colour: Color = _base_color(material)\n        for record in records:\n            if _same_color(colour,record.linear_color): selected.append(record)\n        _material_records[key] = selected\n    return _material_records[key]\n"
+        if path=="scripts/v33_door_controller.gd":
+            require(text.count("func setup(consist: Node3D) -> void:")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/v33_door_controller.gd")
+            text = text.replace("func setup(consist: Node3D) -> void:","var _android_door_pose_written := false\n\nfunc setup(consist: Node3D) -> void:\n    _android_door_pose_written = false",1)
+            require(text.count("    for side in [-1,1]:\n        side_open[side] = move_toward")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/v33_door_controller.gd")
+            text = text.replace("    for side in [-1,1]:\n        side_open[side] = move_toward","    var previous_left: float = float(side_open[-1])\n    var previous_right: float = float(side_open[1])\n    for side in [-1,1]:\n        side_open[side] = move_toward",1)
+            require(text.count("    target_open = bool(side_targets[-1]) or bool(side_targets[1])\n    for leaf in leaves:")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/v33_door_controller.gd")
+            text = text.replace("    target_open = bool(side_targets[-1]) or bool(side_targets[1])\n    for leaf in leaves:","    target_open = bool(side_targets[-1]) or bool(side_targets[1])\n    if _android_door_pose_written and is_equal_approx(previous_left,float(side_open[-1])) and is_equal_approx(previous_right,float(side_open[1])): return\n    _android_door_pose_written = true\n    for leaf in leaves:",1)
+        if path=="scripts/cab_v37.gd":
+            require(text.count("var _lamp_materials: Array[BaseMaterial3D] = []")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/cab_v37.gd")
+            text = text.replace("var _lamp_materials: Array[BaseMaterial3D] = []","var _lamp_materials: Array[BaseMaterial3D] = []\nvar _android_headlights: Array[Node] = []",1)
+            require(text.count("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/cab_v37.gd")
+            text = text.replace("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):","    if _android_headlights.is_empty():\n        _android_headlights = train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false)\n    for lamp in _android_headlights:",1)
         if path=='modules/core/module_catalog.gd':
             # The catalogue is a dispatcher, not a request for every station.
             text = text[:text.index('const SCENES')] + text[text.index('const StaticStation'):]

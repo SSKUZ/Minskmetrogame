@@ -63,8 +63,8 @@
   "route_motion_controller": "res://modules/line/line_train.gd",
   "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
   "route_no_network_required": true,
-  "integration_task": "TZ99",
-  "integration_base": "39e491196c363df0b5456259daa3156c1dd42285",
+  "integration_task": "TZ100",
+  "integration_base": "d916d5ad9218d3f524b64bf3e94196a31b95d133",
   "driver_camera_fov_degrees": 62,
   "route_direction_source": "180 degree station frames; native Track2North -> Track2South; world -Z",
   "informator_catalog": "res://audio/data/android_route_catalog.json",
@@ -75,5 +75,10 @@
   "passenger_camera_horizontal_delta_degrees": -6,
   "station_socket_source": "native tunnel_connections.json; materialize missing Marker3D sockets before route initialization",
   "platform_camera": "native LineTrain stationary station frame; repeat button returns to cab",
-  "tunnel_distance_fade": "Godot non-volumetric Environment fog, tunnel only"
+  "tunnel_distance_fade": "Godot non-volumetric Environment fog, tunnel only",
+  "android_max_fps": 60,
+  "malinovka_light_layer": 32,
+  "v106_saloon_light_layer": 16,
+  "train_door_pockets": "fixed inboard lining; measured native head/tail door bounds and existing SLIDE_METERS",
+  "loading_progress": "real stage completion with smoothed display and indeterminate activity during long operations"
 }

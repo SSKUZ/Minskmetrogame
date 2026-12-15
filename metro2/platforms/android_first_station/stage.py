@@ -140,7 +140,12 @@ def stage():
     text = script.read_text()
     before = 'if OS.has_feature("android") and not OS.has_feature("web"):'
     require(text.count(before) == 1, 'MENU_LAYOUT_VERSION_CONFLICT')
-    script.write_text(text.replace(before, 'if false: # TZ91: full canvas; adapter applies content-only safe insets',1))
+    text = text.replace(before, 'if false: # TZ91: full canvas; adapter applies content-only safe insets',1)
+    original_presentation = 'const Presentation = preload("res://modules/startup_main_menu/loading/presentation.gd")'
+    require(text.count(original_presentation)==1, 'TZ100_PROGRESS_PRESENTATION_INTERFACE_CONFLICT')
+    text = text.replace(original_presentation,
+        'const Presentation = preload("res://platforms/android_first_station/loading_presentation.gd")',1)
+    script.write_text(text)
     scene = TARGET / 'modules/startup_main_menu/startup_main_menu.tscn'
     text = scene.read_text()
     before = 'path="res://modules/startup_main_menu/startup_main_menu.gd"'
@@ -151,8 +156,8 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=9901',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.99.1-Route-Fixes"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=10001',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.100.1-Android-Fixes"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json,*.bin"')
@@ -162,6 +167,7 @@ def stage():
 config/name="Минское метро 2.0"
 config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
 run/main_scene="res://platforms/android_first_station/main.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.3", "GL Compatibility")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0,0,0,1)

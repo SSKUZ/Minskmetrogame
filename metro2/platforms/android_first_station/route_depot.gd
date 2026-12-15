@@ -109,3 +109,15 @@ func _entrance() -> void:
         _box(Vector3(0.14,top-bottom,0.16),
             Vector3(x+side*(width*0.5+0.07),(top+bottom)*0.5,0.12),"portal_border")
     _box(Vector3(width+0.28,0.14,0.16),Vector3(x,top+0.07,0.12),"portal_border")
+
+func _surface(id: String,colour: Color,finish: int,roughness: float) -> void:
+    super._surface(id,colour,finish,roughness)
+    if id not in ["wall","column"]: return
+    # The far wall/columns still used 95..220 cycles/metre procedural detail
+    # without derivative filtering. Reuse the already filtered Android concrete
+    # shader while retaining the authored colour, finish and roughness.
+    var material := mats[id] as ShaderMaterial
+    material.shader = preload("res://platforms/android_first_station/depot_portal_concrete.gdshader")
+    material.set_shader_parameter("base_color",colour)
+    material.set_shader_parameter("finish",finish)
+    material.set_shader_parameter("base_roughness",roughness)
