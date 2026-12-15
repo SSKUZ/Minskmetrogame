@@ -30,6 +30,9 @@ var _depot_releasing := false
 
 func initialize(owner_host: Node3D) -> Dictionary:
     host = owner_host
+    # Walking preparation runs before the TZ67 session is created. Bind the
+    # existing host/layout facade now; it owns the same four V106 cars.
+    passengers = host
     layout = JSON.parse_string(FileAccess.get_file_as_string("res://modules/line/route_layout.json"))
     if not path.configure_route(layout,{"station_ids":layout.station_module_ids}):
         return {"ready":false,"error":"LINE_PATH_CONFIGURATION_FAILED"}

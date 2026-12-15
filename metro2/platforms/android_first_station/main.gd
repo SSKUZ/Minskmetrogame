@@ -269,7 +269,11 @@ func _native_platform_navigation() -> Dictionary:
     var center: Vector3 = station.to_local(marker.global_position)
     var best: Dictionary = {}
     var best_area := 0.0
-    for node in station.find_children("ArchitectureCollision", "StaticBody3D", true, false):
+    # Mihalovo's native _platform() creates its real slab via _collision_box(),
+    # whose StaticBody3D is unnamed. Validate the same physical box dimensions,
+    # height and marker containment instead of requiring a cosmetic node name.
+    var body_pattern: String = "*" if selected_station_id=="mihalovo" else "ArchitectureCollision"
+    for node in station.find_children(body_pattern, "StaticBody3D", true, false):
         var body := node as StaticBody3D
         for child in body.get_children():
             if not child is CollisionShape3D or child.disabled or not child.shape is BoxShape3D:
