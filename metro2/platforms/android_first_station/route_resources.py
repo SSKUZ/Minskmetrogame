@@ -78,6 +78,24 @@ def stage_route(target, repository):
     for path in ('modules/tunnels/tunnel_section_16m.tscn','modules/tunnels/tunnel_section_16m.gd',
                  'modules/tunnels/tunnel_parameters.json','modules/tunnels/materials'):
         copy_scope(TUNNEL,path)
+    # Android Malinovka only: spatial light-selection bounds, with the exact
+    # same geometry dimensions, materials and fixture output.
+    builder_path = target/'modules/stations/malinovka/station_builder.gd'
+    builder = builder_path.read_text()
+    old_box = '''func box(size: Vector3,p: Vector3,mat: Material,basis: Basis=Basis.IDENTITY) -> void:
+    batch("box",mat,Transform3D(basis*Basis.from_scale(size),p))'''
+    require(builder.count(old_box)==1, 'MALINOVKA_LIGHT_BATCH_BOX_CONFLICT')
+    builder = builder.replace(old_box,'''func box(size: Vector3,p: Vector3,mat: Material,basis: Basis=Basis.IDENTITY) -> void:
+    var count: int = maxi(1,ceili(size.z/12.0))
+    var piece := Vector3(size.x,size.y,size.z/float(count))
+    for index in range(count):
+        var offset := Vector3(0,0,-size.z*0.5+(float(index)+0.5)*piece.z)
+        batch("box",mat,Transform3D(basis*Basis.from_scale(piece),p+basis*offset))''',1)
+    old_key = '    var key := kind+str(mat.get_instance_id())'
+    require(builder.count(old_key)==1, 'MALINOVKA_LIGHT_BATCH_KEY_CONFLICT')
+    builder = builder.replace(old_key,
+        old_key+'+":%d:%d" % [floori(pose.origin.x/6.0),floori(pose.origin.z/12.0)]',1)
+    builder_path.write_text(builder)
     # Keep the Android station geometry; add only its missing approved interfaces.
     copy_scope(PETROV,'modules/stations/petrovshchina/tunnel_connections.json',True)
     copy_scope(PETROV,'modules/stations/petrovshchina/operational_markers.json',True)

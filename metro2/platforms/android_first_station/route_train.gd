@@ -5,6 +5,8 @@ const InputPort = preload("res://platforms/android_first_station/route_input_por
 var layout: RefCounted = PassengerLayout.new()
 var assembled := false
 var failure := ""
+var _platform_view := Transform3D.IDENTITY
+var _platform_view_ready := false
 
 func _ready() -> void:
     super._ready()
@@ -12,7 +14,7 @@ func _ready() -> void:
     camera.clear_current()
     _ui_layer.hide()
     # The driver view is a fixed, natural perspective rather than a wide inspector lens.
-    _cab_fov = 60.0
+    _cab_fov = 62.0
     camera.keep_aspect = Camera3D.KEEP_WIDTH
     camera.fov = _cab_fov
 
@@ -80,8 +82,10 @@ func driver_has_control() -> bool:
 func _set_camera_mode(mode: String) -> void:
     # The free-flight inspection camera is not a playable driving mode.
     if mode=="flight" and is_instance_valid(line) and line.host.route_role=="driver": return
-    camera_mode = mode
-    if is_instance_valid(camera): _update_camera()
+    if mode=="platform" and camera_mode=="platform": mode="cabin"
+    if mode!=camera_mode: _platform_view_ready = false
+    # Native LineTrain binds/pins the actual station before changing modes.
+    super._set_camera_mode(mode)
 
 func _update_camera() -> void:
     if not is_instance_valid(line): return
@@ -90,12 +94,21 @@ func _update_camera() -> void:
             camera.global_transform = line.host.player.eye.global_transform
         return
     super._update_camera()
+    if camera_mode=="platform" and is_instance_valid(_platform_station):
+        if not _platform_view_ready:
+            camera.global_position = _platform_station.to_global(Vector3(-2.3,2.8,32.0))
+            var focus := train.to_global(_train_bounds.get_center())
+            if camera.global_position.distance_squared_to(focus)>0.01:
+                camera.look_at(focus,Vector3.UP)
+            _platform_view = camera.global_transform
+            _platform_view_ready = true
+        camera.global_transform = _platform_view
     if is_instance_valid(camera):
-        # Godot fov is horizontal only with KEEP_WIDTH. Lock the cab to 60
+        # Godot fov is horizontal only with KEEP_WIDTH. Lock the cab to 62
         # horizontal degrees on phones/tablets without changing passenger view.
         if camera_mode=="cabin":
             camera.keep_aspect = Camera3D.KEEP_WIDTH
-            camera.fov = 60.0
+            camera.fov = 62.0
         else:
             camera.keep_aspect = Camera3D.KEEP_HEIGHT
 
@@ -111,3 +124,9 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if is_instance_valid(line) and line.host.route_role=="driver" and line.host.playing:
         super._unhandled_input(event)
+
+func release_distant_platform_camera() -> void:
+    # Keep the selected stationary view until the same button returns to cab.
+    # The existing streamer retains its station through retained_platform_station.
+    if camera_mode=="platform": return
+    super.release_distant_platform_camera()

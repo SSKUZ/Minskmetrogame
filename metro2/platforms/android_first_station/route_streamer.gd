@@ -7,6 +7,11 @@ func is_service_ready(index: int) -> bool:
     return is_loaded(index) and state(index)==State.SERVICE_READY
 
 func _load_station(index: int) -> bool:
+    # Reuse an already prepared instance; the native pump remains the only
+    # constructor and retry owner.
+    if is_service_ready(index): return true
+    if is_loaded(index): return await _prepare_service(index,station(index))
+    _errors.erase(index)
     var id: String = str(line.stations[index].module_id)
     _states[index] = State.SCENE_CREATING
     _loading_id = id

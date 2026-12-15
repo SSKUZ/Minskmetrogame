@@ -21,6 +21,7 @@ var selected_station_id := "malinovka"
 var native_connections: Dictionary = {}
 var player: CharacterBody3D
 var camera: Camera3D
+var route_environment: Environment
 var walking: RefCounted = Walking.new()
 var navigation: RefCounted = Navigation.new()
 var validator: RefCounted = Validator.new()
@@ -206,8 +207,7 @@ func _launch(selected: Dictionary) -> void:
     player = Player.new()
     world.add_child(player)
     player.initialize(self,rules.walking)
-    camera = Camera3D.new()
-    player.eye.add_child(camera)
+    camera = _make_passenger_camera()
     menu.world_load_progress(4,6,"Проверка безопасного появления на платформе")
     var spawn: Dictionary = await _safe_spawn()
     if cancelled:
@@ -324,12 +324,20 @@ func _environment() -> void:
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(float(data.ambient_color[0]),float(data.ambient_color[1]),float(data.ambient_color[2]))
     environment.ambient_light_energy = float(data.ambient_energy)
+    route_environment = environment
+    environment.fog_enabled = true
+    environment.fog_density = 0.0
+    environment.fog_light_color = Color(0.002,0.003,0.004)
+    environment.fog_light_energy = 0.05
+    environment.fog_sun_scatter = 0.0
+    environment.fog_sky_affect = 1.0
     var node := WorldEnvironment.new()
     node.environment = environment
     world.add_child(node)
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(float(data.sun_degrees[0]),float(data.sun_degrees[1]),float(data.sun_degrees[2]))
     sun.light_energy = float(data.sun_energy)
+    sun.light_cull_mask |= 1<<4 # Preserve the same sunlight on Malinovka's isolated static-light layer.
     world.add_child(sun)
 
 func _build_controls() -> void:
@@ -349,6 +357,7 @@ func _build_controls() -> void:
     _control_layout()
 
 func _control_layout() -> void:
+    _configure_passenger_fov()
     if not is_instance_valid(joystick): return
     var viewport := get_viewport().get_visible_rect().size
     var safe := DisplayServer.get_display_safe_area()
@@ -603,8 +612,7 @@ func _launch_route(selected: Dictionary) -> void:
     player = Player.new()
     world.add_child(player)
     player.initialize(self,rules.walking)
-    camera = Camera3D.new()
-    player.eye.add_child(camera)
+    camera = _make_passenger_camera()
     if mode=="passenger":
         if not active_route.select_platform(0):
             _fail("MALINOVKA_BOARDING_LANDINGS_INVALID")
@@ -700,6 +708,43 @@ func _build_route_hud() -> void:
 
 func _process(_delta: float) -> void:
     if not playing or not is_instance_valid(active_route) or not is_instance_valid(route_hud): return
+    _update_tunnel_fade(_delta)
     route_speed.text = "%.0f км/ч" % (absf(consist.speed)*3.6)
     var info: Dictionary = consist.info_binding.passenger_information()
     route_location.text = "%s\n→ %s" % [str(info.get("current_station","")),str(info.get("next_station",""))]
+
+func _make_passenger_camera() -> Camera3D:
+    var view := Camera3D.new()
+    view.name = "PassengerGameCamera"
+    view.set_meta("tz98_native_fov",view.fov)
+    view.set_meta("tz98_native_aspect",view.keep_aspect)
+    player.eye.add_child(view)
+    _configure_passenger_fov()
+    return view
+
+func _configure_passenger_fov() -> void:
+    if not is_instance_valid(player) or not is_instance_valid(player.eye): return
+    var view := player.eye.get_node_or_null("PassengerGameCamera") as Camera3D
+    if view==null: return
+    var bounds := get_viewport().get_visible_rect().size
+    if bounds.y<=0: return
+    var native_fov: float = float(view.get_meta("tz98_native_fov"))
+    var horizontal: float = native_fov
+    if int(view.get_meta("tz98_native_aspect"))==Camera3D.KEEP_HEIGHT:
+        horizontal = rad_to_deg(2.0*atan(tan(deg_to_rad(native_fov)*0.5)*bounds.x/bounds.y))
+    view.keep_aspect = Camera3D.KEEP_WIDTH
+    view.fov = clampf(horizontal-6.0,1.0,179.0)
+
+func _update_tunnel_fade(delta: float) -> void:
+    if route_environment==null or not is_instance_valid(active_route): return
+    var view := get_viewport().get_camera_3d()
+    if view==null: return
+    var z: float = view.global_position.z
+    var in_tunnel: bool = z<=active_route.path.upper_z and z>=active_route.path.lower_z and not active_route.path.in_station(z)
+    # Native non-volumetric Godot fog. Near geometry remains lit; the existing
+    # stream's distant appearance boundary fades into black, without a cap mesh.
+    var target: float = 0.035 if in_tunnel else 0.0
+    route_environment.fog_density = move_toward(route_environment.fog_density,target,maxf(0.0,delta)*0.05)
+    var background: Array = config.environment.background
+    var original := Color(float(background[0]),float(background[1]),float(background[2]))
+    route_environment.background_color = original.lerp(Color(0.002,0.003,0.004),route_environment.fog_density/0.035)

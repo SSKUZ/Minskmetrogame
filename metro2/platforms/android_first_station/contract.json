@@ -63,13 +63,17 @@
   "route_motion_controller": "res://modules/line/line_train.gd",
   "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
   "route_no_network_required": true,
-  "integration_task": "TZ98",
-  "integration_base": "ab58c06dd7c213d50c03fadc7c080565a46af6ae",
-  "driver_camera_fov_degrees": 60,
+  "integration_task": "TZ99",
+  "integration_base": "39e491196c363df0b5456259daa3156c1dd42285",
+  "driver_camera_fov_degrees": 62,
   "route_direction_source": "180 degree station frames; native Track2North -> Track2South; world -Z",
   "informator_catalog": "res://audio/data/android_route_catalog.json",
   "driver_camera_fov_axis": "horizontal_KEEP_WIDTH",
   "service_brake_multiplier": 2,
   "emergency_brake_multiplier": 1,
-  "station_frame_validation_status": "PENDING_DEVICE_REVIEW"
+  "station_frame_validation_status": "PENDING_DEVICE_REVIEW",
+  "passenger_camera_horizontal_delta_degrees": -6,
+  "station_socket_source": "native tunnel_connections.json; materialize missing Marker3D sockets before route initialization",
+  "platform_camera": "native LineTrain stationary station frame; repeat button returns to cab",
+  "tunnel_distance_fade": "Godot non-volumetric Environment fog, tunnel only"
 }

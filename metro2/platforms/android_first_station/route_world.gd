@@ -85,11 +85,30 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
     if id in ["malinovka","petrovshchina"]:
         var index: int = 0 if id=="malinovka" else 1
         var binding: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modules/stations/"+id+"/tunnel_connections.json"))
+        # Petrovshchina names its original scene markers Entry/Exit. The native
+        # connector contract already owns all four named sockets and positions.
+        # Materialize absent socket markers from that contract before using the
+        # rotated route frame; never dereference an absent Track2North node.
+        var connections := node.get_node_or_null("Connections") as Node3D
+        if connections==null:
+            return {"ready":false,"error":{"code":"STATION_CONNECTION_ROOT_MISSING","message":id}}
+        for socket in binding.sockets:
+            var marker := connections.get_node_or_null(str(socket.id)) as Node3D
+            var values: Array = socket.position
+            var position := Vector3(float(values[0]),float(values[1]),float(values[2]))
+            if marker==null:
+                marker = Marker3D.new()
+                marker.name = str(socket.id)
+                marker.position = position
+                connections.add_child(marker)
+            elif marker.position.distance_to(position)>0.001:
+                return {"ready":false,"error":{"code":"STATION_SOCKET_FRAME_CONFLICT","message":id+"/"+str(socket.id)}}
         var connector := Connector.new()
         node.add_child(connector)
         var native_scene := load("res://modules/tunnels/tunnel_section_16m.tscn") as PackedScene
         if not await connector.prepare(node,binding,native_scene):
             return {"ready":false,"error":{"code":"STATION_CONNECTOR_FAILED","message":connector.error_message}}
+        if id=="malinovka": _stabilize_malinovka_lighting(node)
         var saved_station: Node3D = host.station
         var saved_id: String = host.selected_station_id
         host.station = node
@@ -238,3 +257,59 @@ func shutdown() -> void:
         streamer._startup_target = -1
         streamer._wanted.clear()
     if is_instance_valid(loader): await loader.shutdown()
+
+func _stabilize_malinovka_lighting(station: Node3D) -> void:
+    # Compatibility selects a limited light list per object. Keep the existing
+    # stationary station lights separate from moving train beams/shadow maps.
+    # This removes headlight shadow acne on the fascia/cabinet without changing
+    # their materials, colours, texture resources or the stationary light output.
+    const STATION_LIGHT_LAYER := 1<<4
+    _localize_repeated_station_geometry(station,STATION_LIGHT_LAYER)
+    for node in station.find_children("*","Node3D",true,false):
+        if node is GeometryInstance3D:
+            node.layers = (node.layers & ~1) | STATION_LIGHT_LAYER
+        elif node is Light3D:
+            node.light_cull_mask = STATION_LIGHT_LAYER
+
+func _localize_repeated_station_geometry(station: Node3D,light_layer: int) -> void:
+    # Split only widely spread repeated-instance banks. Native meshes, instance
+    # transforms, per-instance colours/custom data and materials are reused.
+    for original in station.find_children("*","MultiMeshInstance3D",true,false):
+        # Only the station builder's static render banks; clocks, mirrors,
+        # animated equipment and native connector instances retain ownership.
+        if original.get_parent()!=station: continue
+        if not (str(original.name).begins_with("Repeated") or str(original.name) in ["CreamCurvedSlats","GreenTrackRibs"]): continue
+        var source: MultiMesh = original.multimesh
+        if source==null or source.instance_count<2: continue
+        var cells: Dictionary = {}
+        var count: int = source.visible_instance_count if source.visible_instance_count>=0 else source.instance_count
+        for index in range(count):
+            var centre: Vector3 = station.to_local(original.to_global(source.get_instance_transform(index).origin))
+            var key: String = "%d:%d" % [floori(centre.x/6.0),floori(centre.z/12.0)]
+            if not cells.has(key): cells[key]=[]
+            cells[key].append(index)
+        if cells.size()<2: continue
+        for key in cells:
+            var multi := MultiMesh.new()
+            multi.transform_format = source.transform_format
+            multi.use_colors = source.use_colors
+            multi.use_custom_data = source.use_custom_data
+            multi.mesh = source.mesh
+            multi.instance_count = cells[key].size()
+            for item in range(cells[key].size()):
+                var source_index: int = int(cells[key][item])
+                multi.set_instance_transform(item,source.get_instance_transform(source_index))
+                if source.use_colors: multi.set_instance_color(item,source.get_instance_color(source_index))
+                if source.use_custom_data: multi.set_instance_custom_data(item,source.get_instance_custom_data(source_index))
+            var node := MultiMeshInstance3D.new()
+            node.name = str(original.name)+"_LocalLights_"+str(key).replace(":","_")
+            node.transform = original.transform
+            node.multimesh = multi
+            node.material_override = original.material_override
+            node.material_overlay = original.material_overlay
+            node.cast_shadow = original.cast_shadow
+            node.layers = (original.layers & ~1) | light_layer
+            node.visible = original.visible
+            original.get_parent().add_child(node)
+        original.hide()
+        original.queue_free()
