@@ -110,6 +110,15 @@ def stage_train(target, repository):
         if PurePosixPath(path).suffix in TEXT:
             text = payload.decode()
             if path == 'scripts/depot/goodmix_restore.gd':
+                # Restore side prints from each car's own original framed faces.
+                text = text.replace('str(car.name) not in ["OriginalV106Car01","OriginalV106Car04"]',
+                    'not str(car.name).begins_with("OriginalV106Car")')
+                text = text.replace('        var front := str(car.name)=="OriginalV106Car01"',
+                    '        var front := str(car.name)=="OriginalV106Car01"\n        var is_head: bool = str(car.name) in ["OriginalV106Car01","OriginalV106Car04"]')
+                text = text.replace('            if box.size.z<0.12 and box.size.x>0.45:',
+                    '            if is_head and box.size.z<0.12 and box.size.x>0.45:')
+                text = text.replace('        if not found.end:', '        if is_head and not found.end:')
+                text = text.replace('\n            if not found[key]:', '\n            if is_head and not found[key]:')
                 # The original dark Goodmix faces may be split into several
                 # meshes; the authored upright print replaces every old face.
                 anchor = '        car.add_child(holder)'
@@ -117,7 +126,7 @@ def stage_train(target, repository):
                     raise RuntimeError('GOODMIX_RESTORE_SOURCE_CONFLICT')
                 text = text.replace(anchor, '''        for old_face in car.find_children("*","MeshInstance3D",true,false):
             var label := str(old_face.name).to_lower()
-            if label.contains("goodmix") and not label.contains("frame"):
+            if is_head and label.contains("goodmix") and not label.contains("frame"):
                 old_face.hide()
 ''' + anchor, 1)
             if path == 'scripts/v106_four_cars_preview.gd':

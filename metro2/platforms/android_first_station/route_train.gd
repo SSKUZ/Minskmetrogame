@@ -42,6 +42,7 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
     if not is_instance_valid(door_system) or not door_system.validated or not is_instance_valid(cab_runtime) or not cab_runtime.ready_for_play:
         failure = "V106_NATIVE_SERVICES_NOT_READY"
         return
+    preload("res://platforms/android_first_station/saloon_service_finish.gd").apply(train)
     cab_runtime.bind_trip_direction(1,true)
     cab_runtime.direction = 1
     layout.configure(train,door_system)
@@ -68,11 +69,7 @@ func _install_inspection_ui() -> void:
 func _decorate_consist() -> void:
     preload("res://scripts/depot/saloon_advertising_v46.gd").decorate(self,train,door_system)
     preload("res://scripts/depot/saloon_realism_v49.gd").apply(train,door_system)
-    # Retire only the obsolete Goodmix faces; preserve every other advertisement.
-    for car in train.get_children():
-        for node in car.find_children("*","MeshInstance3D",true,false):
-            if str(node.name).to_lower().contains("goodmix"):
-                node.hide()
+    preload("res://scripts/depot/goodmix_restore.gd").apply(train)
 
 func assigned_cab_direction() -> int:
     return trip_direction # Manual reversor manoeuvres do not reassign the leading cab.

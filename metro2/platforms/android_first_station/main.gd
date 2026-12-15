@@ -272,7 +272,7 @@ func _native_platform_navigation() -> Dictionary:
     # Mihalovo's native _platform() creates its real slab via _collision_box(),
     # whose StaticBody3D is unnamed. Validate the same physical box dimensions,
     # height and marker containment instead of requiring a cosmetic node name.
-    var body_pattern: String = "*" if selected_station_id=="mihalovo" else "ArchitectureCollision"
+    var body_pattern: String = "*" if selected_station_id=="mihalovo" else ("StationStructure*" if selected_station_id=="grushevka" else "ArchitectureCollision")
     for node in station.find_children(body_pattern, "StaticBody3D", true, false):
         var body := node as StaticBody3D
         for child in body.get_children():
@@ -411,7 +411,6 @@ func walking_area_ready(point: Vector3) -> bool:
             if state.is_empty(): continue
             var local: Vector3 = car.to_local(point)
             var box: AABB = state.bounds
-            if box.grow(0.20).has_point(local): return true
             for door in layout.doors:
                 if door.car==car and layout.usable(door) and absf(local.z-door.marker.position.z)<0.70 and absf(local.y-door.marker.position.y)<0.65 and absf(local.x)<2.9:
                     if is_instance_valid(active_route):
@@ -423,6 +422,8 @@ func walking_area_ready(point: Vector3) -> bool:
                         request_walk_area()
                         return false
                     return true
+            # Door landing must be prepared before the generic car floor shortcut.
+            if box.grow(0.20).has_point(local): return true
     if is_instance_valid(active_route):
         var actual: Node3D = active_route.station_at_point(point)
         if is_instance_valid(actual) and actual != station:

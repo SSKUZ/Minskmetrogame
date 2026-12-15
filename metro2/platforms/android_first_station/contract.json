@@ -42,12 +42,13 @@
     "source_script": "metro2/viewers/v106_inspection.gd",
     "decorators": [
       "res://scripts/depot/saloon_advertising_v46.gd",
-      "res://scripts/depot/saloon_realism_v49.gd"
+      "res://scripts/depot/saloon_realism_v49.gd",
+      "res://scripts/depot/goodmix_restore.gd"
     ],
     "native_finish": "res://modules/trains/v106/visual_finish.json",
     "cleanup_visibility": "synchronous_assembly_ancestor_visibility_restored_before_next_frame",
     "validation_status": "PENDING_DEVICE_REVIEW",
-    "retired_goodmix_faces": "hidden_android_only"
+    "goodmix_faces": "existing framed surfaces in all four cars; existing authored fallback only in head and tail"
   },
   "first_route_enabled": true,
   "route_basis": "d923b9ead9ad6a5549900b7ed6fa59446fdfc926",
@@ -66,8 +67,8 @@
   "route_motion_controller": "res://modules/line/line_train.gd",
   "route_coordinate_status": "PROJECT_PENDING_DEVICE_REVIEW",
   "route_no_network_required": true,
-  "integration_task": "TZ101",
-  "integration_base": "d02dd244a87823c127a33b617d6962aad5662d43",
+  "integration_task": "TZ101.2",
+  "integration_base": "e8dda919d56a1217be879fbeb561e4aa779a7158",
   "driver_camera_fov_degrees": 62,
   "route_direction_source": "180 degree station frames; native Track2North -> Track2South; world -Z",
   "informator_catalog": "res://audio/data/android_route_catalog.json",
@@ -82,7 +83,7 @@
   "android_max_fps": 60,
   "malinovka_light_layer": 32,
   "v106_saloon_light_layer": 16,
-  "train_door_pockets": "fixed inboard lining; measured native head/tail door bounds and existing SLIDE_METERS",
+  "train_door_pockets": "first head door and corresponding tail door only; native artwork footprints excluded",
   "loading_progress": "real stage completion with smoothed display and indeterminate activity during long operations",
   "station_ids": [
     "malinovka",
