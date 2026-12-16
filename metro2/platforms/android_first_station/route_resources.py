@@ -15,7 +15,7 @@ CONNECTOR = 'a25789fc3ed228fc2a468c45a2287b3ba9cc0995'
 TUNNEL = '0c0d817ecd3a3d4c854ad9a7d18df498bb8e5821'
 PETROV = '627e80e87863569338ae7dcfd8dc3d6203644ade'
 STATIONS = ['malinovka','petrovshchina','mihalovo','grushevka','institut_kultury','ploshchad_lenina','oktyabrskaya','ploshchad_pobedy']
-EXTRA_STATIONS = {'mihalovo':'367a94e63d8dff40529e59df90caa284d37dbca6',
+EXTRA_STATIONS = {'mihalovo':'938f13653f1552ec5959ae580fdf35ef58ebce59',
                   'grushevka':'10f499f93cc9c706c18034f904f35df60a95c9ca',
                   'institut_kultury':'ac7331f6ff41bb42c0d96b391834ae0af8b3da4a',
                   'ploshchad_lenina':'57566e5788b17da31137f01190ac6af2e7455fd6',
