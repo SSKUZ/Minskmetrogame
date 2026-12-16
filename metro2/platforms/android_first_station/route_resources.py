@@ -65,7 +65,7 @@ def stage_route(target, repository):
     # TZ106: preserve the complete approved Mihalovo source (including its
     # floor shader) and overlay only the restored stair-arch construction.
     # The newer integration commit is not a full station asset snapshot.
-    arch_commit = '938f13653f1552ec5959ae580fdf35ef58ebce59'
+    arch_commit = 'a292e377050800648e48552e6faaa7304761c6b0'
     git('fetch','--quiet','--filter=blob:none','--depth=1','origin',arch_commit)
     arch_script = git('show',arch_commit+':metro2/modules/stations/mihalovo/mihalovo.gd')
     (target/'modules/stations/mihalovo/mihalovo.gd').write_bytes(arch_script)
