@@ -11,7 +11,12 @@ float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;n=normalize((MODEL_MATRIX*vec4(NORMAL,0.0)).xyz);}
 void fragment(){
- vec2 uv=abs(n.y)>0.55?p.xz:(abs(n.x)>0.55?p.zy:p.xy);
+ vec2 uv=p.xy;
+ if (abs(n.y)>0.55) {
+  uv=p.xz;
+ } else if (abs(n.x)>0.55) {
+  uv=p.zy;
+ }
  float grain=hash(floor(uv*70.0));
  float age=noise(uv*0.35);
  float tone=0.88+age*0.18+(grain-0.5)*0.055;
