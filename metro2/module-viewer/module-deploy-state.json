@@ -106,8 +106,8 @@
       ]
     },
     "mihalovo": {
-      "source_commit": "706e5a9a8340c9f19dd8a64b5d982477d154effc",
-      "pack_sha256": "b051b05866f34d17aa18654d13e80727de487909c910f6d15b6278c6405d626b",
+      "source_commit": "e3afb8ed00518512f187e7033408219f0d2d905f",
+      "pack_sha256": "08f726f6ee2ebf41f6aeea2e912aa549711a60adbd75d69c7123b4d9e54fcee3",
       "category": "station",
       "scene": "modules/stations/mihalovo/mihalovo.tscn",
       "dependencies": []
