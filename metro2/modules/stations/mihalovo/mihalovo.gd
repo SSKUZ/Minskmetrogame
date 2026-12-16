@@ -696,17 +696,64 @@ func _north_glass_apron(z: float) -> void:
         _solid(Vector3(outer-half_span,UPPER-SOFFIT,0.20),Vector3(CX+side*(outer+half_span)*0.5,(UPPER+SOFFIT)*0.5,z),north_marble)
 
 func _stair_cheek(side: float,direction: float,start: float,width: float) -> void:
-    var x = CX+side*(width*0.5+0.105)
-    var length = float(layout.stair_side_openings.cheek_length_m)
-    var top = UPPER_ROOF-0.12
-    _solid(Vector3(0.17,top-FY,length),Vector3(x,(FY+top)*0.5,start+direction*length*0.5),north_marble)
-    # Native box faces are opaque from inside and outside, with no glass or orphan clamps.
-    for skin in [-1.0,1.0]:
-        var xx = x+skin*0.087
-        for i in range(1,int(length/0.6)+1):
-            box(Vector3(0.004,top-FY,0.004),Vector3(xx,(FY+top)*0.5,start+direction*float(i)*0.6),joint)
-        for i in range(1,int((top-FY)/0.6)+1):
-            box(Vector3(0.004,0.003,length),Vector3(xx,FY+float(i)*0.6,start+direction*length*0.5),joint)
+    var x: float = CX+side*(width*0.5+0.105)
+    var opening: Dictionary = layout.stair_side_openings
+    var length: float = float(opening.cheek_length_m)
+    var top: float = UPPER_ROOF-0.12
+    var opening_start: float = float(opening.start_offset_m)
+    var flat_end: float = opening_start+float(opening.flat_run_m)
+    var opening_end: float = flat_end+float(opening.rounded_return_run_m)
+    var cy: float = FY+float(opening.centre_height_above_platform_m)
+    var ry: float = float(opening.vertical_radius_m)
+    var glass_bottom: float = FY+float(opening.smoked_glass_bottom_above_platform_m)
+    # TZ106: the previous solid _solid() box concealed the authored D arches.
+    # Construct only marble ABOVE and BELOW each opening, on both wall skins.
+    var segments := 104
+    for i in range(segments):
+        var t0: float = length*float(i)/float(segments)
+        var t1: float = length*float(i+1)/float(segments)
+        var middle: float = (t0+t1)*0.5
+        var z0: float = start+direction*t0
+        var z1: float = start+direction*t1
+        var inside: bool = middle>=opening_start and middle<=opening_end
+        var lo0: float = FY
+        var lo1: float = FY
+        var hi0: float = top
+        var hi1: float = top
+        if inside:
+            lo0 = cy-ry
+            lo1 = cy-ry
+            if middle>flat_end:
+                var q0: float = clampf((t0-flat_end)/float(opening.rounded_return_run_m),0.0,1.0)
+                var q1: float = clampf((t1-flat_end)/float(opening.rounded_return_run_m),0.0,1.0)
+                hi0 = cy+ry*sqrt(maxf(0.0,1.0-q0*q0))
+                hi1 = cy+ry*sqrt(maxf(0.0,1.0-q1*q1))
+            else:
+                hi0 = cy+ry
+                hi1 = cy+ry
+        for skin in [-1.0,1.0]:
+            var xx: float = x+skin*0.087
+            if inside:
+                quad(Vector3(xx,FY,z0),Vector3(xx,lo0,z0),Vector3(xx,lo1,z1),Vector3(xx,FY,z1),north_marble,Vector3(side,0,0))
+                quad(Vector3(xx,hi0,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,hi1,z1),north_marble,Vector3(side,0,0))
+            else:
+                quad(Vector3(xx,FY,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,FY,z1),north_marble,Vector3(side,0,0))
+        if inside:
+            # Smoked glazing occupies the upper part of the actual cutout.
+            var glass_lo0: float = maxf(lo0,glass_bottom)
+            var glass_lo1: float = maxf(lo1,glass_bottom)
+            if hi0>glass_lo0 and hi1>glass_lo1:
+                var gx: float = x+side*0.11
+                quad(Vector3(gx,glass_lo0,z0),Vector3(gx,hi0,z0),Vector3(gx,hi1,z1),Vector3(gx,glass_lo1,z1),glass,Vector3(side,0,0))
+            for upper in [false,true]:
+                var ya: float = hi0 if upper else lo0
+                var yb: float = hi1 if upper else lo1
+                quad(Vector3(x-0.087,ya,z0),Vector3(x+0.087,ya,z0),Vector3(x+0.087,yb,z1),Vector3(x-0.087,yb,z1),metal)
+        if i%5==0:
+            var y_mid: float = (FY+top)*0.5
+            if not inside:
+                box(Vector3(0.004,top-FY,0.004),Vector3(x+side*0.089,y_mid,z0),joint)
+    box(Vector3(0.19,0.08,length),Vector3(x,top+0.04,start+direction*length*0.5),metal)
 
 func _collision_box(size: Vector3,p: Vector3) -> void:
     var body = StaticBody3D.new();body.position=p
