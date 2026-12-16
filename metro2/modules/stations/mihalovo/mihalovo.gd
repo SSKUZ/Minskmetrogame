@@ -289,6 +289,12 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
                 quad(Vector3(xx,hi0,z0),Vector3(xx,UPPER,z0),Vector3(xx,UPPER,z1),Vector3(xx,hi1,z1),wall_marble,Vector3(side,0,0))
             else:quad(Vector3(xx,FY,z0),Vector3(xx,UPPER,z0),Vector3(xx,UPPER,z1),Vector3(xx,FY,z1),wall_marble,Vector3(side,0,0))
         if inside:
+            # Glazed elliptical recess: preserve the actual opening and place
+            # transparent infill on the platform-facing side of each cheek.
+            # Separate alpha material keeps these panes out of opaque batching.
+            var glass_x = x+side*0.115
+            quad(Vector3(glass_x,lo0,z0),Vector3(glass_x,hi0,z0),
+                 Vector3(glass_x,hi1,z1),Vector3(glass_x,lo1,z1),glass,Vector3(side,0,0))
             for upper in [false,true]:
                 var ya = hi0 if upper else lo0;var yb = hi1 if upper else lo1
                 quad(Vector3(x-0.085,ya,z0),Vector3(x+0.085,ya,z0),Vector3(x+0.085,yb,z1),Vector3(x-0.085,yb,z1),metal)
