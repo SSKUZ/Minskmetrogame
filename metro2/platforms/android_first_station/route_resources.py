@@ -62,6 +62,20 @@ def stage_route(target, repository):
             out.write_bytes(git('show',commit+':'+name))
     for station_id,commit in EXTRA_STATIONS.items():
         copy_scope(commit,'modules/stations/'+station_id)
+    # Keep authored Mihalovo shader intact; normalize its nested vector ternary
+    # only in the CI staging copy for Godot 4.3's GLSL compatibility parser.
+    floor_shader = target/'modules/stations/mihalovo/art/polished_floor.gdshader'
+    shader = floor_shader.read_text()
+    original_uv = '''    vec2 uv = n.y > max(n.x, n.z) ? station_position.xz :
+        (n.x > n.z ? station_position.zy : station_position.xy);'''
+    require(shader.count(original_uv)==1,'MIHALOVO_FLOOR_SHADER_SOURCE_CHANGED')
+    shader = shader.replace(original_uv, '''    vec2 uv = station_position.xy;
+    if (n.y > max(n.x, n.z)) {
+        uv = station_position.xz;
+    } else if (n.x > n.z) {
+        uv = station_position.zy;
+    }''',1)
+    floor_shader.write_text(shader)
     # These three procedural stations call load() for their photo textures
     # inside _ready(). Expose only their referenced local images as native scene
     # dependencies so the existing threaded ResourceLoader decodes them before
