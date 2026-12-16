@@ -2,7 +2,7 @@ name: Metro2 Android TZ105.1 Malinovka V106 passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz105-ci-staging-fix
+      - feature/metro2-auto/integration/android-tz105-ci-shader-source-fix
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/tools/station_converter/**
