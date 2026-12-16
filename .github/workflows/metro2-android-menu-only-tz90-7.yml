@@ -2,7 +2,7 @@ name: Metro2 Android TZ105.1 Malinovka V106 passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz105-shader-diagnostic-order
+      - feature/metro2-auto/integration/android-tz105-shader-source-inventory
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/tools/station_converter/**
@@ -119,22 +119,28 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; echo 'TZ105_TUNNEL_PREBUILD_FAILED_DIAGNOSTICS_FOLLOW'; }
-          # On a shader compile error, report the actual staged source candidates
-          # (including shader strings embedded in GDScript), without running a game.
-          if grep -E 'SHADER ERROR:|Shader compilation failed' build/android/tunnel-resources.log; then
+          # Record actual staged shader sources and embedded shader strings,
+          # including multiline expressions and resources with nonstandard suffixes.
+          # This runs only after a failed resource compile, never a game/test scene.
+          if grep -Eq 'SHADER ERROR:|Shader compilation failed' build/android/tunnel-resources.log; then
             python3 - <<'PY'
-          import pathlib, re
-          root=pathlib.Path("build/tz92")
-          for p in root.rglob("*"):
-              if not p.is_file() or p.suffix not in (".gd",".gdshader",".tres",".tscn",".shader"): continue
-              try: content=p.read_text(errors="replace")
-              except OSError: continue
-              lines=content.splitlines()
-              for i,line in enumerate(lines):
-                  if "?" in line and ":" in line and ("shader" in content.lower() or p.suffix in (".gdshader",".shader")):
-                      print("SHADER_TERNARY_CANDIDATE",p,i+1,line.strip()[:400])
-                  if "vec2" in line and "?" in line:
-                      print("SHADER_VEC2_CANDIDATE",p,i+1,line.strip()[:400])
+          from pathlib import Path
+          import re
+          root = Path('build/tz92')
+          for p in sorted(root.rglob('*')):
+              if not p.is_file() or p.stat().st_size > 2000000:
+                  continue
+              if p.suffix.lower() not in ('.gd','.gdshader','.tres','.tscn','.shader','.gdshaderinc'):
+                  continue
+              src = p.read_text(encoding='utf-8',errors='replace')
+              if p.suffix in ('.gdshader','.shader','.gdshaderinc') or 'shader_type' in src or 'shader.code' in src or 'shader_code' in src:
+                  print('TZ105_SHADER_SOURCE',p,flush=True)
+                  for n,line in enumerate(src.splitlines(),1):
+                      if '?' in line or 'shader_type' in line or 'shader.code' in line:
+                          print('TZ105_SHADER_LINE',p,n,repr(line[:500]),flush=True)
+              for match in re.finditer(r'\\?[^;\\n]{0,180}:',src,re.S):
+                  line=src.count('\\n',0,match.start())+1
+                  print('TZ105_TERNARY_CONTEXT',p,line,repr(src[max(0,match.start()-120):match.end()+100]),flush=True)
           PY
           fi
           if grep -E 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then exit 1; fi
