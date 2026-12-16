@@ -706,6 +706,16 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
     var cy: float = FY+float(opening.centre_height_above_platform_m)
     var ry: float = float(opening.vertical_radius_m)
     var glass_bottom: float = FY+float(opening.smoked_glass_bottom_above_platform_m)
+    # Use a dedicated double-sided wall shader: thin tessellated marble faces
+    # must remain opaque from BOTH the stairwell and the platform. Keep the
+    # shared polished-granite shader and all other station surfaces unchanged.
+    var cheek_marble: ShaderMaterial = north_marble.duplicate() as ShaderMaterial
+    var cheek_shader := Shader.new()
+    cheek_shader.code = north_marble.shader.code.replace(
+        "render_mode diffuse_burley, specular_schlick_ggx;",
+        "render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;"
+    )
+    cheek_marble.shader = cheek_shader
     # TZ106: the previous solid _solid() box concealed the authored D arches.
     # Construct only marble ABOVE and BELOW each opening, on both wall skins.
     var segments := 104
@@ -736,10 +746,10 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
         for skin in [-1.0,1.0]:
             var xx: float = x+skin*0.087
             if inside:
-                quad(Vector3(xx,FY,z0),Vector3(xx,lo0,z0),Vector3(xx,lo1,z1),Vector3(xx,FY,z1),north_marble,Vector3(skin,0,0))
-                quad(Vector3(xx,hi0,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,hi1,z1),north_marble,Vector3(skin,0,0))
+                quad(Vector3(xx,FY,z0),Vector3(xx,lo0,z0),Vector3(xx,lo1,z1),Vector3(xx,FY,z1),cheek_marble,Vector3(skin,0,0))
+                quad(Vector3(xx,hi0,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,hi1,z1),cheek_marble,Vector3(skin,0,0))
             else:
-                quad(Vector3(xx,FY,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,FY,z1),north_marble,Vector3(skin,0,0))
+                quad(Vector3(xx,FY,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,FY,z1),cheek_marble,Vector3(skin,0,0))
         if inside:
             # Smoked glazing occupies the upper part of the actual cutout.
             var glass_lo0: float = maxf(lo0,glass_bottom)
