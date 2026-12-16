@@ -731,13 +731,15 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
             else:
                 hi0 = cy+ry
                 hi1 = cy+ry
+        # Both faces must point outward: platform and stair skins face opposite ways.
+        # Using the same normal on both made the stair-facing marble invisible.
         for skin in [-1.0,1.0]:
             var xx: float = x+skin*0.087
             if inside:
-                quad(Vector3(xx,FY,z0),Vector3(xx,lo0,z0),Vector3(xx,lo1,z1),Vector3(xx,FY,z1),north_marble,Vector3(side,0,0))
-                quad(Vector3(xx,hi0,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,hi1,z1),north_marble,Vector3(side,0,0))
+                quad(Vector3(xx,FY,z0),Vector3(xx,lo0,z0),Vector3(xx,lo1,z1),Vector3(xx,FY,z1),north_marble,Vector3(skin,0,0))
+                quad(Vector3(xx,hi0,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,hi1,z1),north_marble,Vector3(skin,0,0))
             else:
-                quad(Vector3(xx,FY,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,FY,z1),north_marble,Vector3(side,0,0))
+                quad(Vector3(xx,FY,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,FY,z1),north_marble,Vector3(skin,0,0))
         if inside:
             # Smoked glazing occupies the upper part of the actual cutout.
             var glass_lo0: float = maxf(lo0,glass_bottom)
