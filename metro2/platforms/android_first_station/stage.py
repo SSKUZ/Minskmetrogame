@@ -178,7 +178,11 @@ def stage():
     preset = re.sub(r'version/name="[^"]*"', 'version/name="0.105.2-Shader-Fix"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
-    preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json,*.bin"')
+    # The prepared station is referenced through JSON bindings only; Godot's
+    # dependency scanner cannot discover that dynamic PackedScene path.
+    # Explicitly package the compiled scene without its portable source/cache.
+    preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"',
+                            'include_filter="*.json,*.bin,generated/stations/mihalovo/android.scn"')
     # Retain the full unmerged source in CI, not as a second station in APK.
     preset = re.sub(r'exclude_filter="([^"]*)"', lambda match:
         'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/*.json']))+'"',preset)
