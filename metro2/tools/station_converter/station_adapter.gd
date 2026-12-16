@@ -10,7 +10,7 @@ func initialize(root: Node3D, config: Dictionary, tree: SceneTree) -> bool:
     # An asynchronous module may expose its existing BuildBudget via metadata.
     await tree.process_frame
     await tree.process_frame
-    var work = root.get_meta("metro_line_work",null)
+    var work = root.get_meta("metro_line_work") if root.has_meta("metro_line_work") else null
     if work!=null:
         var deadline: int = Time.get_ticks_msec()+180000
         while work.pending.has(root.get_instance_id()):
