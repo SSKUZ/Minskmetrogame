@@ -174,8 +174,8 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=10501',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.105.1-Station-Converter"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=10502',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.105.2-Shader-Fix"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"','include_filter="*.json,*.bin"')

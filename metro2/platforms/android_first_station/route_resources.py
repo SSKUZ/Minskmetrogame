@@ -62,6 +62,25 @@ def stage_route(target, repository):
             out.write_bytes(git('show',commit+':'+name))
     for station_id,commit in EXTRA_STATIONS.items():
         copy_scope(commit,'modules/stations/'+station_id)
+    # TZ105.2: run 56 station-converter.log reports this exact expression
+    # at generated shader line 9. It comes from stone() in the PINNED builder,
+    # not polished_floor.gdshader or the native tunnel resource compiler.
+    # Patch the actual staged GDScript before Shader.new().code is executed.
+    stone_builder = target/'modules/stations/mihalovo/station_builder.gd'
+    builder = stone_builder.read_text()
+    original_stone_uv = 'vec2 q=n.x>0.5?p.zy:n.y>0.5?p.xz:p.xy;'
+    require(builder.count(original_stone_uv)==1,'MIHALOVO_STONE_SHADER_SOURCE_CHANGED')
+    builder = builder.replace(original_stone_uv,'''vec2 q=p.xy;
+if (n.x>0.5) {
+    q=p.zy;
+} else if (n.y>0.5) {
+    q=p.xz;
+}''',1)
+    stone_builder.write_text(builder)
+    # This file is included in station_conversion.stage's source fingerprint,
+    # so cached geometry containing the previous shader cannot be reused.
+    print('TZ105_2_STONE_SHADER_FIXED: mihalovo@'+EXTRA_STATIONS['mihalovo']+
+          ' modules/stations/mihalovo/station_builder.gd::stone',flush=True)
     # Keep authored Mihalovo shader intact; normalize its nested vector ternary
     # only in the CI staging copy for Godot 4.3's GLSL compatibility parser.
     floor_shader = target/'modules/stations/mihalovo/art/polished_floor.gdshader'
