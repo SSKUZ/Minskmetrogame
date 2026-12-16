@@ -3,7 +3,7 @@ extends SceneTree
 const VERSION := "1.0.0"
 const Compiler = preload("res://tools/station_converter/mesh_compiler.gd")
 const Portable = preload("res://tools/station_converter/portable_data.gd")
-const Prepared = preload("res://tools/station_converter/prepared_station.gd")
+const Prepared = preload("res://integration/prepared_station.gd")
 var output_dir: String
 var module_id: String
 var source: Node3D

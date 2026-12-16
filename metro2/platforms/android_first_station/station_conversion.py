@@ -12,6 +12,12 @@ DIRECTORY = 'generated/stations/mihalovo'
 def stage(repository, target):
     source = repository/'metro2/tools/station_converter'
     shutil.copytree(source, target/'tools/station_converter', dirs_exist_ok=True)
+    # A saved PackedScene retains this script as an external dependency.
+    # Runtime code must not live under tools/*, excluded by Android export.
+    runtime = repository/'metro2/integration/prepared_station.gd'
+    runtime_target = target/'integration/prepared_station.gd'
+    runtime_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(runtime, runtime_target)
     # The source constructor is unchanged in Git; only its staged Android copy
     # skips construction when loading a saved resource. The live clock code,
     # including ConfigFile departure state, remains in service.
@@ -27,6 +33,7 @@ def stage(repository, target):
     # Only this station is requested; other stations retain their native path.
     pending = set((target/'modules/stations/mihalovo').rglob('*'))
     pending.update((target/'tools/station_converter').rglob('*'))
+    pending.add(runtime_target) # Script changes invalidate old scene dependencies.
     pending.update(target/name for name in ['modules/gameplay/walk_lite.gd',
         'modules/gameplay/station_seating.gd','modules/gameplay/gameplay_rules.json',
         'modules/line/build_budget.gd'])

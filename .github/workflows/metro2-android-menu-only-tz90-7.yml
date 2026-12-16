@@ -1,9 +1,8 @@
-name: Metro2 Android TZ105.2 Malinovka V106 passenger
+name: Metro2 Android TZ105.3 Malinovka V106 passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz105-2-shader-fix
-      - feature/metro2-auto/integration/android-tz105-2-scene-packaging
+      - feature/metro2-auto/integration/android-tz105-3-resource-load-fix
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/tools/station_converter/**
@@ -11,6 +10,7 @@ on:
       - metro2/platforms/android_first_station/**
       - metro2/integration/safe_spawn_validator.gd
       - metro2/integration/unified_module_loader.gd
+      - metro2/integration/prepared_station.gd
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - name: Checkout TZ105.2 integration and Android configuration
+      - name: Checkout TZ105.3 integration and Android configuration
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -30,6 +30,7 @@ jobs:
             metro2/platforms/android/export_presets.cfg
             metro2/integration/safe_spawn_validator.gd
             metro2/integration/unified_module_loader.gd
+            metro2/integration/prepared_station.gd
           sparse-checkout-cone-mode: false
       - name: Checkout approved responsive menu and all ten loading photos
         uses: actions/checkout@v4
@@ -131,15 +132,15 @@ jobs:
       - name: Export signed native ARM64 Malinovka V106 passenger APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ105.2-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ105.3-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ105.2-ARM64.apk
-          test "$(stat -c%s build/android/MinskMetro2-Android-TZ105.2-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
-          sha256sum build/android/MinskMetro2-Android-TZ105.2-ARM64.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ105.3-ARM64.apk
+          test "$(stat -c%s build/android/MinskMetro2-Android-TZ105.3-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
+          sha256sum build/android/MinskMetro2-Android-TZ105.3-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ105.2-ARM64
+          name: MinskMetro2-Android-TZ105.3-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
@@ -156,20 +157,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="tz105-2-android-${GITHUB_SHA:0:12}"
+          tag="tz105-3-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
-            "build/android/MinskMetro2-Android-TZ105.2-ARM64.apk" \
+            "build/android/MinskMetro2-Android-TZ105.3-ARM64.apk" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Минское метро 2.0 — Android TZ105.2 Депо Малиновка — Площадь Победы (${GITHUB_SHA:0:12})" \
-            --notes "ТЗ105.2: исправлено выражение выбора UV в программном шейдере stone() закреплённого генератора Михалово; возможности ТЗ105.1 сохранены. Предварительная подготовка геометрии Михалово; универсальный преобразователь, отдельные физические формы лестниц и данные для будущего экспортёра. Адресные исправления физических поверхностей Площади Победы и теней фар V106. Исходные модули сохранены. Игровые тесты не выполнялись; результат требует проверки пользователем." \
+            --title "Минское метро 2.0 — Android TZ105.3 Депо Малиновка — Площадь Победы (${GITHUB_SHA:0:12})" \
+            --notes "ТЗ105.3: устранена отсутствующая runtime-зависимость преобразованной Михалово. Скрипт восстановления готовой сцены перенесён из исключённого tools/ в общий integration/. Геометрия, материалы, текстуры, загрузчик и игровые механизмы сохранены. Исправления ТЗ105.2 сохранены. Запуск игры и локальные сборки не выполнялись; загрузку станции проверяет пользователь." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ105.2-Malinovka-logs-${{ github.sha }}
+          name: MinskMetro2-Android-TZ105.3-Malinovka-logs-${{ github.sha }}
           path: build/android/*.log
           if-no-files-found: warn
 
