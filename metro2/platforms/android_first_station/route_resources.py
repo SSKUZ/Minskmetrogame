@@ -76,19 +76,6 @@ def stage_route(target, repository):
         uv = station_position.zy;
     }''',1)
     floor_shader.write_text(shader)
-    # The shared depot surface uses the same unsupported nested vec2 ternary.
-    # Fix the CI staging copy only; preserve the authored asset and its UV mapping.
-    depot_shader = target/'assets/depot/industrial_surface.gdshader'
-    depot_text = depot_shader.read_text()
-    depot_uv = 'vec2 uv=abs(n.y)>0.55?p.xz:(abs(n.x)>0.55?p.zy:p.xy);'
-    require(depot_text.count(depot_uv)==1,'DEPOT_SURFACE_SHADER_SOURCE_CHANGED')
-    depot_text = depot_text.replace(depot_uv, '''vec2 uv=p.xy;
-    if (abs(n.y)>0.55) {
-        uv=p.xz;
-    } else if (abs(n.x)>0.55) {
-        uv=p.zy;
-    }''',1)
-    depot_shader.write_text(depot_text)
     # These three procedural stations call load() for their photo textures
     # inside _ready(). Expose only their referenced local images as native scene
     # dependencies so the existing threaded ResourceLoader decodes them before
