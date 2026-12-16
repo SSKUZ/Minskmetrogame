@@ -135,6 +135,22 @@ def stage():
     shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
     from route_resources import stage_route
     stage_route(TARGET, REPO)
+    # Normalize only known Godot 4.3-incompatible nested vec2 ternaries
+    # in the actual staged Android resource tree, never in authored modules.
+    # Log the exact staged paths so CI diagnostics identify the real inputs.
+    nested_uv = {
+        'vec2 uv=abs(n.y)>0.55?p.xz:(abs(n.x)>0.55?p.zy:p.xy);':
+            'vec2 uv=p.xy; if (abs(n.y)>0.55) { uv=p.xz; } else if (abs(n.x)>0.55) { uv=p.zy; }',
+        'vec2 q=axis_normal.z>0.6?p.xy:(axis_normal.x>0.6?p.zy:p.xz);':
+            'vec2 q=p.xz; if (axis_normal.z>0.6) { q=p.xy; } else if (axis_normal.x>0.6) { q=p.zy; }',
+    }
+    for shader_path in sorted(TARGET.rglob('*.gdshader')):
+        shader_text = shader_path.read_text()
+        for original, replacement in nested_uv.items():
+            if original in shader_text:
+                shader_text = shader_text.replace(original, replacement)
+                print('TZ105_STAGED_SHADER_FIXED: '+str(shader_path.relative_to(TARGET)), flush=True)
+        shader_path.write_text(shader_text) if shader_text != shader_path.read_text() else None
     art = TARGET / 'platforms/android_first_station/approved_splash.jpg'
     require(art.is_file() and hashlib.sha256(art.read_bytes()).hexdigest() == '28dbf81f85a24bb7aa97fd34c46dc27bd28a7c0f418772f54b51b8fb2181fe49','APPROVED_SPLASH_MISSING_OR_CHANGED')
     # Only this staged Android menu changes its canvas/safe-area boundary.
