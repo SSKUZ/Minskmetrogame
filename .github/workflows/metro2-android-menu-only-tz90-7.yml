@@ -2,7 +2,7 @@ name: Metro2 Android TZ105.1 Malinovka V106 passenger
 on:
   push:
     branches:
-      - feature/metro2-auto/integration/android-tz105-shader-origin-yaml-fix
+      - feature/metro2-auto/integration/android-tz105-shader-diagnostic-order
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/tools/station_converter/**
@@ -118,7 +118,7 @@ jobs:
           # without opening or testing any game or scene.
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-          LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
+          LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; echo 'TZ105_TUNNEL_PREBUILD_FAILED_DIAGNOSTICS_FOLLOW'; }
           # On a shader compile error, report the actual staged source candidates
           # (including shader strings embedded in GDScript), without running a game.
           if grep -E 'SHADER ERROR:|Shader compilation failed' build/android/tunnel-resources.log; then
@@ -137,7 +137,7 @@ jobs:
                       print("SHADER_VEC2_CANDIDATE",p,i+1,line.strip()[:400])
           PY
           fi
-          if grep -E 'SCRIPT ERROR:|ERROR:' build/android/tunnel-resources.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then exit 1; fi
           # Compile exactly one station. This tool instantiates only its native
           # module for resource preparation; no main/game/test scene is launched.
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > build/android/station-converter.log 2>&1 || { cat build/android/station-converter.log; exit 1; }
