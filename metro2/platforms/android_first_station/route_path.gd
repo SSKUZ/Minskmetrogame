@@ -11,8 +11,8 @@ func configure_route(data: Dictionary, information: Dictionary) -> bool:
     depot_rail_y = float(data.depot_rail_head_y)
     depot_socket_z = float(data.depot_socket_z)
     spans[0].high = upper_z
-    lower_z = float(stations[-1].low)
-    spans.pop_back() # No next interstation beyond Ploshchad Pobedy in this task.
+    lower_z = float(stations[-1].low)-float(data.get("boundary_tail_m",160.0))
+    spans[-1].low=lower_z # Existing TZ69 span beyond the temporary boundary.
     return true
 
 func position_at(z: float, track_x: float = 0.992) -> Vector3:

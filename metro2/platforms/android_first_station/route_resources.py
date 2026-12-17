@@ -258,11 +258,14 @@ if (n.x>0.5) {
     copy_scope(PETROV,'modules/stations/petrovshchina/tunnel_connections.json',True)
     copy_scope(PETROV,'modules/stations/petrovshchina/operational_markers.json',True)
     copy_scope(PETROV,'modules/stations/petrovshchina/connector_trackwork.gd',True)
+    from npc_resources import stage as stage_npcs
+    stage_npcs(target,repository)
     # The source depot scripts are required by the native TZ69 section provider.
     pending = ['modules/line/line_path.gd','modules/line/line_train.gd',
                'modules/line/line_tunnel.gd','modules/line/line_tunnel_generator.gd',
                'modules/line/station_streamer.gd','integration/unified_module_loader.gd',
                'platforms/android_first_station/route_passengers.gd',
+               'platforms/android_first_station/route_duty.gd',
                'modules/gameplay/automatic_service.gd','modules/core/module_catalog.gd',
                'modules/tunnels/tunnel_section_16m.tscn',
                'modules/tunnel_connector/portal_geometry.gd']
@@ -332,6 +335,10 @@ if (n.x>0.5) {
             clock = 'return float(Time.get_ticks_msec())/1000.0'
             require(text.count(clock)==1, 'ANDROID_PAUSE_CLOCK_INTERFACE_CONFLICT: '+path)
             text = text.replace(clock, 'return float(Time.get_ticks_msec()-int(service.get_tree().root.get_meta("metro_paused_msec",0)))/1000.0',1)
+        if path=='modules/gameplay/virtual_train_service.gd' and PROFILE:
+            original = 'var incoming: int=-direction if (index==0 and direction>0) or (index==service.line.stations.size()-1 and direction<0) else direction'
+            require(text.count(original)==1,'MINI_BOUNDARY_ARRIVAL_INTERFACE_CONFLICT')
+            text=text.replace(original,'var incoming: int=direction # Boundary reuse happens beyond the platform, on the opposite track.',1)
         if path=='modules/gameplay/virtual_train_service.gd':
             text = text.replace('box.end.z>96.0-8.0','box.end.z>float(service.line.path.upper_z)-8.0')
             text = text.replace('    train.info_binding.audio.train_audio.stop_layers()',
@@ -339,6 +346,17 @@ if (n.x>0.5) {
             text = text.replace('var player: AudioStreamPlayer=train.info_binding.audio.effects._players.get(channel)',
                 'var player: AudioStreamPlayer=train.info_binding.audio.effects._players.get(channel) if train.info_binding.audio.effects!=null else null')
             text = text.replace('К Площади Ленина','К Площади Победы').replace('К Пл. Ленина','К Площади Победы').replace('К Уручью','К Малиновке')
+        if path=='modules/gameplay/automatic_service.gd' and PROFILE:
+            original = '''            if next<0 or next>=service.line.stations.size():
+                phase=Phase.TERMINAL
+                _phase_at=_now()
+                return'''
+            require(text.count(original)==1,'MINI_BOUNDARY_DEPARTURE_INTERFACE_CONFLICT')
+            text=text.replace(original,'''            if next<0 or next>=service.line.stations.size():
+                if not service.automatic.boundary_departure_ready(target,direction):
+                    phase=Phase.TERMINAL
+                    _phase_at=_now()
+                    return''',1)
         if path=='modules/gameplay/automatic_service.gd':
             # Audio for the new stations is outside TZ101. Missing optional
             # recordings must not disable the existing physical door sequence.
@@ -469,6 +487,9 @@ static func ensure_exact_station_surface(root: Node3D,node: MeshInstance3D,mesh:
         if path=='modules/line/line_passengers.gd' and PROFILE:
             # Keep bystanders on the opposite edge for the opposite service;
             # they must neither join this boarding queue nor hold dispatch.
+            restore = '            add_child(person)\n            person.setup(scene,int(saved.id))'
+            require(text.count(restore)==1,'MINI_NPC_RESTORE_INTERFACE_CONFLICT')
+            text=text.replace(restore,'            add_child(person)\n            person.set_meta("passenger_model",model_path.get_file())\n            person.set_meta("passenger_child",model_path.get_file().begins_with("boy-") or model_path.get_file().begins_with("girl-"))\n            person.setup(scene,int(saved.id))',1)
             old = 'person.wants_board and'
             require(text.count(old)==2,'MINI_PASSENGER_EDGE_INTERFACE_CONFLICT')
             text = text.replace(old,'person.wants_board and (not person.has_meta("mini_platform_edge") or float(person.get_meta("mini_platform_edge"))==signf(float(_game.track_x)-navigation.platform_area.get_center().x)) and')
@@ -487,6 +508,8 @@ static func ensure_exact_station_surface(root: Node3D,node: MeshInstance3D,mesh:
             text = text.replace('return LineInfo.new()','return null # The route adapter supplies its explicit cab state port.')
             require(text.count('spawn_z=430.0')==1,'LINE_TRAIN_START_INTERFACE_CONFLICT')
             text = text.replace('spawn_z=430.0','spawn_z=float(get_meta("android_start_z",430.0))')
+        if path=='modules/line/station_streamer.gd' and PROFILE:
+            text=text.replace('_next_index=int(automatic.target)','_next_index=int(automatic.target)\n            if _next_index>=line.stations.size(): _next_index=-1',1)
         if path=='modules/line/station_streamer.gd':
             text = text.replace('is_service_ready(index) and vehicle.line.passengers.platform_ready(index)', 'is_service_ready(index) and (not is_instance_valid(vehicle.line.passengers) or vehicle.line.passengers.platform_ready(index))')
         if path=='modules/line/line_tunnel.gd':
@@ -636,6 +659,13 @@ func _new_section() -> Node3D:
                            'braking_deceleration_mps2':decel,'approach_guard_m':60,'camera_radius_m':340,
                            'refresh_seconds':0.25,'retry_seconds':15,'max_attempts':3,'service_timeout_seconds':180},
               'free_camera':{'station_exterior_margin':20,'station_tunnel_margin':16,'train_end_margin':16,'train_side_margin':10,'train_top_margin':10,'station_retention_margin':152}}
+    if PROFILE:
+        # Existing 120 m V106 view, legal station retention, consist envelope and
+        # native reuse margins, rounded up to whole existing 16 m sections.
+        shuttle=rules['dispatch']['shuttle']
+        extent=120.0+float(layout['free_camera']['station_retention_margin'])+float(stock['consist_length_m'])+float(shuttle['visibility_margin_m'])+2*float(shuttle['pose_margin_m'])+float(layout['free_camera']['station_tunnel_margin'])+8.0
+        layout['boundary_tail_m']=section*math.ceil(extent/section)
+        layout['boundary_tail_basis']='V106 far=120m; existing retention/envelope/reuse margins; ceil16'
     save(target/'modules/line/route_layout.json',layout)
     save(target/'audio/data/route_stations.json',{'station_ids':STATIONS})
     save(target/'platforms/android_first_station/depot_connection.json',{

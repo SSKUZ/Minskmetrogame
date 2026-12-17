@@ -36,6 +36,9 @@ func initialize_route(world: Node3D) -> Dictionary:
     return {"ready":true}
 
 func start_route() -> bool:
+    line.duty=preload("res://platforms/android_first_station/route_duty.gd").new()
+    line.add_child(line.duty)
+    line.duty.initialize_route(self)
     prepared = true
     running = true
     timetable.register_current_train()

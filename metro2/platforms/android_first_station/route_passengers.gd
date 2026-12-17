@@ -2,6 +2,7 @@ extends "res://modules/line/line_passengers.gd"
 ## Bind the existing crowd/boarding service to the already configured V106.
 ## The host and NPCs share the same door queues, places and reservations.
 func initialize_line(owner_line: Node3D, game: Node3D) -> void:
+    add_to_group("mini_route_passengers")
     _line=owner_line
     _game=game
     layout=game.layout
@@ -16,15 +17,137 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
     await super.add_platform(station,instance)
     if existing or not platform_ready(index): return
     var nav: RefCounted=_platforms[index].navigation
+    _register_obstacles(instance,nav)
     var centre: float=nav.platform_area.get_center().x
     for person in agents:
         if person.space!="platform" or int(person.get_meta("origin_station",-1))!=index: continue
-        if restored:
-            person.set_meta("mini_platform_edge",signf(person.position.x-centre))
-            continue
         # Keep companions on one edge and distribute the existing cohort between
         # both sides at intermediate stations. No new agents/models are created.
-        var side: float=-1.0 if index>0 and (int(person.id)/2)%2==1 else 1.0
+        var side: float=signf(person.position.x-centre) if restored else (-1.0 if index>0 and (int(person.id)/2)%2==1 else 1.0)
         var distance: float=maxf(1.0,absf(person.position.x-centre))
-        person.position=nav.free_point(Vector3(centre+side*distance,nav.height,person.position.z))
+        person.hide()
+        var start: Vector3=person.position if restored else Vector3(centre+side*distance,nav.height,person.position.z)
+        var safe: Vector3=_free_spawn(person,nav,start)
+        if not safe.is_finite():
+            _platforms[index].ready=false
+            _platform_errors[index]="NPC_SAFE_SPACE_MISSING: "+str(station.module_id)
+            return
+        person.position=safe
+        _attach_body(person)
+        person.show()
         person.set_meta("mini_platform_edge",side)
+
+const NPC_LAYER := 1<<21
+var _bodies: Dictionary={}
+var _yielding: Dictionary={}
+var _queries: Dictionary={}
+
+func _register_obstacles(root: Node3D,nav: RefCounted) -> void:
+    for body in root.find_children("*","StaticBody3D",true,false):
+        if body.collision_layer==0: continue
+        for hit in body.get_children():
+            if not hit is CollisionShape3D or hit.disabled: continue
+            var size:=Vector3.ZERO
+            if hit.shape is BoxShape3D: size=hit.shape.size
+            elif hit.shape is CylinderShape3D: size=Vector3(hit.shape.radius*2,hit.shape.height,hit.shape.radius*2)
+            elif hit.shape is CapsuleShape3D: size=Vector3(hit.shape.radius*2,hit.shape.height,hit.shape.radius*2)
+            else: continue
+            var box: AABB=hit.global_transform*AABB(-size*.5,size)
+            if box.end.y<=nav.height+.16 or box.position.y>=nav.height+1.6: continue
+            var rect:=Rect2(box.position.x,box.position.z,box.size.x,box.size.z)
+            if nav.platform_area.intersects(rect) and not nav.obstacles.has(rect): nav.obstacles.append(rect)
+
+func body_clear(person: Node3D,point: Vector3) -> bool:
+    var id: int=person.get_instance_id()
+    if not _queries.has(id):
+        var shape:=CapsuleShape3D.new()
+        shape.radius=float(person.radius)
+        shape.height=1.15 if bool(person.get_meta("passenger_child",false)) else 1.6
+        var created:=PhysicsShapeQueryParameters3D.new()
+        created.shape=shape
+        created.collide_with_areas=false
+        _queries[id]=created
+    var query: PhysicsShapeQueryParameters3D=_queries[id]
+    query.transform=Transform3D(Basis.IDENTITY,point+Vector3.UP*((query.shape as CapsuleShape3D).height*.5+.035))
+    query.collision_mask=(1<<16)|(1<<17)|NPC_LAYER
+    if is_instance_valid(_line.host.player): query.collision_mask|=_line.host.player.collision_layer
+    if _bodies.has(id): query.exclude=[(_bodies[id].body as CollisionObject3D).get_rid()]
+    return get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
+
+func _free_spawn(person: Node3D,nav: RefCounted,start: Vector3) -> Vector3:
+    var preferred: Vector3=nav.free_point(start)
+    var candidates: Array[Vector3]=[preferred]
+    for z in range(1,21):
+        for x in range(1,10):
+            candidates.append(Vector3(lerpf(nav.platform.position.x,nav.platform.end.x,float(x)/10.0),nav.height,lerpf(nav.platform.position.y,nav.platform.end.y,float(z)/21.0)))
+    candidates.sort_custom(func(a,b):return a.distance_squared_to(start)<b.distance_squared_to(start))
+    for point in candidates:
+        if not nav.clear_segment(point,point) or not body_clear(person,to_global(point)): continue
+        var occupied:=false
+        for other in agents:
+            if other==person or not other.has_meta("mini_npc_body"): continue
+            if other.global_position.distance_to(to_global(point))<float(person.radius)+float(other.radius)+.08:
+                occupied=true
+                break
+        if occupied: continue
+        var ray:=PhysicsRayQueryParameters3D.create(to_global(point)+Vector3.UP*.3,to_global(point)-Vector3.UP*.25,(1<<16)|(1<<17))
+        var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(ray)
+        if floor.is_empty() or floor.normal.y<.65 or absf(floor.position.y-nav.height)>.12: continue
+        return point
+    return Vector3(INF,INF,INF)
+
+func _attach_body(person: Node3D) -> void:
+    if person.has_meta("mini_npc_body"): return
+    var body:=AnimatableBody3D.new()
+    body.name="PassengerPhysicalBody"
+    body.sync_to_physics=false
+    body.collision_layer=NPC_LAYER
+    body.collision_mask=0
+    body.set_meta("metro_npc_agent",weakref(person))
+    var shape:=CapsuleShape3D.new()
+    shape.radius=float(person.radius)
+    shape.height=1.15 if bool(person.get_meta("passenger_child",false)) else 1.6
+    var hit:=CollisionShape3D.new()
+    hit.shape=shape
+    hit.position.y=shape.height*.5+.025
+    body.add_child(hit)
+    person.add_child(body)
+    person.set_meta("mini_npc_body",true)
+    _bodies[person.get_instance_id()]={"person":weakref(person),"body":body}
+
+func bump(person: Node3D,player: Node3D) -> void:
+    if not is_instance_valid(person) or person.state in ["seated","sittingDown","standingUp"]: return
+    var id: int=person.get_instance_id()
+    if _yielding.has(id): return
+    var frame:=person.get_parent() as Node3D
+    var away: Vector3=frame.global_basis.inverse()*(person.global_position-player.global_position)
+    away.y=0
+    if away.length_squared()<.001: away=Vector3.RIGHT
+    away=away.normalized()
+    var people: Array=[]
+    for other in agents:
+        if other!=person: people.append({"position":frame.to_local(other.global_position),"clearance":float(person.radius)+float(other.radius)+.06})
+    for direction in [away,Vector3.UP.cross(away),-Vector3.UP.cross(away)]:
+        var goal: Vector3=person.position+direction*.38
+        if not body_clear(person,frame.to_global(goal)): continue
+        if not person.navigation.clear_segment(person.position,goal,people,person.space=="platform"): continue
+        if person.space=="platform" and not person.navigation.platform.has_point(Vector2(goal.x,goal.z)): continue
+        if person.space=="train" and person.aisle.has_area() and not person.aisle.has_point(Vector2(goal.x,goal.z)): continue
+        if person.path.is_empty(): person.path=[goal]
+        else: person.detour.push_front(goal)
+        _yielding[id]={"person":weakref(person),"goal":goal}
+        break
+
+func _physics_process(delta: float) -> void:
+    super._physics_process(delta)
+    for id in _bodies.keys():
+        var person: Node3D=_bodies[id].person.get_ref()
+        if not is_instance_valid(person):
+            _queries.erase(id)
+            _bodies.erase(id)
+            _yielding.erase(id)
+            continue
+        var body: Node3D=_bodies[id].body
+        body.global_basis=person.global_basis.orthonormalized()
+        if _yielding.has(id) and (person.position.distance_to(_yielding[id].goal)<.04 or (person.path.is_empty() and person.detour.is_empty())):
+            _yielding.erase(id)

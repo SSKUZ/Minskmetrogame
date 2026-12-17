@@ -135,6 +135,23 @@ def stage():
     shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
     from route_resources import stage_route
     stage_route(TARGET, REPO)
+    player_source = TARGET/'modules/gameplay/player_controller.gd'
+    text = player_source.read_text()
+    text = text.replace('collision_mask=Geometry.WORLD|Geometry.TRAIN|Geometry.ELECTRIC',
+        'collision_mask=Geometry.WORLD|Geometry.TRAIN|Geometry.ELECTRIC|(1<<21)',1)
+    text = text.replace('        if object!=null and object.has_meta("metro_electric"):',
+        '        _mini_npc_contact(object)\n        if object!=null and object.has_meta("metro_electric"):',1)
+    text += '''
+func _mini_npc_contact(object: Object) -> void:
+    if object==null or not object.has_meta("metro_npc_agent"): return
+    var reference: WeakRef=object.get_meta("metro_npc_agent")
+    var person: Node3D=reference.get_ref() as Node3D
+    var crowd: Node=get_tree().get_first_node_in_group("mini_route_passengers")
+    if is_instance_valid(crowd) and is_instance_valid(person): crowd.bump(person,self)
+'''
+    text=text.replace('        if move_and_collide(motion)!=null:\n            _climb.clear()',
+        '        var contact: KinematicCollision3D=move_and_collide(motion)\n        if contact!=null:\n            _mini_npc_contact(contact.get_collider())\n            _climb.clear()',1)
+    player_source.write_text(text)
     profile_path = os.environ.get('METRO_BUILD_PROFILE')
     profile = json.loads(Path(profile_path).read_text()) if profile_path else {}
     if profile:
@@ -153,7 +170,7 @@ def stage():
         menu_path.write_text(json.dumps(menu,ensure_ascii=False,indent=2)+'\n')
         credits_path = menu_root/'images/sources.json'
         credits = json.loads(credits_path.read_text())
-        keep_ids = set(profile['station_module_ids']) | {'train','malinovka','depot_malinovka'}
+        keep_ids = {item['image'] for section in ('modes','stations','depots') for item in menu[section]} | {'train'}
         kept = [item for item in credits if item['id'] in keep_ids]
         keep_paths = {item.get('path','') for item in kept}
         loading_text = (menu_root/'loading/presentation.json').read_text()
@@ -202,8 +219,8 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=10800',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.108.0-Mini-Route-01"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=10900',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.109.0-Mini-Route-01"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     # The prepared station is referenced through JSON bindings only; Godot's

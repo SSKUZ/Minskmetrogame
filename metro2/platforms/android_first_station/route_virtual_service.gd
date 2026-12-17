@@ -1,7 +1,7 @@
 extends "res://modules/gameplay/virtual_train_service.gd"
 ## Native hidden-reuse safety and minute headway, no second train or scheduler.
 func _approach(index: int,travel_direction: int,train: Node3D) -> Dictionary:
-    var incoming: int = -travel_direction if (index==0 and travel_direction>0) or (index==service.line.stations.size()-1 and travel_direction<0) else travel_direction
+    var incoming: int = travel_direction
     service.line.bind_trip_direction(incoming)
     return super._approach(index,travel_direction,train)
 
@@ -54,3 +54,9 @@ func terminal_ready(visit: int, train: Node3D=null) -> bool:
         if index>=0 and str(service.line.stations[index].module_id) not in profile.true_terminal_module_ids:
             return true # Temporary route boundary: native reversal, no real terminal duty.
     return super.terminal_ready(visit,train)
+
+func traffic_remaining(actor: Node3D,travel_direction: int) -> float:
+    var duty: Node=service.line.duty
+    if is_instance_valid(duty) and duty.active and not duty.can_depart() and travel_direction<0:
+        return 0.0
+    return super.traffic_remaining(actor,travel_direction)

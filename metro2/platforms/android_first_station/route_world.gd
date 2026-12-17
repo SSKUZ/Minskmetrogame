@@ -20,6 +20,7 @@ var tunnels: Array[Node3D] = []
 var gameplay: Node # Existing TZ67 service bound to the Android host.
 var passengers: Node # Existing host facade shares the native train layout.
 var crowd: Node3D
+var duty: Node
 var automatic: Node
 var gangways: Node3D
 var station_sound_origin: Marker3D
@@ -149,9 +150,6 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         if not navigation.read_prepared(data.navigation,node.global_transform):
             return {"ready":false,"error":{"code":"PLATFORM_NAVIGATION_INVALID","message":id}}
         platform_data[index] = {"navigation":navigation,"node":node,"agents":[]}
-        if is_instance_valid(crowd):
-            await crowd.add_platform(stations[index],node)
-            if not crowd.platform_ready(index): return {"ready":false,"error":{"code":"PLATFORM_PASSENGERS_NOT_READY","message":crowd.platform_error(index)}}
         # Active trip now uses native track 2 in the rotated station. Store
         # the train REFERENCE stop with the same full transform as its sockets.
         # Do not reuse the old native track-1 marker after rotating architecture.
@@ -210,10 +208,12 @@ func station_instance(index: int) -> Node3D:
     return streamer.station(index) if is_instance_valid(streamer) else null
 
 func _station_loaded(index: int, station: Node3D) -> void:
+    if is_instance_valid(duty): duty.register_platform(index,station)
     for tunnel in tunnels: tunnel.station_track_changed(index,true)
 
 func _station_unloading(index: int, station: Node3D) -> void:
     for tunnel in tunnels: tunnel.station_track_changed(index,false)
+    if is_instance_valid(duty): duty.duty.remove_platform(index)
     if is_instance_valid(crowd): crowd.remove_platform(index)
     platform_data.erase(index)
     if host.station==station: host.station = null
@@ -277,11 +277,13 @@ func _process(_delta: float) -> void:
     var viewer := get_viewport().get_camera_3d()
     var depot_hidden: bool = viewer!=null and viewer.global_position.z+viewer.far< -32.0
     var player_clear: bool = not is_instance_valid(host.player) or not host.player.active or host.player.global_position.z< -32.0
-    if depot_hidden and player_clear and not _depot_releasing and tokens.has("depot_malinovka") and train.distance+train._train_bounds.end.z<float(layout.depot_tunnel_upper_z):
+    var depot_needed: bool=is_instance_valid(duty) and (duty.active or (is_instance_valid(gameplay) and int(train.trip_direction)<0 and gameplay.automatic.target==0))
+    if not depot_needed and depot_hidden and player_clear and not _depot_releasing and tokens.has("depot_malinovka") and train.distance+train._train_bounds.end.z<float(layout.depot_tunnel_upper_z):
         _depot_releasing = true
         var token: String = tokens.depot_malinovka
         tokens.erase("depot_malinovka")
         await loader.release_module(token)
+        _depot_releasing=false
 
 func shutdown() -> void:
     if is_instance_valid(gameplay):

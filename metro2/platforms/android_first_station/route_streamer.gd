@@ -27,12 +27,24 @@ func _load_station(index: int) -> bool:
     var budget = BuildBudget.new(self,2000)
     _scene_bounds[index] = await _measure_station(instance,budget)
     budget.release_sources()
-    _states[index] = State.SERVICE_READY
+    if not await _prepare_service(index,instance): return false
     station_loaded.emit(index,instance)
     return true
 
 func _prepare_service(index: int, node: Node3D) -> bool:
-    return is_instance_valid(node) and is_service_ready(index)
+    if not is_instance_valid(node): return false
+    _states[index] = State.SCENE_READY
+    if is_instance_valid(line.crowd):
+        await line.crowd.add_platform(line.stations[index],node)
+        var deadline: int=Time.get_ticks_msec()+180000
+        while not line.crowd.platform_ready(index):
+            var reason: String=line.crowd.platform_error(index)
+            if not reason.is_empty() or Time.get_ticks_msec()>deadline:
+                return _load_failed(index,"PLATFORM_PASSENGERS_NOT_READY: "+(reason if not reason.is_empty() else "NPC_PREPARATION_TIMEOUT"))
+            if not is_instance_valid(node) or not _wanted.has(index): return false
+            await get_tree().process_frame
+    _states[index] = State.SERVICE_READY
+    return true
 
 func _dispose_station(node: Node3D) -> void:
     if ownership.has(node):

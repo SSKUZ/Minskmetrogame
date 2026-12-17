@@ -101,7 +101,13 @@ def prepared_scene(target, module_id='mihalovo'):
     try:
         config = json.loads((target/request['config'][6:]).read_text())
         receipt = json.loads(receipt_path.read_text())
-        if receipt.get('source_key')!=request['source_key'] or receipt.get('version')!=VERSION: return None
+        profile_file = target/'platforms/android_first_station/build_profile.json'
+        profile = json.loads(profile_file.read_text()) if profile_file.is_file() else {}
+        reused = profile.get('prepared_resources',{})
+        # Immutable artifact selected from a confirmed source build. Its saved
+        # input identity stays intact; new NPC/navigation code never rebuilds it.
+        if not reused and receipt.get('source_key')!=request['source_key']: return None
+        if receipt.get('version')!=VERSION: return None
         if receipt.get('module_id')!=module_id or receipt.get('source_commit')!=config['source_commit']: return None
         names = {'android.scn','portable_source.scn','portable.json'}
         if set(receipt.get('files',{}))!=names: return None

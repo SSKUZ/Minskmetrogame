@@ -810,13 +810,13 @@ func platform_spawn_ready(index: int) -> bool:
     return platform_ready(index)
 
 func doors_clear() -> bool:
-    return is_instance_valid(active_route) and active_route.doorways_clear() and (not is_instance_valid(active_route.crowd) or active_route.crowd.doors_clear())
+    return is_instance_valid(active_route) and active_route.doorways_clear() and (not is_instance_valid(active_route.duty) or not active_route.duty.duty.doorway_occupied()) and (not is_instance_valid(active_route.crowd) or active_route.crowd.doors_clear())
 
 func complete() -> bool:
     return doors_clear() and (not is_instance_valid(active_route.crowd) or active_route.crowd.complete())
 
 func can_unload_platform(index: int) -> bool:
-    return not is_instance_valid(active_route) or (active_route.streamer.player_station_index()!=index and (not is_instance_valid(active_route.crowd) or active_route.crowd.can_unload_platform(index)))
+    return not is_instance_valid(active_route) or (active_route.streamer.player_station_index()!=index and (not is_instance_valid(active_route.duty) or active_route.duty.duty.can_unload(index)) and (not is_instance_valid(active_route.crowd) or active_route.crowd.can_unload_platform(index)))
 
 func open_boarding_window() -> void:
     if is_instance_valid(active_route.crowd): active_route.crowd.open_boarding_window()
@@ -866,3 +866,12 @@ func _native_profiled_platform_navigation() -> Dictionary:
     return {"height":center.y,"area":[envelope.position.x,envelope.position.z,envelope.size.x,envelope.size.z],
         "walk":[envelope.position.x+margin,envelope.position.z+margin,envelope.size.x-2.0*margin,envelope.size.z-2.0*margin],
         "obstacles":[],"native_slab_record":proof}
+
+func platform_error(index: int) -> String:
+    return active_route.crowd.platform_error(index) if is_instance_valid(active_route) and is_instance_valid(active_route.crowd) else ""
+
+func platform_navigation_ready(index: int) -> bool:
+    return is_instance_valid(active_route) and active_route.platform_data.has(index) and is_instance_valid(active_route.station_instance(index))
+
+func retry_platform(index: int) -> void:
+    if is_instance_valid(active_route) and is_instance_valid(active_route.crowd): active_route.crowd.retry_platform(index)
