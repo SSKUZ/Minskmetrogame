@@ -716,6 +716,12 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
         "render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;"
     )
     cheek_marble.shader = cheek_shader
+    # Retain the adjacent wall's real stone grain without tile seams or a grid.
+    # The original subtle finish read as a flat grey slab on the stair side.
+    cheek_marble.set_shader_parameter("slab_variation", 0.0)
+    cheek_marble.set_shader_parameter("cloud_strength", 0.27)
+    cheek_marble.set_shader_parameter("stone_roughness", 0.47)
+    cheek_marble.set_shader_parameter("stone_tint", Color(0.94, 0.96, 0.99))
     # TZ106: the previous solid _solid() box concealed the authored D arches.
     # Construct only marble ABOVE and BELOW each opening, on both wall skins.
     var segments := 104
