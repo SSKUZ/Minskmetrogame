@@ -2,6 +2,8 @@ extends "res://modules/line/line_train.gd"
 ## The original LineTrain owns traction, inertia, braking, bogies and car poses.
 const PassengerLayout = preload("res://scripts/passengers/passenger_train_adapter.gd")
 const InputPort = preload("res://platforms/android_first_station/route_input_port.gd")
+const CabPresenter = preload("res://modules/trains/v106/leading_cab_presenter.gd")
+var cab_presenter
 var layout: RefCounted = PassengerLayout.new()
 var trip_direction := 1
 var assembled := false
@@ -49,6 +51,8 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
     if layout.cars.size()!=4:
         failure = "V106_FOUR_CARS_REQUIRED"
         return
+    cab_presenter = CabPresenter.new()
+    cab_presenter.initialize(self)
     cab_runtime.set_process_input(line.host.route_role=="driver")
     cab_runtime.set_process_unhandled_input(line.host.route_role=="driver")
     camera_mode = "cabin" if line.host.route_role=="driver" else "walk"
@@ -74,6 +78,10 @@ func _decorate_consist() -> void:
 func assigned_cab_direction() -> int:
     return trip_direction # Manual reversor manoeuvres do not reassign the leading cab.
 
+func select_assigned_cab(control_transfer: bool = false) -> bool:
+    if cab_presenter==null: return super.select_assigned_cab(control_transfer)
+    return cab_presenter.select(control_transfer)
+
 func driver_has_control() -> bool:
     return is_instance_valid(line) and line.host.playing and ((is_instance_valid(line.gameplay) and line.gameplay.driver_seated) or (is_instance_valid(line.automatic) and line.host.route_role=="passenger"))
 
@@ -87,6 +95,9 @@ func _set_camera_mode(mode: String) -> void:
 
 func _update_camera() -> void:
     if not is_instance_valid(line): return
+    if cab_presenter!=null:
+        var service: Node = line.gameplay
+        cab_presenter.update_view(is_instance_valid(service) and service.role=="driver" and service.driver_seated and camera_mode=="cabin")
     if camera_mode=="walk":
         if is_instance_valid(line.host.player) and is_instance_valid(camera):
             camera.global_transform = line.host.player.eye.global_transform

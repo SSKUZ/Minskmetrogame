@@ -3,6 +3,7 @@ extends "res://modules/gameplay/gameplay_service.gd"
 ## loader and walking geometry. No second player, train or automatic authority.
 var host: Node3D
 var last_error := ""
+var driver_requested := false
 
 func initialize_route(world: Node3D) -> Dictionary:
     line = world
@@ -59,14 +60,28 @@ func start_route() -> bool:
 
 func switch_role(next_role: String) -> void:
     if next_role=="driver":
-        if not is_instance_valid(player.aboard) or player.aboard!=first_car():
-            ui.notice("Войдите в назначенную ведущую кабину")
-            return
-        var seat: Vector3 = train.cab_runtime.to_global(Vector3(-0.55,0.08,2.12))
-        if player.global_position.distance_to(seat)>1.5:
-            ui.notice("Подойдите к рабочему месту машиниста")
-            return
+        if not running or _respawning or role=="driver": return
+        driver_requested=true
+        ui.notice("Подойдите к головному вагону, чтобы стать машинистом")
+        return
+    driver_requested=false
     super.switch_role(next_role)
+    _sync_host()
+
+func first_car() -> Node3D:
+    if train.cab_presenter==null: return super.first_car()
+    if train.cab_presenter.is_cab_b():
+        return train.cab_presenter.occupied_car()
+    return train.cab_presenter.leading_car()
+
+func enter_requested_driver(point: Dictionary) -> void:
+    if not driver_requested or not running or _respawning: return
+    if point.car!=first_car() or player.aboard!=point.car: return
+    # The original role handoff retains its stopped-train/station checks,
+    # automatic-service release, brake state and shared input authority.
+    super.switch_role("driver")
+    if role=="driver" and driver_seated:
+        driver_requested=false
     _sync_host()
 
 func _driver_to_passenger() -> void:
@@ -85,6 +100,7 @@ func _driver_to_passenger() -> void:
     driver_seated = true
     player.active = true
     super.leave_driver(true) # Native cab-local exit; never a station teleport.
+    if train.cab_presenter!=null: train.cab_presenter.leave()
     role = "passenger"
     _set_automatic(true)
     automatic.enable(demand)
@@ -108,6 +124,13 @@ func _use_character_view() -> void:
     host.camera = train.camera
 
 func _sync_host() -> void:
+    if train.cab_presenter!=null:
+        if role!="driver" or not driver_seated:
+            train.cab_presenter.leave()
+        elif train.cab_presenter.is_cab_b() and is_instance_valid(player):
+            # The direct-driver proxy is inactive, but remains physically at
+            # the occupied CAB_B as the train moves, never at CAB_A.
+            player.global_transform=Transform3D(train.cab_runtime.global_basis,train.cab_runtime.to_global(Vector3(-0.55,0.08,2.12)))
     host.route_role = role
     host.driver_seated = driver_seated
     host.camera = train.camera

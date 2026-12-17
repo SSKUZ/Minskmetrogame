@@ -37,3 +37,53 @@ func sit(place: Dictionary) -> void:
     player.yaw = atan2(-forward.x,-forward.z)
     player.pitch = 0.0
     player._eye_pose()
+
+func _process(delta: float) -> void:
+    # Native access preparation formerly watched only the controller at CAB_A.
+    # Watch the current assigned head while a driver request is pending.
+    if service.driver_requested and service.running and not service.direct_driver and is_instance_valid(service.player):
+        if not service._cab_ready and not service._cab_busy and service._cab_error.is_empty() and service.train.train.visible and absf(service.train.speed)<0.05:
+            var leading: Vector3=service.train.cab_presenter.leading_position()
+            if service.player.global_position.distance_to(leading)<12.0:
+                call_deferred("_prepare_cab_points")
+    super._process(delta)
+
+func _prepare_cab_points() -> void:
+    super._prepare_cab_points()
+    if service._cab_ready and service.train.cab_presenter!=null:
+        service.train.cab_presenter.bind_access_points(cab_points)
+
+func _near_action() -> Dictionary:
+    if service.driver_requested and not service.direct_driver and is_instance_valid(service.player) and service.player.active:
+        var leading: Node3D=service.first_car()
+        if service.train.train.visible and absf(service.train.speed)<0.05:
+            for point in cab_points:
+                if point.car!=leading: continue
+                var offset: Vector3=service.player.global_position-point.entry.global_position
+                var near_entry: bool=Vector2(offset.x,offset.z).length()<=float(point.rules.horizontal_range) and absf(offset.y)<=float(point.rules.vertical_range)
+                var inside: bool=service.player.aboard==leading and (point.zone as AABB).has_point(leading.to_local(service.player.global_position))
+                if (service.player.aboard==null or service.player.aboard==leading) and (near_entry or inside):
+                    return {"kind":"enter_cab","cab":point,"title":"ВОЙТИ В КАБИНУ"}
+    var action: Dictionary=super._near_action()
+    if service.driver_requested and action.get("kind","")=="enter_cab" and action.cab.car!=service.first_car(): return {}
+    return action
+
+func enter_cab(point: Dictionary) -> void:
+    if not service.driver_requested:
+        super.enter_cab(point)
+        return
+    if point.car!=service.first_car() or absf(service.train.speed)>float(point.rules.max_speed): return
+    if service.player.aboard==null:
+        super.enter_cab(point) # Existing floor/capsule/range proof and transfer.
+    elif service.player.aboard!=point.car:
+        return
+    elif not (point.zone as AABB).has_point(point.car.to_local(service.player.global_position)):
+        var offset: Vector3=service.player.global_position-point.entry.global_position
+        if Vector2(offset.x,offset.z).length()>float(point.rules.horizontal_range) or absf(offset.y)>float(point.rules.vertical_range): return
+        var floor: Vector3=_safe_cab_position(point,true)
+        if not is_finite(floor.y):
+            service.ui.notice("В кабине пока нет свободной подготовленной точки входа")
+            return
+        _transfer(point.car,floor,service.player.eye.global_basis)
+    if service.player.aboard==point.car:
+        service.enter_requested_driver(point)
