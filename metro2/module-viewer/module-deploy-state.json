@@ -113,15 +113,15 @@
       "dependencies": []
     },
     "petrovshchina": {
-      "source_commit": "627e80e87863569338ae7dcfd8dc3d6203644ade",
-      "pack_sha256": "4e6477d37e6d83b1970d1790b630a9e2883a655c6e2b1b5557893b0407ceaa1a",
+      "source_commit": "11a910e920ae0d2d57ebdc8b1301aa486cdb0f88",
+      "pack_sha256": "a5f5ea9aca37e11700d4aefed8b91e5dbf48790850ec10779cc0bd3f91ae75c8",
       "category": "station",
       "scene": "modules/stations/petrovshchina/petrovshchina.tscn",
       "dependencies": []
     },
     "malinovka": {
-      "source_commit": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
-      "pack_sha256": "1dce1eabfd38e3edb00179505b07a9c35fe515f323ac9be401a7d2af160c5823",
+      "source_commit": "11a910e920ae0d2d57ebdc8b1301aa486cdb0f88",
+      "pack_sha256": "d47cf5b1096fcc87b25ad9390042cbfa981f68394f211d3c680ef7508b0f33e3",
       "category": "station",
       "scene": "modules/stations/malinovka/malinovka.tscn",
       "dependencies": []
