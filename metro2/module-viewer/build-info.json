@@ -655,9 +655,9 @@
       "world_files": []
     },
     "mihalovo": {
-      "file": "mihalovo-08f726f6ee2ebf41f6ae.pck",
-      "sha256": "08f726f6ee2ebf41f6aeea2e912aa549711a60adbd75d69c7123b4d9e54fcee3",
-      "bytes": 5405824,
+      "file": "mihalovo-e9bda655041e76d17229.pck",
+      "sha256": "e9bda655041e76d17229521dc4744385db7de722014bf397f52544b43af49978",
+      "bytes": 5406240,
       "warmup": [
         "res://modules/stations/mihalovo/art/birds_panorama.jpg",
         "res://modules/stations/mihalovo/art/city_birds_owner_11987.jpg",
