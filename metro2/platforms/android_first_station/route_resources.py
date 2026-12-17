@@ -203,6 +203,11 @@ if (n.x>0.5) {
         # Only the staged APK copy loses announcements of excluded stations.
         # Train motion, door/cab effects, music and all non-announcer audio stay.
         full_path = target/'audio/data/audio_catalog.json'
+        # Sparse CI staging does not include the full audio catalog. Use the
+        # already-pinned HEAD catalog instead of requiring a staged copy.
+        if not full_path.is_file():
+            full_path.parent.mkdir(parents=True, exist_ok=True)
+            full_path.write_bytes(git('show','HEAD:metro2/audio/data/audio_catalog.json'))
         full = json.loads(full_path.read_text())
         kept = [item for item in full['assets'] if item.get('category') != 'announcer' or item['event_id'] in selected]
         live = {item.get(field) for item in kept for field in ('resource','prepared_resource') if item.get(field)}
