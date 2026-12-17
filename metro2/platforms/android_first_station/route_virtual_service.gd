@@ -38,3 +38,19 @@ func _activate(data: Dictionary,slot: Dictionary,index: int,candidate: Dictionar
     service.train.trip_direction = int(candidate.direction)
     service.train.select_assigned_cab()
     return super._activate(data,slot,index,candidate)
+
+func _retire(slot: Dictionary) -> void:
+    super._retire(slot)
+    # This point is reached only after the native view/audio/occupancy guards.
+    var profile: Dictionary=service.host.config.get("build_profile",{})
+    if not profile.is_empty() and not bool(slot.active) and not pending.is_empty():
+        pending.arrival_at=_now()+float(profile.hidden_return_seconds)
+
+func terminal_ready(visit: int, train: Node3D=null) -> bool:
+    var profile: Dictionary=service.host.config.get("build_profile",{})
+    if not profile.is_empty():
+        var actor: Node3D=train if is_instance_valid(train) else service.train
+        var index: int=station_at_vehicle(actor,service.line.passengers)
+        if index>=0 and str(service.line.stations[index].module_id) not in profile.true_terminal_module_ids:
+            return true # Temporary route boundary: native reversal, no real terminal duty.
+    return super.terminal_ready(visit,train)

@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "module_id": "petrovshchina",
+  "source_scene": "res://modules/stations/petrovshchina/petrovshchina.tscn",
+  "source_commit": "fedacc8322c0aff44799dfe449d090166f75afd2",
+  "chunk_metres": 12,
+  "max_vertices": 60000,
+  "coordinate_system": {
+    "units": "metres",
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "roblox_scale": "UNASSIGNED"
+  },
+  "adapter": "res://tools/station_converter/layout_adapter.gd",
+  "construction_scripts": [
+    "res://modules/stations/petrovshchina/petrovshchina.gd",
+    "res://modules/stations/petrovshchina/track_detail.gd"
+  ],
+  "guarded_scripts": [
+    "res://modules/stations/petrovshchina/station_infrastructure.gd"
+  ],
+  "retain_paths": [
+    "StationInfrastructure",
+    "MalinovkaHeadDriverMirror",
+    "UruchyeHeadDriverMirror"
+  ],
+  "runtime_state": {
+    "StationInfrastructure": [
+      "_displays"
+    ]
+  },
+  "platform_marker": "PassengerAnchors/PlatformCentre",
+  "stair_layout": "res://modules/stations/petrovshchina/art/station_layout.json",
+  "stair_datum": {
+    "x": -5.37,
+    "y": 1.1805
+  },
+  "tread_body_pattern": "*Collision*",
+  "functional_sources": [
+    "res://modules/stations/petrovshchina/operational_markers.json",
+    "res://modules/stations/petrovshchina/tunnel_connections.json",
+    "res://modules/stations/petrovshchina/art/station_layout.json"
+  ]
+}

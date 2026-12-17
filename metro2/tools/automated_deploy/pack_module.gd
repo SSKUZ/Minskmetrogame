@@ -150,7 +150,9 @@ func _unpack() -> void:
     quit(0)
 
 func _pack() -> void:
-    if not _prepare_imported_scenes(): return
+    # Prepared station scenes contain no imported train models requiring the
+    # legacy resource resave. Keep their already compiled graph intact.
+    if not bool(control.get("prepared_station",false)) and not _prepare_imported_scenes(): return
     for item in control.base_files:owned[str(item)]=true
     for item in control.foreign_files:foreign[str(item)]=true
     var removed: Dictionary={}
@@ -213,6 +215,7 @@ func _expand(source: String) -> bool:
                     if not _imported("res://.godot/imported/"+str(artifact)):return false
         return true
     if not FileAccess.file_exists(source):return _fail("Missing staged source "+source)
+    if source.ends_with(".scn"): return _imported(source)
     files[source]=source
     return true
 

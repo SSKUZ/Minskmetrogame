@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "mini-route-01",
+  "title": "Minsk Metro 2 — Mini Route 01",
+  "station_module_ids": [
+    "malinovka",
+    "petrovshchina",
+    "mihalovo"
+  ],
+  "depot_module_ids": [
+    "depot_malinovka"
+  ],
+  "true_terminal_module_ids": [
+    "malinovka"
+  ],
+  "hidden_return_seconds": 30,
+  "passengers_per_platform": 18,
+  "boarding_per_platform": 18,
+  "convert_stations": [
+    "malinovka",
+    "petrovshchina"
+  ],
+  "sources": {
+    "v106_integration": "d453f3e289e8f0b9d64aae53875ad26286b9ebaf",
+    "malinovka": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+    "petrovshchina": "fedacc8322c0aff44799dfe449d090166f75afd2",
+    "petrovshchina_connections": "627e80e87863569338ae7dcfd8dc3d6203644ade",
+    "mihalovo_assets": "367a94e63d8dff40529e59df90caa284d37dbca6",
+    "mihalovo_overlay": "bd6d367e1605cfbd2121dd95818b5f40efcbd9b0"
+  },
+  "publication_baselines": {
+    "malinovka": {
+      "source_commit": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+      "pack_sha256": "1dce1eabfd38e3edb00179505b07a9c35fe515f323ac9be401a7d2af160c5823",
+      "category": "station",
+      "scene": "modules/stations/malinovka/malinovka.tscn",
+      "dependencies": []
+    },
+    "petrovshchina": {
+      "source_commit": "627e80e87863569338ae7dcfd8dc3d6203644ade",
+      "pack_sha256": "4e6477d37e6d83b1970d1790b630a9e2883a655c6e2b1b5557893b0407ceaa1a",
+      "category": "station",
+      "scene": "modules/stations/petrovshchina/petrovshchina.tscn",
+      "dependencies": []
+    }
+  }
+}

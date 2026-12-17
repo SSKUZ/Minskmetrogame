@@ -135,6 +135,34 @@ def stage():
     shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
     from route_resources import stage_route
     stage_route(TARGET, REPO)
+    profile_path = os.environ.get('METRO_BUILD_PROFILE')
+    profile = json.loads(Path(profile_path).read_text()) if profile_path else {}
+    if profile:
+        contract_path = TARGET/'platforms/android_first_station/contract.json'
+        contract = json.loads(contract_path.read_text())
+        contract['build_profile'] = profile
+        contract_path.write_text(json.dumps(contract,ensure_ascii=False,indent=2)+'\n')
+        # Filter the existing menu's data/cards and their source photographs only.
+        # All ten loading images, shared artwork, music and animations remain.
+        menu_root = TARGET/'modules/startup_main_menu'
+        menu_path = menu_root/'data/menu.json'
+        menu = json.loads(menu_path.read_text())
+        menu['stations'] = [item for item in menu['stations'] if item['id'] in profile['station_module_ids']]
+        menu['depots'] = [item for item in menu['depots'] if item['id'] in ('malinovka','depot_malinovka')]
+        require(len(menu['stations']) == 3 and len(menu['depots']) == 1,'MINI_ROUTE_MENU_SELECTION_INVALID')
+        menu_path.write_text(json.dumps(menu,ensure_ascii=False,indent=2)+'\n')
+        credits_path = menu_root/'images/sources.json'
+        credits = json.loads(credits_path.read_text())
+        keep_ids = set(profile['station_module_ids']) | {'train','malinovka','depot_malinovka'}
+        kept = [item for item in credits if item['id'] in keep_ids]
+        keep_paths = {item.get('path','') for item in kept}
+        loading_text = (menu_root/'loading/presentation.json').read_text()
+        for item in credits:
+            path = item.get('path','')
+            if item['id'] in keep_ids or path in keep_paths or path in loading_text: continue
+            if path.startswith('res://modules/startup_main_menu/images/'):
+                (TARGET/path[6:]).unlink(missing_ok=True)
+        credits_path.write_text(json.dumps(kept,ensure_ascii=False,indent=2)+'\n')
     # Normalize only known Godot 4.3-incompatible nested vec2 ternaries
     # in the actual staged Android resource tree, never in authored modules.
     # Log the exact staged paths so CI diagnostics identify the real inputs.
@@ -174,22 +202,22 @@ def stage():
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=10700',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.107.0-Leading-Cab"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=10800',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.108.0-Mini-Route-01"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     # The prepared station is referenced through JSON bindings only; Godot's
     # dependency scanner cannot discover that dynamic PackedScene path.
     # Explicitly package the compiled scene without its portable source/cache.
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"',
-                            'include_filter="*.json,*.bin,generated/stations/mihalovo/android.scn"')
+                            'include_filter="*.json,*.bin,generated/stations/*/android.scn"')
     # Retain the full unmerged source in CI, not as a second station in APK.
     preset = re.sub(r'exclude_filter="([^"]*)"', lambda match:
-        'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/*.json']))+'"',preset)
+        'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','station_requests/*','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/*.json']))+'"',preset)
     (TARGET/'export_presets.cfg').write_text(preset)
     (TARGET/'project.godot').write_text('''config_version=5
 [application]
-config/name="Минское метро 2.0"
+config/name="Minsk Metro 2 — Mini Route 01"
 config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
 run/main_scene="res://platforms/android_first_station/main.tscn"
 run/max_fps=60
@@ -210,10 +238,10 @@ pointing/emulate_touch_from_mouse=false
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
-textures/vram_compression/import_s3tc_bptc=false
+textures/vram_compression/import_s3tc_bptc=true
 environment/defaults/default_clear_color=Color(0,0,0,1)
 ''')
-    print('TZ96_STAGED: approved splash; pinned menu; native Malinovka; native walking controller; four original V106 cars; native doors and walking; no NPC/other stations',flush=True)
+    print('TZ108_STAGED: Mini Route profile; three independent stations; native V106 CAB_A/CAB_B; existing passenger service',flush=True)
 
 if __name__ == '__main__':
     try: stage()

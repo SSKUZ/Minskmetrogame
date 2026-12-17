@@ -18,7 +18,8 @@ var train: Node3D
 var streamer: Node
 var tunnels: Array[Node3D] = []
 var gameplay: Node # Existing TZ67 service bound to the Android host.
-var passengers: Node # No second NPC controller or empty substitute.
+var passengers: Node # Existing host facade shares the native train layout.
+var crowd: Node3D
 var automatic: Node
 var gangways: Node3D
 var station_sound_origin: Marker3D
@@ -148,6 +149,9 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         if not navigation.read_prepared(data.navigation,node.global_transform):
             return {"ready":false,"error":{"code":"PLATFORM_NAVIGATION_INVALID","message":id}}
         platform_data[index] = {"navigation":navigation,"node":node,"agents":[]}
+        if is_instance_valid(crowd):
+            await crowd.add_platform(stations[index],node)
+            if not crowd.platform_ready(index): return {"ready":false,"error":{"code":"PLATFORM_PASSENGERS_NOT_READY","message":crowd.platform_error(index)}}
         # Active trip now uses native track 2 in the rotated station. Store
         # the train REFERENCE stop with the same full transform as its sockets.
         # Do not reuse the old native track-1 marker after rotating architecture.
@@ -210,6 +214,7 @@ func _station_loaded(index: int, station: Node3D) -> void:
 
 func _station_unloading(index: int, station: Node3D) -> void:
     for tunnel in tunnels: tunnel.station_track_changed(index,false)
+    if is_instance_valid(crowd): crowd.remove_platform(index)
     platform_data.erase(index)
     if host.station==station: host.station = null
     if is_instance_valid(train): train.release_station(station)
@@ -386,3 +391,14 @@ func _enable_native_passenger_collisions(node: Node3D) -> void:
             native_bounds[key] = true
     node.set_meta("android_native_collision_bounds",native_bounds)
     node.set_meta("android_native_collision_world",true)
+
+func connect_passengers() -> bool:
+    if is_instance_valid(crowd): return true
+    crowd=preload("res://platforms/android_first_station/route_passengers.gd").new()
+    crowd.name="NativeLinePassengers"
+    add_child(crowd)
+    crowd.initialize_line(self,train)
+    for index in platform_data.keys():
+        await crowd.add_platform(stations[int(index)],platform_data[index].node)
+        if not crowd.platform_ready(int(index)): return false
+    return true

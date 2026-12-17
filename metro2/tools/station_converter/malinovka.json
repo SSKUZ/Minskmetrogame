@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "module_id": "malinovka",
+  "source_scene": "res://modules/stations/malinovka/malinovka.tscn",
+  "source_commit": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+  "chunk_metres": 12,
+  "max_vertices": 60000,
+  "coordinate_system": {
+    "units": "metres",
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "roblox_scale": "UNASSIGNED"
+  },
+  "adapter": "res://tools/station_converter/layout_adapter.gd",
+  "construction_scripts": [
+    "res://modules/stations/malinovka/malinovka.gd",
+    "res://modules/stations/malinovka/track_detail.gd",
+    "res://modules/stations/malinovka/carved_column.gd",
+    "res://modules/stations/malinovka/bird_sculpture.gd"
+  ],
+  "guarded_scripts": [
+    "res://modules/stations/malinovka/station_infrastructure.gd",
+    "res://modules/stations/malinovka/column_birdsong.gd"
+  ],
+  "retain_paths": [
+    "StationInfrastructure",
+    "MalinovkaHeadDriverMirror",
+    "UruchyeHeadDriverMirror",
+    "SixCarvedColumnRobinSong"
+  ],
+  "runtime_state": {
+    "StationInfrastructure": [
+      "_displays"
+    ],
+    "SixCarvedColumnRobinSong": [
+      "columns"
+    ]
+  },
+  "platform_marker": "PassengerAnchors/PlatformCentre",
+  "stair_layout": "res://modules/stations/malinovka/art/station_layout.json",
+  "stair_datum": {
+    "x": -5.37,
+    "y": 1.1805
+  },
+  "tread_body_pattern": "*Collision*",
+  "functional_sources": [
+    "res://modules/stations/malinovka/operational_markers.json",
+    "res://modules/stations/malinovka/tunnel_connections.json",
+    "res://modules/stations/malinovka/art/station_layout.json"
+  ]
+}

@@ -1,11 +1,12 @@
-name: Metro2 Android TZ107 V106 leading cab
+name: Metro2 Android Mini Route 01
 on:
   push:
     branches:
-      - Feature/metro2-auto/integration/v106-cab-b-switch
+      - Feature/metro2-auto/integration/mini-route-01
     paths:
       - .github/workflows/metro2-android-menu-only-tz90-7.yml
       - metro2/tools/station_converter/**
+      - metro2/tools/automated_deploy/pack_module.gd
       - metro2/modules/stations/mihalovo/**
       - metro2/modules/trains/v106/leading_cab_presenter.gd
       - metro2/modules/line/line_tunnel.gd
@@ -18,15 +19,19 @@ permissions:
 jobs:
   malinovka_apk:
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      METRO_BUILD_PROFILE: ${{ github.workspace }}/metro2/platforms/android_first_station/mini_route_01.json
     steps:
-      - name: Checkout TZ107 integration and Android configuration
+      - name: Checkout Mini Route integration and pinned source configuration
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
             .github/workflows/metro2-android-menu-only-tz90-7.yml
             metro2/platforms/android_first_station
             metro2/tools/station_converter
+            metro2/tools/automated_deploy
+            metro2/config/module_deploy_manifest.json
             metro2/modules/stations/petrovshchina
             metro2/scripts/v106_warning_stickers.gd
             metro2/modules/trains/v106/leading_cab_presenter.gd
@@ -49,7 +54,7 @@ jobs:
           path: station-source
           sparse-checkout: metro2/modules/stations/malinovka
           sparse-checkout-cone-mode: false
-      - name: Checkout native walking interfaces without trains or NPC scenes
+      - name: Checkout approved native walking interfaces
         uses: actions/checkout@v4
         with:
           ref: 40fa188132484db90cce6a7163077f98d5e2fad6
@@ -72,11 +77,21 @@ jobs:
           set -euo pipefail
           mkdir -p build/android
           python3 metro2/platforms/android_first_station/stage.py 2>&1 | tee build/android/stage.log
-      - name: Reuse unchanged Mihalovo conversion inputs
+      - name: Reuse unchanged independent malinovka geometry
+        uses: actions/cache@v4
+        with:
+          path: build/tz92/generated/stations/malinovka
+          key: station-converter-godot43-malinovka-${{ steps.stage.outputs.malinovka_key }}
+      - name: Reuse unchanged independent petrovshchina geometry
+        uses: actions/cache@v4
+        with:
+          path: build/tz92/generated/stations/petrovshchina
+          key: station-converter-godot43-petrovshchina-${{ steps.stage.outputs.petrovshchina_key }}
+      - name: Reuse unchanged independent mihalovo geometry
         uses: actions/cache@v4
         with:
           path: build/tz92/generated/stations/mihalovo
-          key: station-converter-godot43-${{ steps.stage.outputs.station_key }}
+          key: station-converter-godot43-mihalovo-${{ steps.stage.outputs.mihalovo_key }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -125,32 +140,45 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then cat build/android/tunnel-resources.log; exit 1; fi
-          # Compile exactly one station. This tool instantiates only its native
-          # module for resource preparation; no main/game/test scene is launched.
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > build/android/station-converter.log 2>&1 || { cat build/android/station-converter.log; exit 1; }
-          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/station-converter.log; then cat build/android/station-converter.log; exit 1; fi
+          # Independent requests use the established compiler, not a game scene.
+          # Unchanged receipts reuse cached scenes. Mihalovo retains its original
+          # optimization settings; only the approved wall/arch source is staged.
+          for station_id in malinovka petrovshchina mihalovo; do
+            cp "build/tz92/station_requests/$station_id.json" build/tz92/station_conversion.json
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > "build/android/station-converter-$station_id.log" 2>&1 || { cat "build/android/station-converter-$station_id.log"; exit 1; }
+            if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' "build/android/station-converter-$station_id.log"; then cat "build/android/station-converter-$station_id.log"; exit 1; fi
+          done
           python3 metro2/platforms/android_first_station/route_resources.py finalize
           Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/final-import.log 2>&1 || { cat build/android/final-import.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/final-import.log; then exit 1; fi
-      - name: Export signed native ARM64 Malinovka V106 passenger APK
+      - name: Save independent prepared resources and portable source snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Route-01-prepared-stations-${{ github.sha }}
+          path: build/tz92/generated/stations
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+      - name: Publish only the two independent prepared station modules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 metro2/platforms/android_first_station/prepared_publication.py
+      - name: Export one signed native ARM64 Mini Route APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Android-TZ107-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Mini-Route-01-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Android-TZ107-ARM64.apk
-          test "$(stat -c%s build/android/MinskMetro2-Android-TZ107-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
-          sha256sum build/android/MinskMetro2-Android-TZ107-ARM64.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Mini-Route-01-ARM64.apk
+          test "$(stat -c%s build/android/MinskMetro2-Mini-Route-01-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
+          sha256sum build/android/MinskMetro2-Mini-Route-01-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ107-ARM64
+          name: MinskMetro2-Mini-Route-01-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
             build/android/v106-resources.json
-            build/tz92/generated/stations/mihalovo/portable_source.scn
-            build/tz92/generated/stations/mihalovo/portable.json
-            build/tz92/generated/stations/mihalovo/receipt.json
           compression-level: 0
           retention-days: 30
           if-no-files-found: error
@@ -160,20 +188,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="tz107-android-${GITHUB_SHA:0:12}"
+          tag="mini-route-01-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
-            "build/android/MinskMetro2-Android-TZ107-ARM64.apk" \
+            "build/android/MinskMetro2-Mini-Route-01-ARM64.apk" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Минское метро 2.0 — Android TZ107 Депо Малиновка — Площадь Победы (${GITHUB_SHA:0:12})" \
-            --notes "ТЗ107: вход в ведущую CAB_A/CAB_B по текущему направлению рейса, существующий детализированный интерьер CAB_B и один общий контроллер V106. CAB_A и игровые модули сохранены; отдельная модель кабины и отдельный поезд не создавались. Игровые тесты и локальные сборки не выполнялись; работу подтверждает пользователь." \
+            --title "Minsk Metro 2 — Mini Route 01 (${GITHUB_SHA:0:12})" \
+            --notes "ТЗ108: Малиновка — Петровщина — Михалово; две станции подготовлены существующим преобразователем; актуальные стены и арки Михалово; один V106 с CAB_A/CAB_B ТЗ107; существующие NPC и игровые механизмы. Игровые тесты не запускались; результат проверяет пользователь." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Android-TZ107-Malinovka-logs-${{ github.sha }}
+          name: MinskMetro2-Mini-Route-01-logs-${{ github.sha }}
           path: build/android/*.log
           if-no-files-found: warn
 

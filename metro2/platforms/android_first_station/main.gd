@@ -9,8 +9,9 @@ const Startup = preload("res://platforms/android_first_station/startup.gd")
 const MENU := "res://modules/startup_main_menu/startup_main_menu.tscn"
 var active_route: Node3D
 var selected_start_index := 0
-var agents: Array = []
-const CONNECTED_STATIONS := ["malinovka","petrovshchina","mihalovo","grushevka","institut_kultury","ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]
+var agents: Array:
+    get: return active_route.crowd.agents if is_instance_valid(active_route) and is_instance_valid(active_route.crowd) else []
+var connected_stations: Array = []
 var route_role := "passenger"
 var route_status: Label
 var route_hud: VBoxContainer
@@ -66,6 +67,7 @@ func _ready() -> void:
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
     config = JSON.parse_string(FileAccess.get_file_as_string("res://platforms/android_first_station/contract.json"))
     rules = JSON.parse_string(FileAccess.get_file_as_string("res://modules/gameplay/gameplay_rules.json"))
+    connected_stations = JSON.parse_string(FileAccess.get_file_as_string("res://modules/line/route_layout.json")).station_module_ids
     var startup: CanvasLayer = Startup.new()
     add_child(startup)
     if ResourceLoader.load_threaded_request(MENU) != OK:
@@ -601,11 +603,11 @@ func _launch_route(selected: Dictionary) -> void:
     if loading or playing: return
     var mode: String = str(selected.get("mode",""))
     var place: String = str(selected.get("place_id",""))
-    if not ((mode=="driver" and place in ["malinovka","depot_malinovka"]) or (mode=="passenger" and place in CONNECTED_STATIONS)):
-        menu.world_load_failed("Подключены: Машинист → Депо Малиновка; Пассажир → восемь станций до Площади Победы")
+    if not ((mode=="driver" and place in ["malinovka","depot_malinovka"]) or (mode=="passenger" and place in connected_stations)):
+        menu.world_load_failed("Подключены: Машинист → Депо Малиновка; Пассажир → станции текущей конфигурации")
         return
     route_role = mode
-    selected_start_index = CONNECTED_STATIONS.find(place) if mode=="passenger" else 0
+    selected_start_index = connected_stations.find(place) if mode=="passenger" else 0
     driver_seated = mode=="driver"
     loading = true
     cancelled = false
@@ -629,7 +631,7 @@ func _launch_route(selected: Dictionary) -> void:
         active_route.tokens.depot_malinovka = str(depot.release.owner_token)
     var deadline: int = 0
     if mode=="passenger":
-        selected_station_id = CONNECTED_STATIONS[selected_start_index]
+        selected_station_id = connected_stations[selected_start_index]
         menu.world_load_progress(2,8,"Станция "+selected_station_id+" и соединительные модули")
         active_route.streamer.set_startup_target(selected_start_index)
         deadline = Time.get_ticks_msec()+180000
@@ -652,6 +654,9 @@ func _launch_route(selected: Dictionary) -> void:
     active_route.train = consist
     if not consist.info_binding.initialize_audio():
         _fail("ROUTE_ANNOUNCER_RESOURCES_NOT_READY")
+        return
+    if not await active_route.connect_passengers():
+        _fail("NATIVE_LINE_PASSENGERS_NOT_READY")
         return
     player = Player.new()
     world.add_child(player)
@@ -735,7 +740,7 @@ func _launch_route(selected: Dictionary) -> void:
         _fail(session.last_error)
         return
     consist.service_ready = not session.virtual_wait
-    notice("Депо Малиновка → Площадь Победы" if mode=="driver" else "Ожидайте состав на выбранной платформе · интервал 60 с")
+    notice("Депо Малиновка → Малиновка ↔ Петровщина ↔ Михалово" if mode=="driver" else "Ожидайте состав на выбранной платформе · встречное прибытие через 30 с после ухода из видимости")
 
 func _build_route_hud() -> void:
     route_hud = VBoxContainer.new()
@@ -796,34 +801,37 @@ func _update_tunnel_fade(delta: float) -> void:
 # Native TZ67 passenger/door facade over the existing Android layout and actual
 # prepared navigation. No NPC controller, agents or virtual passenger queues.
 var _platforms: Dictionary:
-    get: return active_route.platform_data if is_instance_valid(active_route) else {}
+    get: return active_route.crowd._platforms if is_instance_valid(active_route) and is_instance_valid(active_route.crowd) else (active_route.platform_data if is_instance_valid(active_route) else {})
 
 func platform_ready(index: int) -> bool:
-    return is_instance_valid(active_route) and active_route.streamer.is_service_ready(index) and active_route.platform_data.has(index)
+    return is_instance_valid(active_route) and active_route.streamer.is_service_ready(index) and active_route.platform_data.has(index) and (not is_instance_valid(active_route.crowd) or active_route.crowd.platform_ready(index))
 
 func platform_spawn_ready(index: int) -> bool:
     return platform_ready(index)
 
 func doors_clear() -> bool:
-    return is_instance_valid(active_route) and active_route.doorways_clear()
+    return is_instance_valid(active_route) and active_route.doorways_clear() and (not is_instance_valid(active_route.crowd) or active_route.crowd.doors_clear())
 
 func complete() -> bool:
-    return doors_clear()
+    return doors_clear() and (not is_instance_valid(active_route.crowd) or active_route.crowd.complete())
 
 func can_unload_platform(index: int) -> bool:
-    return not is_instance_valid(active_route) or active_route.streamer.player_station_index()!=index
+    return not is_instance_valid(active_route) or (active_route.streamer.player_station_index()!=index and (not is_instance_valid(active_route.crowd) or active_route.crowd.can_unload_platform(index)))
 
 func open_boarding_window() -> void:
-    pass # No NPC queue in TZ101; native physical doors/character own boarding.
+    if is_instance_valid(active_route.crowd): active_route.crowd.open_boarding_window()
 
 func close_boarding_window() -> void:
-    pass
+    if is_instance_valid(active_route.crowd): active_route.crowd.close_boarding_window()
 
 func retire_virtual_service() -> void:
+    if is_instance_valid(active_route.crowd): active_route.crowd.retire_virtual_service()
     if is_instance_valid(consist): consist.layout.platform_selected = false
 
 func update_service(_record: Dictionary,_speed: float,_acceleration: float) -> void:
-    pass # NPC/audio service deliberately remains disconnected in this task.
+    if is_instance_valid(active_route.crowd):
+        active_route.crowd.update_service(_record,_speed,_acceleration)
+        active_route.crowd.guard_doors(consist.door_system)
 
 func _native_profiled_platform_navigation() -> Dictionary:
     var marker: Node3D = _station_spawn_marker()

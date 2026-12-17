@@ -7,6 +7,8 @@ import os
 import re
 import shutil
 import subprocess
+import struct
+import posixpath
 import sys
 
 BASE = 'd923b9ead9ad6a5549900b7ed6fa59446fdfc926'
@@ -24,6 +26,15 @@ EXTRA_STATIONS = {'mihalovo':'367a94e63d8dff40529e59df90caa284d37dbca6',
 FOLDER = Path(__file__).parent
 REPO = FOLDER.parents[2]
 TARGET = REPO/'build/tz92'
+PROFILE_PATH = os.environ.get('METRO_BUILD_PROFILE')
+PROFILE = json.loads(Path(PROFILE_PATH).read_text()) if PROFILE_PATH else {}
+if PROFILE:
+    selected = PROFILE['station_module_ids']
+    require_order = [value for value in STATIONS if value in selected]
+    if selected != require_order or len(selected) != len(set(selected)):
+        raise RuntimeError('MINI_ROUTE_STATION_ORDER_INVALID')
+    STATIONS = selected
+    EXTRA_STATIONS = {key:value for key,value in EXTRA_STATIONS.items() if key in STATIONS}
 
 def require(value, message):
     if not value:
@@ -65,7 +76,7 @@ def stage_route(target, repository):
     # TZ106: preserve the complete approved Mihalovo source (including its
     # floor shader) and overlay only the restored stair-arch construction.
     # The newer integration commit is not a full station asset snapshot.
-    arch_commit = 'a292e377050800648e48552e6faaa7304761c6b0'
+    arch_commit = PROFILE.get('sources',{}).get('mihalovo_overlay','a292e377050800648e48552e6faaa7304761c6b0')
     git('fetch','--quiet','--filter=blob:none','--depth=1','origin',arch_commit)
     arch_script = git('show',arch_commit+':metro2/modules/stations/mihalovo/mihalovo.gd')
     (target/'modules/stations/mihalovo/mihalovo.gd').write_bytes(arch_script)
@@ -106,7 +117,7 @@ if (n.x>0.5) {
     # inside _ready(). Expose only their referenced local images as native scene
     # dependencies so the existing threaded ResourceLoader decodes them before
     # main-thread geometry construction. One ordinary ResourcePreloader per scene.
-    for station_id in ('ploshchad_lenina','oktyabrskaya','ploshchad_pobedy'):
+    for station_id in (value for value in STATIONS if value in ('ploshchad_lenina','oktyabrskaya','ploshchad_pobedy')):
         folder = target/'modules/stations'/station_id
         scripts = '\n'.join(path.read_text() for path in folder.rglob('*.gd'))
         images = []
@@ -163,7 +174,20 @@ if (n.x>0.5) {
     depot_script.write_text(depot_text)
     # Existing recorded announcements; no synthetic audio or PCM duplicates.
     catalog = json.loads(git('show','HEAD:metro2/audio/data/audio_catalog.json'))
-    selected = {'voice_1_045','voice_1_051','voice_1_086','voice_1_092','voice_1_020'}
+    route_events = {}
+    recordings = {
+        'malinovka':('voice_1_051','voice_1_086'),
+        'petrovshchina':('voice_1_045','voice_1_092'),
+        'mihalovo':('voice_1_019','voice_1_017')}
+    for station_id in STATIONS:
+        if station_id not in recordings: continue
+        arrival,following = recordings[station_id]
+        for direction in ('forward','reverse'):
+            route_events[f'{station_id}|arrival|{direction}'] = arrival
+            route_events[f'{station_id}|next_station|{direction}'] = following
+    if 'malinovka' in STATIONS:
+        route_events['malinovka|arrival|reverse'] = 'voice_1_047'
+    selected = set(route_events.values()) | {'voice_1_020'}
     assets = [item for item in catalog['assets'] if item['event_id'] in selected]
     require({item['event_id'] for item in assets} == selected, 'ROUTE_INFO_RECORDINGS_MISSING')
     for item in assets:
@@ -174,12 +198,25 @@ if (n.x>0.5) {
         dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_bytes(git('show','HEAD:metro2/'+path[6:]))
     save(target/'audio/data/android_route_catalog.json',{
-        'assets':assets,
-        'route_events':{'malinovka|arrival|forward':'voice_1_051',
-                        'malinovka|next_station|forward':'voice_1_086',
-                        'petrovshchina|arrival|forward':'voice_1_045',
-                        'petrovshchina|next_station|forward':'voice_1_092'},
-        'service_notice_events':['voice_1_020']})
+        'assets':assets,'route_events':route_events,'service_notice_events':['voice_1_020']})
+    if PROFILE:
+        # Only the staged APK copy loses announcements of excluded stations.
+        # Train motion, door/cab effects, music and all non-announcer audio stay.
+        full_path = target/'audio/data/audio_catalog.json'
+        full = json.loads(full_path.read_text())
+        kept = [item for item in full['assets'] if item.get('category') != 'announcer' or item['event_id'] in selected]
+        live = {item.get(field) for item in kept for field in ('resource','prepared_resource') if item.get(field)}
+        for item in full['assets']:
+            if item in kept: continue
+            for field in ('resource','prepared_resource'):
+                name = item.get(field,'')
+                if name.startswith('res://audio/') and name not in live:
+                    (target/name[6:]).unlink(missing_ok=True)
+                    Path(str(target/name[6:])+'.import').unlink(missing_ok=True)
+        full['assets'] = kept
+        full['route_events'] = route_events
+        full['service_notice_events'] = ['voice_1_020']
+        save(full_path,full)
     for path in ('modules/tunnels/tunnel_section_16m.tscn','modules/tunnels/tunnel_section_16m.gd',
                  'modules/tunnels/tunnel_parameters.json','modules/tunnels/materials'):
         copy_scope(TUNNEL,path)
@@ -220,6 +257,7 @@ if (n.x>0.5) {
     pending = ['modules/line/line_path.gd','modules/line/line_train.gd',
                'modules/line/line_tunnel.gd','modules/line/line_tunnel_generator.gd',
                'modules/line/station_streamer.gd','integration/unified_module_loader.gd',
+               'platforms/android_first_station/route_passengers.gd',
                'modules/gameplay/automatic_service.gd','modules/core/module_catalog.gd',
                'modules/tunnels/tunnel_section_16m.tscn',
                'modules/tunnel_connector/portal_geometry.gd']
@@ -242,6 +280,16 @@ if (n.x>0.5) {
             payload = local.read_bytes() if local.is_file() else git('show','HEAD:metro2/'+path)
             out.parent.mkdir(parents=True,exist_ok=True)
             out.write_bytes(payload)
+        if out.suffix == '.glb' and path.startswith('assets/passengers/'):
+            payload = out.read_bytes()
+            require(payload[:4] == b'glTF' and payload[16:20] == b'JSON','NPC_GLTF_SOURCE_INVALID: '+path)
+            document = json.loads(payload[20:20+struct.unpack_from('<I',payload,12)[0]])
+            for item in document.get('images',[])+document.get('buffers',[]):
+                uri = item.get('uri','')
+                if uri and not uri.startswith('data:'):
+                    dependency = posixpath.normpath(posixpath.join(str(Path(path).parent),uri))
+                    require(dependency.startswith('assets/passengers/'),'NPC_GLTF_DEPENDENCY_OUTSIDE_MODULE')
+                    pending.append(dependency)
         if out.suffix not in ('.gd','.tscn','.gdshader'):
             continue
         text = out.read_text()
@@ -413,10 +461,17 @@ static func ensure_exact_station_surface(root: Node3D,node: MeshInstance3D,mesh:
         if path in ('modules/stations/oktyabrskaya/oktyabrskaya.gd','modules/stations/ploshchad_pobedy/ploshchad_pobedy.gd'):
             require(text.count("func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return")==1, 'TZ104_BENCH_SOURCE_CONFLICT')
             text = text.replace("func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return","func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return\n    preload(\"res://modules/gameplay/walk_lite.gd\").ensure_station_bench(self,p,Transform3D.IDENTITY)",1)
+        if path=='modules/line/line_passengers.gd' and PROFILE:
+            # Keep bystanders on the opposite edge for the opposite service;
+            # they must neither join this boarding queue nor hold dispatch.
+            old = 'person.wants_board and'
+            require(text.count(old)==2,'MINI_PASSENGER_EDGE_INTERFACE_CONFLICT')
+            text = text.replace(old,'person.wants_board and (not person.has_meta("mini_platform_edge") or float(person.get_meta("mini_platform_edge"))==signf(float(_game.track_x)-navigation.platform_area.get_center().x)) and')
         if path=='modules/core/module_catalog.gd':
             # The catalogue is a dispatcher, not a request for every station.
             text = text[:text.index('const SCENES')] + text[text.index('const StaticStation'):]
-            text = text.replace('const StaticStation', 'const SCENES := {"malinovka":"res://modules/stations/malinovka/malinovka.tscn","petrovshchina":"res://modules/stations/petrovshchina/petrovshchina.tscn","mihalovo":"res://modules/stations/mihalovo/mihalovo.tscn","grushevka":"res://modules/stations/grushevka/grushevka.tscn","institut_kultury":"res://modules/stations/institut_kultury/institut_kultury.tscn","ploshchad_lenina":"res://modules/stations/ploshchad_lenina/ploshchad_lenina.tscn","oktyabrskaya":"res://modules/stations/oktyabrskaya/oktyabrskaya.tscn","ploshchad_pobedy":"res://modules/stations/ploshchad_pobedy/ploshchad_pobedy.tscn"}\nconst StaticStation',1)
+            scenes = {key:'res://modules/stations/'+key+'/'+key+'.tscn' for key in STATIONS}
+            text = text.replace('const StaticStation','const SCENES := '+json.dumps(scenes)+'\nconst StaticStation',1)
         if path=='scripts/v106_four_cars_preview.gd':
             before = '        speed = maxf(speed-dt*SERVICE_BRAKE_DECEL*brake_request*adhesion,0.0)'
             require(text.count(before)==1, 'V106_SERVICE_BRAKE_INTERFACE_CONFLICT')
@@ -499,7 +554,8 @@ func _new_section() -> Node3D:
     dest.write_text(compiler)
     rules = json.loads((target/'modules/gameplay/gameplay_rules.json').read_text())
     # Preserve the approved minute interval; do not inherit an older 30 s demo.
-    rules['dispatch']['shuttle']['target_interval_seconds'] = float(rules['service']['interval'])
+    rules['dispatch']['shuttle']['target_interval_seconds'] = float(PROFILE.get('hidden_return_seconds',rules['service']['interval']))
+    if PROFILE: save(target/'platforms/android_first_station/build_profile.json',PROFILE)
     save(target/'modules/gameplay/gameplay_rules.json',rules)
     stock = json.loads((target/'modules/stations/malinovka/operational_markers.json').read_text())
     depot = json.loads((target/'modules/depots/depot_malinovka/depot_layout.json').read_text())
@@ -568,6 +624,8 @@ func _new_section() -> Node3D:
               'depot_socket_z':float(entry[2]),'depot_rail_head_y':0.087,
               'depot_connection_length_m':section,'depot_clear_span_m':depot_span,
               'coordinate_status':'PROJECT_PENDING_DEVICE_REVIEW','surveyed_metro_distances':False,
+              'passengers_per_platform':int(PROFILE.get('passengers_per_platform',18)),
+              'boarding_per_platform':int(PROFILE.get('boarding_per_platform',18)),
               'design_duration_seconds':design_time,'distance_formula':'ceil16(v*(t-v/(2*a)-v/(2*b))); existing service estimates, not measured travel time',
               'streaming':{'retain_neighbours':1,'prefetch_min_m':400,'load_estimate_seconds':20,'load_margin_seconds':12,
                            'braking_deceleration_mps2':decel,'approach_guard_m':60,'camera_radius_m':340,
@@ -586,7 +644,7 @@ func _new_section() -> Node3D:
     save(repository/'build/android/tunnel-control.json',{'module':'full_line','source_commit':TUNNEL,
          'destination':str(temporary),'index':str(target/'modules/line/prebuilt/tunnels.json')})
     from station_conversion import stage as stage_station_conversion
-    stage_station_conversion(repository,target)
+    stage_station_conversion(repository,target,STATIONS if PROFILE else ['mihalovo'])
     make_registry(target)
 
 def make_registry(target):
@@ -602,14 +660,13 @@ def make_registry(target):
              'tunnel_16m':('native_tunnel','modules/tunnels/tunnel_section_16m.tscn'),
              'tunnel_connector':('connector','modules/tunnel_connector/connector.tscn')}
     sources.update({id:{'commit':commit} for id,commit in EXTRA_STATIONS.items()})
+    if PROFILE: sources['mihalovo_overlay'] = {'commit':PROFILE['sources']['mihalovo_overlay']}
     specs.update({id:(id,'modules/stations/'+id+'/'+id+'.tscn') for id in EXTRA_STATIONS})
-    # Bind exactly one representation; keep the authored scene as fallback.
-    request = target/'station_conversion.json'
-    if request.is_file():
-        from station_conversion import prepared_scene
-        prepared = prepared_scene(target)
-        if prepared:
-            specs['mihalovo'] = ('mihalovo',prepared)
+    # Each independently prepared station keeps its authored scene as fallback.
+    from station_conversion import prepared_scene
+    for station_id in STATIONS:
+        prepared = prepared_scene(target,station_id)
+        if prepared: specs[station_id] = (station_id,prepared)
     pins = {'format':'metro2.integration.version-contracts','sources':sources,'modules':{},'shared_file_owners':{}}
     for id,(source,scene) in specs.items():
         pins['modules'][id] = {'source':source,'scene':'res://'+scene,'paths':['metro2/'+str(Path(scene).parent)],'requires':[],'status':'scoped_android_composition'}
@@ -633,7 +690,9 @@ def make_registry(target):
          'module_packages':{},'directory_files':{},'shared_sources':{},'file_pins':{},
          'source_commits':{id:value['commit'] for id,value in sources.items()},'resource_hashes':hashes,
          'composition':{'integration':current,'native_interfaces':BASE,'petrovshchina_connector_delta':PETROV,
-                        'station_geometry_preserved':True,'coordinate_status':'PROJECT_PENDING_DEVICE_REVIEW'}})
+                        'station_geometry_preserved':True,'coordinate_status':'PROJECT_PENDING_DEVICE_REVIEW',
+                        'build_profile':PROFILE.get('id','full_android'),
+                        'compatible_source_pins':PROFILE.get('sources',{})}})
 
 def finalize():
     require(os.environ.get('GITHUB_ACTIONS')=='true','CI_ONLY_ROUTE_FINALIZE')
@@ -649,6 +708,10 @@ def finalize():
             shutil.copyfile(source,path.parent/source.name)
             archive['embedded_path'] = 'res://modules/line/prebuilt/'+source.name
     save(path,document)
+    if PROFILE:
+        from station_conversion import prepared_scene
+        for station_id in PROFILE['station_module_ids']:
+            require(prepared_scene(TARGET,station_id),'REQUIRED_PREPARED_STATION_MISSING: '+station_id)
     make_registry(TARGET)
     print('TZ96_NATIVE_ROUTE_RESOURCES_READY: local archives; no HTTP/gameplay launch')
 
