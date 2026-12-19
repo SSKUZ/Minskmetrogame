@@ -37,14 +37,7 @@ func register_platform(index: int,root: Node3D) -> void:
         preload("res://modules/passenger_npc_viewer/pilotka.gd").apply(duty.terminals.malinovka.actor.visual)
 
 func _all_npcs_alighted() -> bool:
-    # A true terminus cannot clear while any NPC remains in the consist,
-    # including a passenger whose door queue has not yet been assigned.
-    if not is_instance_valid(session) or not is_instance_valid(session.line.crowd):
-        return false
-    for person in session.line.crowd.agents:
-        if is_instance_valid(person) and str(person.space)=="train":
-            return false
-    return true
+    return is_instance_valid(session) and is_instance_valid(session.line.crowd) and session.line.crowd.terminal_clear()
 
 func can_depart() -> bool:
     return active and permission and core.inspection.cleared and _depot_ready and _all_npcs_alighted()
@@ -79,14 +72,14 @@ func _physics_process(delta: float) -> void:
     var aboard: bool=is_instance_valid(session.player.aboard)
     var on_platform: bool=not aboard and session.line.station_at_point(session.player.global_position)==session.line.station_instance(0)
     core.facts={"speed_mps":absf(train.speed),"doors_open":float(train.door_system.openness)>=.99,
-        "alighting_complete":session.line.crowd.complete(),"player_in_saloon":aboard and not session.driver_seated,
+        "alighting_complete":_all_npcs_alighted(),"player_in_saloon":aboard and not session.driver_seated,
         "player_aboard":aboard,"player_on_safe_platform":on_platform,
         "safe_platform_ready":session.line.host.platform_spawn_ready(0),"inspector_observed":true}
     core.facts.merge(duty.evidence(),true)
     core.facts.merge(hud.evidence(),true)
     core._update_transfer()
     if active and not _departing:
-        if core.inspection.stage=="waiting" and bool(core.facts.doors_open): core.inspection.begin()
+        if core.inspection.stage=="waiting" and bool(core.facts.doors_open) and bool(core.facts.alighting_complete): core.inspection.begin()
         core.inspection.update(minf(delta,.1))
         if core.inspection.cleared and _all_npcs_alighted() and not permission:
             permission=true

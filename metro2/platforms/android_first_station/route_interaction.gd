@@ -41,7 +41,7 @@ func sit(place: Dictionary) -> void:
 func _process(delta: float) -> void:
     # Native access preparation formerly watched only the controller at CAB_A.
     # Watch the current assigned head while a driver request is pending.
-    if service.driver_requested and service.running and not service.direct_driver and is_instance_valid(service.player):
+    if service.running and not service.direct_driver and is_instance_valid(service.player):
         if not service._cab_ready and not service._cab_busy and service._cab_error.is_empty() and service.train.train.visible and absf(service.train.speed)<0.05:
             var leading: Vector3=service.train.cab_presenter.leading_position()
             if service.player.global_position.distance_to(leading)<12.0:
@@ -54,7 +54,7 @@ func _prepare_cab_points() -> void:
         service.train.cab_presenter.bind_access_points(cab_points)
 
 func _near_action() -> Dictionary:
-    if service.driver_requested and not service.direct_driver and is_instance_valid(service.player) and service.player.active:
+    if not service.direct_driver and is_instance_valid(service.player) and service.player.active and seat.is_empty():
         var leading: Node3D=service.first_car()
         if service.train.train.visible and absf(service.train.speed)<0.05:
             for point in cab_points:
@@ -65,13 +65,11 @@ func _near_action() -> Dictionary:
                 if (service.player.aboard==null or service.player.aboard==leading) and (near_entry or inside):
                     return {"kind":"enter_cab","cab":point,"title":"ВОЙТИ В КАБИНУ"}
     var action: Dictionary=super._near_action()
-    if service.driver_requested and action.get("kind","")=="enter_cab" and action.cab.car!=service.first_car(): return {}
+    if action.get("kind","")=="sit" and action.place.get("kind","train")=="station": action.title="СЕСТЬ"
+    if action.get("kind","")=="enter_cab" and action.cab.car!=service.first_car(): return {}
     return action
 
 func enter_cab(point: Dictionary) -> void:
-    if not service.driver_requested:
-        super.enter_cab(point)
-        return
     if not service.running or not service.player.active or service.direct_driver: return
     if point.car!=service.first_car() or absf(service.train.speed)>float(point.rules.max_speed): return
     var player: CharacterBody3D=service.player
@@ -85,4 +83,16 @@ func enter_cab(point: Dictionary) -> void:
     # handoff parks its capsule and places the proxy at the assigned head.
     # CAB_A remains unchanged; CAB_B uses the existing presenter.
     if player.aboard==null: player.attach_car(point.car)
+    if player.aboard!=point.car: return
+    service.driver_requested=true
     service.enter_requested_driver(point)
+
+func _people_clear(point: Vector3,up: Vector3) -> bool:
+    if not super._people_clear(point,up): return false
+    if not is_instance_valid(service.line.duty): return true
+    for actor in service.line.duty.duty.actors():
+        var offset: Vector3=actor.global_position-point
+        if absf(offset.dot(up))>1.0: continue
+        if (offset-up*offset.dot(up)).length()<float(service.player.rules.radius)+float(actor.radius)+float(service.rules.seating.npc_clearance):
+            return false
+    return true

@@ -72,7 +72,18 @@ func body_clear(person: Node3D,point: Vector3) -> bool:
     query.collision_mask=(1<<16)|(1<<17)|NPC_LAYER
     if is_instance_valid(_line.host.player): query.collision_mask|=_line.host.player.collision_layer
     if _bodies.has(id): query.exclude=[(_bodies[id].body as CollisionObject3D).get_rid()]
-    return get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
+    for hit in get_world_3d().direct_space_state.intersect_shape(query,32):
+        var collider: CollisionObject3D=hit.collider as CollisionObject3D
+        var own_seat:=false
+        if collider!=null and is_instance_valid(person.car) and person.car.is_ancestor_of(collider) and bool(person.slot.get("seated",false)):
+            var owner_id: int=collider.shape_find_owner(int(hit.shape))
+            var shape_node: Node3D=collider.shape_owner_get_owner(owner_id) as Node3D
+            if shape_node!=null and str(shape_node.get_meta("metro_walk_kind",""))=="OriginalSeatLimit":
+                var local: Vector3=person.car.to_local(shape_node.global_position)
+                var anchor: Vector3=person.slot.position
+                own_seat=absf(local.x-anchor.x)<.015 and absf(local.z-anchor.z)<.015
+        if not own_seat: return false
+    return true
 
 func _free_spawn(person: Node3D,nav: RefCounted,start: Vector3) -> Vector3:
     var preferred: Vector3=nav.free_point(start)
@@ -136,7 +147,8 @@ func bump(person: Node3D,player: Node3D) -> void:
         if person.space=="train" and person.aisle.has_area() and not person.aisle.has_point(Vector2(goal.x,goal.z)): continue
         # Replace the previous sidestep rather than accumulating stale detours.
         person.detour.clear()
-        person.path=[goal]
+        if person.path.is_empty(): person.path=[goal]
+        else: person.detour.push_front(goal)
         _yielding[id]={"person":weakref(person),"goal":goal}
         break
 
@@ -153,3 +165,38 @@ func _physics_process(delta: float) -> void:
         body.global_basis=person.global_basis.orthonormalized()
         if _yielding.has(id) and (person.position.distance_to(_yielding[id].goal)<.04 or (person.path.is_empty() and person.detour.is_empty())):
             _yielding.erase(id)
+
+func update_service(station: Dictionary,velocity: float,change: float) -> void:
+    if absf(velocity)<.05 and not _was_stopped: open_boarding_window()
+    var pending_terminal: bool=_active_station==0 and _travel_direction<0 and agents.any(func(a):return a.space=="train")
+    if pending_terminal and absf(velocity)<.05: _dispatch_closing=false
+    super.update_service(station,velocity,change)
+    if _active_station!=0 or _travel_direction>=0 or absf(velocity)>=.05 or not exchange_enabled: return
+    boarding.cancel_waiters()
+    var everyone: Array=[]
+    for person in agents:
+        if person.space!="train": continue
+        person.navigation=navigation
+        person.wants_board=false
+        person.set_meta("travel_destination",0)
+        everyone.append(person)
+    boarding.request_alight(everyone)
+
+func terminal_clear() -> bool:
+    if not platform_ready(0) or _active_station!=0 or _travel_direction>=0: return false
+    var nav: RefCounted=_platforms[0].navigation
+    for person in agents:
+        if not is_instance_valid(person): continue
+        if person.space=="train" or person.state in ["boarding","alighting","standingUp","exitQueued"]: return false
+        for car in layout.cars:
+            var region: Dictionary=car.get_meta("metro_walk_lite_train",{})
+            if not region.is_empty() and (region.bounds as AABB).has_point(car.to_local(person.global_position)):
+                return false
+        if int(person.get_meta("alighted_call",-1))!=_visit_serial: continue
+        if not nav.platform.has_point(Vector2(person.global_position.x,person.global_position.z)): return false
+        for door in layout.doors:
+            var offset: Vector3=person.global_position-door.marker.global_position
+            var across: float=offset.dot(layout.outward(door))
+            var along: float=absf(offset.dot(door.car.global_basis.z.normalized()))
+            if across<.75+float(person.radius) and across>-.6 and along<1.0: return false
+    return doors_clear()

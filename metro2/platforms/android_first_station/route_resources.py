@@ -379,6 +379,10 @@ if (n.x>0.5) {
                 phase=Phase.OPENING
                 _phase_at=_now()
                 return''',1)
+        if path=='modules/gameplay/player_interaction.gd':
+            original='const StationSeats = preload("res://modules/gameplay/station_seating.gd")'
+            require(text.count(original)==1,'MINI_STATION_SEATS_INTERFACE_CONFLICT')
+            text=text.replace(original,'const StationSeats = preload("res://platforms/android_first_station/route_station_seating.gd")',1)
         if path=='modules/gameplay/gameplay_ui.gd':
             text = text.replace('stick.visible=not service.driver_seated and not service.player.seated and service.train.camera_mode in ["walk","flight"]',
                 'stick.hide() # Existing Android host owns the only movement joystick.')
@@ -402,6 +406,9 @@ if (n.x>0.5) {
     } else {
         tint=1.0-0.012*patch;''',1)
         if path=='modules/gameplay/walk_lite.gd':
+            tag='    collision.name=name'
+            require(text.count(tag)==1,'SEAT_COLLISION_KIND_INTERFACE_CONFLICT')
+            text=text.replace(tag,tag+'\n    collision.set_meta("metro_walk_kind",name)',1)
             require(text.count("            if not record.is_empty():\n                var bounds: AABB=pose*AABB(-dimensions*0.5,dimensions)")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
             text = text.replace("            if not record.is_empty():\n                var bounds: AABB=pose*AABB(-dimensions*0.5,dimensions)","            elif native is ConcavePolygonShape3D or native is ConvexPolygonShape3D:\n                var vertices: PackedVector3Array = native.get_faces() if native is ConcavePolygonShape3D else native.points\n                if not vertices.is_empty():\n                    var source_box := AABB(vertices[0],Vector3.ZERO)\n                    for vertex in vertices: source_box = source_box.expand(vertex)\n                    var exact: AABB = pose*source_box\n                    record = box_record(source_box,pose,\"existing_physical_trimesh\")\n                    record[\"kind\"] = \"native_static\"\n                    record[\"bounds\"] = [array3(exact.position),array3(exact.size)]\n            if not record.is_empty():\n                var bounds: AABB=AABB(v(record.bounds[0]),v(record.bounds[1])) if record.has(\"bounds\") else pose*AABB(-dimensions*0.5,dimensions)\n                var owner_body := node.get_parent() as CollisionObject3D\n                record[\"native_active\"] = owner_body!=null and (owner_body.collision_layer & WORLD)!=0",1)
             require(text.count("        if not semantic and not structural: continue")==1, 'TZ103_WALK_INTERFACE_CONFLICT')

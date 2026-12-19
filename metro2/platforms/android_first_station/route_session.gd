@@ -82,7 +82,11 @@ func enter_requested_driver(point: Dictionary) -> void:
     if point.car!=first_car() or player.aboard!=point.car: return
     # The original role handoff retains its stopped-train/station checks,
     # automatic-service release, brake state and shared input authority.
-    super.switch_role("driver")
+    if role=="driver":
+        if absf(train.speed)>.05 or station_at_train()<0: return
+        if not _activate_direct_driver(): return
+    else:
+        super.switch_role("driver")
     if role=="driver" and driver_seated:
         driver_requested=false
     _sync_host()
