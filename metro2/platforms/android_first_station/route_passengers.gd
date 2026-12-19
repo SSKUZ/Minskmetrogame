@@ -118,7 +118,8 @@ func _attach_body(person: Node3D) -> void:
 func bump(person: Node3D,player: Node3D) -> void:
     if not is_instance_valid(person) or person.state in ["seated","sittingDown","standingUp"]: return
     var id: int=person.get_instance_id()
-    if _yielding.has(id): return
+    # Repeated player contact must remain responsive; a previous sidestep
+    # does not suppress a new one. The existing collision/nav checks still apply.
     var frame:=person.get_parent() as Node3D
     var away: Vector3=frame.global_basis.inverse()*(person.global_position-player.global_position)
     away.y=0
@@ -133,8 +134,9 @@ func bump(person: Node3D,player: Node3D) -> void:
         if not person.navigation.clear_segment(person.position,goal,people,person.space=="platform"): continue
         if person.space=="platform" and not person.navigation.platform.has_point(Vector2(goal.x,goal.z)): continue
         if person.space=="train" and person.aisle.has_area() and not person.aisle.has_point(Vector2(goal.x,goal.z)): continue
-        if person.path.is_empty(): person.path=[goal]
-        else: person.detour.push_front(goal)
+        # Replace the previous sidestep rather than accumulating stale detours.
+        person.detour.clear()
+        person.path=[goal]
         _yielding[id]={"person":weakref(person),"goal":goal}
         break
 
