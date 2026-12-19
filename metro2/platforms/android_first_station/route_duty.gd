@@ -20,6 +20,10 @@ func initialize_route(owner_session: Node) -> void:
     core.set_meta("embedded",true)
     add_child(core)
     core.set_physics_process(false)
+    core.initialize()
+    # One physical platform pass; the real consist still has four cars.
+    core.rules["platform_inspection"]=true
+    core.rules["inspection_stage_seconds"]={"enter":7.0,"inspect":.25,"exit":6.5,"signal":1.0}
     duty=Duty.new()
     duty.configure(session.line.crowd)
     duty._train_geometry_ready=true # Called after successful native prepare_train.
@@ -79,7 +83,7 @@ func _physics_process(delta: float) -> void:
     core.facts.merge(hud.evidence(),true)
     core._update_transfer()
     if active and not _departing:
-        if core.inspection.stage=="waiting" and bool(core.facts.doors_open) and bool(core.facts.alighting_complete): core.inspection.begin()
+        if core.inspection.stage=="waiting" and bool(core.facts.doors_open) and bool(core.facts.alighting_complete) and duty.check_ready(): core.inspection.begin()
         core.inspection.update(minf(delta,.1))
         if core.inspection.cleared and _all_npcs_alighted() and not permission:
             permission=true

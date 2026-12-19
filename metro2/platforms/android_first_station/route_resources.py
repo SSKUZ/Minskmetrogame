@@ -379,6 +379,18 @@ if (n.x>0.5) {
                 phase=Phase.OPENING
                 _phase_at=_now()
                 return''',1)
+        if path=='modules/core_gameplay/train_inspection_controller.gd':
+            # Mini uses the same controller/tokens/guards for one external pass.
+            # Other embedded/full-line sessions retain their four-car sequence.
+            old='            "exit": stage = "transfer" if car < int(session.rules.cars) - 1 else "signal"'
+            require(text.count(old)==1,'MINI_PATROL_STAGE_INTERFACE_CONFLICT')
+            text=text.replace(old,'            "exit": stage = "signal" if bool(session.rules.get("platform_inspection",false)) else ("transfer" if car < int(session.rules.cars) - 1 else "signal")',1)
+            old='        stage = "approach_player"'
+            require(text.count(old)==1,'MINI_PATROL_WARNING_INTERFACE_CONFLICT')
+            text=text.replace(old,'        stage = "warning" if bool(session.rules.get("platform_inspection",false)) else "approach_player"',1)
+            old='        event("inspection_occupant", snapshot())'
+            require(text.count(old)==1,'MINI_PATROL_OCCUPANT_INTERFACE_CONFLICT')
+            text=text.replace(old,old+'\n        if stage == "warning":\n            warned_at = session.now\n            event("inspection_warning", {"text":"Конечная станция. Пожалуйста, покиньте вагон","seconds":session.rules.eviction_seconds})',1)
         if path=='modules/gameplay/player_interaction.gd':
             original='const StationSeats = preload("res://modules/gameplay/station_seating.gd")'
             require(text.count(original)==1,'MINI_STATION_SEATS_INTERFACE_CONFLICT')
