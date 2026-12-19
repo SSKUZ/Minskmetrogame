@@ -36,8 +36,18 @@ func register_platform(index: int,root: Node3D) -> void:
     if duty.terminals.has("malinovka"):
         preload("res://modules/passenger_npc_viewer/pilotka.gd").apply(duty.terminals.malinovka.actor.visual)
 
+func _all_npcs_alighted() -> bool:
+    # A true terminus cannot clear while any NPC remains in the consist,
+    # including a passenger whose door queue has not yet been assigned.
+    if not is_instance_valid(session) or not is_instance_valid(session.line.crowd):
+        return false
+    for person in session.line.crowd.agents:
+        if is_instance_valid(person) and str(person.space)=="train":
+            return false
+    return true
+
 func can_depart() -> bool:
-    return active and permission and core.inspection.cleared and _depot_ready
+    return active and permission and core.inspection.cleared and _depot_ready and _all_npcs_alighted()
 
 func _evict(_data: Dictionary) -> bool:
     if not _evict_started:
@@ -78,7 +88,7 @@ func _physics_process(delta: float) -> void:
     if active and not _departing:
         if core.inspection.stage=="waiting" and bool(core.facts.doors_open): core.inspection.begin()
         core.inspection.update(minf(delta,.1))
-        if core.inspection.cleared and not permission:
+        if core.inspection.cleared and _all_npcs_alighted() and not permission:
             permission=true
             core.terminal.permission=true
             core.event.emit("depot_permission",{"allowed":true,"text":"РАЗРЕШЕНО СЛЕДОВАНИЕ В ДЕПО"})
