@@ -1,19 +1,6 @@
 name: Metro2 Android Mini Route 01 TZ109
 on:
-  push:
-    branches:
-      - Feature/metro2-auto/integration/mini-route-01-tz110
-    paths:
-      - .github/workflows/metro2-android-menu-only-tz90-7.yml
-      - metro2/tools/station_converter/**
-      - metro2/tools/automated_deploy/pack_module.gd
-      - metro2/modules/stations/mihalovo/**
-      - metro2/modules/trains/v106/leading_cab_presenter.gd
-      - metro2/modules/line/line_tunnel.gd
-      - metro2/platforms/android_first_station/**
-      - metro2/integration/safe_spawn_validator.gd
-      - metro2/integration/unified_module_loader.gd
-      - metro2/integration/prepared_station.gd
+  workflow_dispatch:
 permissions:
   contents: write
   actions: read
