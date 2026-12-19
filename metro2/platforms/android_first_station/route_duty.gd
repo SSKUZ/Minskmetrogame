@@ -108,5 +108,6 @@ func _ensure_depot() -> void:
             _depot_ready=true
         else:
             session.ui.notice("Не готово депо Малиновка: "+str(loaded.get("error","")))
-            return # Keep the existing departure interlock; no infinite retry.
+            _depot_busy=false
+            return # Keep the existing departure interlock; permit a later retry.
     _depot_busy=false
