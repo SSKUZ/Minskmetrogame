@@ -72,18 +72,17 @@ func enter_cab(point: Dictionary) -> void:
     if not service.driver_requested:
         super.enter_cab(point)
         return
+    if not service.running or not service.player.active or service.direct_driver: return
     if point.car!=service.first_car() or absf(service.train.speed)>float(point.rules.max_speed): return
-    if service.player.aboard==null:
-        super.enter_cab(point) # Existing floor/capsule/range proof and transfer.
-    elif service.player.aboard!=point.car:
-        return
-    elif not (point.zone as AABB).has_point(point.car.to_local(service.player.global_position)):
-        var offset: Vector3=service.player.global_position-point.entry.global_position
-        if Vector2(offset.x,offset.z).length()>float(point.rules.horizontal_range) or absf(offset.y)>float(point.rules.vertical_range): return
-        var floor: Vector3=_safe_cab_position(point,true)
-        if not is_finite(floor.y):
-            service.ui.notice("В кабине пока нет свободной подготовленной точки входа")
-            return
-        _transfer(point.car,floor,service.player.eye.global_basis)
-    if service.player.aboard==point.car:
-        service.enter_requested_driver(point)
+    var player: CharacterBody3D=service.player
+    if is_instance_valid(player.aboard) and player.aboard!=point.car: return
+    var offset: Vector3=player.global_position-point.entry.global_position
+    var near_entry: bool=Vector2(offset.x,offset.z).length()<=float(point.rules.horizontal_range) and absf(offset.y)<=float(point.rules.vertical_range)
+    var inside: bool=player.aboard==point.car and (point.zone as AABB).has_point(point.car.to_local(player.global_position))
+    if not near_entry and not inside: return
+    # The driver request goes straight to the existing seated cab runtime.
+    # No walking character is spawned inside the instrument panel: the native
+    # handoff parks its capsule and places the proxy at the assigned head.
+    # CAB_A remains unchanged; CAB_B uses the existing presenter.
+    if player.aboard==null: player.attach_car(point.car)
+    service.enter_requested_driver(point)
