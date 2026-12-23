@@ -25,13 +25,8 @@ func _audio_quiet(train: Node3D) -> bool:
 
 func _activate(data: Dictionary,slot: Dictionary,index: int,candidate: Dictionary) -> bool:
     var depot_start: bool=bool(candidate.get("initial_depot",false)) and not _initial_depot_used
-    if depot_start:
-        var duty: Node=service.line.duty
-        if not service.line.tokens.has("depot_malinovka"):
-            if is_instance_valid(duty) and not duty._depot_busy: duty._ensure_depot()
-            data.attempts=maxi(0,int(data.attempts)-1)
-            data.reason="Подготовка депо Малиновка"
-            return false
+    # Only the first passenger arrival uses depot coordinates without loading
+    # its visual/physical module. The terminal duty's depot gate is unchanged.
     var centre: float = float(_policy.track_x[str(candidate.direction)])
     for tunnel in service.line.tunnels:
         if is_equal_approx(tunnel.center_x,centre): continue

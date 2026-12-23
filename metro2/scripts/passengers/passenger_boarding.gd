@@ -348,6 +348,8 @@ func _recover(agents: Array) -> void:
         if now-float(previous.at)<1.25: continue
         _progress[id]={"position":a.global_position,"at":now}
         var d: Dictionary=layout.door(a.door_id)
+        if a.state=="alighting" and platform_root.has_method("clear_alighting_way"):
+            platform_root.clear_alighting_way(a)
         if a.space=="train" and a.state in ["alighting","exitQueued"]:
             if a.state=="exitQueued" and not d.is_empty():
                 if d.active!=null and d.active!=a: continue

@@ -13,6 +13,12 @@ func _physics_process(delta: float) -> void:
         if target<0 or target>=service.line.stations.size():
             _run_out(delta)
             return
+        if phase==Phase.DWELL and target==0 and direction>0 and not service.line.passengers.complete():
+            # The ordinary dwell deadline must not cancel an in-progress
+            # Malinovka boarding queue before people reach the real doors.
+            dwell_left=maxf(0.0,dwell_left-delta)
+            _drive(-1.0,delta)
+            return
         if phase==Phase.TERMINAL and target==0 and direction<0:
             _drive(-1.0,delta)
             if boundary_departure_ready(target,direction):

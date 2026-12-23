@@ -41,6 +41,7 @@ const NPC_LAYER := 1<<21
 var _bodies: Dictionary={}
 var _yielding: Dictionary={}
 var _queries: Dictionary={}
+var _malinovka_boarding_visit:=""
 
 func _register_obstacles(root: Node3D,nav: RefCounted) -> void:
     for body in root.find_children("*","StaticBody3D",true,false):
@@ -153,6 +154,11 @@ func bump(person: Node3D,player: Node3D) -> void:
         break
 
 func _physics_process(delta: float) -> void:
+    # Cab driving parks the player's capsule. NPCs still need the very same
+    # live door blockers and threshold supports as a walking player.
+    var session: Node=_line.gameplay
+    if is_instance_valid(session) and session.running and (not is_instance_valid(session.player) or not session.player.active):
+        session._geometry.update_doors(session)
     super._physics_process(delta)
     for id in _bodies.keys():
         var person: Node3D=_bodies[id].person.get_ref()
@@ -167,14 +173,40 @@ func _physics_process(delta: float) -> void:
             _yielding.erase(id)
 
 func update_service(station: Dictionary,velocity: float,change: float) -> void:
-    if absf(velocity)<.05 and not _was_stopped: open_boarding_window()
-    var pending_terminal: bool=_active_station==0 and _travel_direction<0 and agents.any(func(a):return a.space=="train")
-    if pending_terminal and absf(velocity)<.05: _dispatch_closing=false
+    var stopped: bool=absf(velocity)<.05
+    var direction: int=int(_game.cab_runtime.direction)
+    if direction==0: direction=_travel_direction
+    # A new departure direction must not inherit the previous call's closed
+    # boarding window, including a handoff while the train remains stopped.
+    if stopped and (not _was_stopped or direction!=_travel_direction): open_boarding_window()
+    if stopped and _active_station==0 and direction<0 and not terminal_clear():
+        _dispatch_closing=false
     super.update_service(station,velocity,change)
-    if _active_station!=0 or _travel_direction>=0 or absf(velocity)>=.05 or not exchange_enabled: return
+    if _active_station!=0 or not stopped or not exchange_enabled: return
+    if _travel_direction>0:
+        if _malinovka_boarding_visit!=_active_visit:
+            # This is a new line service from the depot, not the arriving
+            # terminal service. Release only old unstarted queue reservations.
+            boarding.cancel_waiters()
+            open_boarding_window()
+            var edge: float=signf(float(_game.track_x)-navigation.platform_area.get_center().x)
+            for person in agents:
+                if person.space!="platform" or int(person.get_meta("origin_station",-1))!=0: continue
+                person.navigation=navigation
+                # Malinovka has one public departure direction. An alighter
+                # retains its old platform-edge tag until this new service.
+                person.set_meta("mini_platform_edge",edge)
+                if person.state in ["waiting","waitingNextTrain","queueing","queued","leaving"]:
+                    person.wants_board=int(person.get_meta("alighted_call",-1))!=_visit_serial
+            _malinovka_boarding_visit=_active_visit
+        return
+    if _travel_direction>=0: return
+    _malinovka_boarding_visit=""
     boarding.cancel_waiters()
     var everyone: Array=[]
     for person in agents:
+        if person.space=="platform" and int(person.get_meta("origin_station",-1))==0:
+            person.wants_board=false # No boarding a service terminating in the depot.
         if person.space!="train": continue
         person.navigation=navigation
         person.wants_board=false
@@ -200,3 +232,18 @@ func terminal_clear() -> bool:
             var along: float=absf(offset.dot(door.car.global_basis.z.normalized()))
             if across<.75+float(person.radius) and across>-.6 and along<1.0: return false
     return doors_clear()
+
+func clear_alighting_way(person: Node3D) -> void:
+    if _active_station!=0 or person.space!="train" or person.state!="alighting" or person.path.is_empty(): return
+    var frame:=person.get_parent() as Node3D
+    var goal: Vector3=frame.to_global(person.detour[0] if not person.detour.is_empty() else person.path[0])
+    var start: Vector3=person.global_position
+    var finish: Vector3=start.move_toward(goal,1.0)
+    # A waiting platform body cannot replan an alighter's train-local aisle
+    # path. Reuse the existing checked sidestep for the actual nearby blocker.
+    for other in agents:
+        if other==person or other.space!="platform" or other.state not in ["waiting","waitingNextTrain","queued","queueing"]: continue
+        if absf(other.global_position.y-start.y)>1.4: continue
+        var distance: float=navigation.distance_to_segment(Vector2(other.global_position.x,other.global_position.z),Vector2(start.x,start.z),Vector2(finish.x,finish.z))
+        if distance<float(person.radius)+float(other.radius)+.06:
+            bump(other,person)
