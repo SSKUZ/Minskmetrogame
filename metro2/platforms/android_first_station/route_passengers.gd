@@ -18,6 +18,12 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
     if existing or not platform_ready(index): return
     var nav: RefCounted=_platforms[index].navigation
     _register_obstacles(instance,nav)
+    if str(station.module_id)=="malinovka":
+        # The prepared scene's navigation has no obstacle rectangles. The
+        # crowd registers the retained column collisions here. World door
+        # selection runs every physics tick: give it this same navigation
+        # object so it cannot reopen a door the NPC probe has just rejected.
+        _line.platform_data[index].navigation=nav
     var centre: float=nav.platform_area.get_center().x
     for person in agents:
         if person.space!="platform" or int(person.get_meta("origin_station",-1))!=index: continue
