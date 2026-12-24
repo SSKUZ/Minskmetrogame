@@ -22,19 +22,22 @@ def stage(repository, target, modules=None):
         config_path = target/'tools/station_converter'/f'{module_id}.json'
         config = json.loads(config_path.read_text())
         assert config['module_id'] == module_id, 'STATION_CONVERTER_CONFIG_CONFLICT'
-        path = target/f'modules/stations/{module_id}/station_infrastructure.gd'
-        text = path.read_text()
-        old = 'func _ready() -> void:\n    _contact_rails()'
-        assert text.count(old)==1, 'PREPARED_INFRASTRUCTURE_SOURCE_CONFLICT: '+module_id
-        text = text.replace(old, 'func _ready() -> void:\n    if not get_meta("metro_prepared_static",false): _contact_rails()', 1)
-        if module_id == 'mihalovo':
-            old = '    for track in range(2):\n        # Internal track 1 runs -Z, track 2 +Z: only their respective head portals have clocks.\n        _clock(track,track)'
-            new = '    if not get_meta("metro_prepared_static",false):\n        for track in range(2):\n            _clock(track,track)'
-        else:
-            old = '    for track in range(2):\n        _clock(track,0 if track==0 else 1)'
-            new = '    if not get_meta("metro_prepared_static",false):\n        for track in range(2):\n            _clock(track,0 if track==0 else 1)'
-        assert text.count(old)==1, 'PREPARED_CLOCK_SOURCE_CONFLICT: '+module_id
-        path.write_text(text.replace(old,new,1))
+        # Self-contained modules do not necessarily use the legacy infrastructure
+        # script. Their retained runtime nodes are described in their own config.
+        if config.get('legacy_infrastructure',True):
+            path = target/f'modules/stations/{module_id}/station_infrastructure.gd'
+            text = path.read_text()
+            old = 'func _ready() -> void:\n    _contact_rails()'
+            assert text.count(old)==1, 'PREPARED_INFRASTRUCTURE_SOURCE_CONFLICT: '+module_id
+            text = text.replace(old, 'func _ready() -> void:\n    if not get_meta("metro_prepared_static",false): _contact_rails()', 1)
+            if module_id == 'mihalovo':
+                old = '    for track in range(2):\n        # Internal track 1 runs -Z, track 2 +Z: only their respective head portals have clocks.\n        _clock(track,track)'
+                new = '    if not get_meta("metro_prepared_static",false):\n        for track in range(2):\n            _clock(track,track)'
+            else:
+                old = '    for track in range(2):\n        _clock(track,0 if track==0 else 1)'
+                new = '    if not get_meta("metro_prepared_static",false):\n        for track in range(2):\n            _clock(track,0 if track==0 else 1)'
+            assert text.count(old)==1, 'PREPARED_CLOCK_SOURCE_CONFLICT: '+module_id
+            path.write_text(text.replace(old,new,1))
         if module_id == 'malinovka':
             song = target/'modules/stations/malinovka/column_birdsong.gd'
             text = song.read_text()

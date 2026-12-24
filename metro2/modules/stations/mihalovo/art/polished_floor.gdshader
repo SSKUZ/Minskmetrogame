@@ -13,6 +13,7 @@ uniform float stone_roughness = 0.13;
 // Opt-in only for platform finishes. Stair/track-wall materials keep their
 // existing parameters and appearance; all detail remains normal/roughness data.
 uniform float micro_strength = 0.0; // height in metres
+uniform float mineral_contrast = 0.0;
 uniform float joint_width_m = 0.0;
 uniform float floor_y = 1.1805;
 uniform mat4 module_inverse;
@@ -56,9 +57,17 @@ void fragment() {
             float aa = max(fwidth(uv.x),fwidth(uv.y));
             seam = 1.0-smoothstep(joint_width_m,joint_width_m+aa,min(edge.x,edge.y));
         }
-        ALBEDO *= 1.0-seam*0.12;
-        ROUGHNESS = clamp(stone_roughness+(grain_height-0.5)*0.07+seam*0.12,0.3,0.85);
-        float height = grain_height*micro_strength-seam*micro_strength*2.0;
+        float mineral = stone_cloud(uv/0.009);
+        float crystal = stone_cloud(uv/0.022+vec2(0.37,0.91));
+        float veins = stone_cloud(uv*vec2(2.2,5.5));
+        float texture_luma = dot(stone,vec3(0.2126,0.7152,0.0722));
+        vec3 colour_detail = (stone-vec3(texture_luma))*0.2;
+        ALBEDO = clamp(stone+colour_detail+vec3((mineral-0.5)*mineral_contrast+
+            (crystal-0.5)*mineral_contrast*0.6+(veins-0.5)*0.035),vec3(0.015),vec3(0.98));
+        ALBEDO *= 1.0-seam*0.23;
+        ROUGHNESS = clamp(stone_roughness+(grain_height-0.5)*0.12+
+            (mineral-0.5)*0.12+seam*0.18,0.29,0.75);
+        float height = (grain_height*0.55+mineral*0.3+crystal*0.15)*micro_strength-seam*micro_strength*1.5;
         vec3 dx = dFdx(VERTEX);
         vec3 dy = dFdy(VERTEX);
         vec3 rx = cross(dy,NORMAL);

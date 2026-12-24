@@ -72,6 +72,21 @@ func navigation(root: Node3D, config: Dictionary) -> Dictionary:
         "obstacles":[],"native_slab_record":proof}
 
 func prepare_collisions(root: Node3D, config: Dictionary) -> Dictionary:
+    # Source-sized furniture shapes declared by the module adapter, independent
+    # of merged render banks. No aggregate bounds or replacement visual models.
+    for description in config.get("physical_boxes",[]):
+        var body := StaticBody3D.new()
+        body.name = "PreparedSource_"+str(description.id)
+        body.position = Walk.v(description.position)
+        body.collision_layer = Walk.WORLD
+        body.collision_mask = 0
+        body.set_meta("portable_collision",description)
+        var shape := BoxShape3D.new()
+        shape.size = Walk.v(description.size)
+        var hit := CollisionShape3D.new()
+        hit.shape=shape
+        body.add_child(hit)
+        root.add_child(body)
     var bounds: Dictionary = {}
     var inverse := root.global_transform.affine_inverse()
     for body in root.find_children("*","StaticBody3D",true,false):
@@ -128,6 +143,22 @@ func prepare_collisions(root: Node3D, config: Dictionary) -> Dictionary:
             shape.radius*=maxf(scale.x,scale.z);shape.height*=scale.y
         record["prepared_shape"]=shape
         record["prepared_pose"]=Transform3D(pose.basis.orthonormalized(),pose.origin)
+    if config.has("bench_seats"):
+        data["bench_seats"]=config.bench_seats.duplicate(true)
+    if config.get("bake_navigation",false):
+        # Bake existing physical footprints for the existing flat NPC navigator.
+        # Keep each rectangle separate: merging L-shaped/disconnected geometry
+        # would close an otherwise open passage. Concave render skins are NOT
+        # represented by their encompassing box.
+        var obstacles: Array=[]
+        var floor_y: float=float(nav.height)
+        for record in data.records:
+            if record.kind=="native_static" and not record.get("convex",false): continue
+            var box := AABB(Walk.v(record.bounds[0]),Walk.v(record.bounds[1]))
+            if box.end.y<=floor_y+0.16 or box.position.y>=floor_y+1.6: continue
+            if box.size.x<0.12 or box.size.z<0.12: continue
+            obstacles.append([box.position.x,box.position.z,box.size.x,box.size.z])
+        data.navigation["obstacles"]=obstacles
     root.remove_meta("android_native_collision_bounds")
     root.set_meta("metro_walk_lite_data",data)
     return {"ready":true,"stairs":result.flights}

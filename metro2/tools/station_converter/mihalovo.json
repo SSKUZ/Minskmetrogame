@@ -48,5 +48,6 @@
     "res://modules/stations/mihalovo/tunnel_connections.json",
     "res://modules/stations/mihalovo/art/station_layout.json",
     "res://modules/stations/mihalovo/art/wayfinding_source.json"
-  ]
+  ],
+  "bake_navigation": true
 }

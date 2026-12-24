@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "module_id": "ploshchad_lenina",
+  "source_scene": "res://modules/stations/ploshchad_lenina/ploshchad_lenina.tscn",
+  "source_commit": "57566e5788b17da31137f01190ac6af2e7455fd6",
+  "chunk_metres": 12,
+  "max_vertices": 60000,
+  "coordinate_system": {
+    "units": "metres",
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "roblox_scale": "UNASSIGNED"
+  },
+  "adapter": "res://tools/station_converter/station_adapter.gd",
+  "legacy_infrastructure": false,
+  "construction_scripts": [
+    "res://modules/stations/ploshchad_lenina/ploshchad_lenina.gd",
+    "res://modules/stations/ploshchad_lenina/track_detail.gd",
+    "res://modules/stations/ploshchad_lenina/contour_letters.gd"
+  ],
+  "guarded_scripts": [],
+  "retain_paths": [],
+  "runtime_state": {},
+  "platform_marker": "PassengerAnchors/PlatformCentre",
+  "stair_flights": [
+    {
+      "lower": [
+        -5.37,
+        1.1805,
+        -4.976
+      ],
+      "upper": [
+        -5.37,
+        3.2805,
+        -9.176
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "north_exit_0"
+    },
+    {
+      "lower": [
+        -5.37,
+        3.2805,
+        -10.376000000000001
+      ],
+      "upper": [
+        -5.37,
+        5.3805,
+        -14.576
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "north_exit_1"
+    },
+    {
+      "lower": [
+        -5.37,
+        1.1805,
+        84.2
+      ],
+      "upper": [
+        -5.37,
+        3.2805,
+        88.4
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "south_exit_0"
+    },
+    {
+      "lower": [
+        -5.37,
+        3.2805,
+        89.60000000000001
+      ],
+      "upper": [
+        -5.37,
+        5.3805,
+        93.80000000000001
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "south_exit_1"
+    }
+  ],
+  "functional_sources": [
+    "res://modules/stations/ploshchad_lenina/operational_markers.json",
+    "res://modules/stations/ploshchad_lenina/tunnel_connections.json"
+  ],
+  "bench_seats": [
+    {
+      "position": [
+        -6.07,
+        1.1805,
+        22.849999999999998
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.683,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -6.07,
+        1.1805,
+        23.75
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.683,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -6.07,
+        1.1805,
+        24.65
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.683,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -6.07,
+        1.1805,
+        25.55
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.683,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -4.67,
+        1.1805,
+        22.849999999999998
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.683,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -4.67,
+        1.1805,
+        23.75
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.683,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -4.67,
+        1.1805,
+        24.65
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.683,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -4.67,
+        1.1805,
+        25.55
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.683,
+      "eye_height": 1.2
+    }
+  ],
+  "physical_boxes": [
+    {
+      "id": "order_pylon_bench_base",
+      "position": [
+        -5.99,
+        1.3605,
+        24.2
+      ],
+      "size": [
+        0.52,
+        0.36,
+        3.7
+      ]
+    },
+    {
+      "id": "order_pylon_bench_seat",
+      "position": [
+        -5.99,
+        1.6505,
+        24.2
+      ],
+      "size": [
+        0.5,
+        0.065,
+        3.65
+      ]
+    },
+    {
+      "id": "order_pylon_bench_base",
+      "position": [
+        -4.75,
+        1.3605,
+        24.2
+      ],
+      "size": [
+        0.52,
+        0.36,
+        3.7
+      ]
+    },
+    {
+      "id": "order_pylon_bench_seat",
+      "position": [
+        -4.75,
+        1.6505,
+        24.2
+      ],
+      "size": [
+        0.5,
+        0.065,
+        3.65
+      ]
+    }
+  ],
+  "bake_navigation": true
+}

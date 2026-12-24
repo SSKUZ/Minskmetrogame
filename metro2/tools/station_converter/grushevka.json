@@ -1,0 +1,622 @@
+{
+  "schema": 1,
+  "module_id": "grushevka",
+  "source_scene": "res://modules/stations/grushevka/grushevka.tscn",
+  "source_commit": "10f499f93cc9c706c18034f904f35df60a95c9ca",
+  "chunk_metres": 12,
+  "max_vertices": 60000,
+  "coordinate_system": {
+    "units": "metres",
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "roblox_scale": "UNASSIGNED"
+  },
+  "adapter": "res://tools/station_converter/station_adapter.gd",
+  "legacy_infrastructure": false,
+  "construction_scripts": [
+    "res://modules/stations/grushevka/grushevka.gd",
+    "res://modules/stations/grushevka/track_detail.gd"
+  ],
+  "guarded_scripts": [],
+  "retain_paths": [],
+  "runtime_state": {},
+  "platform_marker": "PassengerAnchors/PlatformCentre",
+  "stair_flights": [
+    {
+      "lower": [
+        -5.37,
+        1.1805,
+        -8
+      ],
+      "upper": [
+        -5.37,
+        3.5805,
+        -12.8
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "north_exit_0"
+    },
+    {
+      "lower": [
+        -5.37,
+        3.5805,
+        -14
+      ],
+      "upper": [
+        -5.37,
+        5.980499999999999,
+        -18.8
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "north_exit_1"
+    }
+  ],
+  "functional_sources": [
+    "res://modules/stations/grushevka/operational_markers.json",
+    "res://modules/stations/grushevka/tunnel_connections.json"
+  ],
+  "bench_seats": [
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        38.47
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        38.47
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        38.99
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        38.99
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        39.51
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        39.51
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        40.03
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        40.03
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        49.87
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        49.87
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        50.39
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        50.39
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        50.91
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        50.91
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        51.43
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        51.43
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        61.269999999999996
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        61.269999999999996
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        61.79
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        61.79
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        62.309999999999995
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        62.309999999999995
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        62.83
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        62.83
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        72.67
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        72.67
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        73.19
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        73.19
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        73.71000000000001
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        73.71000000000001
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        74.23
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        74.23
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6732064491534333,
+      "eye_height": 1.2
+    }
+  ],
+  "physical_boxes": [
+    {
+      "id": "beech_base",
+      "position": [
+        -5.37,
+        1.4255,
+        39.25
+      ],
+      "size": [
+        0.58,
+        0.37,
+        2.1
+      ]
+    },
+    {
+      "id": "beech_seat",
+      "position": [
+        -5.37,
+        1.6455000000000002,
+        39.25
+      ],
+      "size": [
+        0.9,
+        0.075,
+        2.08
+      ]
+    },
+    {
+      "id": "beech_base",
+      "position": [
+        -5.37,
+        1.4255,
+        50.65
+      ],
+      "size": [
+        0.58,
+        0.37,
+        2.1
+      ]
+    },
+    {
+      "id": "beech_seat",
+      "position": [
+        -5.37,
+        1.6455000000000002,
+        50.65
+      ],
+      "size": [
+        0.9,
+        0.075,
+        2.08
+      ]
+    },
+    {
+      "id": "beech_base",
+      "position": [
+        -5.37,
+        1.4255,
+        62.05
+      ],
+      "size": [
+        0.58,
+        0.37,
+        2.1
+      ]
+    },
+    {
+      "id": "beech_seat",
+      "position": [
+        -5.37,
+        1.6455000000000002,
+        62.05
+      ],
+      "size": [
+        0.9,
+        0.075,
+        2.08
+      ]
+    },
+    {
+      "id": "beech_base",
+      "position": [
+        -5.37,
+        1.4255,
+        73.45
+      ],
+      "size": [
+        0.58,
+        0.37,
+        2.1
+      ]
+    },
+    {
+      "id": "beech_seat",
+      "position": [
+        -5.37,
+        1.6455000000000002,
+        73.45
+      ],
+      "size": [
+        0.9,
+        0.075,
+        2.08
+      ]
+    }
+  ],
+  "bake_navigation": true
+}

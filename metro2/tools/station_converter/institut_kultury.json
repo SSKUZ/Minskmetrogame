@@ -1,0 +1,596 @@
+{
+  "schema": 1,
+  "module_id": "institut_kultury",
+  "source_scene": "res://modules/stations/institut_kultury/institut_kultury.tscn",
+  "source_commit": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a",
+  "chunk_metres": 12,
+  "max_vertices": 60000,
+  "coordinate_system": {
+    "units": "metres",
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "roblox_scale": "UNASSIGNED"
+  },
+  "adapter": "res://tools/station_converter/station_adapter.gd",
+  "legacy_infrastructure": false,
+  "construction_scripts": [
+    "res://modules/stations/institut_kultury/institut_kultury.gd",
+    "res://modules/stations/institut_kultury/track_detail.gd"
+  ],
+  "guarded_scripts": [],
+  "retain_paths": [],
+  "runtime_state": {},
+  "platform_marker": "PassengerAnchors/PlatformCentre",
+  "stair_flights": [
+    {
+      "lower": [
+        -5.37,
+        1.1805,
+        -8
+      ],
+      "upper": [
+        -5.37,
+        3.8804999999999996,
+        -13.399999999999999
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "north_exit_0"
+    },
+    {
+      "lower": [
+        -5.37,
+        3.8804999999999996,
+        -14.6
+      ],
+      "upper": [
+        -5.37,
+        6.580499999999999,
+        -20
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "north_exit_1"
+    },
+    {
+      "lower": [
+        -5.37,
+        1.1805,
+        87.224
+      ],
+      "upper": [
+        -5.37,
+        3.8804999999999996,
+        92.62400000000001
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "south_exit_0"
+    },
+    {
+      "lower": [
+        -5.37,
+        3.8804999999999996,
+        93.824
+      ],
+      "upper": [
+        -5.37,
+        6.580499999999999,
+        99.224
+      ],
+      "width": 7.2,
+      "tread_run": 0.3,
+      "tread_rise": 0.15,
+      "tread_body_pattern": "StationStructure*",
+      "source": "south_exit_1"
+    }
+  ],
+  "functional_sources": [
+    "res://modules/stations/institut_kultury/operational_markers.json",
+    "res://modules/stations/institut_kultury/tunnel_connections.json"
+  ],
+  "bench_seats": [
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        8.906
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        8.906
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        9.782
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        9.782
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        11.818000000000001
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        11.818000000000001
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        12.694
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        12.694
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        37.706
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        37.706
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        38.582
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        38.582
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        40.618
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        40.618
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        41.494
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        41.494
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        66.506
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        66.506
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        67.382
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        67.382
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        69.418
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        69.418
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.57,
+        1.1805,
+        70.29400000000001
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -5.17,
+        1.1805,
+        70.29400000000001
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6430000000000002,
+      "eye_height": 1.2
+    }
+  ],
+  "physical_boxes": [
+    {
+      "id": "pylon_bench_base",
+      "position": [
+        -5.37,
+        1.3755000000000002,
+        9.38
+      ],
+      "size": [
+        0.48,
+        0.39,
+        1.72
+      ]
+    },
+    {
+      "id": "pylon_bench_seat",
+      "position": [
+        -5.37,
+        1.6105,
+        9.49
+      ],
+      "size": [
+        0.66,
+        0.065,
+        1.733
+      ]
+    },
+    {
+      "id": "pylon_bench_base",
+      "position": [
+        -5.37,
+        1.3755000000000002,
+        12.22
+      ],
+      "size": [
+        0.48,
+        0.39,
+        1.72
+      ]
+    },
+    {
+      "id": "pylon_bench_seat",
+      "position": [
+        -5.37,
+        1.6105,
+        12.110000000000001
+      ],
+      "size": [
+        0.66,
+        0.065,
+        1.733
+      ]
+    },
+    {
+      "id": "pylon_bench_base",
+      "position": [
+        -5.37,
+        1.3755000000000002,
+        38.18
+      ],
+      "size": [
+        0.48,
+        0.39,
+        1.72
+      ]
+    },
+    {
+      "id": "pylon_bench_seat",
+      "position": [
+        -5.37,
+        1.6105,
+        38.29
+      ],
+      "size": [
+        0.66,
+        0.065,
+        1.733
+      ]
+    },
+    {
+      "id": "pylon_bench_base",
+      "position": [
+        -5.37,
+        1.3755000000000002,
+        41.02
+      ],
+      "size": [
+        0.48,
+        0.39,
+        1.72
+      ]
+    },
+    {
+      "id": "pylon_bench_seat",
+      "position": [
+        -5.37,
+        1.6105,
+        40.910000000000004
+      ],
+      "size": [
+        0.66,
+        0.065,
+        1.733
+      ]
+    },
+    {
+      "id": "pylon_bench_base",
+      "position": [
+        -5.37,
+        1.3755000000000002,
+        66.98
+      ],
+      "size": [
+        0.48,
+        0.39,
+        1.72
+      ]
+    },
+    {
+      "id": "pylon_bench_seat",
+      "position": [
+        -5.37,
+        1.6105,
+        67.09
+      ],
+      "size": [
+        0.66,
+        0.065,
+        1.733
+      ]
+    },
+    {
+      "id": "pylon_bench_base",
+      "position": [
+        -5.37,
+        1.3755000000000002,
+        69.82000000000001
+      ],
+      "size": [
+        0.48,
+        0.39,
+        1.72
+      ]
+    },
+    {
+      "id": "pylon_bench_seat",
+      "position": [
+        -5.37,
+        1.6105,
+        69.71000000000001
+      ],
+      "size": [
+        0.66,
+        0.065,
+        1.733
+      ]
+    }
+  ],
+  "bake_navigation": true
+}

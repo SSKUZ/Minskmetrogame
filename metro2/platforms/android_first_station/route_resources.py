@@ -86,6 +86,9 @@ def stage_route(target, repository):
         for relative in ('mihalovo.gd','art/polished_floor.gdshader','art/cladding_finish.gdshader'):
             name = 'modules/stations/mihalovo/'+relative
             (target/name).write_bytes(git('show','HEAD:metro2/'+name))
+        # This authored stone photo was not used by the earlier clean finish
+        # and may be absent from that package's exclusion-filtered copy.
+        copy_scope(EXTRA_STATIONS['mihalovo'],'modules/stations/mihalovo/art/wall_marble.jpg',True)
     if PROFILE.get('restore_column_birdsong',False):
         name = 'modules/stations/malinovka/column_birdsong.gd'
         (target/name).write_bytes(git('show','HEAD:metro2/'+name))
@@ -187,7 +190,11 @@ if (n.x>0.5) {
     recordings = {
         'malinovka':('voice_1_051','voice_1_086'),
         'petrovshchina':('voice_1_045','voice_1_092'),
-        'mihalovo':('voice_1_019','voice_1_017')}
+        'mihalovo':('voice_1_019','voice_1_017'),
+        'grushevka':('voice_1_026','voice_1_088'),
+        'institut_kultury':('voice_1_030','voice_1_034'),
+        'ploshchad_lenina':('voice_1_066','voice_1_032'),
+        'oktyabrskaya':('voice_1_042','voice_1_057')}
     for station_id in STATIONS:
         if station_id not in recordings: continue
         arrival,following = recordings[station_id]
@@ -199,7 +206,12 @@ if (n.x>0.5) {
     # Mihalovo stays an intermediate station of the full line. Announcing the
     # actual next station does not include that station's geometry in the APK.
     boundary_next = {}
-    if PROFILE and 'mihalovo' in STATIONS:
+    boundary = PROFILE.get('boundary_next_station',{})
+    if boundary:
+        require(boundary['module_id']==STATIONS[-1],'ROUTE_BOUNDARY_STATION_CONFLICT')
+        boundary_next[boundary['module_id']+'|'+boundary['direction']] = boundary['next_id']
+        route_events[boundary['next_id']+'|next_station|'+boundary['direction']] = boundary['event_id']
+    elif PROFILE and STATIONS[-1]=='mihalovo':
         boundary_next['mihalovo|forward'] = 'grushevka'
         route_events['grushevka|next_station|forward'] = 'voice_1_088'
     # Retain the approved normal passenger-information pool. The Mini profile
@@ -209,8 +221,10 @@ if (n.x>0.5) {
     assets = [item for item in catalog['assets'] if item['event_id'] in selected]
     require({item['event_id'] for item in assets} == selected, 'ROUTE_INFO_RECORDINGS_MISSING')
     for item in assets:
-        require(not item.get('playback_segments'), 'ROUTE_INFO_REQUIRES_PREPARED_RECORDING: '+item['event_id'])
-        path = item.get('prepared_resource',item['resource'])
+        # The existing speech preparer handles recorded ranges in finalize().
+        # All other announcements continue using their original compact OGG.
+        item.pop('prepared_resource',None)
+        path = item['resource']
         require(path.startswith('res://audio/'), 'ROUTE_INFO_RESOURCE_PATH_INVALID')
         dest = target/path[6:]
         dest.parent.mkdir(parents=True,exist_ok=True)
@@ -441,7 +455,7 @@ if (n.x>0.5) {
             require(text.count(tag)==1,'SEAT_COLLISION_KIND_INTERFACE_CONFLICT')
             text=text.replace(tag,tag+'\n    collision.set_meta("metro_walk_kind",name)',1)
             require(text.count("            if not record.is_empty():\n                var bounds: AABB=pose*AABB(-dimensions*0.5,dimensions)")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
-            text = text.replace("            if not record.is_empty():\n                var bounds: AABB=pose*AABB(-dimensions*0.5,dimensions)","            elif native is ConcavePolygonShape3D or native is ConvexPolygonShape3D:\n                var vertices: PackedVector3Array = native.get_faces() if native is ConcavePolygonShape3D else native.points\n                if not vertices.is_empty():\n                    var source_box := AABB(vertices[0],Vector3.ZERO)\n                    for vertex in vertices: source_box = source_box.expand(vertex)\n                    var exact: AABB = pose*source_box\n                    record = box_record(source_box,pose,\"existing_physical_trimesh\")\n                    record[\"kind\"] = \"native_static\"\n                    record[\"bounds\"] = [array3(exact.position),array3(exact.size)]\n            if not record.is_empty():\n                var bounds: AABB=AABB(v(record.bounds[0]),v(record.bounds[1])) if record.has(\"bounds\") else pose*AABB(-dimensions*0.5,dimensions)\n                var owner_body := node.get_parent() as CollisionObject3D\n                record[\"native_active\"] = owner_body!=null and (owner_body.collision_layer & WORLD)!=0",1)
+            text = text.replace("            if not record.is_empty():\n                var bounds: AABB=pose*AABB(-dimensions*0.5,dimensions)","            elif native is ConcavePolygonShape3D or native is ConvexPolygonShape3D:\n                var vertices: PackedVector3Array = native.get_faces() if native is ConcavePolygonShape3D else native.points\n                if not vertices.is_empty():\n                    var source_box := AABB(vertices[0],Vector3.ZERO)\n                    for vertex in vertices: source_box = source_box.expand(vertex)\n                    var exact: AABB = pose*source_box\n                    record = box_record(source_box,pose,\"existing_physical_trimesh\")\n                    record[\"kind\"] = \"native_static\"\n                    record[\"convex\"] = native is ConvexPolygonShape3D\n                    record[\"bounds\"] = [array3(exact.position),array3(exact.size)]\n            if not record.is_empty():\n                var bounds: AABB=AABB(v(record.bounds[0]),v(record.bounds[1])) if record.has(\"bounds\") else pose*AABB(-dimensions*0.5,dimensions)\n                var owner_body := node.get_parent() as CollisionObject3D\n                record[\"native_active\"] = owner_body!=null and (owner_body.collision_layer & WORLD)!=0",1)
             require(text.count("        if not semantic and not structural: continue")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
             text = text.replace("        if not semantic and not structural: continue","        if not mesh is PrimitiveMesh and not semantic and not structural: continue",1)
             require(text.count("            if bounds.size.length()<0.08: continue")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
@@ -478,7 +492,7 @@ if (n.x>0.5) {
             probe = "        var box: AABB=mesh.get_aabb()"
             require(text.count(probe)==1,'POBEDY_AGGREGATE_INTERFACE_CONFLICT')
             text = text.replace(probe,probe+"""
-        if str(root.get("station_id"))=="ploshchad_pobedy" and node is MeshInstance3D and label.contains("vaultsections"):
+        if str(root.get("station_id")) in ["ploshchad_pobedy","mihalovo"] and node is MeshInstance3D and label.contains("vaultsections"):
             var floor_y: float=float(navigation.get("height",1.1805))
             var frame: Transform3D=inverse*node.global_transform
             var envelope: AABB=frame*box
@@ -770,8 +784,33 @@ def make_registry(target):
                         'build_profile':PROFILE.get('id','full_android'),
                         'compatible_source_pins':PROFILE.get('sources',{})}})
 
+def prepare_route_speech(target, repository):
+    """Reuse the existing frame-accurate preparer for segmented recordings only."""
+    android_path = target/'audio/data/android_route_catalog.json'
+    route = json.loads(android_path.read_text())
+    segmented = [item for item in route['assets'] if item.get('playback_segments')]
+    if not segmented:
+        return
+    full_path = target/'audio/data/audio_catalog.json'
+    original = full_path.read_bytes()
+    sys.path.insert(0,str(repository/'metro2/tools/automated_deploy'))
+    from static_world.prepare import prepare_speech
+    try:
+        save(full_path,{'assets':segmented})
+        prepare_speech(target,target,'v106',[])
+        prepared = json.loads(full_path.read_text())
+    finally:
+        full_path.write_bytes(original)
+    by_id = {item['event_id']:item for item in prepared['assets']}
+    for path in (android_path,full_path):
+        catalog = json.loads(path.read_text())
+        catalog['assets'] = [by_id.get(item['event_id'],item) for item in catalog['assets']]
+        save(path,catalog)
+
+
 def finalize():
     require(os.environ.get('GITHUB_ACTIONS')=='true','CI_ONLY_ROUTE_FINALIZE')
+    prepare_route_speech(TARGET,REPO)
     path = TARGET/'modules/line/prebuilt/tunnels.json'
     document = json.loads(path.read_text())
     require(document.get('base') and document.get('spans'),'NATIVE_TUNNEL_PREPARATION_EMPTY')

@@ -1,9 +1,9 @@
-name: Metro2 Android Mini Route 01 TZ113.1
+name: Metro2 Android Mini Route 02 TZ114
 on:
   workflow_dispatch:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/mini-route-01-tz113-1'
+      - 'Feature/metro2-auto/integration/mini-route-02-tz114'
     paths:
       - '.github/workflows/metro2-android-menu-only-tz90-7.yml'
 permissions:
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     env:
-      METRO_BUILD_PROFILE: ${{ github.workspace }}/metro2/platforms/android_first_station/mini_route_01.json
+      METRO_BUILD_PROFILE: ${{ github.workspace }}/metro2/platforms/android_first_station/mini_route_02.json
     steps:
       - name: Checkout Mini Route integration and pinned source configuration
         uses: actions/checkout@v4
@@ -122,20 +122,22 @@ jobs:
           # Use software OpenGL under a virtual display: resource compilation only,
           # without opening or testing any game or scene.
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri ffmpeg
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then cat build/android/tunnel-resources.log; exit 1; fi
-          # Refresh Mihalovo only through the existing resource compiler.
-          # Malinovka/Petrovshchina keep their independent prepared artifacts.
-          cp build/tz92/station_requests/mihalovo.json build/tz92/station_conversion.json
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > build/android/station-converter.log 2>&1 || { cat build/android/station-converter.log; exit 1; }
+          # Compile only the five new/changed modules through the existing compiler.
+          # The two unchanged station artifacts remain byte-for-byte cached.
+          for station in mihalovo grushevka institut_kultury ploshchad_lenina oktyabrskaya; do
+            cp "build/tz92/station_requests/$station.json" build/tz92/station_conversion.json
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > "build/android/station-$station.log" 2>&1 || { cat "build/android/station-$station.log"; exit 1; }
+          done
           python3 metro2/platforms/android_first_station/route_resources.py finalize
           Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/final-import.log 2>&1 || { cat build/android/final-import.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/final-import.log; then exit 1; fi
       - name: Save independent prepared resources and portable source snapshots
         uses: actions/upload-artifact@v4
         with:
-          name: Mini-Route-01-prepared-stations-${{ github.sha }}
+          name: Mini-Route-02-prepared-stations-${{ github.sha }}
           path: build/tz92/generated/stations
           compression-level: 0
           retention-days: 30
@@ -143,15 +145,15 @@ jobs:
       - name: Export one signed native ARM64 Mini Route APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk
-          test "$(stat -c%s build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
-          sha256sum build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk
+          test "$(stat -c%s build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
+          sha256sum build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Mini-Route-01-TZ113.1-ARM64
+          name: MinskMetro2-Mini-Route-02-TZ114-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
@@ -165,14 +167,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="mini-route-01-tz113-1-android-${GITHUB_SHA:0:12}"
+          tag="mini-route-02-tz114-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
-            "build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk" \
+            "build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Minsk Metro 2 — Mini Route 01 TZ113.1 (${GITHUB_SHA:0:12})" \
-            --notes "ТЗ113.1: итоговая Mini Route 01 с оригинальными пассажирскими информационными объявлениями — бесхозные вещи и подозрительные предметы, безопасность, правила поведения и просьбы уступать места. Сохранены все доработки ТЗ113 и предыдущих заданий. Работоспособность проверяет пользователь." \
+            --title "Minsk Metro 2 — Mini Route 02 TZ114 (${GITHUB_SHA:0:12})" \
+            --notes "ТЗ114: семь станций от Малиновки до Октябрьской; доработанные материалы и точные коллизии Михалово; пять модулей подготовлены штатным преобразователем. Сохранены V106, NPC, дежурная, обе кабины и информационные объявления. Работоспособность проверяет пользователь." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()

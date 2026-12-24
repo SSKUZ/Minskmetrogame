@@ -128,14 +128,18 @@ func _north_materials() -> void:
 
 # Separate material instances protect the shared ceiling/stair/track finishes.
 func _platform_finishes() -> void:
-    platform_column_finish=_cladding_finish(north_cream,0.43,0.0,0.00007)
-    platform_wall_finish=_cladding_finish(north_cream,0.49,0.0,0.00009)
+    platform_column_finish=_cladding_finish(north_cream,0.38,0.0,0.00030)
+    platform_wall_finish=_cladding_finish(north_cream,0.44,0.0,0.00045)
+    platform_wall_finish.set_shader_parameter("mineral_cladding",true)
+    platform_wall_finish.set_shader_parameter("stone_map",load(ART+"wall_marble.jpg"))
     platform_wall_stone=north_marble.duplicate() as ShaderMaterial
-    platform_wall_stone.set_shader_parameter("stone_roughness",0.43)
-    platform_wall_stone.set_shader_parameter("micro_strength",0.00018)
+    platform_wall_stone.set_shader_parameter("stone_roughness",0.40)
+    platform_wall_stone.set_shader_parameter("grain_map",load(ART+"wall_marble.jpg"))
+    platform_wall_stone.set_shader_parameter("mineral_contrast",0.18)
+    platform_wall_stone.set_shader_parameter("micro_strength",0.00065)
     platform_wall_stone.set_shader_parameter("joint_width_m",0.001)
-    platform_base_finish=_cladding_finish(metal,0.36,0.86,0.00004)
-    platform_door_finish=_cladding_finish(lift_beige,0.46,0.04,0.000045)
+    platform_base_finish=_cladding_finish(metal,0.34,0.86,0.00016)
+    platform_door_finish=_cladding_finish(lift_beige,0.42,0.04,0.00024)
     platform_end_door_finish=platform_door_finish.duplicate() as ShaderMaterial
     platform_end_door_finish.set_shader_parameter("base_colour",Color(0.89,0.92,0.99))
 
@@ -146,9 +150,8 @@ func _cladding_finish(original: StandardMaterial3D,roughness: float,metallic_val
     material.set_shader_parameter("roughness_level",roughness)
     material.set_shader_parameter("metalness",metallic_value)
     material.set_shader_parameter("relief_metres",relief)
-    if original.emission_enabled:
-        material.set_shader_parameter("fill_colour",original.emission)
-        material.set_shader_parameter("fill_energy",original.emission_energy_multiplier)
+    # The existing station lights shade these finishes. Constant fill emission
+    # previously flattened the relief and made the cream surfaces read as paint.
     return material
 
 func _is_north(_z: float) -> bool:
@@ -239,10 +242,11 @@ func _platform() -> void:
 
 func _platform_floor(original: ShaderMaterial) -> ShaderMaterial:
     var material := original.duplicate() as ShaderMaterial
-    material.set_shader_parameter("stone_roughness",0.42)
+    material.set_shader_parameter("stone_roughness",0.34)
     material.set_shader_parameter("specular_level",0.38)
-    material.set_shader_parameter("reflection_strength",0.10)
-    material.set_shader_parameter("micro_strength",0.00022)
+    material.set_shader_parameter("reflection_strength",0.07)
+    material.set_shader_parameter("micro_strength",0.00075)
+    material.set_shader_parameter("mineral_contrast",0.24)
     material.set_shader_parameter("joint_width_m",0.001)
     return material
 

@@ -1,0 +1,594 @@
+{
+  "schema": 1,
+  "module_id": "oktyabrskaya",
+  "source_scene": "res://modules/stations/oktyabrskaya/oktyabrskaya.tscn",
+  "source_commit": "3236f9af5d192c3d2f81e428e0c6e25f3ae27677",
+  "chunk_metres": 12,
+  "max_vertices": 60000,
+  "coordinate_system": {
+    "units": "metres",
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "roblox_scale": "UNASSIGNED"
+  },
+  "adapter": "res://tools/station_converter/station_adapter.gd",
+  "legacy_infrastructure": false,
+  "construction_scripts": [
+    "res://modules/stations/oktyabrskaya/oktyabrskaya.gd",
+    "res://modules/stations/oktyabrskaya/track_detail.gd"
+  ],
+  "guarded_scripts": [],
+  "retain_paths": [],
+  "runtime_state": {},
+  "platform_marker": "PassengerAnchors/PlatformCentre",
+  "stair_flights": [],
+  "functional_sources": [
+    "res://modules/stations/oktyabrskaya/operational_markers.json",
+    "res://modules/stations/oktyabrskaya/tunnel_connections.json"
+  ],
+  "bench_seats": [
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        9.600000000000001
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        10.200000000000001
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        10.8
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        11.400000000000002
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        12.000000000000002
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        24
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        24.6
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        25.2
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        25.8
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        26.4
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        57.599999999999994
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        58.199999999999996
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        58.8
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        59.39999999999999
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        59.99999999999999
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        71.99999999999999
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        72.59999999999998
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        73.19999999999999
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        73.79999999999998
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -8.08,
+        1.1805,
+        74.39999999999999
+      ],
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        9.600000000000001
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        10.200000000000001
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        10.8
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        11.400000000000002
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        12.000000000000002
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        24
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        24.6
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        25.2
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        25.8
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        26.4
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        57.599999999999994
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        58.199999999999996
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        58.8
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        59.39999999999999
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        59.99999999999999
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        71.99999999999999
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        72.59999999999998
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        73.19999999999999
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        73.79999999999998
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    },
+    {
+      "position": [
+        -2.66,
+        1.1805,
+        74.39999999999999
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "surface_height": 1.6581749387755103,
+      "eye_height": 1.2
+    }
+  ],
+  "physical_boxes": [],
+  "bake_navigation": true
+}

@@ -166,7 +166,7 @@ func _mini_npc_contact(object: Object) -> void:
         menu = json.loads(menu_path.read_text())
         menu['stations'] = [item for item in menu['stations'] if item['id'] in profile['station_module_ids']]
         menu['depots'] = [item for item in menu['depots'] if item['id'] in ('malinovka','depot_malinovka')]
-        require(len(menu['stations']) == 3 and len(menu['depots']) == 1,'MINI_ROUTE_MENU_SELECTION_INVALID')
+        require(len(menu['stations']) == len(profile['station_module_ids']) and len(menu['depots']) == 1,'MINI_ROUTE_MENU_SELECTION_INVALID')
         menu_path.write_text(json.dumps(menu,ensure_ascii=False,indent=2)+'\n')
         credits_path = menu_root/'images/sources.json'
         credits = json.loads(credits_path.read_text())
@@ -219,8 +219,8 @@ func _mini_npc_contact(object: Object) -> void:
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=11301',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.113.1-Mini-Route-01"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=11400',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.114.0-Mini-Route-02"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     # The prepared station is referenced through JSON bindings only; Godot's
@@ -257,7 +257,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 environment/defaults/default_clear_color=Color(0,0,0,1)
-''')
+'''.replace('Minsk Metro 2 — Mini Route 01',str(profile.get('title','Minsk Metro 2 — Mini Route 01'))))
     print('TZ108_STAGED: Mini Route profile; three independent stations; native V106 CAB_A/CAB_B; existing passenger service',flush=True)
 
 if __name__ == '__main__':
