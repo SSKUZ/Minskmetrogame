@@ -37,6 +37,12 @@ var track_header: StandardMaterial3D
 var roof_black: StandardMaterial3D
 var lift_beige: StandardMaterial3D
 var _roof_collision_faces := PackedVector3Array()
+var platform_column_finish: ShaderMaterial
+var platform_base_finish: ShaderMaterial
+var platform_wall_finish: ShaderMaterial
+var platform_wall_stone: ShaderMaterial
+var platform_door_finish: ShaderMaterial
+var platform_end_door_finish: ShaderMaterial
 
 func _ready() -> void:
     super._ready()
@@ -69,6 +75,7 @@ func _ready() -> void:
     _north_materials()
     lift_beige=north_cream.duplicate()
     lift_beige.emission_enabled=false
+    _platform_finishes()
     _platform();_track_walls();_roof()
     # Explicit supports, rather than columns continuing through the terminal side passages.
     for data in layout.columns:
@@ -118,6 +125,31 @@ func _north_materials() -> void:
         material.set_shader_parameter("north_reflections",true)
         material.set_shader_parameter("specular_level",0.52)
         material.set_shader_parameter("reflection_strength",0.85)
+
+# Separate material instances protect the shared ceiling/stair/track finishes.
+func _platform_finishes() -> void:
+    platform_column_finish=_cladding_finish(north_cream,0.43,0.0,0.00007)
+    platform_wall_finish=_cladding_finish(north_cream,0.49,0.0,0.00009)
+    platform_wall_stone=north_marble.duplicate() as ShaderMaterial
+    platform_wall_stone.set_shader_parameter("stone_roughness",0.43)
+    platform_wall_stone.set_shader_parameter("micro_strength",0.00018)
+    platform_wall_stone.set_shader_parameter("joint_width_m",0.001)
+    platform_base_finish=_cladding_finish(metal,0.36,0.86,0.00004)
+    platform_door_finish=_cladding_finish(lift_beige,0.46,0.04,0.000045)
+    platform_end_door_finish=platform_door_finish.duplicate() as ShaderMaterial
+    platform_end_door_finish.set_shader_parameter("base_colour",Color(0.89,0.92,0.99))
+
+func _cladding_finish(original: StandardMaterial3D,roughness: float,metallic_value: float,relief: float) -> ShaderMaterial:
+    var material := ShaderMaterial.new()
+    material.shader=preload("res://modules/stations/mihalovo/art/cladding_finish.gdshader")
+    material.set_shader_parameter("base_colour",original.albedo_color)
+    material.set_shader_parameter("roughness_level",roughness)
+    material.set_shader_parameter("metalness",metallic_value)
+    material.set_shader_parameter("relief_metres",relief)
+    if original.emission_enabled:
+        material.set_shader_parameter("fill_colour",original.emission)
+        material.set_shader_parameter("fill_energy",original.emission_energy_multiplier)
+    return material
 
 func _is_north(_z: float) -> bool:
     # Historical finish helper: the owner-approved finish now applies to both halves.
@@ -171,6 +203,12 @@ func _solid(size: Vector3,p: Vector3,mat: Material) -> void:
     var collision = CollisionShape3D.new();collision.shape=shape;body.add_child(collision);add_child(body)
 
 func _platform() -> void:
+    # Only platform tiles use the revised polish; upper landings keep their finish.
+    var original_floors: Array[ShaderMaterial]=[floor_light,floor_dark,north_floor,north_dark]
+    floor_light=_platform_floor(floor_light)
+    floor_dark=_platform_floor(floor_dark)
+    north_floor=_platform_floor(north_floor)
+    north_dark=_platform_floor(north_dark)
     _finish_box(Vector3(10,0.2,105),Vector3(CX,FY-0.1,MID),floor_light,north_floor)
     _collision_box(Vector3(10,0.2,105),Vector3(CX,FY-0.1,MID))
     for row in range(175):
@@ -194,6 +232,19 @@ func _platform() -> void:
                 cylinder(0.007,0.003,Vector3(CX+side*4.59+float(dx),FY+0.032,ZA+float(i)*0.12),yellow)
     for z in [float(layout.lift.centre_z_m)]:
         for side in [-1.0,1.0]:box(Vector3(0.18,0.012,3.5),Vector3(CX+side*1.8,FY+0.032,float(z)),floor_dark)
+    floor_light=original_floors[0]
+    floor_dark=original_floors[1]
+    north_floor=original_floors[2]
+    north_dark=original_floors[3]
+
+func _platform_floor(original: ShaderMaterial) -> ShaderMaterial:
+    var material := original.duplicate() as ShaderMaterial
+    material.set_shader_parameter("stone_roughness",0.42)
+    material.set_shader_parameter("specular_level",0.38)
+    material.set_shader_parameter("reflection_strength",0.10)
+    material.set_shader_parameter("micro_strength",0.00022)
+    material.set_shader_parameter("joint_width_m",0.001)
+    return material
 
 func _north_floor_pattern() -> void:
     var y = FY+0.023
@@ -470,7 +521,7 @@ func _north_support_shell(outline: PackedVector2Array,x: float,z: float,y0: floa
         var ya = _north_roof_height(x+a.x,z+a.y)+0.18
         var yb = _north_roof_height(x+b.x,z+b.y)+0.18
         var hint = Vector3(a.x+b.x,0,a.y+b.y)
-        quad(Vector3(x+a.x,y0,z+a.y),Vector3(x+b.x,y0,z+b.y),Vector3(x+b.x,yb-0.035,z+b.y),Vector3(x+a.x,ya-0.035,z+a.y),north_cream,hint)
+        quad(Vector3(x+a.x,y0,z+a.y),Vector3(x+b.x,y0,z+b.y),Vector3(x+b.x,yb-0.035,z+b.y),Vector3(x+a.x,ya-0.035,z+a.y),platform_column_finish,hint)
         quad(Vector3(x+a.x,ya-0.035,z+a.y),Vector3(x+b.x,yb-0.035,z+b.y),Vector3(x+b.x,yb,z+b.y),Vector3(x+a.x,ya,z+a.y),metal,hint)
         triangle(Vector3(x,_north_roof_height(x,z)+0.18,z),Vector3(x+a.x,ya,z+a.y),Vector3(x+b.x,yb,z+b.y),north_cream,Vector3.UP)
 
@@ -493,7 +544,7 @@ func _column_ceiling_recess(outline: PackedVector2Array,x: float,z: float) -> vo
 
 func _column(offset: float,z: float) -> void:
     var x = CX+offset
-    _round(0.53,0.27,Vector3(x,FY+0.135,z),metal)
+    _round(0.53,0.27,Vector3(x,FY+0.135,z),platform_base_finish)
     if _is_north(z):
         var outline = PackedVector2Array()
         for i in range(64):
@@ -546,7 +597,7 @@ func _capsule_shell(width: float,length: float,x: float,z: float,y0: float,y1: f
 func _oval_column(data: Dictionary) -> void:
     var x = CX+float(data.offset_x_m);var z = float(data.z_m)
     var width = float(data.width_m);var length = float(data.length_m)
-    _capsule_shell(width+0.08,length+0.08,x,z,FY+0.02,FY+0.26,metal)
+    _capsule_shell(width+0.08,length+0.08,x,z,FY+0.02,FY+0.26,platform_base_finish)
     if _is_north(z):
         _north_support_shell(_capsule_outline(width,length),x,z,FY+0.26)
     else:
@@ -706,6 +757,22 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
     var cy: float = FY+float(opening.centre_height_above_platform_m)
     var ry: float = float(opening.vertical_radius_m)
     var glass_bottom: float = FY+float(opening.smoked_glass_bottom_above_platform_m)
+    # Use a dedicated double-sided wall shader: thin tessellated marble faces
+    # must remain opaque from BOTH the stairwell and the platform. Keep the
+    # shared polished-granite shader and all other station surfaces unchanged.
+    var cheek_marble: ShaderMaterial = north_marble.duplicate() as ShaderMaterial
+    var cheek_shader := Shader.new()
+    cheek_shader.code = north_marble.shader.code.replace(
+        "render_mode diffuse_burley, specular_schlick_ggx;",
+        "render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;"
+    )
+    cheek_marble.shader = cheek_shader
+    # Retain the adjacent wall's real stone grain without tile seams or a grid.
+    # The original subtle finish read as a flat grey slab on the stair side.
+    cheek_marble.set_shader_parameter("slab_variation", 0.0)
+    cheek_marble.set_shader_parameter("cloud_strength", 0.27)
+    cheek_marble.set_shader_parameter("stone_roughness", 0.47)
+    cheek_marble.set_shader_parameter("stone_tint", Color(0.94, 0.96, 0.99))
     # TZ106: the previous solid _solid() box concealed the authored D arches.
     # Construct only marble ABOVE and BELOW each opening, on both wall skins.
     var segments := 104
@@ -731,13 +798,15 @@ func _stair_cheek(side: float,direction: float,start: float,width: float) -> voi
             else:
                 hi0 = cy+ry
                 hi1 = cy+ry
+        # Both faces must point outward: platform and stair skins face opposite ways.
+        # Using the same normal on both made the stair-facing marble invisible.
         for skin in [-1.0,1.0]:
             var xx: float = x+skin*0.087
             if inside:
-                quad(Vector3(xx,FY,z0),Vector3(xx,lo0,z0),Vector3(xx,lo1,z1),Vector3(xx,FY,z1),north_marble,Vector3(side,0,0))
-                quad(Vector3(xx,hi0,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,hi1,z1),north_marble,Vector3(side,0,0))
+                quad(Vector3(xx,FY,z0),Vector3(xx,lo0,z0),Vector3(xx,lo1,z1),Vector3(xx,FY,z1),cheek_marble,Vector3(skin,0,0))
+                quad(Vector3(xx,hi0,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,hi1,z1),cheek_marble,Vector3(skin,0,0))
             else:
-                quad(Vector3(xx,FY,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,FY,z1),north_marble,Vector3(side,0,0))
+                quad(Vector3(xx,FY,z0),Vector3(xx,top,z0),Vector3(xx,top,z1),Vector3(xx,FY,z1),cheek_marble,Vector3(skin,0,0))
         if inside:
             # Smoked glazing occupies the upper part of the actual cutout.
             var glass_lo0: float = maxf(lo0,glass_bottom)
@@ -1265,11 +1334,12 @@ func _two_tone_box(size: Vector3,p: Vector3) -> void:
     var lo = p.y-size.y*0.5;var hi = p.y+size.y*0.5
     var boundary = FY+float(layout.photo_details.plant_lower_height_m)
     var lower_top = minf(hi,boundary)
-    if lower_top>lo:_solid(Vector3(size.x,lower_top-lo,size.z),Vector3(p.x,(lo+lower_top)*0.5,p.z),north_marble)
+    if lower_top>lo:_solid(Vector3(size.x,lower_top-lo,size.z),Vector3(p.x,(lo+lower_top)*0.5,p.z),platform_wall_stone)
     var upper_bottom = maxf(lo,boundary)
-    if hi>upper_bottom:_solid(Vector3(size.x,hi-upper_bottom,size.z),Vector3(p.x,(upper_bottom+hi)*0.5,p.z),north_cream)
+    if hi>upper_bottom:_solid(Vector3(size.x,hi-upper_bottom,size.z),Vector3(p.x,(upper_bottom+hi)*0.5,p.z),platform_wall_finish)
 
 func _service_door(foot: Vector3,yaw: float,finish: Material,passable: bool) -> void:
+    finish=platform_door_finish if finish==lift_beige else platform_end_door_finish
     var basis = Basis(Vector3.UP,yaw)
     # A recessed leaf, full jambs, visible hinges, lever, lock and threshold.
     box(Vector3(1.15,2.22,0.035),foot+basis*Vector3(0,1.11,0),black,basis)
@@ -1351,7 +1421,7 @@ func _lift_bay_service_walls() -> void:
     for data in layout.photo_details.lower_bay_walls:
         var z = float(data.z_m);var direction = float(data.direction)
         # Full-thickness stone closes the old end skin and removes dangling tile strips.
-        _solid(Vector3(width,CENTRAL_ROOF-FY,0.22),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,z),north_marble)
+        _solid(Vector3(width,CENTRAL_ROOF-FY,0.22),Vector3(CX,(CENTRAL_ROOF+FY)*0.5,z),platform_wall_stone)
         var yaw = 0.0 if direction>0.0 else PI
         for x in data.doors_x_m:
             _service_door(Vector3(CX+float(x),FY,z+direction*0.13),yaw,lift_beige,false)

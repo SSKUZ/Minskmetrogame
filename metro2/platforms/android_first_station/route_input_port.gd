@@ -19,10 +19,12 @@ var owner_route: Node
 var passenger_mode := false
 var applying_auto_input := false
 var _state: Dictionary = {}
+var _boundary_next: Dictionary = {}
 var _button: Button
 
 func initialize_audio() -> bool:
     var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://audio/data/android_route_catalog.json"))
+    _boundary_next = catalog.get("boundary_next_stations",{})
     bank = Bank.new()
     if not bank.configure(catalog): return false
     audio = AudioPort.new()
@@ -53,9 +55,18 @@ func _sync_info() -> void:
     tracker.set_direction("forward" if train.trip_direction>0 else "reverse")
     for index in range(tracker.stations.size()):
         tracker.stations[index].position = owner_route.path.position_at(float(owner_route.stations[index].stop_z),train.track_x)
-    _state = tracker.update(train.train.global_position)
-    if _state.is_empty(): return
-    audio.info.set_route_context(str(_state.station_id),str(_state.next_station_id),tracker.direction,str(_state.visit_id))
+    # LineTrain poses cars independently; its container stays on the first track.
+    # INFO follows the authoritative path reference on the currently assigned track.
+    _state = tracker.update(owner_route.path.position_at(train.distance,train.track_x))
+    if _state.is_empty():
+        # Keep the last visit's door/motion state current between station zones.
+        # This lets a pending post-close notice finish through the same controller.
+        audio.info.update_train_state(false,false,float(train.door_system.openness)>=0.99,train.door_system.can_move())
+        return
+    var next_id: String = str(_state.next_station_id)
+    if next_id.is_empty():
+        next_id=str(_boundary_next.get(str(_state.station_id)+"|"+tracker.direction,""))
+    audio.info.set_route_context(str(_state.station_id),next_id,tracker.direction,str(_state.visit_id))
     var stopped: bool = bool(_state.at_station) and absf(train.speed)<0.05
     var open: bool = float(train.door_system.openness)>=0.99
     var approaching: bool = float(_state.distance_m)>tracker.stop_radius_m and (train.distance-float(tracker.stations[tracker.active_index].position.z))*float(train.trip_direction)>=0.0 and absf(train.speed)>0.05
@@ -69,6 +80,10 @@ func _physics_process(_delta: float) -> void:
         audio.info.on_auto_approach()
         audio.info.on_auto_departure()
         audio.info.on_auto_service()
+    elif audio.info._doors_opened_this_visit and audio.info._departure_used and not audio.info._service_used and audio.info.doors_closed and not audio.info.stopped and not audio.announcer.is_busy():
+        # The existing visit token consumes this phase once, including repeated
+        # close events and CAB_A/CAB_B handoffs. Station INFO remains manual.
+        audio.info.press_info()
 
 func passenger_information() -> Dictionary:
     if not is_instance_valid(owner_route) or not is_instance_valid(owner_route.train): return {}

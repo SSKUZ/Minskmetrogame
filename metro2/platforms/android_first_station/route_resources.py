@@ -80,6 +80,15 @@ def stage_route(target, repository):
     git('fetch','--quiet','--filter=blob:none','--depth=1','origin',arch_commit)
     arch_script = git('show',arch_commit+':metro2/modules/stations/mihalovo/mihalovo.gd')
     (target/'modules/stations/mihalovo/mihalovo.gd').write_bytes(arch_script)
+    if PROFILE.get('mihalovo_finish_from_integration',False):
+        # The integration source retains the approved arch/wall fixes. Only this
+        # station's material overlay replaces its immutable baseline in staging.
+        for relative in ('mihalovo.gd','art/polished_floor.gdshader','art/cladding_finish.gdshader'):
+            name = 'modules/stations/mihalovo/'+relative
+            (target/name).write_bytes(git('show','HEAD:metro2/'+name))
+    if PROFILE.get('restore_column_birdsong',False):
+        name = 'modules/stations/malinovka/column_birdsong.gd'
+        (target/name).write_bytes(git('show','HEAD:metro2/'+name))
     # TZ105.2: run 56 station-converter.log reports this exact expression
     # at generated shader line 9. It comes from stone() in the PINNED builder,
     # not polished_floor.gdshader or the native tunnel resource compiler.
@@ -187,7 +196,16 @@ if (n.x>0.5) {
             route_events[f'{station_id}|next_station|{direction}'] = following
     if 'malinovka' in STATIONS:
         route_events['malinovka|arrival|reverse'] = 'voice_1_047'
-    selected = set(route_events.values()) | {'voice_1_020'}
+    # Mihalovo stays an intermediate station of the full line. Announcing the
+    # actual next station does not include that station's geometry in the APK.
+    boundary_next = {}
+    if PROFILE and 'mihalovo' in STATIONS:
+        boundary_next['mihalovo|forward'] = 'grushevka'
+        route_events['grushevka|next_station|forward'] = 'voice_1_088'
+    # Retain the approved normal passenger-information pool. The Mini profile
+    # previously stripped every notice except voice_1_020 from the actual APK.
+    service_events = list(dict.fromkeys(catalog.get('service_notice_events',[])))
+    selected = set(route_events.values()) | set(service_events)
     assets = [item for item in catalog['assets'] if item['event_id'] in selected]
     require({item['event_id'] for item in assets} == selected, 'ROUTE_INFO_RECORDINGS_MISSING')
     for item in assets:
@@ -198,7 +216,8 @@ if (n.x>0.5) {
         dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_bytes(git('show','HEAD:metro2/'+path[6:]))
     save(target/'audio/data/android_route_catalog.json',{
-        'assets':assets,'route_events':route_events,'service_notice_events':['voice_1_020']})
+        'assets':assets,'route_events':route_events,'service_notice_events':service_events,
+        'boundary_next_stations':boundary_next})
     if PROFILE:
         # Only the staged APK copy loses announcements of excluded stations.
         # Train motion, door/cab effects, music and all non-announcer audio stay.
@@ -220,7 +239,7 @@ if (n.x>0.5) {
                     Path(str(target/name[6:])+'.import').unlink(missing_ok=True)
         full['assets'] = kept
         full['route_events'] = route_events
-        full['service_notice_events'] = ['voice_1_020']
+        full['service_notice_events'] = service_events
         save(full_path,full)
     for path in ('modules/tunnels/tunnel_section_16m.tscn','modules/tunnels/tunnel_section_16m.gd',
                  'modules/tunnels/tunnel_parameters.json','modules/tunnels/materials'):
@@ -714,7 +733,10 @@ def make_registry(target):
              'tunnel_16m':('native_tunnel','modules/tunnels/tunnel_section_16m.tscn'),
              'tunnel_connector':('connector','modules/tunnel_connector/connector.tscn')}
     sources.update({id:{'commit':commit} for id,commit in EXTRA_STATIONS.items()})
-    if PROFILE: sources['mihalovo_overlay'] = {'commit':PROFILE['sources']['mihalovo_overlay']}
+    if PROFILE:
+        sources['mihalovo_overlay'] = {'commit':current if PROFILE.get('mihalovo_finish_from_integration',False) else PROFILE['sources']['mihalovo_overlay']}
+        if PROFILE.get('restore_column_birdsong',False):
+            sources['malinovka_birdsong'] = {'commit':current}
     specs.update({id:(id,'modules/stations/'+id+'/'+id+'.tscn') for id in EXTRA_STATIONS})
     # Each independently prepared station keeps its authored scene as fallback.
     from station_conversion import prepared_scene
