@@ -89,6 +89,7 @@ func body_clear(person: Node3D,point: Vector3) -> bool:
                 var local: Vector3=person.car.to_local(shape_node.global_position)
                 var anchor: Vector3=person.slot.position
                 own_seat=absf(local.x-anchor.x)<.015 and absf(local.z-anchor.z)<.015
+        if not own_seat and _separating_from_officer(person,point,collider): continue
         if not own_seat: return false
     return true
 
@@ -253,3 +254,15 @@ func clear_alighting_way(person: Node3D) -> void:
         var distance: float=navigation.distance_to_segment(Vector2(other.global_position.x,other.global_position.z),Vector2(start.x,start.z),Vector2(finish.x,finish.z))
         if distance<float(person.radius)+float(other.radius)+.06:
             bump(other,person)
+
+func _separating_from_officer(person: Node3D,point: Vector3,collider: CollisionObject3D) -> bool:
+    if person.space!="platform" or collider==null: return false
+    var officer:=collider.get_parent() as Node3D
+    if officer==null or str(officer.get_meta("npc_role",""))!="StationDutyOfficer": return false
+    if str(officer.station_id)!="malinovka" or absf(person.global_position.y-officer.global_position.y)>1.4: return false
+    var start:=Vector2(person.global_position.x-officer.global_position.x,person.global_position.z-officer.global_position.z)
+    var motion:=Vector2(point.x-person.global_position.x,point.z-person.global_position.z)
+    var contact: float=float(person.radius)+float(officer.radius)+.06
+    # Permit only monotonic separation from an already touching dynamic body.
+    # Every wall, floor, other NPC and new contact is still checked normally.
+    return start.length_squared()<contact*contact and motion.dot(start)>=0.0 and (start+motion).length_squared()>start.length_squared()+.0000000001
