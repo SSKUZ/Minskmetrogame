@@ -1,9 +1,9 @@
-name: Metro2 Android Mini Route 01 TZ113
+name: Metro2 Android Mini Route 01 TZ113.1
 on:
   workflow_dispatch:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/mini-route-01-tz113'
+      - 'Feature/metro2-auto/integration/mini-route-01-tz113-1'
     paths:
       - '.github/workflows/metro2-android-menu-only-tz90-7.yml'
 permissions:
@@ -143,15 +143,15 @@ jobs:
       - name: Export one signed native ARM64 Mini Route APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Mini-Route-01-TZ113-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Mini-Route-01-TZ113-ARM64.apk
-          test "$(stat -c%s build/android/MinskMetro2-Mini-Route-01-TZ113-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
-          sha256sum build/android/MinskMetro2-Mini-Route-01-TZ113-ARM64.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk
+          test "$(stat -c%s build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
+          sha256sum build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Mini-Route-01-TZ113-ARM64
+          name: MinskMetro2-Mini-Route-01-TZ113.1-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
@@ -165,14 +165,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="mini-route-01-tz113-android-${GITHUB_SHA:0:12}"
+          tag="mini-route-01-tz113-1-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
-            "build/android/MinskMetro2-Mini-Route-01-TZ113-ARM64.apk" \
+            "build/android/MinskMetro2-Mini-Route-01-TZ113.1-ARM64.apk" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Minsk Metro 2 — Mini Route 01 TZ113 (${GITHUB_SHA:0:12})" \
-            --notes "ТЗ113: материалы платформы Михалово, восстановление птиц Малиновки и штатного информатора V106; сохранены исправления ТЗ112 и обход препятствий дежурной. Работоспособность проверяет пользователь." \
+            --title "Minsk Metro 2 — Mini Route 01 TZ113.1 (${GITHUB_SHA:0:12})" \
+            --notes "ТЗ113.1: итоговая Mini Route 01 с оригинальными пассажирскими информационными объявлениями — бесхозные вещи и подозрительные предметы, безопасность, правила поведения и просьбы уступать места. Сохранены все доработки ТЗ113 и предыдущих заданий. Работоспособность проверяет пользователь." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()

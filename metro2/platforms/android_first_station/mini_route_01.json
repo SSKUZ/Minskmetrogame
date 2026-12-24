@@ -49,7 +49,7 @@
     "source_commit": "11a910e920ae0d2d57ebdc8b1301aa486cdb0f88",
     "artifact": "Mini-Route-01-prepared-stations-11a910e920ae0d2d57ebdc8b1301aa486cdb0f88"
   },
-  "version": "TZ113",
+  "version": "TZ113.1",
   "mihalovo_finish_from_integration": true,
   "restore_column_birdsong": true
 }

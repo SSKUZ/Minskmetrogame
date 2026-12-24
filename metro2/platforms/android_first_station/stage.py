@@ -219,8 +219,8 @@ func _mini_npc_contact(object: Object) -> void:
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=11300',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.113.0-Mini-Route-01"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=11301',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.113.1-Mini-Route-01"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     # The prepared station is referenced through JSON bindings only; Godot's
