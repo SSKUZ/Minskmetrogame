@@ -25,6 +25,9 @@ func _compile() -> void:
         print("STATION_PREPARED_CACHE: "+module_id+" "+key)
         quit(0)
         return
+    if config.get("patch_prepared",false):
+        await _patch_existing(config,key)
+        return
     # Invalidate first; no partial or stale scene can enter the module registry.
     if FileAccess.file_exists(output_dir+"receipt.json"):
         DirAccess.remove_absolute(ProjectSettings.globalize_path(output_dir+"receipt.json"))
@@ -133,4 +136,62 @@ func _fallback(message: String) -> void:
         DirAccess.remove_absolute(ProjectSettings.globalize_path(output_dir+"receipt.json"))
     print("STATION_CONVERSION_UNAVAILABLE: "+module_id+" "+message+"; original native module retained")
     if is_instance_valid(source): source.free()
+    quit(0)
+
+
+func _patch_existing(config: Dictionary,key: String) -> void:
+    var old_receipt: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(output_dir+"receipt.json"))
+    if old_receipt.is_empty() or str(old_receipt.get("module_id",""))!=module_id:
+        push_error("PREPARED_PATCH_SOURCE_MISSING: "+module_id)
+        quit(1)
+        return
+    var original_metadata: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(output_dir+"portable.json"))
+    var metadata: Dictionary={}
+    var adapter_script: Script=load(str(config.adapter)) as Script
+    var adapter=adapter_script.new()
+    # Both representations receive the same collision/function edits. Render
+    # meshes, material surfaces, UVs and original geometry hierarchy are reused.
+    for filename in ["portable_source.scn","android.scn"]:
+        var packed: PackedScene=load(output_dir+filename) as PackedScene
+        if packed==null:
+            push_error("PREPARED_PATCH_SCENE_MISSING: "+module_id+"/"+filename)
+            quit(1)
+            return
+        source=packed.instantiate() as Node3D
+        source.process_mode=Node.PROCESS_MODE_DISABLED
+        root.add_child(source)
+        await process_frame
+        var physics: Dictionary=adapter.patch_prepared(source,config)
+        if not physics.get("ready",false):
+            push_error("PREPARED_PATCH_FAILED: "+str(physics.get("error","")))
+            quit(1)
+            return
+        var prepared: Dictionary=(source.get_meta("station_prepared",{}) as Dictionary).duplicate(true)
+        prepared["source_key"]=key
+        prepared["integration_revision"]="TZ115"
+        source.set_meta("station_prepared",prepared)
+        if filename=="portable_source.scn":
+            metadata=Portable.new().describe(source,config,key,physics.stairs)
+            metadata["android"]=original_metadata.get("android",{})
+            metadata["prepared_patch"]={"revision":"TZ115","geometry_recompiled":false,"parent_source_key":old_receipt.get("source_key","")}
+        if not _pack(output_dir+filename):
+            push_error("PREPARED_PATCH_SAVE_FAILED: "+module_id)
+            quit(1)
+            return
+        source.free()
+    if not _json(output_dir+"portable.json",metadata):
+        push_error("PREPARED_PATCH_METADATA_SAVE_FAILED: "+module_id)
+        quit(1)
+        return
+    var receipt: Dictionary=old_receipt.duplicate(true)
+    receipt["source_key"]=key
+    receipt["source_commit"]=config.source_commit
+    receipt["integration_revision"]="TZ115"
+    for filename in ["android.scn","portable_source.scn","portable.json"]:
+        receipt.files[filename]=FileAccess.get_sha256(output_dir+filename)
+    if not _json(output_dir+"receipt.json",receipt):
+        push_error("PREPARED_PATCH_RECEIPT_SAVE_FAILED: "+module_id)
+        quit(1)
+        return
+    print("STATION_PREPARED_PATCH: "+module_id+" geometry retained source="+key)
     quit(0)

@@ -759,6 +759,8 @@ func _process(_delta: float) -> void:
     if not playing or not is_instance_valid(active_route) or not is_instance_valid(route_hud): return
     _update_tunnel_fade(_delta)
     route_speed.text = "%.0f км/ч" % (absf(consist.speed)*3.6)
+    var depot_complete: bool=route_role=="driver" and int(consist.trip_direction)<0 and absf(consist.speed)<.05 and float(consist.distance)>=float(active_route.layout.depot_train_root_z)-.8
+    if is_instance_valid(return_button): return_button.text="Выход в главное меню" if depot_complete else "В главное меню"
     var info: Dictionary = consist.info_binding.passenger_information()
     route_location.text = "%s\n→ %s" % [str(info.get("current_station","")),str(info.get("next_station",""))]
 
@@ -810,7 +812,9 @@ func platform_spawn_ready(index: int) -> bool:
     return platform_ready(index)
 
 func doors_clear() -> bool:
-    return is_instance_valid(active_route) and active_route.doorways_clear() and (not is_instance_valid(active_route.duty) or not active_route.duty.duty.doorway_occupied()) and (not is_instance_valid(active_route.crowd) or active_route.crowd.doors_clear())
+    if not is_instance_valid(active_route): return false
+    if is_instance_valid(active_route.crowd) and is_instance_valid(active_route.gameplay) and int(consist.trip_direction)<0 and absf(consist.speed)<.05 and active_route.gameplay.station_at_train()==0 and not active_route.crowd.terminal_clear(): return false
+    return active_route.doorways_clear() and (not is_instance_valid(active_route.crowd) or active_route.crowd.doors_clear())
 
 func complete() -> bool:
     return doors_clear() and (not is_instance_valid(active_route.crowd) or active_route.crowd.complete())
@@ -875,3 +879,4 @@ func platform_navigation_ready(index: int) -> bool:
 
 func retry_platform(index: int) -> void:
     if is_instance_valid(active_route) and is_instance_valid(active_route.crowd): active_route.crowd.retry_platform(index)
+

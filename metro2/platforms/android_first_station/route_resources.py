@@ -217,7 +217,15 @@ if (n.x>0.5) {
     # Retain the approved normal passenger-information pool. The Mini profile
     # previously stripped every notice except voice_1_020 from the actual APK.
     service_events = list(dict.fromkeys(catalog.get('service_notice_events',[])))
+    # Standalone original warning, using its already catalogued phrase range.
+    warning = next(item for item in catalog['assets'] if item['event_id']=='voice_1_032').copy()
+    warning.update(event_id='line_doors_warning',playback_segments=[{'from_s':3.86,'to_s':6.18}],warning_seconds=2.32,
+                   content_description_ru='Асцярожна, дзверы зачыняюцца — оригинальный фрагмент записи')
+    catalog['assets'].append(warning)
+    boundary_next['malinovka|reverse']='depot_malinovka'
+    route_events['depot_malinovka|next_station|reverse']='line_doors_warning'
     selected = set(route_events.values()) | set(service_events)
+    selected.update(item['event_id'] for item in catalog['assets'] if item.get('category')!='announcer')
     assets = [item for item in catalog['assets'] if item['event_id'] in selected]
     require({item['event_id'] for item in assets} == selected, 'ROUTE_INFO_RECORDINGS_MISSING')
     for item in assets:
@@ -229,9 +237,10 @@ if (n.x>0.5) {
         dest = target/path[6:]
         dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_bytes(git('show','HEAD:metro2/'+path[6:]))
-    save(target/'audio/data/android_route_catalog.json',{
-        'assets':assets,'route_events':route_events,'service_notice_events':service_events,
-        'boundary_next_stations':boundary_next})
+    route_catalog=dict(catalog)
+    route_catalog.update(assets=assets,route_events=route_events,service_notice_events=service_events,
+                         boundary_next_stations=boundary_next)
+    save(target/'audio/data/android_route_catalog.json',route_catalog)
     if PROFILE:
         # Only the staged APK copy loses announcements of excluded stations.
         # Train motion, door/cab effects, music and all non-announcer audio stay.
@@ -251,7 +260,7 @@ if (n.x>0.5) {
                 if name.startswith('res://audio/') and name not in live:
                     (target/name[6:]).unlink(missing_ok=True)
                     Path(str(target/name[6:])+'.import').unlink(missing_ok=True)
-        full['assets'] = kept
+        full['assets'] = kept+[warning]
         full['route_events'] = route_events
         full['service_notice_events'] = service_events
         save(full_path,full)
@@ -293,6 +302,10 @@ if (n.x>0.5) {
     copy_scope(PETROV,'modules/stations/petrovshchina/connector_trackwork.gd',True)
     from npc_resources import stage as stage_npcs
     stage_npcs(target,repository)
+    for name in ('audio/audio_system.gd','scripts/depot/saloon_equipment.gd'):
+        dest=target/name
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_bytes(git('show','HEAD:metro2/'+name))
     # The source depot scripts are required by the native TZ69 section provider.
     pending = ['modules/line/line_path.gd','modules/line/line_train.gd',
                'modules/line/line_tunnel.gd','modules/line/line_tunnel_generator.gd',
@@ -300,6 +313,7 @@ if (n.x>0.5) {
                'platforms/android_first_station/route_passengers.gd',
                'platforms/android_first_station/route_duty.gd',
                'modules/gameplay/automatic_service.gd','modules/core/module_catalog.gd',
+               'audio/audio_system.gd','scripts/depot/saloon_equipment.gd',
                'modules/tunnels/tunnel_section_16m.tscn',
                'modules/tunnel_connector/portal_geometry.gd']
     pending.extend('modules/stations/'+id+'/'+id+'.tscn' for id in EXTRA_STATIONS)
@@ -674,10 +688,6 @@ func _new_section() -> Node3D:
         forward_marker = next(item for item in markers['stops'] if item['track']==2 and item['direction_z']==1)
         native_stop = float(forward_marker['train_root_stop_z']) if 'train_root_stop_z' in forward_marker else float(forward_marker['nose_z'])+float(markers['consist_local_z'][0])
         stop = z_sum-native_stop
-        if id=='malinovka':
-            # Retain TZ97's 10 m head / approximately 14 m tail clearance.
-            stop = float(markers['boarding_z'][0])+10.0-float(markers['consist_local_z'][0])
-            native_stop = z_sum-stop
         reverse_marker = next(item for item in markers['stops'] if item['track']==1 and item['direction_z']==-1)
         native_reverse = float(reverse_marker['train_root_stop_z']) if 'train_root_stop_z' in reverse_marker else float(reverse_marker['nose_z'])-float(markers['consist_local_z'][0])
         # The consist is NOT rotated at terminals. The existing tail cab leads
@@ -692,7 +702,9 @@ func _new_section() -> Node3D:
                       'placement_yaw_degrees':180.0,'placement_origin_local':[x_sum,0,z_sum],
                       'active_native_track':2,'active_native_direction_z':1,
                       'entry_socket':'Track2North','exit_socket':'Track2South',
-                      'native_train_root_stop_z':native_stop}
+                      'native_train_root_stop_z':native_stop,
+                      'forward_head_local_z':z_sum-float(forward_marker['nose_z']),
+                      'reverse_head_local_z':z_sum-float(reverse_marker['nose_z'])}
     entry = depot['operation']['entry']
     upper = float(entry[2])-section
     first_root = upper-depot_span-float(datums['malinovka']['entry_local'][2])
@@ -833,3 +845,4 @@ def finalize():
 if __name__=='__main__':
     require(sys.argv[1:] == ['finalize'],'Use stage_route from the existing stage.py')
     finalize()
+

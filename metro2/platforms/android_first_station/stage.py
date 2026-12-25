@@ -219,22 +219,22 @@ func _mini_npc_contact(object: Object) -> void:
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=11400',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.114.0-Mini-Route-02"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=11500',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.115.0-Mini-Route-02"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     # The prepared station is referenced through JSON bindings only; Godot's
     # dependency scanner cannot discover that dynamic PackedScene path.
     # Explicitly package the compiled scene without its portable source/cache.
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"',
-                            'include_filter="*.json,*.bin,generated/stations/*/android.scn"')
+                            'include_filter="*.json,*.bin,*.ogg,*.mp3,*.wav,generated/stations/*/android.scn"')
     # Retain the full unmerged source in CI, not as a second station in APK.
     preset = re.sub(r'exclude_filter="([^"]*)"', lambda match:
         'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','station_requests/*','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/*.json']))+'"',preset)
     (TARGET/'export_presets.cfg').write_text(preset)
     (TARGET/'project.godot').write_text('''config_version=5
 [application]
-config/name="Minsk Metro 2 — Mini Route 01"
+config/name="Minsk Metro 2 — Mini Route 02"
 config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
 run/main_scene="res://platforms/android_first_station/main.tscn"
 run/max_fps=60
@@ -265,6 +265,7 @@ if __name__ == '__main__':
     except Exception as error:
         print('TZ92_STAGING_ERROR: '+str(error),file=sys.stderr,flush=True)
         raise
+
 
 
 

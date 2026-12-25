@@ -10,6 +10,7 @@ var assembled := false
 var failure := ""
 var _platform_view := Transform3D.IDENTITY
 var _platform_view_ready := false
+var _ride_vibration := 0.0
 
 func _ready() -> void:
     super._ready()
@@ -101,6 +102,7 @@ func _update_camera() -> void:
     if camera_mode=="walk":
         if is_instance_valid(line.host.player) and is_instance_valid(camera):
             camera.global_transform = line.host.player.eye.global_transform
+            _camera_vibration()
         return
     super._update_camera()
     if camera_mode=="platform" and is_instance_valid(_platform_station):
@@ -120,6 +122,7 @@ func _update_camera() -> void:
             camera.fov = 62.0
         else:
             camera.keep_aspect = Camera3D.KEEP_HEIGHT
+        _camera_vibration()
 
 func _zoom_view(ratio: float) -> void:
     # Cab zoom is configured once, not altered by pinch gestures in a trip.
@@ -139,3 +142,28 @@ func release_distant_platform_camera() -> void:
     # The existing streamer retains its station through retained_platform_station.
     if camera_mode=="platform": return
     super.release_distant_platform_camera()
+
+
+func _camera_vibration() -> void:
+    if not is_instance_valid(camera): return
+    var riding: bool=camera_mode in ["cabin","salon"] or (camera_mode=="walk" and is_instance_valid(line.host.player) and is_instance_valid(line.host.player.aboard))
+    var target: float=clampf((absf(speed)-0.15)/8.0,0.0,1.0) if riding else 0.0
+    _ride_vibration=lerpf(_ride_vibration,target,1.0-exp(-minf(get_process_delta_time(),.1)*5.0))
+    if not riding or _ride_vibration<.0001: return
+    var t: float=float(Time.get_ticks_msec())*.001
+    camera.translate_object_local(Vector3(sin(t*17.3)*.0008,sin(t*23.1)*.0012,0)*_ride_vibration)
+    camera.rotate_object_local(Vector3.FORWARD,sin(t*11.7)*.00045*_ride_vibration)
+
+func _physics_process(delta: float) -> void:
+    var stop: float=NAN
+    var before: float=distance
+    var automatic: Node=line.automatic if is_instance_valid(line) else null
+    if is_instance_valid(automatic) and line.host.route_role=="passenger" and automatic.phase==automatic.Phase.RUN and automatic.target>=0 and automatic.target<line.stations.size():
+        stop=float(line.stations[automatic.target].stop_z)
+    super._physics_process(delta)
+    if is_finite(stop) and (before-stop)*float(trip_direction)>=0.0 and (distance-stop)*float(trip_direction)<0.0:
+        # Same existing automatic stop datum; manual driving is never clamped.
+        distance=stop
+        speed=0.0
+        _place_consist()
+        _update_camera()

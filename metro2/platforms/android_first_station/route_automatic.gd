@@ -35,7 +35,7 @@ func _physics_process(delta: float) -> void:
 func boundary_departure_ready(index: int,travel_direction: int) -> bool:
     if index==service.line.stations.size()-1 and travel_direction>0: return true
     if index==0 and travel_direction<0:
-        return is_instance_valid(service.line.duty) and service.line.duty.can_depart()
+        return service.line.terminal_departure_ready()
     return false
 
 func _run_out(delta: float) -> void:
@@ -51,3 +51,4 @@ func _run_out(delta: float) -> void:
     _drive(demand,delta)
     if remaining<1.0 and absf(train.speed)<.05 and is_instance_valid(service.player.aboard):
         service.ui.notice("Граница Mini Route: скрытый перенос ожидает освобождения состава. Перенос с игроком на борту не выполняется.")
+

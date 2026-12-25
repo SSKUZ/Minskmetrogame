@@ -1,18 +1,8 @@
 extends Node
 ## Existing INFO controller and native recordings, fed by this route's real state.
-const Bank = preload("res://audio/audio_resources.gd")
-const Announcer = preload("res://audio/metro_announcer.gd")
-const Info = preload("res://audio/controllers/info_controller.gd")
+const AudioSystem = preload("res://audio/audio_system.gd")
 const Tracker = preload("res://audio/controllers/station_position_tracker.gd")
-class AudioPort extends Node:
-    var announcer: Node
-    var info: Node
-    var bank: RefCounted
-    var train_audio: Node
-    var effects: Node
-    var _last_speed := 0.0
-    var _motion_sampled := false
-var audio: AudioPort
+var audio: MetroAudioSystem
 var tracker: RefCounted
 var bank: RefCounted
 var owner_route: Node
@@ -23,24 +13,19 @@ var _boundary_next: Dictionary = {}
 var _button: Button
 
 func initialize_audio() -> bool:
+    get_viewport().audio_listener_enable_3d=true
     var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://audio/data/android_route_catalog.json"))
     _boundary_next = catalog.get("boundary_next_stations",{})
-    bank = Bank.new()
-    if not bank.configure(catalog): return false
-    audio = AudioPort.new()
+    audio = AudioSystem.new()
     add_child(audio)
-    audio.bank = bank
-    audio.announcer = Announcer.new()
-    audio.announcer.bank = bank
-    audio.add_child(audio.announcer)
-    audio.announcer.configure_routes(catalog.route_events)
-    audio.info = Info.new()
-    audio.add_child(audio.info)
-    audio.info.bind(audio.announcer)
+    if not audio.load_catalog("res://audio/data/android_route_catalog.json"):
+        audio.queue_free()
+        audio=null
+        return false
+    bank=audio.bank
+    audio.bind_game(owner_route.train,owner_route)
+    audio.set_meta("metro_audio_cars",owner_route.train.layout.cars)
     audio.info.set_mode("auto" if passenger_mode else "manual")
-    var notices: Array[String] = []
-    for id in catalog.service_notice_events: notices.append(str(id))
-    audio.info.configure_service_events(notices)
     tracker = Tracker.new()
     tracker.route_ids = owner_route.layout.station_module_ids
     var points: Array[Dictionary] = []
@@ -67,7 +52,7 @@ func _sync_info() -> void:
     if next_id.is_empty():
         next_id=str(_boundary_next.get(str(_state.station_id)+"|"+tracker.direction,""))
     audio.info.set_route_context(str(_state.station_id),next_id,tracker.direction,str(_state.visit_id))
-    var stopped: bool = bool(_state.at_station) and absf(train.speed)<0.05
+    var stopped: bool = (bool(_state.at_station) or train.layout.platform_selected) and absf(train.speed)<0.05
     var open: bool = float(train.door_system.openness)>=0.99
     var approaching: bool = float(_state.distance_m)>tracker.stop_radius_m and (train.distance-float(tracker.stations[tracker.active_index].position.z))*float(train.trip_direction)>=0.0 and absf(train.speed)>0.05
     audio.info.update_train_state(approaching,stopped,open,train.door_system.can_move())
@@ -101,16 +86,21 @@ func passenger_information() -> Dictionary:
                 found = true
                 break
         if not found: target = owner_route.stations.size()-1 if travel>0 else 0
+    target=clampi(target,0,owner_route.stations.size()-1)
     var record: Dictionary = owner_route.stations[target]
-    var stopped: bool = absf(train.distance-float(record.stop_z))<1.0 and absf(train.speed)<0.05
+    var stopped: bool = (absf(train.distance-float(record.stop_z))<1.0 or train.layout.platform_selected) and absf(train.speed)<0.05
     var location: String = "ДЕПО МАЛИНОВКА" if at_depot else "ПЕРЕГОН"
     for station in owner_route.stations:
         if train.distance>=float(station.low) and train.distance<=float(station.high):
             location = str(station.title)
             break
     var following: int = target+travel
-    return {"current_station":location,
-        "next_station":str(record.title) if not stopped else (str(owner_route.stations[following].title) if following>=0 and following<owner_route.stations.size() else "ГРАНИЦА УЧАСТКА"),
+    var to_depot: bool=travel<0 and (target==0 and stopped or train.distance>float(owner_route.stations[0].stop_z)+.8)
+    var next_index: int=following if stopped else target
+    var names: Dictionary={"malinovka":"Малінаўка","petrovshchina":"Пятроўшчына","mihalovo":"Міхалова","grushevka":"Грушаўка","institut_kultury":"Інстытут культуры","ploshchad_lenina":"Плошча Леніна","oktyabrskaya":"Кастрычніцкая"}
+    var next_id: String=str(owner_route.stations[next_index].module_id) if not to_depot and next_index>=0 and next_index<owner_route.stations.size() else ""
+    return {"next_station_id":next_id,"next_station_be":str(names.get(next_id,"")),"current_station":location,
+        "next_station":"ДЕПО МАЛИНОВКА" if to_depot else str(record.title) if not stopped else (str(owner_route.stations[following].title) if following>=0 and following<owner_route.stations.size() else "ГРАНИЦА УЧАСТКА"),
         "at_station":stopped}
 
 func press_info() -> String:
@@ -122,3 +112,4 @@ func press_info() -> String:
 
 func _exit_tree() -> void:
     if audio!=null and is_instance_valid(audio.announcer): audio.announcer.stop_all()
+

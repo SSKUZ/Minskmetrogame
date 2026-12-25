@@ -111,9 +111,7 @@ func set_listener_mode(mode: String) -> void:
 func _free_camera_mode() -> String:
     var camera: Camera3D=get_viewport().get_camera_3d()
     if camera==null or not is_instance_valid(_train) or not is_instance_valid(_game): return "platform"
-    var local: Vector3=_train.to_local(camera.global_position)
-    var bounds: AABB=_game.get("_train_bounds")
-    if not bounds.grow(0.25).has_point(local): return "platform"
+    if _distance_from_consist(camera.global_position)>0.25: return "platform"
     if is_instance_valid(_cab) and camera.global_position.distance_to(_cab.global_position)<4.0: return "cab"
     return "salon"
 
@@ -147,16 +145,30 @@ func _process(delta: float) -> void:
     effects.train_distance_gain=train_audio.distance_gain
     effects.refresh_gains()
     train_audio.duck_gain=move_toward(train_audio.duck_gain,0.65 if announcer.is_busy() else 1.0,delta*3.0)
-    var manager: Node=_world.get("passengers") as Node if is_instance_valid(_world) else null
+    var manager: Node=_world.get("crowd") as Node if is_instance_valid(_world) else null
+    if not is_instance_valid(manager) and is_instance_valid(_world) and not has_meta("metro_audio_cars"): manager=_world.get("passengers") as Node
     effects.observe_passengers(delta,manager,get_viewport().get_camera_3d())
 
 func _platform_distance_gain() -> float:
     var camera: Camera3D=get_viewport().get_camera_3d()
     if camera==null or not is_instance_valid(_train): return 0.0
-    var point: Vector3=_train.to_local(camera.global_position)
+    return 1.0/(1.0+pow(_distance_from_consist(camera.global_position)/28.0,2.0))
+
+func _distance_from_consist(world_point: Vector3) -> float:
+    var nearest: float=INF
+    for car in get_meta("metro_audio_cars",[]):
+        if not is_instance_valid(car): continue
+        var local: Vector3=car.to_local(world_point)
+        var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
+        var bounds: AABB=state.get("bounds",AABB())
+        if not bounds.has_volume(): continue
+        var closest:=Vector3(clampf(local.x,bounds.position.x,bounds.end.x),clampf(local.y,bounds.position.y,bounds.end.y),clampf(local.z,bounds.position.z,bounds.end.z))
+        nearest=minf(nearest,world_point.distance_to(car.to_global(closest)))
+    if is_finite(nearest): return nearest
+    var local: Vector3=_train.to_local(world_point)
     var bounds: AABB=_game.get("_train_bounds")
-    var closest: Vector3=Vector3(clampf(point.x,bounds.position.x,bounds.end.x),clampf(point.y,bounds.position.y,bounds.end.y),clampf(point.z,bounds.position.z,bounds.end.z))
-    return 1.0/(1.0+pow(point.distance_to(closest)/28.0,2.0))
+    var closest:=Vector3(clampf(local.x,bounds.position.x,bounds.end.x),clampf(local.y,bounds.position.y,bounds.end.y),clampf(local.z,bounds.position.z,bounds.end.z))
+    return world_point.distance_to(_train.to_global(closest))
 
 func _on_cab_control(id: String, phase: String) -> void:
     if phase=="release" or id in ["master","tractionUp","tractionDown","reverse","horn","volume"]: return
@@ -182,3 +194,4 @@ func _exit_tree() -> void:
     if is_instance_valid(announcer): announcer.stop_all()
     if is_instance_valid(train_audio): train_audio.stop_layers()
     if is_instance_valid(effects): effects.stop_all()
+

@@ -101,12 +101,12 @@ func _install_car(car: Node3D) -> void:
         var normal_z = float(location.normal_z)
         var panel_pos = Vector3(center_x,float(recipe.board_y_m),float(location.z))
         var casing := BoxMesh.new()
-        casing.size=Vector3(float(recipe.board_width_m)+0.055,0.21,0.065);casing.material=black
+        casing.size=Vector3(float(recipe.board_width_m)+0.055,0.21,0.065)*0.7;casing.material=black
         var board := MeshInstance3D.new();board.name="PassengerInformationCase"
         board.mesh=casing;board.position=panel_pos;board.layers=17;car.add_child(board)
         var face := MeshInstance3D.new();face.name="GreenPassengerTicker"
-        var quad := QuadMesh.new();quad.size=Vector2(float(recipe.board_width_m),0.155);quad.material=_material
-        face.mesh=quad;face.position=panel_pos+Vector3(0,0,normal_z*0.034)
+        var quad := QuadMesh.new();quad.size=Vector2(float(recipe.board_width_m),0.155)*0.7;quad.material=_material
+        face.mesh=quad;face.position=panel_pos+Vector3(0,0,normal_z*0.034*0.7)
         face.rotation.y=0.0 if normal_z>0.0 else PI;face.layers=17
         face.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;car.add_child(face);faces.append(face)
     var mount := Node3D.new()
@@ -168,8 +168,7 @@ func _process(delta: float) -> void:
     if _tick < 0.05: return
     _tick=0.0
     var information: Dictionary=_game.call("passenger_information")
-    var message := str(information.get("current_station","")) if bool(information.get("at_station",false)) else "НАСТУПНАЯ СТАНЦЫЯ — "+str(information.get("next_station","УРУЧЧА"))
-    if bool(information.get("at_station",false)): message="СТАНЦЫЯ — "+message
+    var message := "Наст. ст. "+str(information.get("next_station_be",""))
     if message != _message:
         _message=message
         _scroll=0.0
@@ -179,4 +178,5 @@ func _process(delta: float) -> void:
     var offset := fposmod(_scroll,_span)
     for i in range(_labels.size()): _labels[i].position.x=-offset+float(i)*_span
     _view.render_target_update_mode=SubViewport.UPDATE_ONCE
+
 

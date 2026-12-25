@@ -43,7 +43,7 @@ def stage(repository, target, modules=None):
             text = song.read_text()
             old = 'func _ready() -> void:\n'
             assert text.count(old)==1, 'PREPARED_BIRDSONG_SOURCE_CONFLICT'
-            if 'get_meta("metro_prepared_static",false)' not in text:
+            if 'get_node_or_null("QuietRobinAtNearestCarvedColumn")' not in text:
                 song.write_text(text.replace(old,old+'''    if get_meta("metro_prepared_static",false):
         _player=get_node("QuietRobinAtNearestCarvedColumn") as AudioStreamPlayer3D
         return
@@ -110,7 +110,7 @@ def prepared_scene(target, module_id='mihalovo'):
         reused = profile.get('prepared_resources',{})
         # Immutable artifact selected from a confirmed source build. Its saved
         # input identity stays intact; new NPC/navigation code never rebuilds it.
-        refresh = module_id in profile.get('convert_stations',[])
+        refresh = module_id in profile.get('convert_stations',[])+profile.get('patch_stations',[])
         if (not reused or refresh) and receipt.get('source_key')!=request['source_key']: return None
         if receipt.get('version')!=VERSION: return None
         if receipt.get('module_id')!=module_id or receipt.get('source_commit')!=config['source_commit']: return None
@@ -121,3 +121,4 @@ def prepared_scene(target, module_id='mihalovo'):
         return f'generated/stations/{module_id}/android.scn'
     except (OSError,ValueError,KeyError):
         return None
+

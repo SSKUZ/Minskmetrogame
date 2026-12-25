@@ -41,5 +41,35 @@
     "res://modules/stations/petrovshchina/operational_markers.json",
     "res://modules/stations/petrovshchina/tunnel_connections.json",
     "res://modules/stations/petrovshchina/art/station_layout.json"
+  ],
+  "patch_prepared": true,
+  "integration_revision": "TZ115",
+  "access_boundaries": [
+    {
+      "id": "developed_upper_landing_end",
+      "position": [
+        -5.7700000000000005,
+        6.7505,
+        -23.838
+      ],
+      "size": [
+        6.4,
+        2.5,
+        0.12
+      ]
+    },
+    {
+      "id": "developed_upper_landing_end",
+      "position": [
+        -5.37,
+        6.7505,
+        103.06199999999998
+      ],
+      "size": [
+        6.4,
+        2.5,
+        0.12
+      ]
+    }
   ]
 }

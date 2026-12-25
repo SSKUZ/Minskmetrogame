@@ -29,6 +29,7 @@ var platform_data: Dictionary = {}
 var tokens: Dictionary = {}
 var ready_for_service := false
 var _depot_releasing := false
+var _depot_loading := false
 
 func initialize(owner_host: Node3D) -> Dictionary:
     host = owner_host
@@ -160,7 +161,7 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         route_stop.set_meta("native_track",int(datum.active_native_track))
         route_stop.set_meta("native_direction_z",int(datum.active_native_direction_z))
         node.get_node("Connections").add_child(route_stop)
-        stations[index].stop_z = float(stations[index].root_z)+float(datum.reverse_stop_local_z) if is_instance_valid(train) and train.trip_direction<0 else route_stop.global_position.z
+        stations[index].stop_z = reference_stop(stations[index],int(train.trip_direction) if is_instance_valid(train) else 1)
         var route_entry := node.get_node("Connections/"+str(datum.entry_socket)) as Node3D
         var route_exit := node.get_node("Connections/"+str(datum.exit_socket)) as Node3D
         if route_entry.global_position.z<=route_exit.global_position.z or absf(route_stop.global_position.x-0.992)>0.001:
@@ -222,7 +223,9 @@ func _station_unloading(index: int, station: Node3D) -> void:
 func select_platform(index: int) -> bool:
     if not platform_data.has(index) or not is_instance_valid(train): return false
     var nav: RefCounted = platform_data[index].navigation
-    return train.layout.select_platform(nav.platform_area,nav.height,nav)>=16
+    var count: int=train.layout.select_platform(nav.platform_area,nav.height,nav)
+    train.layout.platform_selected=count>0
+    return count>0
 
 func station_at_point(point: Vector3) -> Node3D:
     for index in platform_data:
@@ -257,10 +260,11 @@ func doorways_clear() -> bool:
 func _physics_process(_delta: float) -> void:
     if not ready_for_service or not is_instance_valid(train): return
     train.layout.platform_selected = false
-    for record in stations:
-        if absf(train.distance-float(record.stop_z))<1.5 and absf(train.speed)<0.05:
-            select_platform(int(record.index))
-            break
+    if absf(train.speed)<0.05:
+        # Actual open-door overlap, including a slightly early/late manual stop.
+        for record in stations:
+            if train.distance+train._train_bounds.end.z<float(record.low) or train.distance+train._train_bounds.position.z>float(record.high): continue
+            if select_platform(int(record.index)): break
     if train.layout.platform_selected:
         var side: int = 0
         for door in train.layout.doors:
@@ -271,13 +275,16 @@ func _physics_process(_delta: float) -> void:
     elif absf(train.speed)>0.05:
         train.door_system.request_close()
     host.walking.update_doors(host)
+    _update_malinovka_edge_access()
 
 func _process(_delta: float) -> void:
     if not ready_for_service or not is_instance_valid(train): return
     var viewer := get_viewport().get_camera_3d()
     var depot_hidden: bool = viewer!=null and viewer.global_position.z+viewer.far< -32.0
     var player_clear: bool = not is_instance_valid(host.player) or not host.player.active or host.player.global_position.z< -32.0
-    var depot_needed: bool=is_instance_valid(duty) and (duty.active or (is_instance_valid(gameplay) and int(train.trip_direction)<0 and gameplay.automatic.target==0))
+    var depot_needed: bool=is_instance_valid(gameplay) and int(train.trip_direction)<0 and ((gameplay.automatic.target<=0 and train.distance>=float(stations[0].low)-float(layout.streaming.prefetch_min_m)) or train.distance>float(stations[0].stop_z))
+    if depot_needed and not tokens.has("depot_malinovka") and not _depot_loading:
+        ensure_depot()
     if not depot_needed and depot_hidden and player_clear and not _depot_releasing and tokens.has("depot_malinovka") and train.distance+train._train_bounds.end.z<float(layout.depot_tunnel_upper_z):
         _depot_releasing = true
         var token: String = tokens.depot_malinovka
@@ -364,7 +371,7 @@ func bind_trip_direction(direction: int) -> void:
     if direction not in [-1,1]: return
     for record in stations:
         var datum: Dictionary = layout.station_datums[str(record.module_id)]
-        record.stop_z = float(record.root_z)+float(datum.stop_local_z if direction>0 else datum.reverse_stop_local_z)
+        record.stop_z = reference_stop(record,direction)
     if is_instance_valid(train): train.trip_direction = direction
 
 func _start_service_if_ready() -> void:
@@ -404,3 +411,77 @@ func connect_passengers() -> bool:
         await crowd.add_platform(stations[int(index)],platform_data[index].node)
         if not crowd.platform_ready(int(index)): return false
     return true
+
+
+func reference_stop(record: Dictionary,direction: int) -> float:
+    var datum: Dictionary=layout.station_datums[str(record.module_id)]
+    if is_instance_valid(train) and train.assembled and datum.has("forward_head_local_z"):
+        var head: float=float(train._train_bounds.position.z) if direction>0 else float(train._train_bounds.end.z)
+        return float(record.root_z)+float(datum.forward_head_local_z if direction>0 else datum.reverse_head_local_z)-head
+    return float(record.root_z)+float(datum.stop_local_z if direction>0 else datum.reverse_stop_local_z)
+
+func ensure_depot() -> void:
+    if _depot_loading or tokens.has("depot_malinovka"): return
+    _depot_loading=true
+    var loaded: Dictionary=await loader.load_module("depot_malinovka",self,"scene")
+    if loaded.get("ready",false): tokens.depot_malinovka=str(loaded.release.owner_token)
+    else: host.notice("Не готово депо Малиновка: "+str(loaded.get("error","")))
+    _depot_loading=false
+
+func terminal_departure_ready() -> bool:
+    return is_instance_valid(crowd) and crowd.terminal_clear() and tokens.has("depot_malinovka")
+
+func _update_malinovka_edge_access() -> void:
+    if not platform_data.has(0): return
+    var root: Node3D=platform_data[0].node
+    var shapes: Array=root.get_meta("metro_edge_guard_shapes",[])
+    if not root.has_meta("metro_edge_guard_shapes"):
+        for hit in root.find_children("*","CollisionShape3D",true,false):
+            if hit.has_meta("metro_platform_edge_guard"): shapes.append(hit)
+        root.set_meta("metro_edge_guard_shapes",shapes)
+    for hit in shapes:
+        if not is_instance_valid(hit): continue
+        var description: Dictionary=hit.get_meta("metro_platform_edge_guard")
+        var bounds:=AABB(Walking.v(description.position),Walking.v(description.size))
+        var gaps: Array[Vector2]=[]
+        var key: String=""
+        if absf(train.speed)<.05 and train.layout.platform_selected:
+            for door in train.layout.doors:
+                if not train.layout.usable(door): continue
+                var point: Vector3=root.to_local(door.marker.global_position)
+                if absf(point.x-bounds.get_center().x)>.80 or point.z<bounds.position.z or point.z>bounds.end.z: continue
+                var half: float=.73*absf((root.global_basis.inverse()*door.car.global_basis.z).z)
+                gaps.append(Vector2(point.z-half,point.z+half))
+                key+=str(door.id)+":"+str(snappedf(point.z,.001))+";"
+        if str(hit.get_meta("metro_edge_aperture_key","uninitialized"))==key: continue
+        hit.set_meta("metro_edge_aperture_key",key)
+        call_deferred("_apply_edge_apertures",root,hit,bounds,gaps)
+
+func _apply_edge_apertures(root: Node3D,hit: CollisionShape3D,bounds: AABB,gaps: Array[Vector2]) -> void:
+    if not is_instance_valid(root) or not is_instance_valid(hit): return
+    var previous: Node=hit.get_meta("metro_edge_aperture_body",null)
+    if is_instance_valid(previous): previous.free()
+    if gaps.is_empty():
+        hit.disabled=false
+        if hit.has_meta("metro_edge_aperture_body"): hit.remove_meta("metro_edge_aperture_body")
+        return
+    var ranges: Array[Vector2]=[Vector2(bounds.position.z,bounds.end.z)]
+    for gap in gaps:
+        var remaining: Array[Vector2]=[]
+        for interval in ranges:
+            if gap.y<=interval.x or gap.x>=interval.y: remaining.append(interval);continue
+            if gap.x>interval.x: remaining.append(Vector2(interval.x,minf(gap.x,interval.y)))
+            if gap.y<interval.y: remaining.append(Vector2(maxf(gap.y,interval.x),interval.y))
+        ranges=remaining
+    var body:=StaticBody3D.new()
+    body.name="ExistingPlatformEdgeOutsideOpenDoors"
+    body.collision_layer=Walking.WORLD;body.collision_mask=0
+    for interval in ranges:
+        if interval.y-interval.x<.01: continue
+        var shape:=BoxShape3D.new();shape.size=Vector3(bounds.size.x,bounds.size.y,interval.y-interval.x)
+        var part:=CollisionShape3D.new();part.shape=shape
+        part.position=Vector3(bounds.get_center().x,bounds.get_center().y,(interval.x+interval.y)*.5)
+        body.add_child(part)
+    root.add_child(body)
+    hit.disabled=true
+    hit.set_meta("metro_edge_aperture_body",body)

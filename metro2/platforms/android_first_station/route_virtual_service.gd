@@ -26,7 +26,7 @@ func _audio_quiet(train: Node3D) -> bool:
 func _activate(data: Dictionary,slot: Dictionary,index: int,candidate: Dictionary) -> bool:
     var depot_start: bool=bool(candidate.get("initial_depot",false)) and not _initial_depot_used
     # Only the first passenger arrival uses depot coordinates without loading
-    # its visual/physical module. The terminal duty's depot gate is unchanged.
+    # its visual/physical module. Regular terminal departures retain depot readiness.
     var centre: float = float(_policy.track_x[str(candidate.direction)])
     for tunnel in service.line.tunnels:
         if is_equal_approx(tunnel.center_x,centre): continue
@@ -74,7 +74,5 @@ func terminal_ready(visit: int, train: Node3D=null) -> bool:
     return super.terminal_ready(visit,train)
 
 func traffic_remaining(actor: Node3D,travel_direction: int) -> float:
-    var duty: Node=service.line.duty
-    if is_instance_valid(duty) and duty.active and not duty.can_depart() and travel_direction<0:
-        return 0.0
     return super.traffic_remaining(actor,travel_direction)
+

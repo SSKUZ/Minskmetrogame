@@ -49,5 +49,8 @@
     "res://modules/stations/mihalovo/art/station_layout.json",
     "res://modules/stations/mihalovo/art/wayfinding_source.json"
   ],
-  "bake_navigation": true
+  "bake_navigation": true,
+  "patch_prepared": true,
+  "integration_revision": "TZ115",
+  "access_boundaries": []
 }

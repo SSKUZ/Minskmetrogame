@@ -265,5 +265,61 @@
       ]
     }
   ],
-  "bake_navigation": true
+  "bake_navigation": true,
+  "patch_prepared": true,
+  "integration_revision": "TZ115",
+  "access_boundaries": [
+    {
+      "id": "developed_side_exit_end",
+      "position": [
+        -17.37,
+        6.6305,
+        -19.876
+      ],
+      "size": [
+        0.12,
+        2.5,
+        4.8
+      ]
+    },
+    {
+      "id": "developed_side_exit_end",
+      "position": [
+        6.63,
+        6.6305,
+        -19.876
+      ],
+      "size": [
+        0.12,
+        2.5,
+        4.8
+      ]
+    },
+    {
+      "id": "developed_side_exit_end",
+      "position": [
+        -17.37,
+        6.6305,
+        99.10000000000001
+      ],
+      "size": [
+        0.12,
+        2.5,
+        4.8
+      ]
+    },
+    {
+      "id": "developed_side_exit_end",
+      "position": [
+        6.63,
+        6.6305,
+        99.10000000000001
+      ],
+      "size": [
+        0.12,
+        2.5,
+        4.8
+      ]
+    }
+  ]
 }

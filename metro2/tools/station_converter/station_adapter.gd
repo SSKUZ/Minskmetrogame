@@ -173,3 +173,157 @@ func freeze(root: Node3D, config: Dictionary) -> void:
             node.set_meta("metro_prepared_static",true)
         if script.resource_path in config.get("construction_scripts",[]):
             node.set_script(null)
+
+
+func patch_prepared(root: Node3D,config: Dictionary) -> Dictionary:
+    # Patch retained physics/runtime resources; never re-run geometry construction
+    # or mesh batching over an already converted station.
+    var data: Dictionary=(root.get_meta("metro_walk_lite_data",{}) as Dictionary).duplicate(true)
+    if data.is_empty() or not Walk.verify_floor(data): return {"ready":false,"error":"PREPARED_WALK_DATA_MISSING"}
+    var inverse: Transform3D=root.global_transform.affine_inverse()
+    var old_ramps: Array[AABB]=[]
+    for body in root.find_children("*","StaticBody3D",true,false):
+        if not body.has_meta("prepared_stair_flight"): continue
+        for hit in body.get_children():
+            if hit is CollisionShape3D and hit.shape is BoxShape3D:
+                old_ramps.append(inverse*hit.global_transform*AABB(-hit.shape.size*.5,hit.shape.size))
+        body.get_parent().remove_child(body)
+        body.free()
+    var kept: Array=[]
+    var central:=AABB(Vector3(-8.40,1.34,34.0),Vector3(6.10,1.60,13.4))
+    for record in data.records:
+        var bounds:=AABB(Walk.v(record.bounds[0]),Walk.v(record.bounds[1]))
+        var obsolete: bool=bool(record.get("prepared_stair_flight",false)) or bool(record.get("tz115_access_limit",false))
+        for ramp in old_ramps:
+            if bounds.position.distance_to(ramp.position)<.01 and bounds.size.distance_to(ramp.size)<.01: obsolete=true;break
+        if obsolete: continue
+        if str(config.module_id)=="mihalovo" and not record.get("native_active",false) and record.kind=="box" and central.intersects(bounds):
+            var label: String=str(record.get("label",""))
+            # Composite render bounds and old navigation envelopes are not
+            # solid walls. Native shaft/walls/columns and small trim stay intact.
+            if label.contains("vaultsections") or label=="prepared_navigation_obstacle" or (bounds.size.x>2.65 and bounds.size.z>3.0 and bounds.size.y>1.5): continue
+        kept.append(record)
+    data.records=kept
+    var result: Dictionary=Stairs.apply(root,_prepared_flights(config),data,48.0)
+    if not result.get("ready",false): return result
+    for old in root.find_children("*","StaticBody3D",true,false):
+        if old.get_meta("tz115_access_limit",false):
+            old.get_parent().remove_child(old);old.free()
+    for boundary in config.get("access_boundaries",[]):
+        var body:=StaticBody3D.new()
+        body.name="DevelopedPassengerAreaLimit"
+        body.set_meta("tz115_access_limit",true)
+        body.position=Walk.v(boundary.position)
+        body.collision_layer=Walk.WORLD
+        body.collision_mask=0
+        body.set_meta("portable_collision",boundary)
+        var shape:=BoxShape3D.new();shape.size=Walk.v(boundary.size)
+        var hit:=CollisionShape3D.new();hit.shape=shape;body.add_child(hit);root.add_child(body)
+        var pose:=Transform3D(Basis.IDENTITY,body.position)
+        var record: Dictionary=Walk.box_record(AABB(-shape.size*.5,shape.size),pose,"existing_physical_box")
+        var bounds: AABB=pose*AABB(-shape.size*.5,shape.size)
+        record["bounds"]=[Walk.array3(bounds.position),Walk.array3(bounds.size)]
+        record["native_active"]=true
+        record["tz115_access_limit"]=true
+        data.records.append(record)
+    if str(config.module_id)=="malinovka":
+        _prepare_edge_guards(root,data)
+        _restore_birdsong(root)
+    if str(config.module_id)=="institut_kultury" and not root.get_meta("tz115_direction_signs_swapped",false):
+        _swap_direction_finishes(root)
+        root.set_meta("tz115_direction_signs_swapped",true)
+    if config.get("bake_navigation",false):
+        var obstacles: Array=[]
+        var floor_y: float=float(data.navigation.height)
+        for record in data.records:
+            if record.kind=="native_static" and not record.get("convex",false): continue
+            var bounds:=AABB(Walk.v(record.bounds[0]),Walk.v(record.bounds[1]))
+            if bounds.end.y<=floor_y+.16 or bounds.position.y>=floor_y+1.6: continue
+            if bounds.size.x<.12 or bounds.size.z<.12: continue
+            obstacles.append([bounds.position.x,bounds.position.z,bounds.size.x,bounds.size.z])
+        data.navigation.obstacles=obstacles
+    root.set_meta("metro_walk_lite_data",data)
+    return {"ready":true,"stairs":result.flights}
+
+func _prepared_flights(config: Dictionary) -> Array:
+    if not config.has("stair_layout"): return config.get("stair_flights",[])
+    var layout: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(config.stair_layout))
+    var datum: Dictionary=config.stair_datum
+    if layout.has("stair_geometry"):
+        return Stairs.from_layout(layout,Vector3(float(datum.x),float(datum.y),0),str(config.tread_body_pattern))
+    var normalized: Dictionary={"stair_geometry":{"steps":layout.stairs_per_end,"run_m":layout.stair_run_m,"rise_m":layout.stair_rise_m,"landing_m":layout.stair_landing_m,"width_m":layout.stair_width_m},"stairs":[]}
+    var flights: Array=[]
+    for index in range(layout.stairs.size()):
+        var stair: Dictionary=layout.stairs[index].duplicate(true)
+        stair.id=str(index)
+        normalized.stairs=[stair]
+        flights.append_array(Stairs.from_layout(normalized,Vector3(float(datum.x)+float(stair.get("centre_offset_x_m",0)),float(datum.y),0),str(config.tread_body_pattern)))
+    return flights
+
+func _restore_birdsong(root: Node3D) -> void:
+    var bird: Node3D=root.get_node_or_null("SixCarvedColumnRobinSong") as Node3D
+    if bird==null:
+        bird=Node3D.new();bird.name="SixCarvedColumnRobinSong"
+        bird.set_script(load("res://modules/stations/malinovka/column_birdsong.gd"))
+        root.add_child(bird)
+    var layout: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://modules/stations/malinovka/art/station_layout.json"))
+    var columns: Array[Vector3]=[]
+    for row in layout.column_rows_relative_x_m:
+        for z in layout.carved_column_z_m: columns.append(Vector3(-5.37+float(row),2.6805,float(z)))
+    bird.set("columns",columns)
+    bird.set_meta("metro_prepared_static",true)
+    var state: Dictionary=root.get_meta("prepared_runtime_state",{})
+    state["SixCarvedColumnRobinSong"]={"columns":columns}
+    root.set_meta("prepared_runtime_state",state)
+
+func _swap_direction_finishes(root: Node3D) -> void:
+    for node in root.find_children("*","GeometryInstance3D",true,false):
+        var mesh: Mesh=node.mesh if node is MeshInstance3D else (node.multimesh.mesh if node is MultiMeshInstance3D and node.multimesh!=null else null)
+        if mesh==null: continue
+        for surface in range(mesh.get_surface_count()):
+            var paint: Material=node.get_active_material(surface) if node is MeshInstance3D else (node.material_override if node.material_override!=null else mesh.surface_get_material(surface))
+            if not paint is StandardMaterial3D or paint.albedo_texture==null: continue
+            var name: String=paint.albedo_texture.resource_path.get_file()
+            if name not in ["wall_route_track1.svg","wall_route_track2.svg"]: continue
+            var replacement: StandardMaterial3D=paint.duplicate() as StandardMaterial3D
+            replacement.albedo_texture=load("res://modules/stations/institut_kultury/art/"+("wall_route_track2.svg" if name=="wall_route_track1.svg" else "wall_route_track1.svg"))
+            if node.material_override!=null:
+                node.material_override=replacement
+                break
+            elif node is MeshInstance3D: node.set_surface_override_material(surface,replacement)
+            else:
+                node.multimesh=node.multimesh.duplicate()
+                node.multimesh.mesh=mesh.duplicate()
+                node.multimesh.mesh.surface_set_material(surface,replacement)
+                mesh=node.multimesh.mesh
+
+func _prepare_edge_guards(root: Node3D,data: Dictionary) -> void:
+    var area: Array=data.navigation.area
+    var edges: Array[float]=[float(area[0]),float(area[0])+float(area[2])]
+    var floor_y: float=float(data.navigation.height)
+    var inverse: Transform3D=root.global_transform.affine_inverse()
+    # Retain edge protection, but identify thin existing invisible edge guards
+    # so runtime can open only the real door-width intervals, at the actual stop.
+    for body in root.find_children("*","StaticBody3D",true,false):
+        for hit in body.get_children():
+            if not hit is CollisionShape3D or hit.disabled or not hit.shape is BoxShape3D: continue
+            var bounds: AABB=inverse*hit.global_transform*AABB(-hit.shape.size*.5,hit.shape.size)
+            if bounds.size.x>.32 or bounds.size.z<20.0 or bounds.size.y<.45: continue
+            if bounds.position.y>floor_y+.18 or bounds.end.y<floor_y+.5: continue
+            if minf(absf(bounds.get_center().x-edges[0]),absf(bounds.get_center().x-edges[1]))>.25: continue
+            hit.set_meta("metro_platform_edge_guard",{"position":Walk.array3(bounds.position),"size":Walk.array3(bounds.size)})
+    # The same guard can originate in the bounded walking table rather than in
+    # a native source body. Materialize it once, never as a duplicated full wall.
+    var kept: Array=[]
+    for record in data.records:
+        var bounds:=AABB(Walk.v(record.bounds[0]),Walk.v(record.bounds[1]))
+        var edge: bool=record.kind=="box" and not record.get("native_active",false) and bounds.size.x<=.32 and bounds.size.z>=20.0 and bounds.size.y>=.45 and bounds.position.y<=floor_y+.18 and bounds.end.y>=floor_y+.5 and minf(absf(bounds.get_center().x-edges[0]),absf(bounds.get_center().x-edges[1]))<=.25
+        if edge:
+            var body:=StaticBody3D.new();body.name="PreparedPlatformEdgeGuard"
+            body.collision_layer=Walk.WORLD;body.collision_mask=0
+            var shape:=BoxShape3D.new();shape.size=bounds.size
+            var hit:=CollisionShape3D.new();hit.shape=shape;hit.position=bounds.get_center()
+            hit.set_meta("metro_platform_edge_guard",{"position":Walk.array3(bounds.position),"size":Walk.array3(bounds.size)})
+            body.add_child(hit);root.add_child(body)
+        else: kept.append(record)
+    data.records=kept

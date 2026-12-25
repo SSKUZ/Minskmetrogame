@@ -618,5 +618,35 @@
       ]
     }
   ],
-  "bake_navigation": true
+  "bake_navigation": true,
+  "patch_prepared": true,
+  "integration_revision": "TZ115",
+  "access_boundaries": [
+    {
+      "id": "upper_side_fare_gates",
+      "position": [
+        -13.32,
+        7.2305,
+        -24.0
+      ],
+      "size": [
+        0.12,
+        2.5,
+        4.1
+      ]
+    },
+    {
+      "id": "upper_side_fare_gates",
+      "position": [
+        2.58,
+        7.2305,
+        -24.0
+      ],
+      "size": [
+        0.12,
+        2.5,
+        4.1
+      ]
+    }
+  ]
 }

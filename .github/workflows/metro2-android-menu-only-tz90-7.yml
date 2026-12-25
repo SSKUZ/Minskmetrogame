@@ -1,9 +1,9 @@
-name: Metro2 Android Mini Route 02 TZ114
+name: Metro2 Android Mini Route 02 TZ115
 on:
   workflow_dispatch:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/mini-route-02-tz114'
+      - 'Feature/metro2-auto/integration/mini-route-02-tz115'
     paths:
       - '.github/workflows/metro2-android-menu-only-tz90-7.yml'
 permissions:
@@ -70,11 +70,11 @@ jobs:
           set -euo pipefail
           mkdir -p build/android
           python3 metro2/platforms/android_first_station/stage.py 2>&1 | tee build/android/stage.log
-      - name: Restore the three prepared stations from the accepted Mini Route build
+      - name: Restore all seven prepared stations from the accepted TZ114 build
         uses: actions/download-artifact@v4
         with:
-          name: Mini-Route-01-prepared-stations-11a910e920ae0d2d57ebdc8b1301aa486cdb0f88
-          run-id: 50019706261
+          name: Mini-Route-02-prepared-stations-0a2c849189d11ca4d9bf216524c70c30d4f4e1a8
+          run-id: 51674979594
           github-token: ${{ github.token }}
           path: build/tz92/generated/stations
       - uses: actions/setup-java@v4
@@ -125,9 +125,9 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri ffmpeg
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then cat build/android/tunnel-resources.log; exit 1; fi
-          # Compile only the five new/changed modules through the existing compiler.
-          # The two unchanged station artifacts remain byte-for-byte cached.
-          for station in mihalovo grushevka institut_kultury ploshchad_lenina oktyabrskaya; do
+          # Retain all seven mesh banks; patch only the requested physics, signs
+          # and functional sources with the existing station resource compiler.
+          for station in malinovka petrovshchina mihalovo grushevka institut_kultury ploshchad_lenina oktyabrskaya; do
             cp "build/tz92/station_requests/$station.json" build/tz92/station_conversion.json
             LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > "build/android/station-$station.log" 2>&1 || { cat "build/android/station-$station.log"; exit 1; }
           done
@@ -145,15 +145,15 @@ jobs:
       - name: Export one signed native ARM64 Mini Route APK
         run: |
           set -euo pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
+          Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --export-debug Android "$GITHUB_WORKSPACE/build/android/MinskMetro2-Mini-Route-02-TZ115-ARM64.apk" > build/android/export.log 2>&1 || { cat build/android/export.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/export.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk
-          test "$(stat -c%s build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
-          sha256sum build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk > build/android/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/android/MinskMetro2-Mini-Route-02-TZ115-ARM64.apk
+          test "$(stat -c%s build/android/MinskMetro2-Mini-Route-02-TZ115-ARM64.apk)" -le 996147200 || { echo "APK exceeds 950 MiB; no required modules were silently removed"; exit 1; }
+          sha256sum build/android/MinskMetro2-Mini-Route-02-TZ115-ARM64.apk > build/android/SHA256SUMS.txt
       - name: Publish freshly packaged APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MinskMetro2-Mini-Route-02-TZ114-ARM64
+          name: MinskMetro2-Mini-Route-02-TZ115-ARM64
           path: |
             build/android/*.apk
             build/android/SHA256SUMS.txt
@@ -167,14 +167,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="mini-route-02-tz114-android-${GITHUB_SHA:0:12}"
+          tag="mini-route-02-tz115-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
-            "build/android/MinskMetro2-Mini-Route-02-TZ114-ARM64.apk" \
+            "build/android/MinskMetro2-Mini-Route-02-TZ115-ARM64.apk" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Minsk Metro 2 — Mini Route 02 TZ114 (${GITHUB_SHA:0:12})" \
-            --notes "ТЗ114: семь станций от Малиновки до Октябрьской; доработанные материалы и точные коллизии Михалово; пять модулей подготовлены штатным преобразователем. Сохранены V106, NPC, дежурная, обе кабины и информационные объявления. Работоспособность проверяет пользователь." \
+            --title "Minsk Metro 2 — Mini Route 02 TZ115 (${GITHUB_SHA:0:12})" \
+            --notes "ТЗ115: 12 адресных исправлений игровой версии на семи станциях. Геометрия и оформление сохранены; обновлены коллизии, звуки, табло и маршрутные привязки. Без локальных сборок и игрового тестирования Work. Работоспособность проверяет пользователь." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
@@ -183,6 +183,7 @@ jobs:
           name: MinskMetro2-Mini-Route-01-logs-${{ github.sha }}
           path: build/android/*.log
           if-no-files-found: warn
+
 
 
 

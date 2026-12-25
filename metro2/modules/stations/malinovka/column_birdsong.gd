@@ -1,12 +1,11 @@
 extends Node3D
 ## One quiet mono loop follows only the nearest carved column.
 ## Camera/driver/passenger ears share the current viewport listener position.
-var columns: Array[Vector3]=[]
+@export var columns: Array[Vector3]=[]
 var _player: AudioStreamPlayer3D
 var _selected := -1
 var _tick := 0.0
-# Reachable from the walking side of the carved-column collider, not only
-# inside the narrow strip between its relief and the character capsule.
+# Preserve the existing walking-side activation distances and spatial fade.
 const ENTER_M := 1.60
 const EXIT_M := 2.10
 const LEVEL_DB := -25.0
@@ -15,11 +14,16 @@ func _ready() -> void:
     # Prepared scenes retain the spatial node, but restore the original stream
     # here rather than relying on the converter's transient duplicated player.
     _player=get_node_or_null("QuietRobinAtNearestCarvedColumn") as AudioStreamPlayer3D
-    if not get_meta("metro_prepared_static",false) and _player==null:
+    if _player==null:
         _player=AudioStreamPlayer3D.new()
         _player.name="QuietRobinAtNearestCarvedColumn"
         add_child(_player)
-    if _player==null: return
+    process_mode=Node.PROCESS_MODE_PAUSABLE
+    if columns.is_empty():
+        var layout: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://modules/stations/malinovka/art/station_layout.json"))
+        for row in layout.column_rows_relative_x_m:
+            for z in layout.carved_column_z_m:
+                columns.append(Vector3(-5.37+float(row),1.1805+1.50,float(z)))
     var stream=preload("res://modules/stations/malinovka/audio/robin-near-column.ogg").duplicate() as AudioStreamOggVorbis
     stream.loop=true
     _player.stream=stream
@@ -60,3 +64,4 @@ func _process(delta: float) -> void:
     var target=LEVEL_DB if active else -65.0
     _player.volume_db=move_toward(_player.volume_db,target,step*90.0)
     if not active and _player.volume_db<=-64.0 and _player.playing:_player.stop()
+

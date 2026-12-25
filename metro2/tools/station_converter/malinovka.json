@@ -48,5 +48,35 @@
     "res://modules/stations/malinovka/operational_markers.json",
     "res://modules/stations/malinovka/tunnel_connections.json",
     "res://modules/stations/malinovka/art/station_layout.json"
+  ],
+  "patch_prepared": true,
+  "integration_revision": "TZ115",
+  "access_boundaries": [
+    {
+      "id": "fare_gate_limit",
+      "position": [
+        -5.47,
+        6.7505,
+        -26.038
+      ],
+      "size": [
+        5.8,
+        2.5,
+        0.12
+      ]
+    },
+    {
+      "id": "fare_gate_limit",
+      "position": [
+        -5.37,
+        6.7505,
+        105.26199999999999
+      ],
+      "size": [
+        5.8,
+        2.5,
+        0.12
+      ]
+    }
   ]
 }
