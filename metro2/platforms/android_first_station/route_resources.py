@@ -744,9 +744,9 @@ func _new_section() -> Node3D:
          'destination':str(temporary),'index':str(target/'modules/line/prebuilt/tunnels.json')})
     from station_conversion import stage as stage_station_conversion
     stage_station_conversion(repository,target,STATIONS if PROFILE else ['mihalovo'])
-    make_registry(target)
+    make_registry(target,native_stage=True)
 
-def make_registry(target):
+def make_registry(target,native_stage=False):
     current = os.environ['GITHUB_SHA']
     sources = {'android':{'commit':current},'v106':{'commit':'5f38d0966e6a0f5efb87a7f120d6f3ef4164df20'},
                'malinovka':{'commit':'7da95421ec5a6da8ba925c27b4bedffffc3d4e06'},
@@ -769,6 +769,11 @@ def make_registry(target):
     for station_id in STATIONS:
         prepared = prepared_scene(target,station_id)
         if prepared: specs[station_id] = (station_id,prepared)
+    if not native_stage and PROFILE.get('train_variant','original')=='optimized':
+        from train_integration import selected_scene
+        scene=selected_scene(target)
+        sources['v106_optimized']={'commit':current}
+        specs['v106']=('v106_optimized',scene)
     pins = {'format':'metro2.integration.version-contracts','sources':sources,'modules':{},'shared_file_owners':{}}
     for id,(source,scene) in specs.items():
         pins['modules'][id] = {'source':source,'scene':'res://'+scene,'paths':['metro2/'+str(Path(scene).parent)],'requires':[],'status':'scoped_android_composition'}
@@ -839,7 +844,7 @@ def finalize():
         from station_conversion import prepared_scene
         for station_id in PROFILE['station_module_ids']:
             require(prepared_scene(TARGET,station_id),'REQUIRED_PREPARED_STATION_MISSING: '+station_id)
-    make_registry(TARGET)
+    make_registry(TARGET,native_stage=True)
     print('TZ96_NATIVE_ROUTE_RESOURCES_READY: local archives; no HTTP/gameplay launch')
 
 if __name__=='__main__':

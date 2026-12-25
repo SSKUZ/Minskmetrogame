@@ -79,11 +79,11 @@
     }
   },
   "prepared_resources": {
-    "run_id": 51674979594,
-    "source_commit": "0a2c849189d11ca4d9bf216524c70c30d4f4e1a8",
-    "artifact": "Mini-Route-02-prepared-stations-0a2c849189d11ca4d9bf216524c70c30d4f4e1a8"
+    "run_id": 51782280255,
+    "source_commit": "bdff1e610267c896935da9f5136514bca4b94776",
+    "artifact": "Mini-Route-02-prepared-stations-bdff1e610267c896935da9f5136514bca4b94776"
   },
-  "version": "TZ115",
+  "version": "V106-Optimized",
   "mihalovo_finish_from_integration": true,
   "restore_column_birdsong": true,
   "boundary_next_station": {
@@ -92,13 +92,19 @@
     "next_id": "ploshchad_pobedy",
     "event_id": "voice_1_002"
   },
-  "patch_stations": [
-    "malinovka",
-    "petrovshchina",
-    "mihalovo",
-    "grushevka",
-    "institut_kultury",
-    "ploshchad_lenina",
-    "oktyabrskaya"
-  ]
+  "patch_stations": [],
+  "train_variant": "optimized",
+  "train_preparation": {
+    "module_id": "v106_optimized",
+    "game_source_commit": "bdff1e610267c896935da9f5136514bca4b94776",
+    "native_train_source_commit": "5f38d0966e6a0f5efb87a7f120d6f3ef4164df20",
+    "game_train_overlay_commit": "bdff1e610267c896935da9f5136514bca4b94776",
+    "converter_source_commit": "3d51b4f8cb5ef9da3f426de1d407fcaef09ddb8c",
+    "original_scene": "res://platforms/android_first_station/route_train.tscn",
+    "previous_apk": "https://github.com/SSKUZ/Minskmetrogame/releases/download/mini-route-02-tz115-android-bdff1e610267/MinskMetro2-Mini-Route-02-TZ115-ARM64.apk",
+    "rollback": {
+      "train_variant": "original",
+      "full_game_commit": "bdff1e610267c896935da9f5136514bca4b94776"
+    }
+  }
 }

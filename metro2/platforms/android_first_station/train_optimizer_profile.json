@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "module_id": "v106_optimized",
+  "adapter": "res://platforms/android_first_station/train_conversion_adapter.gd",
+  "expected_cars": 4,
+  "expected_door_leaves": 64,
+  "chunk_metres": 4,
+  "max_vertices": 60000,
+  "minimum_batch_surfaces": 2,
+  "instance_minimum": 4,
+  "immutable_material_deduplication": true,
+  "immutable_mesh_deduplication": true,
+  "batch_static_geometry": true,
+  "instance_repeated_geometry": true,
+  "rebase_known_wear_shader": true,
+  "exact_box_collisions": true,
+  "idle_doors": true,
+  "retain_paths": [],
+  "light_rules": [],
+  "construction_timeout_seconds": 180,
+  "functional_sources": [
+    "res://modules/passengers/v106_seats.json",
+    "res://modules/trains/v106/visual_finish.json",
+    "res://modules/trains/v106/destination_signs.json",
+    "res://assets/saloon_v49/mounts.json",
+    "res://modules/line/route_layout.json"
+  ]
+}
