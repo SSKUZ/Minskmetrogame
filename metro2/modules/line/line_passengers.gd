@@ -28,8 +28,11 @@ var platform_waiting = PlatformWaiting.new()
 @export_range(1,8) var boarding_queue_places:=4
 var _exchange_edge:=0.0
 var _exchange_side:=0
+var _door_revision:=Vector2i(-1,0)
+var _doors_by_car: Dictionary={}
 var _terminal_arrival:=false
 var _finish_at:=INF
+var _finish_frame:=-1
 var _finishing:=false
 var _terminal_exits: Dictionary={}
 var _next_exit_step:=0.0
@@ -62,12 +65,15 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
     var token: int=_platform_serial
     _platform_errors.erase(index)
     var budget=BuildBudget.new(self,2000)
-    var platform_near: bool=absf(float(_game.distance)-float(station.stop_z))<340.0 or absf(_game.camera.global_position.z-float(station.stop_z))<340.0
-    var nav=Navigation.new()
+    var nav: RefCounted=shared_platform_navigation(index)
+    var has_shared_navigation: bool=nav!=null
+    if not has_shared_navigation: nav=Navigation.new()
     _platforms[index]={"navigation":nav,"ready":false,"navigation_ready":false,"token":token,
         "deadline":Time.get_ticks_msec()+180000}
     var prepared: Dictionary=instance.get_meta("metro_platform_navigation",{})
-    if not prepared.is_empty():
+    if has_shared_navigation:
+        pass # Android has already verified the scene and transformed its floor data.
+    elif not prepared.is_empty():
         if not nav.read_prepared(prepared,instance.global_transform):
             _platform_errors[index]="Некорректные подготовленные данные платформы: "+str(station.module_id)
             _platforms.erase(index)
@@ -106,7 +112,9 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             person.set_meta("origin_station",index)
             person.set_meta("travel_destination",int(saved.travel_destination))
             person.set_meta("stream_model",str(saved.model_path))
-            person.process_mode=Node.PROCESS_MODE_INHERIT if platform_near else Node.PROCESS_MODE_DISABLED
+            person.set_meta("platform_placement_pending",true)
+            person.hide()
+            person.process_mode=Node.PROCESS_MODE_DISABLED
             agents.append(person)
             people.append(person)
         _platform_states.erase(index)
@@ -131,7 +139,9 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             person.set_meta("origin_station",index)
             person.set_meta("travel_destination",-1)
             person.set_meta("stream_model",str(person.visual.scene_file_path))
-            person.process_mode=Node.PROCESS_MODE_INHERIT if platform_near else Node.PROCESS_MODE_DISABLED
+            person.set_meta("platform_placement_pending",true)
+            person.hide()
+            person.process_mode=Node.PROCESS_MODE_DISABLED
             agents.append(person)
         # Existing visual instances own the resources; the spawner must not retain
         # PackedScenes for models no longer used on a platform or in the train.
@@ -145,12 +155,23 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             person.position=nav.free_point(person.position)
         person.set_meta("mini_platform_edge",edge if edge!=0.0 else 1.0)
     spawner.finish_groups(people)
+    if not await prepare_platform_people(index,instance,people,budget): return
+    if not _platforms.has(index) or int(_platforms[index].token)!=token: return
     platform_waiting.register(index,instance,[],terminal_side)
     _platforms[index].exit_points=_station_exit_points(instance,nav) if terminal_direction(index)!=0 else []
     spawner.cache.clear()
     _platforms[index].ready=true
     _next_probe=0
     _refresh_activity()
+
+func shared_platform_navigation(_index: int) -> RefCounted:
+    return null
+
+func prepare_platform_people(_index: int,_instance: Node3D,people: Array,_budget: RefCounted) -> bool:
+    for person in people:
+        person.remove_meta("platform_placement_pending")
+        person.show()
+    return true
 
 func platform_error(index: int) -> String:
     if _platforms.has(index) and not bool(_platforms[index].get("navigation_ready",false)) and Time.get_ticks_msec()>=int(_platforms[index].get("deadline",0)):
@@ -196,7 +217,7 @@ func terminal_boarding_edge(index: int,nav: RefCounted) -> float:
     return signf(float(dispatch.track_x[str(direction)])-nav.platform_area.get_center().x)
 
 func can_board_at(person: Node3D,index: int,edge: float) -> bool:
-    return person.space=="platform" and person.wants_board and int(person.get_meta("origin_station",-1))==index and float(person.get_meta("mini_platform_edge",edge))==edge and int(person.get_meta("alighted_call",-1))!=_visit_serial
+    return person.space=="platform" and not person.has_meta("platform_placement_pending") and person.wants_board and int(person.get_meta("origin_station",-1))==index and float(person.get_meta("mini_platform_edge",edge))==edge and int(person.get_meta("alighted_call",-1))!=_visit_serial
 
 func boarding_window_at(index: int) -> bool:
     return _active_station==index and _was_stopped and not _dispatch_closing and exchange_enabled
@@ -266,9 +287,10 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
     if absf(velocity)>=.05:
         exchange_enabled=false
         if _was_stopped:
-            if _exchange_side!=0 and (not _dispatch_closing or _finishing): close_boarding_window(0.0)
+            if _exchange_side!=0 and not _dispatch_closing: close_boarding_window(0.0)
             boarding.cancel_waiters()
-            _exchange_side=0
+        if _finishing: _finish_exchange_if_due()
+        if not _finishing: _exchange_side=0
         _was_stopped=false
         return
     var direction: int=int(_game.cab_runtime.direction)
@@ -365,13 +387,29 @@ func doors_clear() -> bool:
     return not agents.any(func(person):return not occupied_door(person).is_empty())
 
 func occupied_door(person: Node3D) -> Dictionary:
-    if _exchange_side==0 or not is_instance_valid(person): return {}
+    if _exchange_side==0 or not is_instance_valid(person) or person.has_meta("platform_placement_pending"): return {}
     if person.space=="platform" and person.state!="boarding" and int(person.get_meta("origin_station",-1))!=_active_station: return {}
-    for door in layout.doors:
-        if int(door.side)!=_exchange_side or not layout.usable(door,false): continue
-        if person.space=="train" and person.car!=door.car: continue
-        var offset: Vector3=door.car.to_local(person.global_position)-door.marker.position
-        var radius: float=float(person.radius)
+    var revision:=Vector2i(layout.platform_revision,_exchange_side)
+    if revision!=_door_revision:
+        _door_revision=revision
+        _doors_by_car.clear()
+        for door in layout.doors:
+            if int(door.side)!=_exchange_side or not layout.usable(door,false): continue
+            if not _doors_by_car.has(door.car): _doors_by_car[door.car]=[]
+            _doors_by_car[door.car].append(door)
+    var world: Vector3=person.global_position
+    var radius: float=float(person.radius)
+    if person.space=="train":
+        if not is_instance_valid(person.car): return {}
+        return _door_at(person.car.to_local(world),radius,_doors_by_car.get(person.car,[]))
+    for car in _doors_by_car:
+        var occupied: Dictionary=_door_at(car.to_local(world),radius,_doors_by_car[car])
+        if not occupied.is_empty(): return occupied
+    return {}
+
+func _door_at(point: Vector3,radius: float,doors: Array) -> Dictionary:
+    for door in doors:
+        var offset: Vector3=point-door.marker.position
         if absf(offset.x)<.14+radius and absf(offset.z)<.64+radius and absf(offset.y)<.8:
             return door
     return {}
@@ -381,16 +419,14 @@ func simulation_agents() -> Array:
 
 func _refresh_activity() -> void:
     _simulation.clear()
-    var camera_z: float=_game.camera.global_position.z
-    var shared_world: Node3D=_line.get("world") as Node3D
-    if is_instance_valid(shared_world) and is_instance_valid(shared_world.train.camera):
-        camera_z=shared_world.train.camera.global_position.z
+    var viewer: Camera3D=get_viewport().get_camera_3d()
+    var camera_z: float=viewer.global_position.z if is_instance_valid(viewer) else _game.camera.global_position.z
     var train_z: float=float(_game.distance)
     for person in agents:
+        if person.has_meta("platform_placement_pending"): continue
         var active: bool=person.space=="train" or person.state in ["boarding","alighting","returning"]
         if not active:
             var index: int=int(person.get_meta("origin_station",-1))
-            if index==_active_station: active=true
             if index>=0 and index<_line.stations.size():
                 var stop: float=float(_line.stations[index].stop_z)
                 active=active or absf(train_z-stop)<340.0 or absf(camera_z-stop)<340.0
@@ -465,6 +501,9 @@ func _has_alighters() -> bool:
 
 func _finish_exchange_if_due() -> void:
     if not _finishing: return
+    var frame: int=Engine.get_physics_frames()
+    if _finish_frame==frame: return
+    _finish_frame=frame
     if clock<_finish_at:
         if _has_alighters(): return
         if layout.doors.any(func(d):return d.active!=null) or not doors_clear(): return
@@ -482,6 +521,7 @@ func _finish_exchange_if_due() -> void:
                         break
             if _terminal_arrival or not pending.is_empty():
                 _move_to_platform(person,pending,true)
+                return
         elif person.state=="boarding" or not door.is_empty() or (person.state=="leaving" and person.path.is_empty() and not pending.is_empty()):
             if door.is_empty(): door=pending
             var inside: bool=person.space=="train"
@@ -491,6 +531,7 @@ func _finish_exchange_if_due() -> void:
                 if not _move_to_car_place(person,door): _deactivate_person(person)
             else:
                 _move_to_platform(person,door,person.state=="leaving")
+            return
     exchange_enabled=false
     boarding.exchange_active=false
     _finishing=false

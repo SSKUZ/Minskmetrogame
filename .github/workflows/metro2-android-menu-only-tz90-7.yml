@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/seven-stations-latest-android'
+      - 'Feature/metro2-auto/integration/critical-stability-recovery'
     paths:
       - '.github/workflows/metro2-android-menu-only-tz90-7.yml'
       - 'metro2/platforms/android_first_station/mini_route_02.json'
@@ -200,7 +200,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Minsk Metro 2 — seven stations, V106 ${TRAIN_VARIANT} (${GITHUB_SHA:0:12})" \
-            --notes "Семь станций, оптимизированный V106, новый пассажирооборот и поведение дежурной, оптимизация дверей и исправление загрузки Михалово. Android versionCode 11505." \
+            --notes "Семь станций и оптимизированный V106. Подготовка безопасных мест на Михалово, устранение дублирующих коллизий и распределение вычислений пассажирооборота по кадрам. Android versionCode 11506." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()

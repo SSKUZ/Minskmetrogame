@@ -139,6 +139,7 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
             var prepared: Dictionary = node.get_meta("station_prepared")
             if str(prepared.get("module_id",""))!=id or not Walking.verify_floor(data):
                 return {"ready":false,"error":{"code":"PREPARED_PLATFORM_FLOOR_UNCONFIRMED","message":id}}
+            if id=="mihalovo": _remove_mihalovo_interchange_proxy(data)
         else:
             var saved_station: Node3D = host.station
             var saved_id: String = host.selected_station_id
@@ -213,6 +214,22 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         node.configure(train.train,train._train_bounds,host.camera)
         tunnels.append(node)
     return {"ready":true,"readiness":{"scene":true,"services":true,"gameplay":false},"interfaces":{}}
+
+func _remove_mihalovo_interchange_proxy(data: Dictionary) -> void:
+    # The prepared mesh bounds cover the whole open stair/interchange area.
+    # This thin visual proxy is not a wall. The archived stairs, railings,
+    # lift and structural slab already have native collision shapes.
+    var footprint := Rect2(-8.67,19.71,6.6,41.98)
+    var records: Array=data.records
+    data.records=records.filter(func(record):
+        if record.kind!="box" or bool(record.get("native_active",false)): return true
+        var origin:=Walking.v(record.bounds[0])
+        var size:=Walking.v(record.bounds[1])
+        var rect:=Rect2(origin.x,origin.z,size.x,size.z)
+        return not (rect.is_equal_approx(footprint) and absf(origin.y-1.201)<.015 and absf(size.y-.24)<.015))
+    var obstacles: Array=data.navigation.obstacles
+    data.navigation.obstacles=obstacles.filter(func(values):
+        return not Rect2(float(values[0]),float(values[1]),float(values[2]),float(values[3])).is_equal_approx(footprint))
 
 func station_instance(index: int) -> Node3D:
     return streamer.station(index) if is_instance_valid(streamer) else null

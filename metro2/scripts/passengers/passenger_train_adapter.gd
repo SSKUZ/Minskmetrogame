@@ -12,6 +12,8 @@ var _platform_navigation: RefCounted
 var _platform_obstacles:=-1
 var _platform_door_count:=0
 var _platform_car_poses: Array[Transform3D]=[]
+var _places_by_car: Dictionary={}
+var _aisles_by_car: Dictionary={}
 
 func configure(train: Node3D,door_controller: Node) -> void:
     controller=door_controller
@@ -20,9 +22,13 @@ func configure(train: Node3D,door_controller: Node) -> void:
     _platform_door_count=0
     platform_revision+=1
     doors.clear();places.clear();cars.clear()
+    _places_by_car.clear()
+    _aisles_by_car.clear()
+    var catalog: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://modules/passengers/v106_seats.json"))
     for car in train.get_children():
         if not str(car.name).begins_with("OriginalV106Car"): continue
         cars.append(car)
+        var first_place: int=places.size()
         var seams: Dictionary = {}
         for leaf in controller.leaves:
             var moving: Node3D = leaf.parts[0].node
@@ -40,7 +46,6 @@ func configure(train: Node3D,door_controller: Node) -> void:
             doors.append({"id":doors.size(),"car":car,"marker":marker,"enter":[],"exit":[],"active":null,"side":side,"available":side<0})
         # Upholstery is one merged mesh spanning both benches in the source
         # GLBs. Read anchors extracted from its actual horizontal cushion faces.
-        var catalog: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://modules/passengers/v106_seats.json"))
         var original: Dictionary=catalog.cars.get(str(car.name),{})
         for seat in original.get("seats",[]):
             var xyz: Array=seat.position
@@ -53,6 +58,8 @@ func configure(train: Node3D,door_controller: Node) -> void:
             var z: float=(car_doors[i].marker.position.z+car_doors[i+1].marker.position.z)*0.5
             for side in [-1.0,1.0]:
                 places.append({"car":car,"position":Vector3(side*0.42,1.033,z),"height":1.033,"seated":false,"used":false,"heading":0.0,"grip":_handrail_grip(car,Vector3(side*0.42,1.033,z))})
+        _places_by_car[car]=places.slice(first_place)
+        _aisles_by_car[car]=_build_aisle_bounds(car)
 
 func clear_door(car: Node3D,p: Vector3,margin: float) -> bool:
     for d in doors:
@@ -115,20 +122,23 @@ func door(id: int) -> Dictionary:
 
 func reserve(car: Node3D,near_z: float,seated: bool) -> Dictionary:
     for preference in [seated,not seated]:
-        var candidates: Array=[]
-        for place in places:
-            if place.car!=car or bool(place.seated)!=preference or not space_for(place): continue
-            candidates.append(place)
-        candidates.sort_custom(func(a,b):return absf(a.position.z-near_z)<absf(b.position.z-near_z))
-        if not candidates.is_empty():
-            candidates[0].used=true
-            return candidates[0]
+        var best: Dictionary={}
+        var distance:=INF
+        for place in _places_by_car.get(car,[]):
+            if bool(place.seated)!=preference: continue
+            var away: float=absf(place.position.z-near_z)
+            if away>=distance or not space_for(place): continue
+            best=place
+            distance=away
+        if not best.is_empty():
+            best.used=true
+            return best
     return {}
 
 func space_for(place: Dictionary, own: Dictionary={}) -> bool:
     if place.used and place!=own: return false
-    for other in places:
-        if other.car!=place.car or not other.used or other==own: continue
+    for other in _places_by_car.get(place.car,[]):
+        if not other.used or other==own: continue
         var distance: Vector3=place.position-other.position
         if Vector2(distance.x,distance.z).length_squared()<.49*.49: return false
         if place.seated and not other.seated and signf(other.position.x)==signf(place.position.x) and absf(distance.z)<.7: return false
@@ -139,6 +149,9 @@ func release(slot: Dictionary) -> void:
     if not slot.is_empty(): slot.used=false
 
 func aisle_bounds(car: Node3D) -> Rect2:
+    return _aisles_by_car.get(car,Rect2())
+
+func _build_aisle_bounds(car: Node3D) -> Rect2:
     var lo:=INF
     var hi:=-INF
     for d in doors:

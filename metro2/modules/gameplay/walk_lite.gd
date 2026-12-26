@@ -197,11 +197,15 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
         state={"body":body,"parts":{},"ready":false,"area":area}
         root.set_meta("metro_walk_lite_region",state)
     var budget=Budget.new(root,1500)
+    var owns_native_collisions: bool=root.has_meta("station_prepared") and bool(root.get_meta("android_native_collision_world",false))
     for i in range(data.records.size()):
         # Skipped records also consume main-thread time. Previously the budget
         # yielded only after creating a shape, leaving full-table scans unsliced.
         if i%128==0 and not await budget.checkpoint(): return false
         var record: Dictionary=data.records[i]
+        # Prepared packages retain these collision shapes. In particular a
+        # native trimesh must never be recreated as its enclosing solid box.
+        if owns_native_collisions and bool(record.get("native_active",false)): continue
         var bounds:=AABB(v(record.bounds[0]),v(record.bounds[1]))
         if not area.intersects(bounds) or state.parts.has(i): continue
         var collision:=CollisionShape3D.new()

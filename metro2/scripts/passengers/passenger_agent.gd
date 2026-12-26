@@ -22,6 +22,7 @@ var aisle:=Rect2()
 var detour: Array[Vector3]=[]
 var blocked_for:=0.0
 var replan_delay:=0.0
+var passenger_manager: Node3D
 var skeleton: Skeleton3D
 var hips := -1
 var pelvis_rest := Vector3.ZERO
@@ -142,6 +143,7 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
         if navigation.distance_to_segment(center,start,finish)<clearance:
             blocker=other;break
     var static_blocked := false
+    if not is_instance_valid(passenger_manager) and frame.has_method("take_walking_replan"): passenger_manager=frame
     if space=="platform" and navigation!=null and navigation.platform.has_point(Vector2(position.x,position.z)) and navigation.platform.has_point(Vector2(desired.x,desired.z)):
         static_blocked=not navigation.clear_segment(position,desired)
     if is_instance_valid(blocker) or static_blocked:
@@ -154,14 +156,16 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
         if may_detour and blocked_for>0.30 and replan_delay<=0:
             # A stable ID priority lets one head-on walker pass a waiting peer.
             var yield_time:=1.1 if is_instance_valid(blocker) and not blocker.path.is_empty() and blocker.id<id else 0.30
-            if blocked_for>=yield_time:
+            if blocked_for>=yield_time and (not is_instance_valid(passenger_manager) or passenger_manager.take_walking_replan()):
                 var people: Array=[]
-                for other in agents:
-                    if other==self:continue
+                var waypoint: Vector3=position.move_toward(path[0],3.0)
+                for other in candidates:
+                    if other==self: continue
                     var other_point: Vector3=inverse*other.global_position
+                    if absf(other_point.y-position.y)>1.25: continue
                     people.append({"position":other_point,"clearance":radius+other.radius+0.07})
                 var region: Rect2=navigation.platform if space=="platform" else aisle
-                var replacement: Array[Vector3]=navigation.route(position,path[0],people,region,space=="platform")
+                var replacement: Array[Vector3]=navigation.route(position,waypoint,people,region,space=="platform")
                 if not replacement.is_empty():detour=replacement
                 replan_delay=0.7+float(id%3)*0.12
         return false

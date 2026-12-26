@@ -195,37 +195,70 @@ func route(a: Vector3,b: Vector3,people: Array=[],region: Rect2=Rect2(),use_stat
     var nodes: Array[Vector3]=[a,b]
     if use_static:
         var corridor:=Rect2(Vector2(a.x,a.z),Vector2.ZERO).expand(Vector2(b.x,b.z)).grow(1.6)
+        var corners: Dictionary={}
         for i in _obstacles_near(corridor):
             var shape: Rect2=obstacles[i]
             if not shape.intersects(corridor):continue
             var box:=shape.grow(0.38)
             for point in [box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]:
-                if bounds.has_point(point):nodes.append(Vector3(point.x,a.y,point.y))
+                if not bounds.has_point(point) or corners.has(point) or _point_blocked(point): continue
+                corners[point]=true
+        var direction:=Vector2(b.x-a.x,b.z-a.z)
+        var start:=Vector2(a.x,a.z)
+        var finish:=start+direction
+        var sections: Dictionary={}
+        for point in corners:
+            # Keep alternatives along the whole route, including both sides
+            # of long corridors, instead of filling the graph at one end.
+            var section:=floori((point-start).dot(direction.normalized())/3.0)
+            var key:=Vector2i(section,1 if direction.cross(point-start)>=0.0 else -1)
+            var score:=point.distance_to(start)+point.distance_to(finish)
+            if not sections.has(key) or score<float(sections[key].score):
+                sections[key]={"point":point,"score":score}
+        var ranked: Array=sections.values()
+        ranked.sort_custom(func(left,right):return float(left.score)<float(right.score))
+        for candidate in ranked.slice(0,40):
+            var point: Vector2=candidate.point
+            nodes.append(Vector3(point.x,a.y,point.y))
+        # Retain exact corners of small nearby obstacles within each band.
+        var closest: Array=corners.keys()
+        closest.sort_custom(func(left,right):return start.distance_squared_to(left)<start.distance_squared_to(right))
+        for point in closest.slice(0,8):
+            var corner:=Vector3(point.x,a.y,point.y)
+            if not nodes.has(corner): nodes.append(corner)
     var nearby: Array=people.filter(func(person):return distance_to_segment(Vector2(person.position.x,person.position.z),Vector2(a.x,a.z),Vector2(b.x,b.z))<float(person.clearance)+0.25)
     nearby.sort_custom(func(left,right):return a.distance_squared_to(left.position)<a.distance_squared_to(right.position))
-    for person in nearby.slice(0,6):
+    for person in nearby.slice(0,3):
         var center: Vector3=person.position
         var radius: float=float(person.clearance)/cos(PI/8.0)+0.035
         for i in range(8):
             var angle:=float(i)*TAU/8.0
             var point:=Vector3(center.x+cos(angle)*radius,a.y,center.z+sin(angle)*radius)
-            if bounds.has_point(Vector2(point.x,point.z)):nodes.append(point)
+            var footprint:=Vector2(point.x,point.z)
+            if bounds.has_point(footprint) and (not use_static or not _point_blocked(footprint)): nodes.append(point)
     var costs: Array[float]=[]
     var previous: Array[int]=[]
     var visited: Array[bool]=[]
     for i in nodes.size():costs.append(INF);previous.append(-1);visited.append(false)
     costs[0]=0.0
-    for iteration in nodes.size():
+    for _iteration in nodes.size():
         var best: int=-1
+        var estimate:=INF
         for i in nodes.size():
-            if not visited[i] and (best<0 or costs[i]<costs[best]):best=i
-        if best<0 or costs[best]==INF:break
-        if best==1:break
+            if visited[i] or not is_finite(costs[i]): continue
+            var total:=costs[i]+nodes[i].distance_to(b)
+            if total<estimate: best=i;estimate=total
+        if best<0 or best==1: break
         visited[best]=true
-        for i in nodes.size():
-            if visited[i] or not clear_segment(nodes[best],nodes[i],people,use_static):continue
+        if best!=0 and clear_segment(nodes[best],b,people,use_static):
+            costs[1]=costs[best]+nodes[best].distance_to(b)
+            previous[1]=best
+            break
+        for i in range(2,nodes.size()):
+            if visited[i]: continue
             var cost:=costs[best]+nodes[best].distance_to(nodes[i])
-            if cost<costs[i]:costs[i]=cost;previous[i]=best
+            if cost>=costs[i] or not clear_segment(nodes[best],nodes[i],people,use_static): continue
+            costs[i]=cost;previous[i]=best
     var result: Array[Vector3]=[]
     if costs[1]==INF:return result
     var index:=1

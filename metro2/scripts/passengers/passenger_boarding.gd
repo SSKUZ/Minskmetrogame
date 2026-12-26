@@ -6,6 +6,8 @@ var platform_root: Node3D
 var opened := false
 var exchange_active := false
 var _pending: Array=[]
+var _group_car: Node3D
+var _tried_queue_doors: Dictionary={}
 var _stop_offset := 0.0 # Legacy API only; live markers already contain train displacement.
 var _door_frames: Dictionary={}
 var _door_window_signature:=Vector2i(-1,-1)
@@ -57,31 +59,43 @@ func assign(agents: Array,stop_offset: float) -> void:
 
 func _assign_one() -> void:
     if _pending.is_empty() or not accepting_boarders: return
-    var group: Array=_pending.pop_front()
-    var group_car: Node3D
-    for a in group:
-        if not is_instance_valid(a) or a.space!="platform" or not a.wants_board or a.state not in ["waiting","waitingNextTrain"]: continue
-        var choices: Array=[]
-        for d in layout.doors:
-            if not layout.usable(d) or d.enter.size()>=queue_places_per_door: continue
-            var target: Vector3=platform_root.to_local(layout.landing(d,1.65))
-            var score: float=a.position.distance_to(target)+float(d.enter.size())*3.0
-            if is_instance_valid(group_car) and d.car!=group_car: score+=4.0
-            choices.append({"door":d,"score":score})
-        choices.sort_custom(func(left,right):return float(left.score)<float(right.score))
-        for choice in choices.slice(0,4):
-            var d: Dictionary=choice.door
-            var target: Vector3=_queue_point(d,d.enter.size(),a)
-            if not target.is_finite(): continue
-            var path: Array[Vector3]=navigation.route(a.position,target)
-            if path.is_empty(): continue
-            group_car=d.car
+    var group: Array=_pending[0]
+    var a: Node3D=group[0]
+    if not is_instance_valid(a) or a.space!="platform" or not a.wants_board or a.state not in ["waiting","waitingNextTrain"]:
+        _advance_group(group)
+        return
+    var best: Dictionary={}
+    var best_score:=INF
+    for d in layout.doors:
+        if _tried_queue_doors.has(d.id) or not layout.usable(d) or d.enter.size()>=queue_places_per_door: continue
+        var target: Vector3=platform_root.to_local(layout.landing(d,1.65))
+        var score: float=a.position.distance_to(target)+float(d.enter.size())*3.0
+        if is_instance_valid(_group_car) and d.car!=_group_car: score+=4.0
+        if score<best_score: best=d;best_score=score
+    if best.is_empty():
+        _advance_group(group)
+        return
+    _tried_queue_doors[best.id]=true
+    var target: Vector3=_queue_point(best,best.enter.size(),a)
+    if target.is_finite():
+        var path: Array[Vector3]=navigation.route(a.position,target)
+        if not path.is_empty():
+            _group_car=best.car
             a.set_meta("queue_target",target)
-            a.door_id=d.id
-            a.car=d.car
+            a.door_id=best.id
+            a.car=best.car
             a.follow(path,"queueing")
-            d.enter.append(a)
-            break
+            best.enter.append(a)
+            _advance_group(group)
+            return
+    if _tried_queue_doors.size()>=4: _advance_group(group)
+
+func _advance_group(group: Array) -> void:
+    group.pop_front()
+    _tried_queue_doors.clear()
+    if group.is_empty():
+        _pending.pop_front()
+        _group_car=null
 
 func _queue_point(d: Dictionary, rank: int, exclude: Node3D) -> Vector3:
     var longitudinal: Vector3=d.car.global_basis.z.normalized()
@@ -94,7 +108,6 @@ func _queue_point(d: Dictionary, rank: int, exclude: Node3D) -> Vector3:
         var point: Vector3=platform_root.to_local(world)
         if not navigation.platform.grow(-float(exclude.radius)).has_point(Vector2(point.x,point.z)): continue
         if not navigation.clear_segment(point,point): continue
-        if platform_root.has_method("flow_position_clear") and not platform_root.flow_position_clear(exclude,world): continue
         var occupied:=false
         for other in layout.doors:
             for person in other.enter:
@@ -109,11 +122,15 @@ func _queue_point(d: Dictionary, rank: int, exclude: Node3D) -> Vector3:
             if absf(offset.dot(other.car.global_basis.z.normalized()))<.78+float(exclude.radius) and offset.dot(normal)<2.8:
                 occupied=true
                 break
-        if not occupied: return point
+        if occupied: continue
+        if platform_root.has_method("flow_position_clear") and not platform_root.flow_position_clear(exclude,world): continue
+        return point
     return Vector3(INF,INF,INF)
 
 func cancel_waiters() -> void:
     _pending.clear()
+    _group_car=null
+    _tried_queue_doors.clear()
     _bay_refresh.clear()
     for d in layout.doors:
         for a in d.enter.duplicate():
@@ -142,6 +159,7 @@ func remove_from_door(a: Node3D,d: Dictionary,release_place: bool=true) -> void:
     _progress.erase(a.get_instance_id())
 
 func request_alight(agents: Array) -> void:
+    var changed_doors: Dictionary={}
     for a in agents:
         if a.space!="train": continue
         if not is_instance_valid(a.car) and a.get_parent() in layout.cars: a.car=a.get_parent()
@@ -156,6 +174,7 @@ func request_alight(agents: Array) -> void:
             if d.active==a: d.active=null
         a.door_id=nearest.id
         nearest.exit.append(a)
+        changed_doors[nearest.id]=nearest
         var was_seated: bool=a.state in ["seated","sittingDown"]
         var standing_up: bool=a.state=="standingUp"
         a.path.clear()
@@ -167,7 +186,7 @@ func request_alight(agents: Array) -> void:
         elif not standing_up:
             a.state="exitQueued"
             a.animation.play("Idle")
-    for d in layout.doors:
+    for d in changed_doors.values():
         if d.exit.size()<2: continue
         # Clear standing aisle occupants first; then let seated passengers leave
         # their own seat directly into the freed aisle.
@@ -380,10 +399,13 @@ func _doors_moved() -> bool:
 
 func _people(agents: Array,frame: Node3D,exclude: Node3D) -> Array:
     var result: Array=[]
+    var to_local_frame: Transform3D=frame.global_transform.affine_inverse()
+    var height: float=exclude.global_position.y
     for person in agents:
         if person==exclude or not is_instance_valid(person): continue
-        var point: Vector3=frame.to_local(person.global_position)
-        if absf(person.global_position.y-exclude.global_position.y)>1.25: continue
+        var world: Vector3=person.global_position
+        if absf(world.y-height)>1.25: continue
+        var point: Vector3=to_local_frame*world
         result.append({"position":point,"clearance":float(exclude.radius)+float(person.radius)+.04})
     return result
 

@@ -14,6 +14,14 @@ var clock := 0.0
 var speed := 0.0
 var acceleration := 0.0
 var exchange_enabled := false
+var _walking_cursor:=0
+var _walking_replan_frame:=-1
+
+func take_walking_replan() -> bool:
+    var frame: int=Engine.get_physics_frames()
+    if _walking_replan_frame==frame: return false
+    _walking_replan_frame=frame
+    return true
 
 func configure(train: Node3D,doors: Node,stop_offset: float,obstacles: Array[Rect2]) -> void:
     layout.configure(train,doors)
@@ -47,7 +55,9 @@ func _physics_process(delta: float) -> void:
         var cell := Vector2i(floori(p.x/1.5),floori(p.z/1.5))
         if not cells.has(cell): cells[cell]=[]
         cells[cell].append(person)
-    for a in active:
+    var count: int=active.size()
+    for offset in count:
+        var a: Node3D=active[(_walking_cursor+offset)%count]
         a.idle(dt,speed,acceleration)
         if a.state=="standingUp" and a.animation.finished():
             a.visual.position=Vector3.ZERO
@@ -78,6 +88,7 @@ func _physics_process(delta: float) -> void:
                     a.state="aligningSeat";a.animation.play("Idle")
                 else:a.state="riding";a.animation.play("Idle")
             "leaving":a.state="waitingNextTrain";a.animation.play("Idle")
+    if count>0: _walking_cursor=(_walking_cursor+1)%count
     boarding.update(active,exchange_enabled)
 
 func doors_clear() -> bool:
