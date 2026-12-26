@@ -531,8 +531,11 @@ func _redundant_inner_seam_strip(poly: Array,material: Material,seam: float) -> 
             text = text.replace("        if str(record.get(\"label\",\"\"))!=\"existing_physical_box\": continue","        if str(record.get(\"label\",\"\")) not in [\"existing_physical_box\",\"existing_physical_trimesh\"]: continue",1)
             require(text.count("        var native: bool=str(record.get(\"label\",\"\"))==\"existing_physical_box\"")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
             text = text.replace("        var native: bool=str(record.get(\"label\",\"\"))==\"existing_physical_box\"","        var native: bool=str(record.get(\"label\",\"\")) in [\"existing_physical_box\",\"existing_physical_trimesh\"]",1)
-            require(text.count("        var record: Dictionary=data.records[i]\n        var bounds:=")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
-            text = text.replace("        var record: Dictionary=data.records[i]\n        var bounds:=","        var record: Dictionary=data.records[i]\n        if bool(record.get(\"native_active\",false)) or record.kind==\"native_static\": continue # Reuse the original shape; never replace a trimesh with its bounds.\n        var bounds:=",1)
+            # Preserve the recovery branch's region ownership guard and the
+            # existing native trimesh protection in the staged Android script.
+            region_anchor = '        if owns_native_collisions and bool(record.get("native_active",false)): continue\n        var bounds:='
+            require(text.count(region_anchor)==1, 'TZ103_WALK_INTERFACE_CONFLICT')
+            text = text.replace(region_anchor, '        if bool(record.get("native_active",false)) or record.kind=="native_static": continue # Reuse original native shapes.\n        var bounds:=',1)
             require(text.count("    if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
             text = text.replace("    if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):","    if not state.is_empty() and bool(state.ready) and (state.area as AABB).grow(-radius*0.25).has_point(local):",1)
             require(text.count("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
