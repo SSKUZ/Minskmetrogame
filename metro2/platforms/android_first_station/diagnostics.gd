@@ -82,7 +82,9 @@ func _ready() -> void:
         "screen":str(DisplayServer.screen_get_size()), "window":str(get_window().size), "fps_limit":Engine.max_fps,
         "package":"by.sskuz.minskmetro2.diagnostics", "version":"0.115.8-Diagnostics"
     }
-    var old_session := FileAccess.get_file_as_string(LOG_DIR + "/open").strip_edges()
+    var old_session := ""
+    if FileAccess.file_exists(LOG_DIR+"/open"):
+        old_session = FileAccess.get_file_as_string(LOG_DIR+"/open").strip_edges()
     if not old_session.is_empty(): event("previous_session_not_closed", {"previous":old_session, "cause":null}, true)
     var marker := FileAccess.open(LOG_DIR + "/open",FileAccess.WRITE)
     if marker != null:
@@ -297,7 +299,7 @@ func _read_crowd() -> Dictionary:
         var car: Node3D = person.car if person.space=="train" else null
         var index: int = int(person.get_meta("origin_station",-1))
         var id: String = str(world.stations[index].module_id) if index>=0 and index<world.stations.size() else "unknown"
-        var key := str(car.name) if is_instance_valid(car) else "%s/%s" % [id,person.get_meta("mini_platform_edge",0)]
+        var key := str(car.name) if is_instance_valid(car) else "%s/%d" % [id,int(person.get_meta("mini_platform_edge",0))]
         var data: Dictionary = rows.get(key,{"tracked":0,"visible":0,"pending":0,"active":0,"states":{}})
         rows[key] = data
         data.tracked += 1
@@ -311,7 +313,7 @@ func _read_crowd() -> Dictionary:
         var waiting: int = info.get("placement_requests",[]).size()
         var visible := 0
         var pending := 0
-        for key in [id+"/-1.0",id+"/1.0",id+"/-1",id+"/1"]:
+        for key in [id+"/-1",id+"/1"]:
             if rows.has(key):
                 visible += int(rows[key].visible)
                 pending += int(rows[key].pending)
@@ -352,7 +354,7 @@ func enqueue_census(id: String, root: Node) -> void:
     _jobs.append({"id":id,"todo":[weakref(root)],"stats":_blank_census()})
 
 func _blank_census() -> Dictionary:
-    return {"nodes":0,"processing":0,"meshes":0,"multimeshes":0,"visible_nonempty":0,"mesh_surface_slots":0,
+    return {"nodes":0,"processing":0,"meshes":0,"multimeshes":0,"nonempty":0,"surface_slots_all":0,"visible_nonempty":0,"mesh_surface_slots":0,
         "multimesh_instances":0,"chunks":0,"physics_objects":0,"enabled_shapes":0,"visible_lights":0,
         "shadow_lights":0,"subviewports":0,"viewport_updates_enabled":0,"alpha_blend_surface_slots":0}
 
@@ -369,6 +371,9 @@ func _inventory(item: Node, stats: Dictionary) -> void:
             if item.multimesh != null:
                 mesh = item.multimesh.mesh
                 stats.multimesh_instances += item.multimesh.instance_count if item.multimesh.visible_instance_count<0 else item.multimesh.visible_instance_count
+        if mesh != null:
+            stats.nonempty += 1
+            stats.surface_slots_all += mesh.get_surface_count()
         if mesh != null and item.is_visible_in_tree():
             stats.visible_nonempty += 1
             stats.chunks += int(str(item.name).begins_with("Chunk"))
@@ -476,7 +481,7 @@ func _write_segment(prefix: String, batch: Array[String]) -> void:
     if not slot.is_empty(): file = FileAccess.open(LOG_DIR+"/"+slot,FileAccess.READ_WRITE)
     if file==null or file.get_length()>=STORAGE_LIMIT:
         if file!=null: file.close()
-        slot = "%s-%016d-%s.jsonl" % [prefix,int(Time.get_unix_time_from_system()*1000.0),_session]
+        slot = "%s-%016d-%010d-%s.jsonl" % [prefix,int(Time.get_unix_time_from_system()*1000.0),_sequence,_session]
         file = FileAccess.open(LOG_DIR+"/"+slot,FileAccess.WRITE_READ)
         if file==null: return
         names.append(slot)
@@ -553,7 +558,7 @@ func _deliver(save: bool,copy: bool = false) -> void:
     var summary: Dictionary = data.summary
     if copy:
         DisplayServer.clipboard_set("Минское метро 2.0 · диагностика Android\nУстройство %s\nСеансов %d · кадров %d · окно наблюдений %.0f с\nМеста и состояния: %s\nЗначимых записей %d" %
-            [_device.model,summary.sessions.size(),summary.frames,summary.seconds,", ".join(summary.coverage.keys()),summary.priority_rows])
+            [_device.model,summary.sessions.size(),summary.frames,summary.seconds,", ".join(PackedStringArray(summary.coverage.keys())),summary.priority_rows])
         _status.text = "Краткая сводка скопирована."
         return
     if _bridge==null:
