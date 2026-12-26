@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="by.sskuz.diagnostics">
+    <application>
+        <meta-data android:name="org.godotengine.plugin.v1.MetroReport" android:value="by.sskuz.diagnostics.MetroReport" />
+        <provider android:name="by.sskuz.diagnostics.MetroReport$ReadOnly"
+            android:authorities="${applicationId}.metroreport"
+            android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>
