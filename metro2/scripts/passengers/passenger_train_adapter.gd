@@ -85,21 +85,23 @@ func reserve(car: Node3D,near_z: float,seated: bool) -> Dictionary:
     for preference in [seated,not seated]:
         var candidates: Array=[]
         for place in places:
-            if place.car!=car or place.used or bool(place.seated)!=preference: continue
-            var blocked := false
-            for other in places:
-                if other.car!=car or not other.used: continue
-                if preference:
-                    blocked=not other.seated and signf(other.position.x)==signf(place.position.x) and absf(other.position.z-place.position.z)<0.7
-                else:
-                    blocked=(not other.seated and absf(other.position.z-place.position.z)<0.9) or (other.seated and signf(other.position.x)==signf(place.position.x) and absf(other.position.z-place.position.z)<0.7)
-                if blocked: break
-            if not blocked: candidates.append(place)
+            if place.car!=car or bool(place.seated)!=preference or not space_for(place): continue
+            candidates.append(place)
         candidates.sort_custom(func(a,b):return absf(a.position.z-near_z)<absf(b.position.z-near_z))
         if not candidates.is_empty():
             candidates[0].used=true
             return candidates[0]
     return {}
+
+func space_for(place: Dictionary, own: Dictionary={}) -> bool:
+    if place.used and place!=own: return false
+    for other in places:
+        if other.car!=place.car or not other.used or other==own: continue
+        var distance: Vector3=place.position-other.position
+        if Vector2(distance.x,distance.z).length_squared()<.49*.49: return false
+        if place.seated and not other.seated and signf(other.position.x)==signf(place.position.x) and absf(distance.z)<.7: return false
+        if not place.seated and ((not other.seated and absf(distance.z)<.9) or (other.seated and signf(other.position.x)==signf(place.position.x) and absf(distance.z)<.7)): return false
+    return true
 
 func release(slot: Dictionary) -> void:
     if not slot.is_empty(): slot.used=false

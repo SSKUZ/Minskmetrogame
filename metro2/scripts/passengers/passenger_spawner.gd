@@ -20,12 +20,7 @@ func spawn_one(parent: Node3D,i: int,count: int,navigation: RefCounted,available
     var variants: Array=_variants
     var filename: String=variants[i%variants.size()].file
     if not cache.has(filename): cache[filename]=load("res:/" + "/assets/passengers/"+filename)
-    var a=Agent.new()
-    a.name="Passenger%02d"%i
-    parent.add_child(a)
-    a.set_meta("passenger_model",filename)
-    a.set_meta("passenger_child",filename.begins_with("boy-") or filename.begins_with("girl-"))
-    a.setup(cache[filename],stable_id if stable_id>=0 else i)
+    var a: Node3D=create_passenger(parent,cache[filename],stable_id if stable_id>=0 else i,filename)
     # Adjacent companions share a door and remain together in one car.
     # Each eight-person sequence has singles, one pair and one trio.
     var group_slot: int=i%8
@@ -38,7 +33,7 @@ func spawn_one(parent: Node3D,i: int,count: int,navigation: RefCounted,available
         group_start=i-group_slot+4
         a.group_id=group_start
     var companion: int=i-group_start
-    var z: float=3.0+float(group_start)*73.0/maxf(1,count-1)+float(companion)*.73
+    var z: float=lerpf(navigation.platform.position.y+2.0,navigation.platform.end.y-2.0,float(group_start)/maxf(1,count-1))+float(companion)*.66
     var edge: float=-1.0 if group_start%2==0 else 1.0
     var inward: float=1.30 if group_start%3!=0 else 3.20
     var x: float=navigation.platform.get_center().x+edge*(navigation.platform.size.x*.5-inward)
@@ -47,6 +42,15 @@ func spawn_one(parent: Node3D,i: int,count: int,navigation: RefCounted,available
     point=navigation.free_point(point)
     a.position=point
     return a
+
+func create_passenger(parent: Node3D,scene: PackedScene,person_id: int,filename: String) -> Node3D:
+    var person=Agent.new()
+    person.name="Passenger%02d"%person_id
+    parent.add_child(person)
+    person.set_meta("passenger_model",filename)
+    person.set_meta("passenger_child",filename.begins_with("boy-") or filename.begins_with("girl-"))
+    person.setup(scene,person_id)
+    return person
 
 func finish_groups(result: Array) -> void:
     for a in result:

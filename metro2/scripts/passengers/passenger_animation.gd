@@ -19,9 +19,9 @@ func setup(model: Node3D, id: int) -> void:
         player = node
         break
 
-func play(clip: String, loop: bool = true) -> void:
+func play(clip: String, loop: bool = true, blend: float = .45, restart: bool = false) -> void:
     if player==null: _missing=true;return
-    if current==clip and not _missing: return
+    if current==clip and not _missing and not restart: return
     _missing=true
     for name in player.get_animation_list():
         if str(name).get_slice("/", str(name).get_slice_count("/")-1) == clip:
@@ -29,13 +29,24 @@ func play(clip: String, loop: bool = true) -> void:
             animation.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
             _missing=false
             player.speed_scale = _pace
-            player.play(name, 0.45)
+            player.play(name, blend)
             if clip in ["Idle","Sit idle (chair)"]:
                 # Original idle clips stay alive; each passenger starts at a
                 # different phase. Agent pelvis compensation retains the seat.
                 player.seek(fposmod(phase,maxf(animation.length,0.01)),true)
             current = clip
             return
+
+func hold_pose(seated: bool) -> void:
+    if player==null: return
+    play("Sit idle (chair)" if seated else "Idle",true,0.0,true)
+    var sample:=0.0
+    if seated and _missing:
+        play("Sit down (chair)",false,0.0,true)
+        sample=maxf(0.0,player.current_animation_length-.001)
+    if not _missing:
+        player.seek(sample,true)
+        player.pause()
 
 func finished() -> bool:
     return _missing or player == null or not player.is_playing()

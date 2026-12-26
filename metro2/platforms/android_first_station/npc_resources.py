@@ -67,11 +67,16 @@ def stage(target, repository):
                 uri=item.get('uri','')
                 if uri and not uri.startswith('data:'):
                     pending.append(posixpath.normpath(posixpath.join(str(PurePosixPath(path).parent),uri)))
-    # Apply the targeted boarding correction to the resource actually used by
-    # the pinned passenger manager; retain every other accepted NPC dependency.
-    for name in ('passenger_boarding','passenger_animation','passenger_agent','passenger_behaviour','passenger_spawner','station_duty_officer'):
-        (target/f'scripts/passengers/{name}.gd').write_bytes(
-            git('show',f'HEAD:metro2/scripts/passengers/{name}.gd'))
+    # Keep models and resources pinned, and overlay the current NPC logic.
+    current_scripts = ['passenger_boarding','passenger_animation','passenger_agent',
+        'passenger_behaviour','passenger_spawner','passenger_manager','passenger_train_adapter','platform_waiting',
+        'station_duty_officer','station_duty_service']
+    overrides = [f'scripts/passengers/{name}.gd' for name in current_scripts]
+    overrides += ['modules/line/line_passengers.gd']
+    for path in overrides:
+        out = target/path
+        out.parent.mkdir(parents=True,exist_ok=True)
+        out.write_bytes(git('show',f'HEAD:metro2/{path}'))
     # JSON files are runtime data, not preload statements.
     copy('modules/core_gameplay/rules.json')
     copy('assets/passengers/station_duty_officer/model.json')
@@ -92,6 +97,6 @@ def stage(target, repository):
         'mesh.find_blend_shape_by_name("PhoneGrip"),activity_blend*(.97+.03*sin(age*2.2+phase)))',1)
     behaviour.write_text(text)
     (target/'platforms/android_first_station/npc_source.json').write_text(json.dumps({
-        'commit':COMMIT,'integration_overrides':['scripts/passengers/passenger_boarding.gd','scripts/passengers/passenger_animation.gd','scripts/passengers/passenger_agent.gd','scripts/passengers/passenger_behaviour.gd','scripts/passengers/passenger_spawner.gd','scripts/passengers/station_duty_officer.gd'],'registered_individuals':[entry['id'] for entry in registry['entries']],
+        'commit':COMMIT,'integration_overrides':overrides,'registered_individuals':[entry['id'] for entry in registry['entries']],
         'source_files':sorted(copied)},indent=2)+'\n')
 

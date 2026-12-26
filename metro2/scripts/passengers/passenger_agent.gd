@@ -73,37 +73,37 @@ func _refine_materials() -> void:
 
 var _settled_clip: String=""
 
+func resting_pose() -> bool:
+    return path.is_empty() and (state=="seated" or (space=="train" and state=="riding"))
+
+func station_bench_weight() -> float:
+    if not has_meta("station_bench"): return 0.0
+    if state=="seated": return 1.0
+    if state not in ["sittingDown","benchStanding"] or animation.player==null: return 0.0
+    var length: float=maxf(.01,animation.player.current_animation_length)
+    var weight: float=smoothstep(.15,.80,animation.player.current_animation_position/length)
+    return 1.0-weight if state=="benchStanding" else weight
+
 func _process(_delta: float) -> void:
-    var fixed_pose: bool=space=="train" and path.is_empty() and state in ["riding","seated"]
-    if fixed_pose:
-        var clip: String="Sit idle (chair)" if state=="seated" else "Idle"
-        if _settled_clip==clip: return
-        _settled_clip=clip
-        animation.play(clip)
-        if animation.player!=null:
-            animation.player.seek(0.0,true)
-            animation.player.pause()
+    if resting_pose():
+        if _settled_clip==state: return
+        _settled_clip=state
+        if skeleton!=null: skeleton.clear_bones_global_pose_override()
+        animation.hold_pose(state=="seated")
         visual.rotation=Vector3.ZERO
     else:
         _settled_clip=""
     if skeleton==null or hips<0: return
-    # Original chair clips move the pelvis backward. Keep the reserved bench
-    # anchor at the pelvis and fit the seat height as in PassengerAnimator.
     var pelvis: Vector3=skeleton.transform*skeleton.get_bone_global_pose(hips).origin
     visual.position.x=-pelvis.x
-    visual.position.z=-pelvis.z if state in ["sittingDown","seated","standingUp"] else -(pelvis.z-pelvis_rest.z)
+    visual.position.z=-pelvis.z if state in ["sittingDown","seated","standingUp","benchStanding"] else -(pelvis.z-pelvis_rest.z)
     if state in ["seated","benchStanding"]: visual.position.y=float(slot.get("height",position.y))-position.y-pelvis.y
     elif state not in ["sittingDown","standingUp"]: visual.position.y=0
-    if has_meta("station_bench") and state in ["sittingDown","seated","benchStanding"]:
+    if has_meta("station_bench"):
         var bench: Dictionary=get_meta("station_bench")
-        var offset: Vector3=basis.inverse()*(bench.point-position)
-        var weight: float=1.0
-        if state!="seated" and animation.player!=null:
-            var length: float=maxf(.01,animation.player.current_animation_length)
-            weight=smoothstep(.15,.80,animation.player.current_animation_position/length)
-            if state=="benchStanding": weight=1.0-weight
-        visual.position.x+=offset.x*weight
-        visual.position.z+=offset.z*weight
+        var offset: Vector3=basis.inverse()*(bench.point-position)*station_bench_weight()
+        visual.position.x+=offset.x
+        visual.position.z+=offset.z
 
 func follow(points: Array[Vector3], next_state: String) -> void:
     if path.is_empty(): current_speed=0.0
@@ -132,6 +132,7 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
     for other in candidates:
         if other==self:continue
         var other_point: Vector3=inverse*other.global_position
+        if absf(other_point.y-position.y)>1.25: continue
         var center:=Vector2(other_point.x,other_point.z)
         var start:=Vector2(position.x,position.z)
         var finish:=Vector2(desired.x,desired.z)
@@ -182,7 +183,7 @@ func idle(dt: float, speed: float, acceleration: float) -> void:
     if space=="platform" and path.is_empty() and state in ["waiting","waitingNextTrain"] and has_meta("platform_heading"):
         rotation.y=rotate_toward(rotation.y,float(get_meta("platform_heading")),dt*.7)
     if space=="train" and get_parent() is Node3D: car=get_parent() as Node3D
-    animation.balance(dt,clock,speed,acceleration,state=="seated",space=="train" and path.is_empty())
+    if not resting_pose(): animation.balance(dt,clock,speed,acceleration,false,false)
     if state == "waiting" or state == "queued":
         current_speed=move_toward(current_speed,0.0,dt*2.2)
         animation.play("Idle")

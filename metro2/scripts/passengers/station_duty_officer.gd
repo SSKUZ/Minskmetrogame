@@ -281,29 +281,67 @@ func restore_pose(saved: Dictionary) -> void:
     signal_blend = float(saved.get("signal_blend", 0))
     set_duty_state(str(saved.get("duty_state", "IDLE")))
 
-func observe_platform(home: Vector3,focus: Vector3,people: Array,dt: float,serving: bool) -> void:
-    if not has_meta("platform_pause"):
-        set_meta("platform_pause",3.0)
-        set_meta("platform_step",false)
-    var pause: float=float(get_meta("platform_pause"))-dt
-    var taking_step: bool=bool(get_meta("platform_step"))
-    if pause<=0.0 and not taking_step:
-        var turn: float=-1.0 if int(clock)%2==0 else 1.0
-        var goal: Vector3=home if global_position.distance_to(home)>.30 else home+Vector3(0,0,.62*turn)
-        if navigation.platform.grow(-.28).has_point(Vector2(goal.x,goal.z)) and navigation.clear_segment(global_position,goal) and can_cross(global_position,goal,people):
-            set_meta("platform_goal",goal)
-            set_meta("platform_step",true)
-            taking_step=true
-        pause=7.0 if serving else 12.0
-    set_meta("platform_pause",pause)
-    if taking_step:
-        set_duty_state("IDLE")
-        if move_towards(get_meta("platform_goal"),dt,people,.035) or blocked:
-            set_meta("platform_step",false)
+var _observe_pause:=0.0
+var _observe_phase:=""
+var _observe_goal:=Vector3(INF,INF,INF)
+var _observe_focus:=Vector3.ZERO
+var _mirror_glance_left:=0.0
+var _observe_actions:=0
+var _observe_rng:=RandomNumberGenerator.new()
+
+func observe_platform(home: Vector3,focus: Vector3,people: Array,dt: float,serving: bool, phase: String="", mirror: Vector3=Vector3(INF,INF,INF)) -> void:
+    if _observe_phase.is_empty(): _observe_rng.seed=absi(id)
+    var next_phase: String=phase if not phase.is_empty() else ("train" if serving else "waiting")
+    if _observe_phase!=next_phase:
+        _observe_phase=next_phase
+        _observe_pause=0.0
+        _mirror_glance_left=1.5 if next_phase=="dispatch" and mirror.is_finite() else 0.0
+        _observe_goal=Vector3(INF,INF,INF)
+    _observe_pause-=dt
+    _mirror_glance_left=maxf(0.0,_mirror_glance_left-dt)
+    if _mirror_glance_left>0.0: focus=mirror+Vector3.UP*1.55
+    if _observe_pause<=0.0 and not _observe_goal.is_finite():
+        _observe_pause=_observe_rng.randf_range(3.2,8.5)
+        _observe_actions+=1
+        var home_distance: float=global_position.distance_to(home)
+        if not serving:
+            _choose_platform_gaze(home,people)
+            if home_distance>.22 or _observe_actions%3==0:
+                var step: float=_observe_rng.randf_range(.52,.92)*(-1.0 if _observe_rng.randf()<.5 else 1.0)
+                _set_observe_goal(home if home_distance>.22 else home+Vector3(0,0,step),people)
+        elif next_phase=="dispatch" and _mirror_glance_left>0.0 and home.distance_to(mirror)>.4:
+            var towards_mirror: Vector3=home.move_toward(mirror,.95)
+            _set_observe_goal(towards_mirror,people)
+    if _observe_goal.is_finite():
+        set_duty_state("WALK")
+        if move_towards(_observe_goal,dt,people,.04) or blocked:
+            _observe_goal=Vector3(INF,INF,INF)
+            _observe_pause=maxf(_observe_pause,1.8)
     else:
         velocity_mps=move_toward(velocity_mps,0.0,dt*2.8)
-        var toward: Vector3=focus-global_position
-        if toward.length_squared()>.25:
-            global_rotation.y=rotate_toward(global_rotation.y,atan2(toward.x,toward.z),dt*.64)
+        var toward: Vector3=(focus if serving else _observe_focus)-global_position
+        var bearing: float=atan2(toward.x,toward.z)
+        var head_turn: float=angle_difference(global_rotation.y,bearing)
+        var target_yaw: float=bearing-clampf(head_turn,-.42,.42)
+        if Vector2(toward.x,toward.z).length()>.5:
+            global_rotation.y=rotate_toward(global_rotation.y,target_yaw,dt*.7)
         set_duty_state("WATCH_TRAIN" if serving else "IDLE")
-    animate(dt,focus,true)
+    animate(dt,focus if serving else _observe_focus,true)
+
+func _set_observe_goal(point: Vector3,people: Array) -> void:
+    if not navigation.platform.grow(-.32).has_point(Vector2(point.x,point.z)): return
+    if not navigation.clear_segment(global_position,point) or not can_cross(global_position,point,people): return
+    _observe_goal=point
+
+func _choose_platform_gaze(home: Vector3,people: Array) -> void:
+    var direction: float=-1.0 if _observe_rng.randf()<.5 else 1.0
+    var centre: float=navigation.platform.get_center().x
+    _observe_focus=home+Vector3(clampf(centre-home.x,-2.5,2.5),1.45,direction*8.0)
+    if _observe_actions%3!=1: return
+    var best:=36.0
+    for person in people:
+        if not is_instance_valid(person) or person.space!="platform": continue
+        var distance: float=home.distance_squared_to(person.global_position)
+        if distance<1.0 or distance>=best: continue
+        best=distance
+        _observe_focus=person.global_position+Vector3.UP*1.45

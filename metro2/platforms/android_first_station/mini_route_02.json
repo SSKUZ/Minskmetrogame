@@ -18,8 +18,8 @@
     "malinovka"
   ],
   "hidden_return_seconds": 30,
-  "passengers_per_platform": 24,
-  "boarding_per_platform": 18,
+  "passengers_per_platform": 32,
+  "boarding_per_platform": 24,
   "convert_stations": [
     "malinovka"
   ],

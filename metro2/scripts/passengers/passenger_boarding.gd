@@ -9,8 +9,19 @@ var _pending: Array=[]
 var _stop_offset := 0.0 # Legacy API only; live markers already contain train displacement.
 var _door_frames: Dictionary={}
 var _progress: Dictionary={}
+var _next_recovery:=0.0
+var accepting_boarders:=true
+var queue_places_per_door:=4
+var passengers_per_car:=10
+var _turns: Dictionary={}
+
+func begin_call() -> void:
+    accepting_boarders=true
+    _turns.clear()
+    _progress.clear()
 
 func assign(agents: Array,stop_offset: float) -> void:
+    if not accepting_boarders: return
     _stop_offset=stop_offset
     var units: Dictionary={}
     for a in agents:
@@ -22,68 +33,89 @@ func assign(agents: Array,stop_offset: float) -> void:
     for group in units.values(): _pending.append(group)
 
 func _assign_one() -> void:
-    if _pending.is_empty(): return
+    if _pending.is_empty() or not accepting_boarders: return
     var group: Array=_pending.pop_front()
     var group_car: Node3D
     for a in group:
-        if not is_instance_valid(a) or a.space!="platform" or not a.wants_board: continue
+        if not is_instance_valid(a) or a.space!="platform" or not a.wants_board or a.state not in ["waiting","waitingNextTrain"]: continue
         var choices: Array=[]
         for d in layout.doors:
-            if not layout.usable(d): continue
+            if not layout.usable(d) or d.enter.size()>=queue_places_per_door: continue
             var target: Vector3=platform_root.to_local(layout.landing(d,1.65))
-            var score: float=a.position.distance_to(target)+float(d.enter.size())*2.0+float(d.exit.size())*3.0
-            if is_instance_valid(group_car) and d.car!=group_car: score+=12.0
+            var score: float=a.position.distance_to(target)+float(d.enter.size())*3.0
+            if is_instance_valid(group_car) and d.car!=group_car: score+=4.0
             choices.append({"door":d,"score":score})
         choices.sort_custom(func(left,right):return float(left.score)<float(right.score))
-        for choice in choices:
+        for choice in choices.slice(0,4):
             var d: Dictionary=choice.door
-            var slot: Dictionary=layout.reserve(d.car,d.marker.position.z,a.id%4!=0)
-            if slot.is_empty(): continue
             var target: Vector3=_queue_point(d,d.enter.size(),a)
+            if not target.is_finite(): continue
             var path: Array[Vector3]=navigation.route(a.position,target)
-            if path.is_empty(): layout.release(slot);continue
+            if path.is_empty(): continue
             group_car=d.car
             a.set_meta("queue_target",target)
-            a.slot=slot
             a.door_id=d.id
             a.car=d.car
             a.follow(path,"queueing")
             d.enter.append(a)
             break
-        # If capacity is temporarily reserved, the line retries unassigned
-        # waiters after alighters have cleared. No extra passenger is admitted.
 
-func _queue_point(d: Dictionary, rank: int, exclude: Node3D=null) -> Vector3:
-    var result:=Vector3.ZERO
-    for attempt in range(32):
-        var place: int=rank+attempt
-        var point: Vector3=layout.landing(d,1.65+float(int(place/2))*0.35)
-        point+=d.car.global_basis.z.normalized()*(-1.0 if place%2==0 else 1.0)*(1.4+float(int(place/2))*0.7)
-        point=platform_root.to_local(point)
-        result=navigation.free_point(point)
+func _queue_point(d: Dictionary, rank: int, exclude: Node3D) -> Vector3:
+    var longitudinal: Vector3=d.car.global_basis.z.normalized()
+    var normal: Vector3=layout.outward(d)
+    for attempt in range(8):
+        var place: int=(rank+attempt)%8
+        var row: float=floorf(float(place)*.5)
+        var world: Vector3=layout.landing(d,1.55+row*.43)
+        world+=longitudinal*(-1.0 if place%2==0 else 1.0)*(1.12+row*.08)
+        var point: Vector3=platform_root.to_local(world)
+        if not navigation.platform.grow(-float(exclude.radius)).has_point(Vector2(point.x,point.z)): continue
+        if not navigation.clear_segment(point,point): continue
+        if platform_root.has_method("flow_position_clear") and not platform_root.flow_position_clear(exclude,world): continue
         var occupied:=false
         for other in layout.doors:
             for person in other.enter:
                 if person==exclude: continue
                 var target: Vector3=person.get_meta("queue_target",person.position)
-                if target.distance_squared_to(result)<0.31: occupied=true;break
+                var clearance: float=float(exclude.radius)+float(person.radius)+.14
+                if target.distance_squared_to(point)<clearance*clearance: occupied=true;break
             if occupied: break
-        if not occupied: return result
-    return result
+            # A bay must stay out of the approach corridor of neighbouring doors.
+            if not layout.usable(other) or other.side!=d.side: continue
+            var offset: Vector3=world-other.marker.global_position
+            if absf(offset.dot(other.car.global_basis.z.normalized()))<.78+float(exclude.radius) and offset.dot(normal)<2.8:
+                occupied=true
+                break
+        if not occupied: return point
+    return Vector3(INF,INF,INF)
 
 func cancel_waiters() -> void:
     _pending.clear()
     for d in layout.doors:
         for a in d.enter.duplicate():
             if a==d.active or a.space!="platform": continue
-            layout.release(a.slot)
-            a.slot={}
-            a.path.clear();a.detour.clear()
-            a.state="waiting"
-            a.door_id=-1
+            remove_from_door(a,d)
             a.car=null
+            a.state="waitingNextTrain"
             a.animation.play("Idle")
-            d.enter.erase(a)
+
+func stop_boarding() -> void:
+    accepting_boarders=false
+    cancel_waiters()
+
+func remove_from_door(a: Node3D,d: Dictionary,release_place: bool=true) -> void:
+    if not d.is_empty():
+        d.enter.erase(a)
+        d.exit.erase(a)
+        if d.active==a: d.active=null
+    if release_place and not a.slot.is_empty():
+        layout.release(a.slot)
+        a.slot={}
+    a.path.clear()
+    a.detour.clear()
+    a.remove_meta("queue_target")
+    a.door_id=-1
+    _progress.erase(a.get_instance_id())
 
 func request_alight(agents: Array) -> void:
     for a in agents:
@@ -104,7 +136,7 @@ func request_alight(agents: Array) -> void:
         var standing_up: bool=a.state=="standingUp"
         a.path.clear()
         a.detour.clear()
-        a.visual.position=Vector3.ZERO
+        if not was_seated and not standing_up: a.visual.position=Vector3.ZERO
         if was_seated:
             a.state="standingUp"
             a.animation.play("Stand up (chair)",false)
@@ -152,6 +184,9 @@ func update(agents: Array,can_exchange: bool) -> void:
                     active.aisle=layout.aisle_bounds(d.car)
                     d.enter.erase(active)
                     d.active=null
+                    active.remove_meta("queue_target")
+                    active.door_id=-1
+                    _turns[d.id]={"until":_now()+.32,"last":weakref(active)}
                     settle(active,d,agents)
                 elif active.state=="alighting":
                     if not _outside_door(d,active):
@@ -163,6 +198,8 @@ func update(agents: Array,can_exchange: bool) -> void:
                     active.slot={}
                     active.visual.position=Vector3.ZERO
                     active.wants_board=false
+                    if platform_root.has_method("record_alighter"): platform_root.record_alighter(active)
+                    _turns[d.id]={"until":_now()+.24,"last":weakref(active)}
                     var out: Vector3=_alighting_goal(d,active,agents)
                     if out.is_finite():
                         active.set_meta("alight_goal",out)
@@ -175,7 +212,6 @@ func update(agents: Array,can_exchange: bool) -> void:
                     d.active=null
             continue
         if not layout.usable(d): continue
-        var car_exiting: bool=layout.doors.any(func(other):return other.car==d.car and (not other.exit.is_empty() or (other.active!=null and other.active.state=="alighting")))
         if not d.exit.is_empty():
             var a=d.exit[0]
             if a.state!="exitQueued": continue
@@ -183,14 +219,40 @@ func update(agents: Array,can_exchange: bool) -> void:
             if path.is_empty(): continue
             a.follow(path,"alighting")
             d.active=a
-        elif not car_exiting and not d.enter.is_empty():
-            var a=d.enter[0]
-            if a.state!="queued" or a.slot.is_empty(): continue
+        elif accepting_boarders and not d.enter.is_empty() and _entry_ready(d,agents):
+            var a: Node3D
+            for waiting in d.enter:
+                if waiting.state=="queued": a=waiting;break
+            if a==null: continue
             var path: Array[Vector3]=_entry_path(a,d,agents)
             if path.is_empty(): continue
+            var slot: Dictionary=layout.reserve(d.car,d.marker.position.z,a.id%6!=0)
+            if slot.is_empty(): continue
+            a.slot=slot
             a.follow(path,"boarding")
             d.active=a
-    _recover(agents)
+    var now: float=_now()
+    if now>=_next_recovery:
+        _next_recovery=now+.2
+        _recover(agents)
+
+func _now() -> float:
+    return float(Time.get_ticks_msec()-int(platform_root.get_tree().root.get_meta("metro_paused_msec",0)))*.001
+
+func _entry_ready(d: Dictionary,agents: Array) -> bool:
+    var turn: Dictionary=_turns.get(d.id,{})
+    if not turn.is_empty():
+        if _now()<float(turn.until): return false
+        var last: Node3D=turn.last.get_ref()
+        if is_instance_valid(last):
+            var offset: Vector3=last.global_position-d.marker.global_position
+            if last.space=="platform" and offset.dot(layout.outward(d))<2.1 and absf(offset.dot(d.car.global_basis.z.normalized()))<.78: return false
+            if last.space=="train" and offset.dot(layout.outward(d))>-.68 and last.state=="settling": return false
+        _turns.erase(d.id)
+    var occupied:=0
+    for other in agents:
+        if other.car==d.car and (other.space=="train" or other.state=="boarding"): occupied+=1
+    return occupied<passengers_per_car
 
 func settle(a: Node3D,d: Dictionary,agents: Array) -> void:
     if a.slot.is_empty(): a.slot=layout.reserve(d.car,a.position.z,a.id%4!=0)
@@ -198,6 +260,7 @@ func settle(a: Node3D,d: Dictionary,agents: Array) -> void:
     if a.slot.is_empty(): a.state="riding";a.animation.play("Idle");return
     var point: Vector3=a.slot.position
     var path: Array[Vector3]=[Vector3(free_aisle_x(d.car,a.position.z,agents,a),a.position.y,a.position.z),Vector3(free_aisle_x(d.car,point.z,agents,a),point.y,point.z),point]
+    a.set_meta("settle_until",a.clock+12.0+a.position.distance_to(point)/a.walk_speed)
     a.follow(path,"settling")
 
 func complete(agents: Array) -> bool:
@@ -214,20 +277,21 @@ func refresh_waiting_bays() -> void:
         for a in d.enter.duplicate():
             if a==d.active or a.space!="platform": continue
             if not layout.usable(d):
-                layout.release(a.slot)
-                a.slot={}
-                a.path.clear()
-                a.detour.clear()
+                remove_from_door(a,d)
                 a.state="waiting"
                 a.car=null
-                a.door_id=-1
-                d.enter.erase(a)
+                a.animation.play("Idle")
                 continue
             var point: Vector3=_queue_point(d,rank,a)
-            a.set_meta("queue_target",point)
-            var path: Array[Vector3]=navigation.route(a.position,point)
-            if not path.is_empty(): a.follow(path,"queueing")
             rank+=1
+            if not point.is_finite(): continue
+            var previous: Vector3=a.get_meta("queue_target",Vector3(INF,INF,INF))
+            if a.state=="queued" and a.position.distance_to(point)<.12: continue
+            if a.state=="queueing" and a.blocked_for<.7 and previous.distance_to(point)<.03: continue
+            var path: Array[Vector3]=navigation.route(a.position,point)
+            if path.is_empty(): continue
+            a.set_meta("queue_target",point)
+            a.follow(path,"queueing")
 
 func free_aisle_x(car: Node3D,z: float,agents: Array,exclude: Node3D=null) -> float:
     var best:=0.0
@@ -257,7 +321,9 @@ func _people(agents: Array,frame: Node3D,exclude: Node3D) -> Array:
     var result: Array=[]
     for person in agents:
         if person==exclude or not is_instance_valid(person): continue
-        result.append({"position":frame.to_local(person.global_position),"clearance":float(exclude.radius)+float(person.radius)+.04})
+        var point: Vector3=frame.to_local(person.global_position)
+        if absf(person.global_position.y-exclude.global_position.y)>1.25: continue
+        result.append({"position":point,"clearance":float(exclude.radius)+float(person.radius)+.04})
     return result
 
 func _exit_door(a: Node3D,avoid: Dictionary={}) -> Dictionary:
@@ -326,8 +392,8 @@ func _refresh_crossing(d: Dictionary,a: Node3D,agents: Array) -> void:
 func _alighting_goal(d: Dictionary,a: Node3D,agents: Array) -> Vector3:
     var people: Array=_people(agents,platform_root,a)
     for rank in range(24):
-        var world: Vector3=layout.landing(d,1.7+float(rank/8)*.25)
-        world+=d.car.global_basis.z.normalized()*((-1.0 if rank%2==0 else 1.0)*(1.2+float(rank/2)*.35))
+        var world: Vector3=layout.landing(d,2.4+floorf(float(rank)/8.0)*.32)
+        world+=d.car.global_basis.z.normalized()*((-1.0 if rank%2==0 else 1.0)*floorf(float(rank)/2.0)*.42)
         var point: Vector3=navigation.free_point(platform_root.to_local(world))
         if not navigation.platform.has_point(Vector2(point.x,point.z)): continue
         if not navigation.clear_segment(point,point,people): continue
@@ -335,8 +401,9 @@ func _alighting_goal(d: Dictionary,a: Node3D,agents: Array) -> Vector3:
     return Vector3(INF,INF,INF)
 
 func _recover(agents: Array) -> void:
-    var now: float=float(Time.get_ticks_msec()-int(platform_root.get_tree().root.get_meta("metro_paused_msec",0)))/1000.0
+    var now: float=_now()
     var live: Dictionary={}
+    var refresh_bays:=false
     for a in agents:
         if a.state not in ["alighting","exitQueued","queueing","boarding","leaving"]: continue
         var id: int=a.get_instance_id()
@@ -375,7 +442,8 @@ func _recover(agents: Array) -> void:
         elif a.space=="platform" and a.state=="boarding" and not d.is_empty():
             _refresh_crossing(d,a,agents)
         elif a.state=="queueing":
-            refresh_waiting_bays()
+            refresh_bays=true
+    if refresh_bays: refresh_waiting_bays()
     for id in _progress.keys():
         if not live.has(id): _progress.erase(id)
 

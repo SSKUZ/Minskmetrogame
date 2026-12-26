@@ -1,9 +1,8 @@
 extends "res://modules/line/line_passengers.gd"
-var platform_waiting=preload("res://scripts/passengers/platform_waiting.gd").new()
+const RouteSeats = preload("res://platforms/android_first_station/route_station_seating.gd")
 ## Bind the existing crowd/boarding service to the already configured V106.
 ## The host and NPCs share the same door queues, places and reservations.
 func initialize_line(owner_line: Node3D, game: Node3D) -> void:
-    platform_waiting.manager=self
     add_to_group("mini_route_passengers")
     _line=owner_line
     _game=game
@@ -11,6 +10,7 @@ func initialize_line(owner_line: Node3D, game: Node3D) -> void:
     boarding.layout=layout
     boarding.platform_root=self
     boarding.navigation=navigation
+    configure_passenger_flow()
 
 func add_platform(station: Dictionary, instance: Node3D) -> void:
     var index: int=int(station.index)
@@ -20,7 +20,6 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
     if existing or not platform_ready(index): return
     var nav: RefCounted=_platforms[index].navigation
     _register_obstacles(instance,nav)
-    platform_waiting.register(index,instance)
     if str(station.module_id)=="malinovka":
         # The prepared scene's navigation has no obstacle rectangles. The
         # crowd registers the retained column collisions here. World door
@@ -28,15 +27,17 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
         # object so it cannot reopen a door the NPC probe has just rejected.
         _line.platform_data[index].navigation=nav
     var centre: float=nav.platform_area.get_center().x
+    var terminal_side: float=terminal_boarding_edge(index,nav)
+    platform_waiting.register(index,instance,RouteSeats.runtime_places(instance),terminal_side)
     for person in agents:
         if person.space!="platform" or int(person.get_meta("origin_station",-1))!=index: continue
         # Keep companions on one edge and distribute the existing cohort between
         # both sides at intermediate stations. No new agents/models are created.
-        var side: float=signf(person.position.x-centre)
+        var side: float=float(person.get_meta("mini_platform_edge",signf(person.position.x-centre)))
         var distance: float=maxf(1.0,absf(person.position.x-centre))
         person.hide()
         var start: Vector3=person.position if restored else Vector3(centre+side*distance,nav.height,person.position.z)
-        var safe: Vector3=_free_spawn(person,nav,start)
+        var safe: Vector3=_free_spawn(person,nav,start,terminal_side)
         if not safe.is_finite():
             _platforms[index].ready=false
             _platform_errors[index]="NPC_SAFE_SPACE_MISSING: "+str(station.module_id)
@@ -50,7 +51,6 @@ const NPC_LAYER := 1<<21
 var _bodies: Dictionary={}
 var _yielding: Dictionary={}
 var _queries: Dictionary={}
-var _malinovka_boarding_visit:=""
 
 func _register_obstacles(root: Node3D,nav: RefCounted) -> void:
     for body in root.find_children("*","StaticBody3D",true,false):
@@ -96,7 +96,15 @@ func body_clear(person: Node3D,point: Vector3) -> bool:
         if not own_seat: return false
     return true
 
-func _free_spawn(person: Node3D,nav: RefCounted,start: Vector3) -> Vector3:
+func flow_position_clear(person: Node3D,world: Vector3) -> bool:
+    return body_clear(person,world)
+
+func flow_platform_floor(world: Vector3) -> bool:
+    var ray:=PhysicsRayQueryParameters3D.create(world+Vector3.UP*.3,world-Vector3.UP*.25,(1<<16)|(1<<17))
+    var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(ray)
+    return not floor.is_empty() and floor.normal.y>=.65 and absf(floor.position.y-world.y)<=.12
+
+func _free_spawn(person: Node3D,nav: RefCounted,start: Vector3,side: float) -> Vector3:
     var preferred: Vector3=nav.free_point(start)
     var candidates: Array[Vector3]=[preferred]
     for z in range(1,21):
@@ -104,6 +112,7 @@ func _free_spawn(person: Node3D,nav: RefCounted,start: Vector3) -> Vector3:
             candidates.append(Vector3(lerpf(nav.platform.position.x,nav.platform.end.x,float(x)/10.0),nav.height,lerpf(nav.platform.position.y,nav.platform.end.y,float(z)/21.0)))
     candidates.sort_custom(func(a,b):return a.distance_squared_to(start)<b.distance_squared_to(start))
     for point in candidates:
+        if side!=0.0 and signf(point.x-nav.platform_area.get_center().x)!=side: continue
         if not nav.clear_segment(point,point) or not body_clear(person,to_global(point)): continue
         var occupied:=false
         for other in agents:
@@ -112,9 +121,7 @@ func _free_spawn(person: Node3D,nav: RefCounted,start: Vector3) -> Vector3:
                 occupied=true
                 break
         if occupied: continue
-        var ray:=PhysicsRayQueryParameters3D.create(to_global(point)+Vector3.UP*.3,to_global(point)-Vector3.UP*.25,(1<<16)|(1<<17))
-        var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(ray)
-        if floor.is_empty() or floor.normal.y<.65 or absf(floor.position.y-nav.height)>.12: continue
+        if not flow_platform_floor(to_global(point)): continue
         return point
     return Vector3(INF,INF,INF)
 
@@ -169,89 +176,33 @@ func _physics_process(delta: float) -> void:
     var session: Node=_line.gameplay
     if is_instance_valid(session) and session.running and (not is_instance_valid(session.player) or not session.player.active):
         session._geometry.update_doors(session)
-    platform_waiting.update(delta)
     super._physics_process(delta)
     for id in _bodies.keys():
         var person: Node3D=_bodies[id].person.get_ref()
-        if not is_instance_valid(person):
+        if not is_instance_valid(person) or person.is_queued_for_deletion():
             _queries.erase(id)
             _bodies.erase(id)
             _yielding.erase(id)
             continue
         var body: Node3D=_bodies[id].body
+        var position_at_feet: Vector3=person.global_position
+        if person.has_meta("station_bench"):
+            var seat: Dictionary=person.get_meta("station_bench")
+            position_at_feet=position_at_feet.lerp(to_global(seat.point),person.station_bench_weight())
+        if not body.global_position.is_equal_approx(position_at_feet): body.global_position=position_at_feet
         var pose: Basis=person.global_basis.orthonormalized()
         if not body.global_basis.is_equal_approx(pose):
             body.global_basis=pose
         if _yielding.has(id) and (person.position.distance_to(_yielding[id].goal)<.04 or (person.path.is_empty() and person.detour.is_empty())):
             _yielding.erase(id)
 
-func update_service(station: Dictionary,velocity: float,change: float) -> void:
-    var stopped: bool=absf(velocity)<.05
-    var direction: int=int(_game.cab_runtime.direction)
-    if direction==0: direction=_travel_direction
-    # A new departure direction must not inherit the previous call's closed
-    # boarding window, including a handoff while the train remains stopped.
-    if stopped and (not _was_stopped or direction!=_travel_direction): open_boarding_window()
-    if stopped and _active_station==0 and direction<0 and not terminal_clear():
-        _dispatch_closing=false
-    if stopped and absf(_game.door_system.openness)>.98 and not station.is_empty() and platform_ready(int(station.index)):
-        var nav: RefCounted=_platforms[int(station.index)].navigation
-        var edge: float=signf(float(_game.track_x)-nav.platform_area.get_center().x)
-        platform_waiting.before_exchange(int(station.index),direction,edge)
-    super.update_service(station,velocity,change)
-    if _active_station!=0 or not stopped or not exchange_enabled: return
-    if _travel_direction>0:
-        if _malinovka_boarding_visit!=_active_visit:
-            # This is a new line service from the depot, not the arriving
-            # terminal service. Release only old unstarted queue reservations.
-            boarding.cancel_waiters()
-            open_boarding_window()
-            var edge: float=signf(float(_game.track_x)-navigation.platform_area.get_center().x)
-            for person in agents:
-                if person.space!="platform" or int(person.get_meta("origin_station",-1))!=0: continue
-                person.navigation=navigation
-                # Malinovka has one public departure direction. An alighter
-                # retains its old platform-edge tag until this new service.
-                person.set_meta("mini_platform_edge",edge)
-                if person.state in ["waiting","waitingNextTrain","queueing","queued","leaving"]:
-                    person.wants_board=int(person.get_meta("alighted_call",-1))!=_visit_serial
-            _malinovka_boarding_visit=_active_visit
-        return
-    if _travel_direction>=0: return
-    _malinovka_boarding_visit=""
-    boarding.cancel_waiters()
-    var everyone: Array=[]
-    for person in agents:
-        if person.space=="platform" and int(person.get_meta("origin_station",-1))==0:
-            person.wants_board=false # No boarding a service terminating in the depot.
-        if person.space!="train": continue
-        person.navigation=navigation
-        person.wants_board=false
-        person.set_meta("travel_destination",0)
-        everyone.append(person)
-    boarding.request_alight(everyone)
-
 func terminal_clear() -> bool:
     if not platform_ready(0) or _active_station!=0 or _travel_direction>=0: return false
-    var nav: RefCounted=_platforms[0].navigation
-    for person in agents:
-        if not is_instance_valid(person): continue
-        if person.space=="train" or person.state in ["boarding","alighting","standingUp","exitQueued"]: return false
-        for car in layout.cars:
-            var region: Dictionary=car.get_meta("metro_walk_lite_train",{})
-            if not region.is_empty() and (region.bounds as AABB).has_point(car.to_local(person.global_position)):
-                return false
-        if int(person.get_meta("alighted_call",-1))!=_visit_serial: continue
-        if not nav.platform.has_point(Vector2(person.global_position.x,person.global_position.z)): return false
-        for door in layout.doors:
-            var offset: Vector3=person.global_position-door.marker.global_position
-            var across: float=offset.dot(layout.outward(door))
-            var along: float=absf(offset.dot(door.car.global_basis.z.normalized()))
-            if across<.75+float(person.radius) and across>-.6 and along<1.0: return false
-    return doors_clear()
+    if agents.any(func(person):return person.space=="train"): return false
+    return not _has_alighters() and doors_clear()
 
 func clear_alighting_way(person: Node3D) -> void:
-    if _active_station!=0 or person.space!="train" or person.state!="alighting" or person.path.is_empty(): return
+    if person.space!="train" or person.state!="alighting" or person.path.is_empty(): return
     var frame:=person.get_parent() as Node3D
     var goal: Vector3=frame.to_global(person.detour[0] if not person.detour.is_empty() else person.path[0])
     var start: Vector3=person.global_position
@@ -259,7 +210,8 @@ func clear_alighting_way(person: Node3D) -> void:
     # A waiting platform body cannot replan an alighter's train-local aisle
     # path. Reuse the existing checked sidestep for the actual nearby blocker.
     for other in agents:
-        if other==person or other.space!="platform" or other.state not in ["waiting","waitingNextTrain","queued","queueing"]: continue
+        if other==person or other.space!="platform" or int(other.get_meta("origin_station",-1))!=_active_station: continue
+        if other.state not in ["waiting","waitingNextTrain","queued","queueing"]: continue
         if absf(other.global_position.y-start.y)>1.4: continue
         var distance: float=navigation.distance_to_segment(Vector2(other.global_position.x,other.global_position.z),Vector2(start.x,start.z),Vector2(finish.x,finish.z))
         if distance<float(person.radius)+float(other.radius)+.06:
@@ -277,6 +229,3 @@ func _separating_from_officer(person: Node3D,point: Vector3,collider: CollisionO
     # Every wall, floor, other NPC and new contact is still checked normally.
     return start.length_squared()<contact*contact and motion.dot(start)>=0.0 and (start+motion).length_squared()>start.length_squared()+.0000000001
 
-func remove_platform(index: int) -> void:
-    if can_unload_platform(index): platform_waiting.release(index)
-    super.remove_platform(index)

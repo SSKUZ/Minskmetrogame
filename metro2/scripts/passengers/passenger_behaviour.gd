@@ -167,12 +167,12 @@ func release_activity() -> void:
     _forced_activity=-1
     _next_activity=age+7.0+float(abs(agent.id)%7)
 
-var _settled_onboard: bool=false
+var _settled_pose: bool=false
 
 func _process(delta: float) -> void:
     if not is_instance_valid(agent) or skeleton==null: return
-    if agent.space=="train" and agent.path.is_empty() and agent.state in ["riding","seated"]:
-        if not _settled_onboard:
+    if agent.resting_pose():
+        if not _settled_pose:
             skeleton.clear_bones_global_pose_override()
             agent.visual.rotation=Vector3.ZERO
             if phone!=null: phone.hide()
@@ -180,9 +180,9 @@ func _process(delta: float) -> void:
                 mesh.set_blend_shape_value(mesh.find_blend_shape_by_name("PhoneGrip"),0.0)
             blend=0.0
             activity_blend=0.0
-            _settled_onboard=true
+            _settled_pose=true
         return
-    _settled_onboard=false
+    _settled_pose=false
     age+=minf(delta,0.1)
     var calm: bool=agent.path.is_empty() and agent.state in ["seated","riding","waiting","queued","waitingNextTrain"]
     blend=move_toward(blend,1.0 if calm else 0.0,delta*1.8)
