@@ -207,12 +207,13 @@ func route(a: Vector3,b: Vector3,people: Array=[],region: Rect2=Rect2(),use_stat
         var start:=Vector2(a.x,a.z)
         var finish:=start+direction
         var sections: Dictionary={}
-        for point in corners:
+        for corner_key in corners:
+            var point: Vector2=corner_key
             # Keep alternatives along the whole route, including both sides
             # of long corridors, instead of filling the graph at one end.
             var section:=floori((point-start).dot(direction.normalized())/3.0)
             var key:=Vector2i(section,1 if direction.cross(point-start)>=0.0 else -1)
-            var score:=point.distance_to(start)+point.distance_to(finish)
+            var score: float=point.distance_to(start)+point.distance_to(finish)
             if not sections.has(key) or score<float(sections[key].score):
                 sections[key]={"point":point,"score":score}
         var ranked: Array=sections.values()

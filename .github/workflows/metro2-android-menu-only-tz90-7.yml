@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/critical-stability-build-fix'
+      - 'Feature/metro2-auto/integration/critical-stability-import-fix'
     paths:
       - '.github/workflows/metro2-android-menu-only-tz90-7.yml'
       - 'metro2/platforms/android_first_station/mini_route_02.json'
