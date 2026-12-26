@@ -219,7 +219,7 @@ func _mini_npc_contact(object: Object) -> void:
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=11501',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=11502',preset)
     preset = re.sub(r'version/name="[^"]*"', 'version/name="0.115.1-Mini-Route-02-V106"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
@@ -231,6 +231,9 @@ func _mini_npc_contact(object: Object) -> void:
     # Retain the full unmerged source in CI, not as a second station in APK.
     preset = re.sub(r'exclude_filter="([^"]*)"', lambda match:
         'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','station_requests/*','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/*.json']))+'"',preset)
+    # Keep the three runtime scripts exportable; the base tools/* exclusion
+    # otherwise strips their dependencies from the optimized train scene.
+    preset=preset.replace('tools/*,','',1)
     train_excluded=['generated/trains/*/portable_source.scn','generated/trains/*/portable_module.json',
         'generated/trains/*/summary.json','generated/trains/*/receipt.json',
         'train_conversion.json','train_runtime_selection.json',
