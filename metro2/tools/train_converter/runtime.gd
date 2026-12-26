@@ -17,30 +17,44 @@ static func install(root: Node3D, plan: Variant) -> Dictionary:
     # Validate the WHOLE operation before writing anything. A changed constructor
     # leaves the original complete native train available instead of half a train.
     var nodes: Dictionary = {}
+    var rejected: Dictionary = {}
+    var retained: Dictionary = {}
+    var valid_bindings: Array = []
+    var valid_lights: Array = []
     for record in plan.records:
+        if not record.has("chunk"):
+            return _conflict(str(record.path))
         var node := locate(root, record) as MeshInstance3D
-        if node == null or node.mesh == null or node.mesh.get_surface_count() != int(record.surfaces):
-            return _conflict(str(record.path))
         var frame := root.get_node_or_null(NodePath(record.frame)) as Node3D
-        if frame == null or not relative_pose(frame,node).is_equal_approx(record.pose):
-            return _conflict(str(record.path))
-        if node.mesh.get_aabb() != record.bounds or node.visible != bool(record.visible):
-            return _conflict(str(record.path))
-        nodes[str(record.path)] = node
+        if node == null or node.mesh == null or frame == null or node.mesh.get_surface_count() != int(record.surfaces) or not relative_pose(frame,node).is_equal_approx(record.pose) or not node.mesh.get_aabb().is_equal_approx(record.bounds) or node.visible != bool(record.visible):
+            rejected[str(record.chunk)] = true
+        else:
+            nodes[str(record.path)] = node
+    for record in plan.chunks:
+        var parent := root.get_node_or_null(NodePath(record.parent)) as Node3D
+        if parent == null or parent.has_node(NodePath(record.name)):
+            rejected[str(record.name)] = true
+    for record in plan.records:
+        if rejected.has(str(record.chunk)):
+            retained[str(record.path)] = true
     for binding in plan.bindings:
+        if retained.has(str(binding.path)):
+            continue
         var node := locate(root, binding)
         if node == null or node.get_class() != str(binding.node_class):
-            return _conflict(str(binding.path))
+            continue
         if binding.kind == "surface":
             if not node is MeshInstance3D or node.mesh == null or int(binding.surface) >= node.mesh.get_surface_count():
-                return _conflict(str(binding.path))
+                continue
         elif node.get(str(binding.property)) == null:
-            return _conflict(str(binding.path))
+            continue
+        valid_bindings.append(binding)
     for record in plan.lights:
-        if not root.get_node_or_null(NodePath(record.path)) is Light3D:
-            return _conflict(str(record.path))
+        if root.get_node_or_null(NodePath(record.path)) is Light3D:
+            valid_lights.append(record)
     var pending: Array[Dictionary] = []
     for record in plan.chunks:
+        if rejected.has(str(record.name)): continue
         var parent := root.get_node_or_null(NodePath(record.parent)) as Node3D
         if parent == null or parent.has_node(NodePath(record.name)):
             _discard(pending)
@@ -59,7 +73,7 @@ static func install(root: Node3D, plan: Variant) -> Dictionary:
         for field in record.render:
             chunk.set(field, record.render[field])
         pending.append({"parent": parent, "node": chunk})
-    for binding in plan.bindings:
+    for binding in valid_bindings:
         var node := locate(root, binding)
         if binding.kind == "surface":
             (node as MeshInstance3D).set_surface_override_material(int(binding.surface), binding.resource)
@@ -68,6 +82,7 @@ static func install(root: Node3D, plan: Variant) -> Dictionary:
     for item in pending:
         item.parent.add_child(item.node)
     for record in plan.records:
+        if retained.has(str(record.path)): continue
         var node: MeshInstance3D = nodes[str(record.path)]
         # Preserve its identity, transform, children, names and authored AABB for
         # later navigation/bounds lookups. A zero-surface proxy submits no draw.
@@ -79,13 +94,13 @@ static func install(root: Node3D, plan: Variant) -> Dictionary:
         for index in range(node.get_surface_override_material_count()):
             node.set_surface_override_material(index, null)
         node.set_meta("train_prepared_source_bounds", record.bounds)
-    for record in plan.lights:
+    for record in valid_lights:
         var light := root.get_node(NodePath(record.path)) as Light3D
         for field in record.properties:
             light.set(field, record.properties[field])
     root.set_meta("train_prepared_key", plan.source_key)
     root.set_meta("train_prepared_summary", plan.summary)
-    return {"ready": true, "chunks": pending.size(), "source_key": plan.source_key}
+    return {"ready": true, "chunks": pending.size(), "retained_chunks": rejected.size(), "source_key": plan.source_key}
 
 static func _conflict(path: String) -> Dictionary:
     return {"ready": false, "error": "TRAIN_PLAN_SOURCE_CONFLICT: " + path}

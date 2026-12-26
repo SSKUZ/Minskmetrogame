@@ -60,7 +60,7 @@ func compile(root: Node3D, source_adapter: Variant, settings: Dictionary, key: S
             var node: MeshInstance3D = group[index]
             multi.set_instance_transform(index, Runtime.relative_pose(frame,node))
             instanced[node.get_instance_id()] = true
-            _record(node, frame)
+            _record(node, frame, "TrainPreparedGeometry%05d" % serial)
         var record := _chunk(first, frame)
         record["kind"] = "instances"
         record["multimesh"] = multi
@@ -297,10 +297,10 @@ func _emit(items: Array) -> void:
     record["mesh"] = mesh
     plan.chunks.append(record)
     for item in items:
-        _record(item.node, item.frame)
+        _record(item.node, item.frame, str(record.name))
 
-func _record(node: MeshInstance3D, frame: Node3D) -> void:
-    plan.records.append({"path": str(source.get_path_to(node)), "frame": str(source.get_path_to(frame)),
+func _record(node: MeshInstance3D, frame: Node3D, chunk_name: String) -> void:
+    plan.records.append({"chunk": chunk_name, "path": str(source.get_path_to(node)), "frame": str(source.get_path_to(frame)),
         "locator": Runtime.locator(source, node),
         "pose": Runtime.relative_pose(frame,node),
         "bounds": node.mesh.get_aabb(), "surfaces": node.mesh.get_surface_count(), "visible": node.visible})

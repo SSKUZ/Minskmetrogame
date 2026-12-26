@@ -135,6 +135,14 @@ def stage():
     shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
     from route_resources import stage_route
     stage_route(TARGET, REPO)
+    # Preserve the pinned Goodmix artwork and mounts; compute bounds car-locally.
+    goodmix = TARGET / 'scripts/depot/goodmix_restore.gd'
+    old = 'car.global_transform.affine_inverse()*original.global_transform*original.get_aabb()'
+    text = goodmix.read_text()
+    require(text.count(old) == 1, 'GOODMIX_SOURCE_CONFLICT')
+    text = text.replace(old, '_car_local_pose(car, original)*original.get_aabb()')
+    text += '\nstatic func _car_local_pose(car: Node3D, original: Node3D) -> Transform3D:\n    var pose := Transform3D.IDENTITY\n    var current: Node = original\n    while current != car:\n        if current is Node3D: pose = current.transform * pose\n        current = current.get_parent()\n    return pose\n'
+    goodmix.write_text(text)
     player_source = TARGET/'modules/gameplay/player_controller.gd'
     text = player_source.read_text()
     text = text.replace('collision_mask=Geometry.WORLD|Geometry.TRAIN|Geometry.ELECTRIC',
@@ -219,7 +227,7 @@ func _mini_npc_contact(object: Object) -> void:
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=11502',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=11503',preset)
     preset = re.sub(r'version/name="[^"]*"', 'version/name="0.115.1-Mini-Route-02-V106"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
