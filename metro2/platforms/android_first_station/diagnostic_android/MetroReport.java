@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import org.godotengine.godot.Godot;
 import org.godotengine.godot.plugin.GodotPlugin;
-import org.godotengine.godot.plugin.UsesGodot;
+import org.godotengine.godot.plugin.UsedByGodot;
 
 public final class MetroReport extends GodotPlugin {
     private static final String NAME = "MetroReport";
@@ -27,11 +27,11 @@ public final class MetroReport extends GodotPlugin {
 
     public MetroReport(Godot godot) { super(godot); }
     @Override public String getPluginName() { return NAME; }
-    @UsesGodot public String report_status() { return status; }
+    @UsedByGodot public String report_status() { return status; }
     private static File report(Activity activity) {
         return new File(activity.getFilesDir(), REPORT);
     }
-    @UsesGodot public boolean send_report(String path, boolean save) {
+    @UsedByGodot public boolean send_report(String path, boolean save) {
         Activity activity = getActivity();
         if (activity == null) return false;
         synchronized (this) {

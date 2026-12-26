@@ -125,6 +125,9 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+      - name: Compile the Android report sharing bridge
+        run: |
+          python3 metro2/platforms/android_first_station/diagnostic_android/build_plugin.py build/tz92 "$RUNNER_TEMP/godot43/android_source.zip"
       - name: Mandatory Godot resource import (no scene or gameplay launch)
         run: |
           set -euo pipefail
@@ -149,7 +152,6 @@ jobs:
           fi
           python3 metro2/platforms/android_first_station/train_integration.py publish
           python3 metro2/platforms/android_first_station/diagnostic_stage.py build/tz92
-          python3 metro2/platforms/android_first_station/diagnostic_android/build_plugin.py build/tz92 "$RUNNER_TEMP/godot43/android_source.zip"
           Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/final-import.log 2>&1 || { cat build/android/final-import.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/final-import.log; then exit 1; fi
       - name: Save current prepared stations for subsequent Android builds
