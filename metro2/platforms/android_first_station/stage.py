@@ -87,7 +87,9 @@ def stage():
     # TZ93: Android-only first-track stop and mirror; the pinned source station
     # and its second track, exit stairs, tunnel mouths and platform stay intact.
     staged_station = TARGET / 'modules/stations/malinovka/malinovka.gd'
-    source_text = staged_station.read_text()
+    # Use the current station-local vestibule edit over the pinned asset tree.
+    source_text = subprocess.check_output(['git','-C',str(REPO),'show',
+        'HEAD:metro2/modules/stations/malinovka/malinovka.gd']).decode()
     changes = {
         'return ZA+2.10 if side>0.0 else ZB-2.10':
             'return ZA+10.40 if side>0.0 else ZB-2.10',
@@ -227,8 +229,8 @@ func _mini_npc_contact(object: Object) -> void:
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=11503',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.115.1-Mini-Route-02-V106"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=11504',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.115.4-Mini-Route-02-V106"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.menuonly"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     # The prepared station is referenced through JSON bindings only; Godot's

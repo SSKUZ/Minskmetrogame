@@ -1,7 +1,9 @@
 extends "res://modules/line/line_passengers.gd"
+var platform_waiting=preload("res://scripts/passengers/platform_waiting.gd").new()
 ## Bind the existing crowd/boarding service to the already configured V106.
 ## The host and NPCs share the same door queues, places and reservations.
 func initialize_line(owner_line: Node3D, game: Node3D) -> void:
+    platform_waiting.manager=self
     add_to_group("mini_route_passengers")
     _line=owner_line
     _game=game
@@ -18,6 +20,7 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
     if existing or not platform_ready(index): return
     var nav: RefCounted=_platforms[index].navigation
     _register_obstacles(instance,nav)
+    platform_waiting.register(index,instance)
     if str(station.module_id)=="malinovka":
         # The prepared scene's navigation has no obstacle rectangles. The
         # crowd registers the retained column collisions here. World door
@@ -29,7 +32,7 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
         if person.space!="platform" or int(person.get_meta("origin_station",-1))!=index: continue
         # Keep companions on one edge and distribute the existing cohort between
         # both sides at intermediate stations. No new agents/models are created.
-        var side: float=signf(person.position.x-centre) if restored else (-1.0 if index>0 and (int(person.id)/2)%2==1 else 1.0)
+        var side: float=signf(person.position.x-centre)
         var distance: float=maxf(1.0,absf(person.position.x-centre))
         person.hide()
         var start: Vector3=person.position if restored else Vector3(centre+side*distance,nav.height,person.position.z)
@@ -166,6 +169,7 @@ func _physics_process(delta: float) -> void:
     var session: Node=_line.gameplay
     if is_instance_valid(session) and session.running and (not is_instance_valid(session.player) or not session.player.active):
         session._geometry.update_doors(session)
+    platform_waiting.update(delta)
     super._physics_process(delta)
     for id in _bodies.keys():
         var person: Node3D=_bodies[id].person.get_ref()
@@ -175,7 +179,9 @@ func _physics_process(delta: float) -> void:
             _yielding.erase(id)
             continue
         var body: Node3D=_bodies[id].body
-        body.global_basis=person.global_basis.orthonormalized()
+        var pose: Basis=person.global_basis.orthonormalized()
+        if not body.global_basis.is_equal_approx(pose):
+            body.global_basis=pose
         if _yielding.has(id) and (person.position.distance_to(_yielding[id].goal)<.04 or (person.path.is_empty() and person.detour.is_empty())):
             _yielding.erase(id)
 
@@ -188,6 +194,10 @@ func update_service(station: Dictionary,velocity: float,change: float) -> void:
     if stopped and (not _was_stopped or direction!=_travel_direction): open_boarding_window()
     if stopped and _active_station==0 and direction<0 and not terminal_clear():
         _dispatch_closing=false
+    if stopped and absf(_game.door_system.openness)>.98 and not station.is_empty() and platform_ready(int(station.index)):
+        var nav: RefCounted=_platforms[int(station.index)].navigation
+        var edge: float=signf(float(_game.track_x)-nav.platform_area.get_center().x)
+        platform_waiting.before_exchange(int(station.index),direction,edge)
     super.update_service(station,velocity,change)
     if _active_station!=0 or not stopped or not exchange_enabled: return
     if _travel_direction>0:
@@ -266,3 +276,7 @@ func _separating_from_officer(person: Node3D,point: Vector3,collider: CollisionO
     # Permit only monotonic separation from an already touching dynamic body.
     # Every wall, floor, other NPC and new contact is still checked normally.
     return start.length_squared()<contact*contact and motion.dot(start)>=0.0 and (start+motion).length_squared()>start.length_squared()+.0000000001
+
+func remove_platform(index: int) -> void:
+    if can_unload_platform(index): platform_waiting.release(index)
+    super.remove_platform(index)

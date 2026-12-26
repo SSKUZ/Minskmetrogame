@@ -101,12 +101,12 @@ func _install_car(car: Node3D) -> void:
         var normal_z = float(location.normal_z)
         var panel_pos = Vector3(center_x,float(recipe.board_y_m),float(location.z))
         var casing := BoxMesh.new()
-        casing.size=Vector3(float(recipe.board_width_m)+0.055,0.21,0.065)*0.7;casing.material=black
+        casing.size=Vector3(float(recipe.board_width_m)+0.055,0.21,0.065)*0.49;casing.material=black
         var board := MeshInstance3D.new();board.name="PassengerInformationCase"
         board.mesh=casing;board.position=panel_pos;board.layers=17;car.add_child(board)
         var face := MeshInstance3D.new();face.name="GreenPassengerTicker"
-        var quad := QuadMesh.new();quad.size=Vector2(float(recipe.board_width_m),0.155)*0.7;quad.material=_material
-        face.mesh=quad;face.position=panel_pos+Vector3(0,0,normal_z*0.034*0.7)
+        var quad := QuadMesh.new();quad.size=Vector2(float(recipe.board_width_m),0.155)*0.49;quad.material=_material
+        face.mesh=quad;face.position=panel_pos+Vector3(0,0,normal_z*0.034*0.49)
         face.rotation.y=0.0 if normal_z>0.0 else PI;face.layers=17
         face.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;car.add_child(face);faces.append(face)
     var mount := Node3D.new()

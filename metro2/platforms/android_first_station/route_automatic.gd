@@ -45,6 +45,9 @@ func _run_out(delta: float) -> void:
     var train: Node3D=service.train
     var endpoint: float=float(service.line.layout.depot_train_root_z) if direction<0 else float(service.line.path.lower_z)-float(train._train_bounds.position.z)+8.0
     var remaining: float=(float(train.distance)-endpoint)*float(direction)
+    if direction<0 and remaining<=.40 and absf(train.speed)<.10:
+        _drive(-1.0,delta)
+        return
     var desired: float=minf(float(service.rules.service.cruise_speed),sqrt(maxf(0.0,2.0*float(service.rules.service.braking_deceleration)*maxf(0.0,remaining-.3))))
     var demand: float=clampf((desired-absf(train.speed))*.9,-1.0,1.0)
     if not train.door_system.can_move(): demand=-1.0

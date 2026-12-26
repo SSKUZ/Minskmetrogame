@@ -49,8 +49,7 @@
     "res://modules/stations/malinovka/tunnel_connections.json",
     "res://modules/stations/malinovka/art/station_layout.json"
   ],
-  "patch_prepared": true,
-  "integration_revision": "TZ115",
+  "integration_revision": "V106-Malinovka",
   "access_boundaries": [
     {
       "id": "fare_gate_limit",

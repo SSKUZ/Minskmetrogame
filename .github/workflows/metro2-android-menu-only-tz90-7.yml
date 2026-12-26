@@ -1,9 +1,9 @@
-name: Metro2 Android Seven Stations V106 Optimized
+name: Metro2 Android V106 and Malinovka
 on:
   workflow_dispatch:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/v106-goodmix-safe-optimizer'
+      - 'Feature/metro2-auto/integration/v106-npc-malinovka-turnback'
     paths:
       - '.github/workflows/metro2-android-menu-only-tz90-7.yml'
       - 'metro2/platforms/android_first_station/mini_route_02.json'
@@ -92,6 +92,8 @@ jobs:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
           log-accepted-android-sdk-licenses: false
       - name: Install official Godot 4.3 editor and native Android template
+        env:
+          ANDROID_PREVIOUS_KEYSTORE_B64: ${{ secrets.ANDROID_PREVIOUS_KEYSTORE_B64 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -104,7 +106,13 @@ jobs:
           unzip -p templates.tpz templates/android_debug.apk > "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
           chmod +x Godot_v4.3-stable_linux.x86_64
           echo "$RUNNER_TEMP/godot43" >> "$GITHUB_PATH"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/menu-debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
+          if [ -n "$ANDROID_PREVIOUS_KEYSTORE_B64" ]; then
+            umask 077
+            printf '%s' "$ANDROID_PREVIOUS_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/menu-debug.keystore"
+          else
+            echo "::warning::Previous signing key is unavailable. This runner will create a fresh debug key. Android may require a fresh installation."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/menu-debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
+          fi
           cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
@@ -131,7 +139,10 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri ffmpeg
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then cat build/android/tunnel-resources.log; exit 1; fi
-          # Reuse all seven stations; no station conversion is performed.
+          # Only Malinovka has changed. Reuse the other six prepared stations.
+          cp build/tz92/station_requests/malinovka.json build/tz92/station_conversion.json
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > build/android/station-malinovka.log 2>&1 || { cat build/android/station-malinovka.log; exit 1; }
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/station-malinovka.log; then cat build/android/station-malinovka.log; exit 1; fi
           python3 metro2/platforms/android_first_station/route_resources.py finalize
           python3 metro2/platforms/android_first_station/train_integration.py stage
           if [ "$TRAIN_VARIANT" = optimized ]; then
@@ -140,6 +151,14 @@ jobs:
           python3 metro2/platforms/android_first_station/train_integration.py publish
           Godot_v4.3-stable_linux.x86_64 --headless --path build/tz92 --editor --import --quit > build/android/final-import.log 2>&1 || { cat build/android/final-import.log; exit 1; }
           if grep -E 'SCRIPT ERROR:|ERROR:' build/android/final-import.log; then exit 1; fi
+      - name: Save current prepared stations for subsequent Android builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Route-02-prepared-stations-${{ github.sha }}
+          path: build/tz92/generated/stations
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
       - name: Save optimized train, receipt and portable source
         if: steps.train_mode.outputs.variant == 'optimized'
         uses: actions/upload-artifact@v4
@@ -185,7 +204,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Minsk Metro 2 — seven stations, V106 ${TRAIN_VARIANT} (${GITHUB_SHA:0:12})" \
-            --notes "V106 ${TRAIN_VARIANT}; семь станций, все изменения ТЗ115. Исходная игровая версия bdff1e610267 сохранена. Конвертер 3d51b4f8cb5e. Возврат: train_variant=original при следующей штатной сборке. Игровое тестирование и FPS-замеры Work не выполнялись." \
+            --notes "V106 ${TRAIN_VARIANT}, семь станций. Обновлены пассажиры, салон, вестибюли и оборот на Малиновке. Android versionCode 11504." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()

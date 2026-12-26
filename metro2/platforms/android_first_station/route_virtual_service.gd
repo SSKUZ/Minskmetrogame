@@ -4,17 +4,30 @@ var _initial_depot_activation := false
 var _initial_depot_used := false
 
 func _approach(index: int,travel_direction: int,train: Node3D) -> Dictionary:
-    if not _initial_depot_used and index==0 and service.role=="passenger" and service.host.selected_start_index==0 and service.host.route_role=="passenger":
-        var z: float=float(service.line.layout.depot_train_root_z)
-        service.line.bind_trip_direction(1)
-        var box: AABB=service.line.path.frame_at(z,float(_policy.track_x["1"]))*train._train_bounds
-        return {"z":z,"direction":1,"speed":0.0,"bounds":box,"travel_seconds":0.0,"initial_depot":true}
-    service.line.bind_trip_direction(travel_direction)
-    return super._approach(index,travel_direction,train)
+    if index!=0:
+        service.line.bind_trip_direction(travel_direction)
+        return super._approach(index,travel_direction,train)
+    if travel_direction!=1 or service.role!="passenger": return {}
+    # Use the authored depot departure mark, already on the opposite route track.
+    # This point is beyond the tunnel-only search's upper bound.
+    var z: float=float(service.line.layout.depot_train_root_z)
+    var track: float=float(_policy.track_x["1"])
+    var box: AABB=service.line.path.frame_at(z,track)*train._train_bounds
+    var first: bool=not _initial_depot_used and service.host.selected_start_index==0
+    if not first and not _outside_station_view(box,index): return {}
+    service.line.bind_trip_direction(1)
+    return {"z":z,"direction":1,"speed":0.0,"bounds":box,"travel_seconds":0.0,"initial_depot":first}
 
 func _outside_station_view(box: AABB,index: int) -> bool:
     if _initial_depot_activation and index==0: return true
     return super._outside_station_view(box,index)
+
+func _reusable(slot: Dictionary,index: int) -> bool:
+    if index==0 and int(slot.automatic.direction)<0:
+        var train: Node3D=slot.context.train
+        var depot_stop: float=float(service.line.layout.depot_train_root_z)
+        if train.speed>.05 or train.distance<depot_stop-.85: return false
+    return super._reusable(slot,index)
 
 func _audio_quiet(train: Node3D) -> bool:
     if train.info_binding.audio.announcer.is_busy(): return false
@@ -54,7 +67,7 @@ func _activate(data: Dictionary,slot: Dictionary,index: int,candidate: Dictionar
     _initial_depot_activation=depot_start
     var activated: bool=super._activate(data,slot,index,candidate)
     _initial_depot_activation=false
-    if activated and depot_start: _initial_depot_used=true
+    if activated and index==0: _initial_depot_used=true
     return activated
 
 func _retire(slot: Dictionary) -> void:

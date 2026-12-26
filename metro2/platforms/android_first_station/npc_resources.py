@@ -69,7 +69,7 @@ def stage(target, repository):
                     pending.append(posixpath.normpath(posixpath.join(str(PurePosixPath(path).parent),uri)))
     # Apply the targeted boarding correction to the resource actually used by
     # the pinned passenger manager; retain every other accepted NPC dependency.
-    for name in ('passenger_boarding','passenger_animation'):
+    for name in ('passenger_boarding','passenger_animation','passenger_agent','passenger_behaviour','passenger_spawner','station_duty_officer'):
         (target/f'scripts/passengers/{name}.gd').write_bytes(
             git('show',f'HEAD:metro2/scripts/passengers/{name}.gd'))
     # JSON files are runtime data, not preload statements.
@@ -92,6 +92,6 @@ def stage(target, repository):
         'mesh.find_blend_shape_by_name("PhoneGrip"),activity_blend*(.97+.03*sin(age*2.2+phase)))',1)
     behaviour.write_text(text)
     (target/'platforms/android_first_station/npc_source.json').write_text(json.dumps({
-        'commit':COMMIT,'integration_overrides':['scripts/passengers/passenger_boarding.gd','scripts/passengers/passenger_animation.gd'],'registered_individuals':[entry['id'] for entry in registry['entries']],
+        'commit':COMMIT,'integration_overrides':['scripts/passengers/passenger_boarding.gd','scripts/passengers/passenger_animation.gd','scripts/passengers/passenger_agent.gd','scripts/passengers/passenger_behaviour.gd','scripts/passengers/passenger_spawner.gd','scripts/passengers/station_duty_officer.gd'],'registered_individuals':[entry['id'] for entry in registry['entries']],
         'source_files':sorted(copied)},indent=2)+'\n')
 

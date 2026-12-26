@@ -102,7 +102,6 @@ func _update_camera() -> void:
     if camera_mode=="walk":
         if is_instance_valid(line.host.player) and is_instance_valid(camera):
             camera.global_transform = line.host.player.eye.global_transform
-            _camera_vibration()
         return
     super._update_camera()
     if camera_mode=="platform" and is_instance_valid(_platform_station):
@@ -145,11 +144,11 @@ func release_distant_platform_camera() -> void:
 
 
 func _camera_vibration() -> void:
-    if not is_instance_valid(camera): return
-    var riding: bool=camera_mode in ["cabin","salon"] or (camera_mode=="walk" and is_instance_valid(line.host.player) and is_instance_valid(line.host.player.aboard))
-    var target: float=clampf((absf(speed)-0.15)/8.0,0.0,1.0) if riding else 0.0
+    if camera_mode!="salon" or not is_instance_valid(camera) or absf(speed)<.05:
+        _ride_vibration=0.0
+        return
+    var target: float=smoothstep(.05,16.0,absf(speed))
     _ride_vibration=lerpf(_ride_vibration,target,1.0-exp(-minf(get_process_delta_time(),.1)*5.0))
-    if not riding or _ride_vibration<.0001: return
     var t: float=float(Time.get_ticks_msec())*.001
     camera.translate_object_local(Vector3(sin(t*17.3)*.0008,sin(t*23.1)*.0012,0)*_ride_vibration)
     camera.rotate_object_local(Vector3.FORWARD,sin(t*11.7)*.00045*_ride_vibration)

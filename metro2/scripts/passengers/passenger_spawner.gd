@@ -23,11 +23,27 @@ func spawn_one(parent: Node3D,i: int,count: int,navigation: RefCounted,available
     var a=Agent.new()
     a.name="Passenger%02d"%i
     parent.add_child(a)
+    a.set_meta("passenger_model",filename)
+    a.set_meta("passenger_child",filename.begins_with("boy-") or filename.begins_with("girl-"))
     a.setup(cache[filename],stable_id if stable_id>=0 else i)
     # Adjacent companions share a door and remain together in one car.
-    a.group_id=int(i/2) if i%6<2 else -1
-    var z := 3.0+float(i)*73.0/maxf(1,count-1)
-    var point := Vector3(-2.0-float(i%2)*0.7,1.1805,z)
+    # Each eight-person sequence has singles, one pair and one trio.
+    var group_slot: int=i%8
+    var group_start: int=i
+    a.group_id=-1
+    if group_slot in [1,2]:
+        group_start=i-group_slot+1
+        a.group_id=group_start
+    elif group_slot in [4,5,6]:
+        group_start=i-group_slot+4
+        a.group_id=group_start
+    var companion: int=i-group_start
+    var z: float=3.0+float(group_start)*73.0/maxf(1,count-1)+float(companion)*.73
+    var edge: float=-1.0 if group_start%2==0 else 1.0
+    var inward: float=1.30 if group_start%3!=0 else 3.20
+    var x: float=navigation.platform.get_center().x+edge*(navigation.platform.size.x*.5-inward)
+    var point:=Vector3(x+float(companion%2)*.42,navigation.height,z)
+    a.rotation.y=float((i*7)%16)*TAU/16.0
     point=navigation.free_point(point)
     a.position=point
     return a
@@ -43,4 +59,6 @@ func finish_groups(result: Array) -> void:
             for peer in companions:
                 if peer!=b:
                     b.set_meta("social_peer",weakref(peer))
+                    var offset: Vector3=peer.position-b.position
+                    if offset.length_squared()>.04: b.rotation.y=atan2(offset.x,offset.z)
                     break

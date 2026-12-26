@@ -206,26 +206,7 @@ func patch_prepared(root: Node3D,config: Dictionary) -> Dictionary:
     data.records=kept
     var result: Dictionary=Stairs.apply(root,_prepared_flights(config),data,48.0)
     if not result.get("ready",false): return result
-    for old in root.find_children("*","StaticBody3D",true,false):
-        if old.get_meta("tz115_access_limit",false):
-            old.get_parent().remove_child(old);old.free()
-    for boundary in config.get("access_boundaries",[]):
-        var body:=StaticBody3D.new()
-        body.name="DevelopedPassengerAreaLimit"
-        body.set_meta("tz115_access_limit",true)
-        body.position=Walk.v(boundary.position)
-        body.collision_layer=Walk.WORLD
-        body.collision_mask=0
-        body.set_meta("portable_collision",boundary)
-        var shape:=BoxShape3D.new();shape.size=Walk.v(boundary.size)
-        var hit:=CollisionShape3D.new();hit.shape=shape;body.add_child(hit);root.add_child(body)
-        var pose:=Transform3D(Basis.IDENTITY,body.position)
-        var record: Dictionary=Walk.box_record(AABB(-shape.size*.5,shape.size),pose,"existing_physical_box")
-        var bounds: AABB=pose*AABB(-shape.size*.5,shape.size)
-        record["bounds"]=[Walk.array3(bounds.position),Walk.array3(bounds.size)]
-        record["native_active"]=true
-        record["tz115_access_limit"]=true
-        data.records.append(record)
+    _access_boundaries(root,config,data)
     if str(config.module_id)=="malinovka":
         _prepare_edge_guards(root,data)
         _restore_birdsong(root)
@@ -327,3 +308,32 @@ func _prepare_edge_guards(root: Node3D,data: Dictionary) -> void:
             body.add_child(hit);root.add_child(body)
         else: kept.append(record)
     data.records=kept
+
+func finalize_fresh_collisions(root: Node3D,config: Dictionary) -> void:
+    if str(config.module_id)!="malinovka": return
+    var data: Dictionary=root.get_meta("metro_walk_lite_data",{})
+    _access_boundaries(root,config,data)
+    _prepare_edge_guards(root,data)
+    root.set_meta("metro_walk_lite_data",data)
+
+func _access_boundaries(root: Node3D,config: Dictionary,data: Dictionary) -> void:
+    for old in root.find_children("*","StaticBody3D",true,false):
+        if old.get_meta("tz115_access_limit",false):
+            old.get_parent().remove_child(old);old.free()
+    for boundary in config.get("access_boundaries",[]):
+        var body:=StaticBody3D.new()
+        body.name="DevelopedPassengerAreaLimit"
+        body.set_meta("tz115_access_limit",true)
+        body.position=Walk.v(boundary.position)
+        body.collision_layer=Walk.WORLD
+        body.collision_mask=0
+        body.set_meta("portable_collision",boundary)
+        var shape:=BoxShape3D.new();shape.size=Walk.v(boundary.size)
+        var hit:=CollisionShape3D.new();hit.shape=shape;body.add_child(hit);root.add_child(body)
+        var pose:=Transform3D(Basis.IDENTITY,body.position)
+        var record: Dictionary=Walk.box_record(AABB(-shape.size*.5,shape.size),pose,"existing_physical_box")
+        var bounds: AABB=pose*AABB(-shape.size*.5,shape.size)
+        record["bounds"]=[Walk.array3(bounds.position),Walk.array3(bounds.size)]
+        record["native_active"]=true
+        record["tz115_access_limit"]=true
+        data.records.append(record)

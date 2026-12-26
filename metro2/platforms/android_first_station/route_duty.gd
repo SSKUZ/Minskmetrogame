@@ -40,7 +40,14 @@ func register_platform(index: int,root: Node3D) -> void:
 
 func _physics_process(delta: float) -> void:
     if not is_instance_valid(session) or not session.running: return
-    for actor in duty.actors():
-        actor.velocity_mps=0.0
-        actor.set_duty_state("IDLE")
-        actor.animate(delta)
+    if not duty.terminals.has("malinovka"): return
+    var entry: Dictionary=duty.terminals.malinovka
+    var actor: Node3D=entry.actor
+    if not is_instance_valid(actor): return
+    var train: Node3D=session.train
+    var serving: bool=train.train.visible and absf(float(train.distance)-actor.global_position.z)<115.0
+    var focus: Vector3=actor.global_position+Vector3(1.0,1.5,4.0*sin(actor.clock*.22))
+    if serving:
+        var offset: float=clampf(actor.global_position.z-float(train.distance),train._train_bounds.position.z,train._train_bounds.end.z)
+        focus=Vector3(train.track_x,2.1,train.distance+offset+float(train.trip_direction)*(-3.0))
+    actor.observe_platform(entry.waiting,focus,session.line.crowd.simulation_agents(),delta,serving)

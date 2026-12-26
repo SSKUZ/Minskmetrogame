@@ -56,6 +56,7 @@ func _compile() -> void:
     if not physics.get("ready",false):
         _fallback(str(physics.get("error","COLLISIONS_NOT_READY")))
         return
+    adapter.finalize_fresh_collisions(source,config)
     var captured: Dictionary = adapter.capture(source,config)
     if not captured.get("ready",false):
         _fallback(str(captured.get("error","STATE_NOT_CAPTURED")))

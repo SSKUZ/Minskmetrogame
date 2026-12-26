@@ -18,9 +18,11 @@
     "malinovka"
   ],
   "hidden_return_seconds": 30,
-  "passengers_per_platform": 18,
+  "passengers_per_platform": 24,
   "boarding_per_platform": 18,
-  "convert_stations": [],
+  "convert_stations": [
+    "malinovka"
+  ],
   "sources": {
     "v106_integration": "d453f3e289e8f0b9d64aae53875ad26286b9ebaf",
     "malinovka": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
@@ -83,7 +85,7 @@
     "source_commit": "bdff1e610267c896935da9f5136514bca4b94776",
     "artifact": "Mini-Route-02-prepared-stations-bdff1e610267c896935da9f5136514bca4b94776"
   },
-  "version": "V106-Optimized",
+  "version": "V106-Malinovka",
   "mihalovo_finish_from_integration": true,
   "restore_column_birdsong": true,
   "boundary_next_station": {
