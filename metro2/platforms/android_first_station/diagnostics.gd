@@ -64,6 +64,10 @@ var _limitations := {
 }
 
 func _ready() -> void:
+    # CI runs the existing resource compilers with SceneTree on Linux.
+    if not OS.has_feature("android"):
+        set_process(false)
+        return
     layer = 115
     process_mode = Node.PROCESS_MODE_ALWAYS
     _session = "%d-%d" % [int(Time.get_unix_time_from_system()*1000.0), Time.get_ticks_usec()]
@@ -71,8 +75,9 @@ func _ready() -> void:
     _last_us = _started_us
     _window_us = _started_us
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LOG_DIR))
-    var metadata: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://diagnostic_provenance.json"))
-    if metadata is Dictionary: _manifest = metadata
+    if FileAccess.file_exists("res://diagnostic_provenance.json"):
+        var metadata: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://diagnostic_provenance.json"))
+        if metadata is Dictionary: _manifest = metadata
     _device = {
         "model":OS.get_model_name(), "os":OS.get_name(), "os_version":OS.get_version(),
         "cpu":Engine.get_architecture_name(), "cores":OS.get_processor_count(),
@@ -82,9 +87,7 @@ func _ready() -> void:
         "screen":str(DisplayServer.screen_get_size()), "window":str(get_window().size), "fps_limit":Engine.max_fps,
         "package":"by.sskuz.minskmetro2.diagnostics", "version":"0.115.8-Diagnostics"
     }
-    var old_session := ""
-    if FileAccess.file_exists(LOG_DIR+"/open"):
-        old_session = FileAccess.get_file_as_string(LOG_DIR+"/open").strip_edges()
+    var old_session := FileAccess.get_file_as_string(LOG_DIR + "/open").strip_edges()
     if not old_session.is_empty(): event("previous_session_not_closed", {"previous":old_session, "cause":null}, true)
     var marker := FileAccess.open(LOG_DIR + "/open",FileAccess.WRITE)
     if marker != null:
@@ -249,12 +252,18 @@ func _read_context() -> Dictionary:
     if is_instance_valid(player) and player.active: z = player.global_position.z
     var left := "edge"
     var right := "edge"
+    var lower_boundary := -INF
+    var upper_boundary := INF
     for record in world.stations:
         if z>=float(record.low) and z<=float(record.high):
             d.location = str(record.module_id)
             break
-        if float(record.high)<z: left = str(record.module_id)
-        if float(record.low)>z and right=="edge": right = str(record.module_id)
+        if float(record.high)<z and float(record.high)>lower_boundary:
+            lower_boundary = float(record.high)
+            left = str(record.module_id)
+        if float(record.low)>z and float(record.low)<upper_boundary:
+            upper_boundary = float(record.low)
+            right = str(record.module_id)
     if d.location=="menu":
         d.location = "depot_malinovka" if z>float(world.layout.depot_socket_z) else left+"–"+right
     d["modules"] = world.platform_data.keys()
@@ -558,7 +567,7 @@ func _deliver(save: bool,copy: bool = false) -> void:
     var summary: Dictionary = data.summary
     if copy:
         DisplayServer.clipboard_set("Минское метро 2.0 · диагностика Android\nУстройство %s\nСеансов %d · кадров %d · окно наблюдений %.0f с\nМеста и состояния: %s\nЗначимых записей %d" %
-            [_device.model,summary.sessions.size(),summary.frames,summary.seconds,", ".join(PackedStringArray(summary.coverage.keys())),summary.priority_rows])
+            [_device.model,summary.sessions.size(),summary.frames,summary.seconds,", ".join(summary.coverage.keys()),summary.priority_rows])
         _status.text = "Краткая сводка скопирована."
         return
     if _bridge==null:

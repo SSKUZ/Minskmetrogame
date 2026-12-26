@@ -9,6 +9,7 @@ on:
       - 'metro2/platforms/android_first_station/mini_route_02.json'
       - 'metro2/platforms/android_first_station/stage.py'
       - 'metro2/platforms/android_first_station/route_resources.py'
+      - 'metro2/platforms/android_first_station/diagnostics.gd'
 permissions:
   contents: write
   actions: read
