@@ -134,7 +134,7 @@ def stage():
     slides['slide_seconds'] = 1.0
     slides['crossfade_seconds'] = 0.18
     presentation.write_text(json.dumps(slides, ensure_ascii=False, indent=2)+'\n')
-    shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py'))
+    shutil.copytree(Path(__file__).parent, TARGET / 'platforms/android_first_station', ignore=shutil.ignore_patterns('*.py','diagnostic_android'))
     from route_resources import stage_route
     stage_route(TARGET, REPO)
     # Preserve the pinned Goodmix artwork and mounts; compute bounds car-locally.
@@ -229,8 +229,8 @@ func _mini_npc_contact(object: Object) -> void:
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=11507',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.115.7-Diagnostics"',preset)
+    preset = re.sub(r'version/code=\d+', 'version/code=11508',preset)
+    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.115.8-Diagnostics"',preset)
     preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.diagnostics"',preset)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     # The prepared station is referenced through JSON bindings only; Godot's
@@ -254,10 +254,14 @@ func _mini_npc_contact(object: Object) -> void:
         'resource_pool.gd','shader_adapter.gd','prepare.py','profile.json',
         'request_profile.json','README.md','loader.gd')]
     preset=preset.replace('exclude_filter="','exclude_filter="'+','.join(train_excluded)+',',1)
+    preset = re.sub(r'package/name="[^"]*"', 'package/name="Минское метро 2.0 · Диагностика"',preset)
+    preset = preset.replace('gradle_build/use_gradle_build=false','gradle_build/use_gradle_build=true')
+    preset = preset.replace('[preset.0.options]', '[preset.0.options]\n\nplugins/MetroReport=true',1)
+    preset = preset.replace('exclude_filter="','exclude_filter="android/*,',1)
     (TARGET/'export_presets.cfg').write_text(preset)
     (TARGET/'project.godot').write_text('''config_version=5
 [application]
-config/name="Minsk Metro 2 — Mini Route 02"
+config/name="Минское метро 2.0 · Диагностика"
 config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
 run/main_scene="res://platforms/android_first_station/main.tscn"
 run/max_fps=60
@@ -265,6 +269,8 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0,0,0,1)
 config/quit_on_go_back=false
+[autoload]
+MetroTrace="*res://platforms/android_first_station/diagnostics.gd"
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720

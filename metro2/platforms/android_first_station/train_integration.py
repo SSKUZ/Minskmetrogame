@@ -49,8 +49,7 @@ def bootstrap():
     _ci()
     mode=_variant(_profile(TARGET))
     shutil.copytree(REPO/'metro2/tools/train_converter',TARGET/'tools/train_converter',dirs_exist_ok=True)
-    label='Optimized' if mode=='optimized' else 'Original'
-    filename='MinskMetro2-Mini-Route-02-V106-'+label+'-ARM64.apk'
+    filename='MinskMetro2-Diagnostics-11508-ARM64.apk'
     with open(os.environ['GITHUB_OUTPUT'],'a') as out:
         out.write('variant='+mode+'\napk_file='+filename+'\nartifact_name='+filename[:-4]+'\n')
     with open(os.environ['GITHUB_ENV'],'a') as out:

@@ -60,12 +60,10 @@ var interaction: Node:
 var driver_seated := false
 var camera_mode := "walk"
 
-var metro_diag: CanvasLayer
+var metro_diag: CanvasLayer = MetroTrace
 
 func _ready() -> void:
-    metro_diag = preload("res://platforms/android_first_station/diagnostics.gd").new()
     metro_diag.host = self
-    add_child(metro_diag)
     get_tree().quit_on_go_back = false
     if OS.has_feature("android") and not OS.has_feature("web"): Engine.max_fps = 60
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
