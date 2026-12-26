@@ -305,7 +305,7 @@ if (n.x>0.5) {
     # Keep pinned station/train assets, then overlay the current compatible scripts.
     current_sources = ['audio/audio_system.gd','scripts/depot/saloon_equipment.gd',
         'scripts/v33_door_controller.gd','scripts/cab_v37.gd',
-        'scripts/passengers/passenger_train_adapter.gd','modules/gameplay/walk_lite.gd']
+        'modules/gameplay/walk_lite.gd','modules/gameplay/automatic_service.gd']
     if 'oktyabrskaya' in STATIONS:
         current_sources.append('modules/stations/oktyabrskaya/driver_mirrors.gd')
     for name in current_sources:
@@ -601,15 +601,6 @@ static func ensure_exact_station_surface(root: Node3D,node: MeshInstance3D,mesh:
         if path in ('modules/stations/oktyabrskaya/oktyabrskaya.gd','modules/stations/ploshchad_pobedy/ploshchad_pobedy.gd'):
             require(text.count("func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return")==1, 'TZ104_BENCH_SOURCE_CONFLICT')
             text = text.replace("func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return","func _bench(p: Vector3) -> void:\n    if not await _line_checkpoint(): return\n    preload(\"res://modules/gameplay/walk_lite.gd\").ensure_station_bench(self,p,Transform3D.IDENTITY)",1)
-        if path=='modules/line/line_passengers.gd' and PROFILE:
-            # Keep bystanders on the opposite edge for the opposite service;
-            # they must neither join this boarding queue nor hold dispatch.
-            restore = '            add_child(person)\n            person.setup(scene,int(saved.id))'
-            require(text.count(restore)==1,'MINI_NPC_RESTORE_INTERFACE_CONFLICT')
-            text=text.replace(restore,'            add_child(person)\n            person.set_meta("passenger_model",model_path.get_file())\n            person.set_meta("passenger_child",model_path.get_file().begins_with("boy-") or model_path.get_file().begins_with("girl-"))\n            person.setup(scene,int(saved.id))',1)
-            old = 'person.wants_board and'
-            require(text.count(old)==2,'MINI_PASSENGER_EDGE_INTERFACE_CONFLICT')
-            text = text.replace(old,'person.wants_board and (not person.has_meta("mini_platform_edge") or float(person.get_meta("mini_platform_edge"))==signf(float(_game.track_x)-navigation.platform_area.get_center().x)) and')
         if path=='modules/core/module_catalog.gd':
             # The catalogue is a dispatcher, not a request for every station.
             text = text[:text.index('const SCENES')] + text[text.index('const StaticStation'):]

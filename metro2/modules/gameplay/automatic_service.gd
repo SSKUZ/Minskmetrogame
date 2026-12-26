@@ -155,9 +155,8 @@ func _physics_process(delta: float) -> void:
             if _now()>_departure_at+float(service.rules.dispatch.operation_timeout_seconds) and binding.audio.announcer.is_busy():
                 _block("Не завершено объявление информатора. Доступен повтор отправления.")
                 return
-            # Dispatch closes the boarding window; a distant station and
-            # unstarted NPC requests cannot hold the present train forever.
-            # Anyone actually crossing a doorway remains protected.
+            service.line.passengers.close_boarding_window()
+            if service.line.passengers.has_method("departure_exchange_pending") and service.line.passengers.departure_exchange_pending(): return
             if not _doorway_clear():
                 if _now()>_departure_at+float(service.rules.dispatch.boarding_grace_seconds): service.timetable.report_delay("doorway","Отправление задерживается: освободите дверной проём")
                 return
@@ -166,7 +165,6 @@ func _physics_process(delta: float) -> void:
                 phase=Phase.TERMINAL
                 _phase_at=_now()
                 return
-            service.line.passengers.close_boarding_window()
             if not _warning_requested and not binding.audio.announcer.is_busy():
                 _warning_requested=true
                 info.on_auto_departure()

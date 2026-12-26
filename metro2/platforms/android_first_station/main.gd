@@ -828,6 +828,9 @@ func open_boarding_window() -> void:
 func close_boarding_window() -> void:
     if is_instance_valid(active_route.crowd): active_route.crowd.close_boarding_window()
 
+func departure_exchange_pending() -> bool:
+    return is_instance_valid(active_route.crowd) and active_route.crowd.departure_exchange_pending()
+
 func retire_virtual_service() -> void:
     if is_instance_valid(active_route.crowd): active_route.crowd.retire_virtual_service()
     if is_instance_valid(consist): consist.layout.platform_selected = false
@@ -835,7 +838,6 @@ func retire_virtual_service() -> void:
 func update_service(_record: Dictionary,_speed: float,_acceleration: float) -> void:
     if is_instance_valid(active_route.crowd):
         active_route.crowd.update_service(_record,_speed,_acceleration)
-        active_route.crowd.guard_doors(consist.door_system)
 
 func _native_profiled_platform_navigation() -> Dictionary:
     var marker: Node3D = _station_spawn_marker()

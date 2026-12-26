@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/v106-npc-malinovka-turnback'
+      - 'Feature/metro2-auto/integration/seven-stations-latest-android'
     paths:
       - '.github/workflows/metro2-android-menu-only-tz90-7.yml'
       - 'metro2/platforms/android_first_station/mini_route_02.json'
@@ -73,11 +73,11 @@ jobs:
           set -euo pipefail
           mkdir -p build/android
           python3 metro2/platforms/android_first_station/stage.py 2>&1 | tee build/android/stage.log
-      - name: Restore unchanged station resources from accepted TZ115
+      - name: Reuse the seven prepared stations from the last successful Android build
         uses: actions/download-artifact@v4
         with:
-          name: Mini-Route-02-prepared-stations-bdff1e610267c896935da9f5136514bca4b94776
-          run-id: 51782280255
+          name: Mini-Route-02-prepared-stations-7a3275e666ffe7c3fe4050f94982dd71708023fd
+          run-id: 51924815063
           github-token: ${{ github.token }}
           path: build/tz92/generated/stations
       - name: Select reversible train variant and stage converter sources
@@ -139,10 +139,6 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri ffmpeg
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then cat build/android/tunnel-resources.log; exit 1; fi
-          # Only Malinovka has changed. Reuse the other six prepared stations.
-          cp build/tz92/station_requests/malinovka.json build/tz92/station_conversion.json
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/station_converter/prebuild.gd > build/android/station-malinovka.log 2>&1 || { cat build/android/station-malinovka.log; exit 1; }
-          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/station-malinovka.log; then cat build/android/station-malinovka.log; exit 1; fi
           python3 metro2/platforms/android_first_station/route_resources.py finalize
           python3 metro2/platforms/android_first_station/train_integration.py stage
           if [ "$TRAIN_VARIANT" = optimized ]; then
@@ -204,7 +200,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Minsk Metro 2 — seven stations, V106 ${TRAIN_VARIANT} (${GITHUB_SHA:0:12})" \
-            --notes "V106 ${TRAIN_VARIANT}, семь станций. Обновлены пассажиры, салон, вестибюли и оборот на Малиновке. Android versionCode 11504." \
+            --notes "Семь станций, оптимизированный V106, новый пассажирооборот и поведение дежурной, оптимизация дверей и исправление загрузки Михалово. Android versionCode 11505." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
