@@ -60,7 +60,12 @@ var interaction: Node:
 var driver_seated := false
 var camera_mode := "walk"
 
+var metro_diag: CanvasLayer
+
 func _ready() -> void:
+    metro_diag = preload("res://platforms/android_first_station/diagnostics.gd").new()
+    metro_diag.host = self
+    add_child(metro_diag)
     get_tree().quit_on_go_back = false
     if OS.has_feature("android") and not OS.has_feature("web"): Engine.max_fps = 60
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
@@ -211,6 +216,7 @@ func _launch(selected: Dictionary) -> void:
         if not consist_ready:
             _fail(str(consist.failure))
             return
+    metro_diag.event("player_create")
     player = Player.new()
     world.add_child(player)
     player.initialize(self,rules.walking)
@@ -551,6 +557,7 @@ func _cancel_load() -> void:
     cancelled = true
 
 func _fail(reason: String) -> void:
+    metro_diag.event("failure", {"reason":reason})
     diagnostic = reason
     menu.world_load_failed(reason)
     _discard()
@@ -600,6 +607,7 @@ func notice(message: String) -> void:
     if is_instance_valid(route_status): route_status.text = message
 
 func _launch_route(selected: Dictionary) -> void:
+    metro_diag.event("launch",selected)
     if loading or playing: return
     var mode: String = str(selected.get("mode",""))
     var place: String = str(selected.get("place_id",""))
@@ -650,11 +658,13 @@ func _launch_route(selected: Dictionary) -> void:
     if not loaded.ready:
         _fail(str(loaded.get("error")))
         return
+    metro_diag.event("train_loaded")
     consist = loaded.instance
     active_route.train = consist
     if not consist.info_binding.initialize_audio():
         _fail("ROUTE_ANNOUNCER_RESOURCES_NOT_READY")
         return
+    metro_diag.event("passenger_connect_begin")
     if not await active_route.connect_passengers():
         _fail("NATIVE_LINE_PASSENGERS_NOT_READY")
         return
@@ -823,9 +833,11 @@ func can_unload_platform(index: int) -> bool:
     return not is_instance_valid(active_route) or (active_route.streamer.player_station_index()!=index and (not is_instance_valid(active_route.duty) or active_route.duty.duty.can_unload(index)) and (not is_instance_valid(active_route.crowd) or active_route.crowd.can_unload_platform(index)))
 
 func open_boarding_window() -> void:
+    metro_diag.event("boarding_open")
     if is_instance_valid(active_route.crowd): active_route.crowd.open_boarding_window()
 
 func close_boarding_window() -> void:
+    metro_diag.event("boarding_close")
     if is_instance_valid(active_route.crowd): active_route.crowd.close_boarding_window()
 
 func departure_exchange_pending() -> bool:

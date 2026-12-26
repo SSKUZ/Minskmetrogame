@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/critical-stability-import-fix'
+      - 'Feature/metro2-auto/integration/diagnostic-apk'
     paths:
       - '.github/workflows/metro2-android-menu-only-tz90-7.yml'
       - 'metro2/platforms/android_first_station/mini_route_02.json'
@@ -194,14 +194,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="mini-route-02-v106-${TRAIN_VARIANT}-android-${GITHUB_SHA:0:12}"
+          tag="diagnostics-android-${GITHUB_SHA:0:12}"
           gh release create "$tag" \
             "build/android/$APK_FILE" \
             "build/android/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Minsk Metro 2 — seven stations, V106 ${TRAIN_VARIANT} (${GITHUB_SHA:0:12})" \
-            --notes "Семь станций и оптимизированный V106. Подготовка безопасных мест на Михалово, устранение дублирующих коллизий и распределение вычислений пассажирооборота по кадрам. Android versionCode 11506." \
+            --title "Minsk Metro 2 — Diagnostics (${GITHUB_SHA:0:12})" \
+            --notes "Diagnostic build; separate Android package; versionCode 11507." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
