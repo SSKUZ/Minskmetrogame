@@ -1,0 +1,27 @@
+name: Publish NPC source prerelease
+on:
+  push:
+    branches:
+      - 'release/npc-passenger-flow-b5cd02d'
+    paths:
+      - '.github/workflows/npc-source-release-b5cd02d.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_COMMIT: b5cd02dd50af5c78af2107a30d704d54b28c571c
+      RELEASE_TAG: npc-passenger-flow-b5cd02d
+    steps:
+      - name: Publish the saved NPC source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" \
+            --target "$SOURCE_COMMIT" \
+            --prerelease --latest=false \
+            --title "Модуль NPC · пассажирооборот и дежурная" \
+            --notes "Снимок исходников доработки модуля NPC: пассажирооборот, использование лавочек, состояния пассажиров и поведение дежурной. Коммит: $SOURCE_COMMIT. Сборка APK и публикация в просмотрщике не выполняются."
