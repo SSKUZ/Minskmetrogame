@@ -1,81 +1,638 @@
+
 extends CanvasLayer
+## Offline diagnostics for this Android variant. All durations use monotonic clocks.
+const MONITORS = {
+    "fps":Performance.TIME_FPS, "process_s":Performance.TIME_PROCESS,
+    "physics_s":Performance.TIME_PHYSICS_PROCESS, "nodes":Performance.OBJECT_NODE_COUNT,
+    "resources":Performance.OBJECT_RESOURCE_COUNT, "draw_calls":Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME,
+    "render_objects":Performance.RENDER_TOTAL_OBJECTS_IN_FRAME, "primitives":Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME,
+    "physics_active":Performance.PHYSICS_3D_ACTIVE_OBJECTS, "pairs":Performance.PHYSICS_3D_COLLISION_PAIRS,
+    "physics_islands":Performance.PHYSICS_3D_ISLAND_COUNT, "godot_static_bytes":Performance.MEMORY_STATIC,
+    "godot_static_peak_bytes":Performance.MEMORY_STATIC_MAX
+}
+const LIMIT_MS = [8,12,17,25,34,50,67,100,150,250,500,1000,2000,5000]
+const EXPORT = "user://minsk-metro-diagnostics.json"
+const LOG_DIR = "user://diagnostic-journal"
+const STORAGE_LIMIT = 700000
+const FILES_PER_STREAM = 5
 var host: Node
-var file: FileAccess
-var elapsed := 0.0
-var frames := 0
-var worst := 0.0
-var total := 0.0
-var costs: Dictionary = {}
-var label: Label
-var filename := ""
+var _session: String
+var _sequence := 0
+var _last_us := 0
+var _last_background := false
+var _started_us := 0
+var _window_us := 0
+var _last_flush := 0
+var _last_census := 0
+var _window := {}
+var _context := {}
+var _context_key := ""
+var _windows := {}
+var _cost := {}
+var _counters := {}
+var _stack: Array = []
+var _ring: Array = []
+var _pending: Array[String] = []
+var _priority: Array[String] = []
+var _cooldown: Dictionary = {}
+var _jobs: Array = []
+var _job_overflow := 0
+var _station_nodes: Dictionary = {}
+var _geometry: Dictionary = {}
+var _last_crowd: Dictionary = {}
+var _last_portals: Dictionary = {}
+var _state_since := 0
+var _block_since := 0
+var _movement_probe_due := 0
+var _after_spike := false
+var _device := {}
+var _manifest := {}
+var _menu_button: Button
+var _dialog: AcceptDialog
+var _status: Label
+var _bridge: Object
+var _bridge_state := ""
+var _limitations := {
+    "hardware_cpu_utilization":null, "hardware_gpu_time_compatibility":null, "hardware_vram":null,
+    "thermal":null, "power_mode":null, "per_material_gpu_cost":null,
+    "blocked_main_thread_live_trace":null, "native_crash_cause":null,
+    "render_metrics":"Godot viewport/frame counters, not per-station or per-pass GPU attribution.",
+    "scope_us":"Synchronous inclusive/exclusive wall time of instrumented calls on the main thread. Deferred engine work is outside scopes.",
+    "async_us":"Elapsed time including awaits. Never summed into synchronous costs.",
+    "frame_percentile":"Upper bounds of histogram bins, null for the overflow bin.",
+    "visibility":"visible in tree and populated mesh are scene properties, not visibility after clipping/occlusion."
+}
+
 func _ready() -> void:
-    layer = 100
+    layer = 115
     process_mode = Node.PROCESS_MODE_ALWAYS
-    filename = "user://metro-diagnostics-%d.jsonl" % int(Time.get_unix_time_from_system())
-    file = FileAccess.open(filename, FileAccess.WRITE)
-    var button := Button.new()
-    button.text = "Диагностика: копировать отчёт"
-    button.position = Vector2(12, 12)
-    button.pressed.connect(_copy)
-    add_child(button)
-    label = Label.new()
-    label.position = Vector2(12, 55)
-    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(label)
-    event("start", {"baseline":"c35ca77a0a643650aa47a9cd1f550a3d2c98bf6f","device":OS.get_model_name(),"renderer":RenderingServer.get_current_rendering_method()})
-func event(kind: String, data: Dictionary = {}) -> void:
-    if file == null: return
-    file.store_line(JSON.stringify({"ms":Time.get_ticks_msec(),"event":kind,"data":data}))
-func cost(kind: String, us: int) -> void:
-    var row: Array = costs.get(kind,[0,0,0])
+    _session = "%d-%d" % [int(Time.get_unix_time_from_system()*1000.0), Time.get_ticks_usec()]
+    _started_us = Time.get_ticks_usec()
+    _last_us = _started_us
+    _window_us = _started_us
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LOG_DIR))
+    var metadata: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://diagnostic_provenance.json"))
+    if metadata is Dictionary: _manifest = metadata
+    _device = {
+        "model":OS.get_model_name(), "os":OS.get_name(), "os_version":OS.get_version(),
+        "cpu":Engine.get_architecture_name(), "cores":OS.get_processor_count(),
+        "godot":Engine.get_version_info(), "renderer_setting":ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile"),
+        "gpu_adapter":RenderingServer.get_video_adapter_name(), "gpu_vendor":RenderingServer.get_video_adapter_vendor(),
+        "video_api":RenderingServer.get_video_adapter_api_version(),
+        "screen":str(DisplayServer.screen_get_size()), "window":str(get_window().size), "fps_limit":Engine.max_fps,
+        "package":"by.sskuz.minskmetro2.diagnostics", "version":"0.115.8-Diagnostics"
+    }
+    var old_session := FileAccess.get_file_as_string(LOG_DIR + "/open").strip_edges()
+    if not old_session.is_empty(): event("previous_session_not_closed", {"previous":old_session, "cause":null}, true)
+    var marker := FileAccess.open(LOG_DIR + "/open",FileAccess.WRITE)
+    if marker != null:
+        marker.store_string(_session)
+        marker.close()
+    if Engine.has_singleton("MetroReport"): _bridge = Engine.get_singleton("MetroReport")
+    _create_interface()
+    event("start", {"device":_device, "build":_manifest.get("build",{})}, true)
+    _flush()
+
+func begin() -> int:
+    _stack.append(0)
+    return Time.get_ticks_usec()
+
+func end(kind: String, start: int, units: int = 0) -> int:
+    var duration := Time.get_ticks_usec()-start
+    var child: int = _stack.pop_back()
+    if not _stack.is_empty(): _stack[-1] += duration
+    _record_cost(kind,duration,maxi(0,duration-child),units)
+    return duration
+
+func cost(kind: String, duration: int) -> void:
+    _record_cost(kind,duration,0,0)
+
+func _record_cost(kind: String, duration: int, own: int, units: int) -> void:
+    var row: Array = _cost.get(kind,[])
+    if row.is_empty():
+        row = [0,0,0,0,0]
+        _cost[kind] = row
     row[0] += 1
-    row[1] += us
-    row[2] = maxi(row[2],us)
-    costs[kind] = row
-func _copy() -> void:
-    if file == null: return
+    row[1] += duration
+    row[2] = maxi(row[2],duration)
+    row[3] += own
+    row[4] += units
+
+func count(kind: String, amount: int = 1) -> void:
+    _counters[kind] = int(_counters.get(kind,0))+amount
+
+func reject(station: Node, side: float, reason: String, amount: int = 1) -> void:
+    count("npc.place/%s/%d/%s" % [station.get("station_id"),int(side),reason],amount)
+
+func event(kind: String, data: Dictionary = {}, important: bool = false) -> void:
+    var limit := 100 if important else 210
+    var target := _priority if important else _pending
+    if target.size() >= limit:
+        count("journal_overflow/"+kind)
+        return
+    _sequence += 1
+    var row := {"session":_session,"seq":_sequence,"us":Time.get_ticks_usec(),
+        "utc_ms":int(Time.get_unix_time_from_system()*1000.0),"event":kind,"context":_context,"data":data}
+    target.append(JSON.stringify(row))
+    if kind != "sample" and kind != "long_frame":
+        if _ring.size() >= 24: _ring.pop_front()
+        _ring.append({"seq":_sequence,"us":row.us,"event":kind,"data":data})
+
+func alert(kind: String, data: Dictionary = {}, interval_ms: int = 8000) -> void:
+    var key := kind + "/" + _context_key
+    var now := Time.get_ticks_msec()
+    if now < int(_cooldown.get(key,0)): return
+    if _cooldown.size() >= 256: _cooldown.clear()
+    _cooldown[key] = now + interval_ms
+    event(kind,data,true)
+
+func _process(_delta: float) -> void:
+    var now := Time.get_ticks_usec()
+    var duration := now-_last_us
+    _last_us = now
+    if not _last_background:
+        _frame(duration/1000.0)
+        if duration>=100000:
+            alert("long_frame",{"ms":duration/1000.0,"before":_ring.duplicate(),"operation_counters":_counters.duplicate(),"last_crowd":_last_crowd,"last_portals":_last_portals},2500)
+            _after_spike = true
+    if now-_window_us >= 1000000 and not _last_background: _sample(now)
+    if now-_last_flush>=4000000: _flush()
+    if not _last_background and duration<50000: _scan_slice()
+    _menu_button.visible = is_instance_valid(host) and not host.playing and not host.loading
+    if _bridge != null and _dialog.visible:
+        var status: String = _bridge.report_status()
+        if status != _bridge_state:
+            _bridge_state = status
+            if status=="saved": _status.text="Отчёт сохранён."
+            elif status=="error": _status.text="Android не смог передать файл."
+            elif status=="cancelled": _status.text="Сохранение отменено."
+
+func _frame(ms: float) -> void:
+    if _window.is_empty():
+        var histogram := []
+        histogram.resize(LIMIT_MS.size()+1)
+        histogram.fill(0)
+        _window = {"frames":0,"sum_ms":0.0,"max_ms":0.0,"long":0,"stall_ms":0.0,"histogram":histogram}
+    var index := 0
+    while index<LIMIT_MS.size() and ms>float(LIMIT_MS[index]): index+=1
+    _window.histogram[index] += 1
+    _window.frames += 1
+    _window.sum_ms += ms
+    _window.max_ms = maxf(_window.max_ms,ms)
+    if ms>=50.0: _window.long += 1
+    if ms>=100.0: _window.stall_ms += ms
+
+func _percentile(bucket: Dictionary, fraction: float) -> Variant:
+    var cumulative := 0
+    for i in bucket.histogram.size():
+        cumulative += int(bucket.histogram[i])
+        if cumulative>=ceilf(float(bucket.frames)*fraction):
+            if i>=LIMIT_MS.size(): return null
+            return LIMIT_MS[i]
+    return null
+
+func _sample(now: int) -> void:
+    var started := Time.get_ticks_usec()
+    var next := _read_context()
+    var key := "%s|%s|%s|%s|%s" % [next.location,next.role,next.direction,next.phase,next.side]
+    if key != _context_key:
+        _context_key = key
+        _context = next
+        _state_since = now
+        event("state",next)
+    _context = next
+    if _window.is_empty(): return
+    var readings := {}
+    for id in MONITORS: readings[id] = Performance.get_monitor(MONITORS[id])
+    var w := _window
+    w["seconds"] = float(now-_window_us)/1000000.0
+    w["fps_mean"] = float(w.frames)*1000.0/maxf(1.0,w.sum_ms)
+    w["fps_worst_frame_equivalent"] = 1000.0/maxf(0.001,w.max_ms)
+    w["frame_mean_ms"] = w.sum_ms/maxi(1,w.frames)
+    w["p50_upper_ms"] = _percentile(w,.5)
+    w["p95_upper_ms"] = _percentile(w,.95)
+    w["p99_upper_ms"] = _percentile(w,.99)
+    _windows[key] = int(_windows.get(key,0))+1
+    var allocations := _read_crowd()
+    event("sample",{"target_context_at_end":next,"frame":w,"metrics":readings,"cost":_cost,
+        "counts":_counters,"crowd":allocations,"portals":_last_portals,"after_spike":_after_spike,
+        "sample_self_us":Time.get_ticks_usec()-started})
+    _last_crowd = allocations
+    if _after_spike: _flush()
+    _after_spike = false
+    _window = {}
+    _cost = {}
+    _counters = {}
+    _window_us = now
+
+func _read_context() -> Dictionary:
+    var d := {"location":"menu","role":"menu","direction":0,"phase":"no_train","side":0}
+    if not is_instance_valid(host): return d
+    if not host.playing:
+        if host.loading:
+            d.location = host.selected_station_id
+            d.phase = "loading"
+        return d
+    d.role = host.route_role
+    d.phase = "no_train"
+    var world: Node = host.active_route
+    if not is_instance_valid(world): return d
+    var player: Node3D = host.player
+    if is_instance_valid(player):
+        d["position"] = str(player.global_position)
+        d["player_active"] = player.active
+        d["aboard"] = str(player.aboard.name) if is_instance_valid(player.aboard) else ""
+    var camera: Camera3D = get_viewport().get_camera_3d()
+    var z: float = camera.global_position.z if is_instance_valid(camera) else 0.0
+    if is_instance_valid(player) and player.active: z = player.global_position.z
+    var left := "edge"
+    var right := "edge"
+    for record in world.stations:
+        if z>=float(record.low) and z<=float(record.high):
+            d.location = str(record.module_id)
+            break
+        if float(record.high)<z: left = str(record.module_id)
+        if float(record.low)>z and right=="edge": right = str(record.module_id)
+    if d.location=="menu":
+        d.location = "depot_malinovka" if z>float(world.layout.depot_socket_z) else left+"–"+right
+    d["modules"] = world.platform_data.keys()
+    var train: Node3D = host.consist
+    if not is_instance_valid(train): return d
+    d["camera"] = train.camera_mode
+    d["train_z"] = train.distance
+    d["speed_mps"] = train.speed
+    d.direction = train.trip_direction
+    d["variant"] = train.get_meta("train_variant","unreported")
+    if is_instance_valid(world.automatic):
+        d["automatic_phase"] = int(world.automatic.phase)
+        d["automatic_target"] = int(world.automatic.target)
+    if get_tree().paused:
+        d.phase = "paused"
+        return d
+    if not is_instance_valid(train.train) or not train.train.visible or absf(float(train.distance)-z)>160.0: return d
+    var controller: Node = train.door_system
+    d.phase = "moving"
+    if absf(float(train.speed))<.05: d.phase = "stopped_closed"
+    if not is_instance_valid(controller): return d
+    for side in [-1,1]:
+        var value: float = controller.side_open[side]
+        var target: bool = controller.side_targets[side]
+        if target or value>.001:
+            d.side = side
+            d.phase = ("open" if value>=.99 else "opening") if target else "closing"
+            d["open_fraction"] = value
+    if absf(float(train.speed))>=.05 and _context.phase=="stopped_closed": d.phase = "departing"
+    elif absf(float(train.speed))>=.05 and is_instance_valid(world.automatic) and int(world.automatic.target)>=0: d.phase = "approaching_or_running"
+    return d
+
+func _read_crowd() -> Dictionary:
+    if not is_instance_valid(host) or not is_instance_valid(host.active_route): return {}
+    var world: Node = host.active_route
+    var crowd: Node = world.crowd
+    if not is_instance_valid(crowd): return {}
+    var rows := {}
+    var queues := []
+    for person in crowd.agents:
+        if not is_instance_valid(person): continue
+        var car: Node3D = person.car if person.space=="train" else null
+        var index: int = int(person.get_meta("origin_station",-1))
+        var id: String = str(world.stations[index].module_id) if index>=0 and index<world.stations.size() else "unknown"
+        var key := str(car.name) if is_instance_valid(car) else "%s/%s" % [id,person.get_meta("mini_platform_edge",0)]
+        var data: Dictionary = rows.get(key,{"tracked":0,"visible":0,"pending":0,"active":0,"states":{}})
+        rows[key] = data
+        data.tracked += 1
+        data.visible += int(person.is_visible_in_tree())
+        data.active += int(person.can_process())
+        data.pending += int(person.has_meta("platform_placement_pending"))
+        data.states[person.state] = int(data.states.get(person.state,0))+1
+    for index in crowd._platforms:
+        var info: Dictionary = crowd._platforms[index]
+        var id: String = str(world.stations[index].module_id)
+        var waiting: int = info.get("placement_requests",[]).size()
+        var visible := 0
+        var pending := 0
+        for key in [id+"/-1.0",id+"/1.0",id+"/-1",id+"/1"]:
+            if rows.has(key):
+                visible += int(rows[key].visible)
+                pending += int(rows[key].pending)
+        if info.ready and (pending>0 and visible==0 or waiting>0):
+            alert("npc_placement_degraded/"+id,{"visible":visible,"pending":pending,"requests":waiting,"grid":info.get("placement_grid",[]).size()},15000)
+    var doors := []
+    for door in crowd.layout.doors:
+        if door.enter.is_empty() and door.exit.is_empty() and door.active==null: continue
+        queues.append({"id":door.id,"side":door.side,"car":str(door.car.name),"entry":door.enter.size(),"exit":door.exit.size(),"active":door.active!=null})
+    if is_instance_valid(host.consist):
+        for car in host.consist.layout.cars:
+            var geometry: Dictionary = car.get_meta("metro_walk_lite_train",{})
+            for portal in geometry.get("portals",[]):
+                doors.append({"id":portal.door.id,"car":str(car.name),"side":portal.door.side,
+                    "available":portal.door.available,"blocker_disabled":portal.blocker.disabled,"bridge_disabled":portal.bridge.disabled})
+    _last_portals = {"doors":doors,"platform_selected":crowd.layout.platform_selected}
+    var officers := []
+    if is_instance_valid(world.duty) and is_instance_valid(world.duty.duty):
+        for actor in world.duty.duty.actors():
+            if is_instance_valid(actor): officers.append({"station":actor.get("station_id"),"visible":actor.is_visible_in_tree(),"position":str(actor.global_position)})
+    if not queues.is_empty() and Time.get_ticks_usec()-_state_since>25000000:
+        alert("exchange_wait",{"queues":queues},16000)
+    return {"by_station_side_and_car":rows,"queues":queues,"officers":officers,"assignments":crowd.boarding._pending.size(),"exchange":crowd.exchange_enabled}
+
+func watch_module(id: String, root: Node) -> void:
+    if is_instance_valid(root):
+        var previous: Variant = _station_nodes.get(id)
+        if previous is WeakRef and is_instance_valid(previous.get_ref()) and previous.get_ref()!=root:
+            alert("simultaneous_module_instances",{"id":id})
+        _station_nodes[id] = weakref(root)
+        enqueue_census(id,root)
+
+func enqueue_census(id: String, root: Node) -> void:
+    if not is_instance_valid(root): return
+    if _jobs.size()>=16:
+        _job_overflow += 1
+        return
+    _jobs.append({"id":id,"todo":[weakref(root)],"stats":_blank_census()})
+
+func _blank_census() -> Dictionary:
+    return {"nodes":0,"processing":0,"meshes":0,"multimeshes":0,"visible_nonempty":0,"mesh_surface_slots":0,
+        "multimesh_instances":0,"chunks":0,"physics_objects":0,"enabled_shapes":0,"visible_lights":0,
+        "shadow_lights":0,"subviewports":0,"viewport_updates_enabled":0,"alpha_blend_surface_slots":0}
+
+func _inventory(item: Node, stats: Dictionary) -> void:
+    stats.nodes += 1
+    stats.processing += int(item.can_process() and (item.is_processing() or item.is_physics_processing()))
+    if item is MeshInstance3D or item is MultiMeshInstance3D:
+        var mesh: Mesh = null
+        if item is MeshInstance3D:
+            stats.meshes += 1
+            mesh = item.mesh
+        else:
+            stats.multimeshes += 1
+            if item.multimesh != null:
+                mesh = item.multimesh.mesh
+                stats.multimesh_instances += item.multimesh.instance_count if item.multimesh.visible_instance_count<0 else item.multimesh.visible_instance_count
+        if mesh != null and item.is_visible_in_tree():
+            stats.visible_nonempty += 1
+            stats.chunks += int(str(item.name).begins_with("Chunk"))
+            stats.mesh_surface_slots += mesh.get_surface_count()
+            for i in mesh.get_surface_count():
+                var material: Material = item.material_override
+                if material==null: material=item.get_active_material(i) if item is MeshInstance3D else mesh.surface_get_material(i)
+                if material is BaseMaterial3D and material.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA:
+                    stats.alpha_blend_surface_slots += 1
+    elif item is CollisionObject3D:
+        stats.physics_objects += int(item.collision_layer!=0)
+    elif item is CollisionShape3D:
+        stats.enabled_shapes += int(not item.disabled and item.shape!=null)
+    elif item is Light3D and item.is_visible_in_tree():
+        stats.visible_lights += 1
+        stats.shadow_lights += int(item.shadow_enabled)
+    elif item is SubViewport:
+        stats.subviewports += 1
+        stats.viewport_updates_enabled += int(item.render_target_update_mode!=SubViewport.UPDATE_DISABLED)
+
+func census_once(root: Node) -> Dictionary:
+    var start := Time.get_ticks_usec()
+    var stats := _blank_census()
+    var todo: Array = [root]
+    while not todo.is_empty():
+        var node: Node = todo.pop_back()
+        _inventory(node,stats)
+        todo.append_array(node.get_children())
+    stats["census_us"] = Time.get_ticks_usec()-start
+    stats["memory_static_bytes"] = Performance.get_monitor(Performance.MEMORY_STATIC)
+    return stats
+
+func _scan_slice() -> void:
+    var now := Time.get_ticks_usec()
+    if now-_last_census>20000000 and _jobs.is_empty():
+        _last_census = now
+        for id in _station_nodes.keys():
+            var root: Node = _station_nodes[id].get_ref()
+            if is_instance_valid(root): enqueue_census(id,root)
+            else: _station_nodes.erase(id)
+    if _jobs.is_empty(): return
+    var job: Dictionary = _jobs[0]
+    for _i in range(64):
+        if job.todo.is_empty() or Time.get_ticks_usec()-now>350: break
+        var item: Node = job.todo.pop_back().get_ref()
+        if not is_instance_valid(item): continue
+        _inventory(item,job.stats)
+        for child in item.get_children(): job.todo.append(weakref(child))
+    cost("observer.census_slice",Time.get_ticks_usec()-now)
+    if job.todo.is_empty():
+        _geometry[job.id] = job.stats
+        event("scene_inventory",{"module":job.id,"inventory":job.stats,"dropped_jobs":_job_overflow})
+        _jobs.pop_front()
+
+func movement(player: CharacterBody3D, want: Vector3, before: Vector3, reason: String) -> void:
+    if want.length_squared()<.0001:
+        _block_since = 0
+        return
+    var moved: Vector3 = player.global_position-before
+    var blocked: bool = reason!="collision_or_progress" or moved.dot(want.normalized())<want.length()*.15
+    if not blocked:
+        _block_since = 0
+        return
+    count("movement/"+reason)
+    var now := Time.get_ticks_msec()
+    if _block_since==0: _block_since=now
+    if now-_block_since<200 or now<_movement_probe_due: return
+    _movement_probe_due = now+1000
+    var hits := []
+    var hit_count: int = mini(4,player.get_slide_collision_count()) if reason=="collision_or_progress" else 0
+    for i in hit_count:
+        var hit := player.get_slide_collision(i)
+        var collider := hit.get_collider() as CollisionObject3D
+        if collider==null: continue
+        var shape_index := hit.get_collider_shape_index()
+        var owner_id := collider.shape_find_owner(shape_index)
+        var node := collider.shape_owner_get_owner(owner_id) as CollisionShape3D
+        var shape := collider.shape_owner_get_shape(owner_id,0)
+        var dimensions := {}
+        if shape is BoxShape3D: dimensions.size = str(shape.size)
+        elif shape is CapsuleShape3D or shape is CylinderShape3D:
+            dimensions.radius = shape.radius
+            dimensions.height = shape.height
+        elif shape is SphereShape3D: dimensions.radius = shape.radius
+        var module: Node = collider
+        while module!=null and not module.has_meta("station_prepared") and not str(module.name).begins_with("OriginalV106Car"):
+            module=module.get_parent()
+        hits.append({"path":str(collider.get_path()),"module":str(module.name) if module!=null else "",
+            "body":collider.get_class(),"layer":collider.collision_layer,"mask":collider.collision_mask,
+            "shape_path":str(node.get_path()) if node!=null else "","shape":shape.get_class() if shape!=null else "",
+            "dimensions":dimensions,"shape_position":str(node.global_position) if node!=null else "",
+            "point":str(hit.get_position()),"normal":str(hit.get_normal())})
+    alert("movement_blocked/"+reason,{"reason":reason,"held_ms":now-_block_since,
+        "wanted_offset":str(want),"actual_offset":str(moved),"player":str(player.global_position),
+        "hits":hits,"portals":_last_portals},1400)
+
+func _write_segment(prefix: String, batch: Array[String]) -> void:
+    if batch.is_empty(): return
+    var directory := DirAccess.open(LOG_DIR)
+    if directory==null: return
+    var names := Array(directory.get_files()).filter(func(n): return n.begins_with(prefix+"-") and n.ends_with(".jsonl"))
+    names.sort()
+    var slot: String = names.back() if not names.is_empty() else ""
+    var file: FileAccess
+    if not slot.is_empty(): file = FileAccess.open(LOG_DIR+"/"+slot,FileAccess.READ_WRITE)
+    if file==null or file.get_length()>=STORAGE_LIMIT:
+        if file!=null: file.close()
+        slot = "%s-%016d-%s.jsonl" % [prefix,int(Time.get_unix_time_from_system()*1000.0),_session]
+        file = FileAccess.open(LOG_DIR+"/"+slot,FileAccess.WRITE_READ)
+        if file==null: return
+        names.append(slot)
+        while names.size()>FILES_PER_STREAM:
+            directory.remove(str(names.pop_front()))
+    file.seek_end()
+    for line in batch: file.store_line(line)
     file.flush()
-    DisplayServer.clipboard_set(FileAccess.get_file_as_string(filename))
-    label.text = "Отчёт скопирован: вставьте в ChatGPT"
-func _process(delta: float) -> void:
-    elapsed += delta
-    frames += 1
-    total += delta
-    worst = maxf(worst,delta)
-    if elapsed < 2.0: return
-    var d := {"fps":Engine.get_frames_per_second(),"frame_mean_ms":total*1000.0/maxi(frames,1),"frame_max_ms":worst*1000.0,"process_ms":Performance.get_monitor(Performance.TIME_PROCESS)*1000.0,"physics_ms":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.0,"nodes":Performance.get_monitor(Performance.OBJECT_NODE_COUNT),"draw_calls":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"render_objects":Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),"primitives":Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),"physics_active":Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),"collision_pairs":Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS),"static_memory":Performance.get_monitor(Performance.MEMORY_STATIC),"cost_us_count_sum_max":costs.duplicate(true)}
-    if is_instance_valid(host):
-        d["playing"] = host.playing
-        d["loading"] = host.loading
-        d["selected_station"] = host.selected_station_id
-        if is_instance_valid(host.active_route):
-            var route = host.active_route
-            d["platform_indices"] = route.platform_data.keys()
-            if is_instance_valid(route.crowd):
-                var counts: Dictionary = {}
-                for person in route.crowd.agents:
-                    if not is_instance_valid(person): continue
-                    var key: String = str(person.space)
-                    counts[key] = int(counts.get(key,0))+1
-                d["passengers"] = counts
-            if is_instance_valid(host.consist):
-                d["speed"] = host.consist.speed
-                d["distance"] = host.consist.distance
-                d["direction"] = host.consist.trip_direction
-                d["station"] = host.consist.info_binding.passenger_information()
-        if is_instance_valid(host.player):
-            d["player_position"] = str(host.player.global_position)
-            var hits: Array = []
-            for i in range(host.player.get_slide_collision_count()):
-                var hit: KinematicCollision3D = host.player.get_slide_collision(i)
-                var collider = hit.get_collider()
-                if collider is Node: hits.append(str(collider.get_path()))
-            d["player_colliders"] = hits
-    event("sample",d)
-    if file != null: file.flush()
-    label.text = "FPS %d | кадр %.1f мс" % [Engine.get_frames_per_second(),worst*1000.0]
-    elapsed = 0.0
-    frames = 0
-    total = 0.0
-    worst = 0.0
-    costs.clear()
+    file.close()
+    batch.clear()
+
+func _flush() -> void:
+    var start := Time.get_ticks_usec()
+    _last_flush = start
+    _write_segment("priority",_priority)
+    _write_segment("normal",_pending)
+    cost("observer.flush",Time.get_ticks_usec()-start)
+
+func _notification(what: int) -> void:
+    if _session.is_empty(): return
+    if what==NOTIFICATION_APPLICATION_PAUSED:
+        _last_background = true
+        event("background")
+        _flush()
+    elif what==NOTIFICATION_APPLICATION_RESUMED:
+        _last_background = false
+        _last_us = Time.get_ticks_usec()
+        _window_us = _last_us
+        _window = {}
+        event("foreground")
+
+func _exit_tree() -> void:
+    if _session.is_empty(): return
+    event("end",{},true)
+    _flush()
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(LOG_DIR+"/open"))
+
+func _create_interface() -> void:
+    _menu_button = Button.new()
+    _menu_button.text = "Диагностический отчёт"
+    add_child(_menu_button)
+    _menu_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    _menu_button.offset_left = -258
+    _menu_button.offset_right = -20
+    _menu_button.offset_top = -65
+    _menu_button.offset_bottom = -18
+    _menu_button.pressed.connect(open_report)
+    _dialog = AcceptDialog.new()
+    _dialog.title = "Диагностика Минского метро"
+    add_child(_dialog)
+    var column := VBoxContainer.new()
+    _dialog.add_child(column)
+    _status = Label.new()
+    _status.text = "Отчёт накапливается автоматически во время игры."
+    column.add_child(_status)
+    _button(column,"Поделиться диагностическим отчётом",func(): _deliver(false))
+    _button(column,"Сохранить полный отчёт",func(): _deliver(true))
+    _button(column,"Скопировать краткую сводку",func(): _deliver(false,true))
+
+func _button(column: VBoxContainer,title: String,action: Callable) -> void:
+    var button := Button.new()
+    button.text = title
+    button.custom_minimum_size.y = 48
+    column.add_child(button)
+    button.pressed.connect(action)
+
+func open_report() -> void:
+    _dialog.popup_centered(Vector2i(430,250))
+
+func _deliver(save: bool,copy: bool = false) -> void:
+    if not copy and _bridge!=null and _bridge.report_status()=="busy": return
+    _flush()
+    var data := _collect_report()
+    var summary: Dictionary = data.summary
+    if copy:
+        DisplayServer.clipboard_set("Минское метро 2.0 · диагностика Android\nУстройство %s\nСеансов %d · кадров %d · окно наблюдений %.0f с\nМеста и состояния: %s\nЗначимых записей %d" %
+            [_device.model,summary.sessions.size(),summary.frames,summary.seconds,", ".join(summary.coverage.keys()),summary.priority_rows])
+        _status.text = "Краткая сводка скопирована."
+        return
+    if _bridge==null:
+        _status.text = "Компонент Android для передачи отчёта недоступен."
+        return
+    var output := FileAccess.open(EXPORT,FileAccess.WRITE)
+    if output==null:
+        _status.text = "Не удалось записать файл отчёта."
+        return
+    output.store_string(JSON.stringify(data))
+    output.close()
+    if _bridge.send_report(ProjectSettings.globalize_path(EXPORT),save):
+        _status.text = "Открывается системное окно Android."
+
+func _collect_report() -> Dictionary:
+    var sessions := {}
+    var coverage := {}
+    var operations := {}
+    var priority_rows := 0
+    var seconds := 0.0
+    var frames := 0
+    var events := []
+    var anomalies := {}
+    var directory := DirAccess.open(LOG_DIR)
+    if directory!=null:
+        for name in directory.get_files():
+            if not name.ends_with(".jsonl"): continue
+            var file := FileAccess.open(LOG_DIR+"/"+name,FileAccess.READ)
+            if file==null: continue
+            while file.get_position()<file.get_length():
+                var row: Variant = JSON.parse_string(file.get_line())
+                if not row is Dictionary or not row.has("session"): continue
+                events.append(row)
+                sessions[row.session] = true
+                if name.begins_with("priority-"):
+                    priority_rows += 1
+                    anomalies[row.event] = int(anomalies.get(row.event,0))+1
+                if row.event!="sample": continue
+                var context: Dictionary = row.context
+                var state := "%s|%s|%s|%s|%s" % [context.location,context.role,context.direction,context.phase,context.side]
+                var f: Dictionary = row.data.frame
+                if not coverage.has(state):
+                    var bins := []
+                    bins.resize(LIMIT_MS.size()+1)
+                    bins.fill(0)
+                    coverage[state] = {"samples":0,"frames":0,"seconds":0.0,"sum_ms":0.0,"max_ms":0.0,
+                        "long":0,"stall_ms":0.0,"min_reported_fps":INF,"histogram":bins}
+                var c: Dictionary = coverage[state]
+                c.samples += 1
+                c.frames += f.frames
+                c.seconds += f.seconds
+                c.sum_ms += f.sum_ms
+                c.long += f.long
+                c.stall_ms += f.stall_ms
+                c.max_ms = maxf(c.max_ms,f.max_ms)
+                c.min_reported_fps = minf(c.min_reported_fps,float(row.data.metrics.fps))
+                for i in f.histogram.size(): c.histogram[i] += int(f.histogram[i])
+                frames += int(f.frames)
+                seconds += float(f.seconds)
+                for operation in row.data.cost:
+                    var v: Array = row.data.cost[operation]
+                    var t: Array = operations.get(operation,[0,0,0,0,0,0])
+                    t[0] += v[0]
+                    t[1] += v[1]
+                    t[2] = maxi(t[2],v[2])
+                    t[3] += v[3]
+                    t[4] += v[4]
+                    t[5] = float(t[1])/maxf(1.0,float(t[0]))
+                    operations[operation] = t
+    for v in coverage.values():
+        v["p95_upper_ms"] = _percentile(v,.95)
+        v["p99_upper_ms"] = _percentile(v,.99)
+        v["fps_mean"] = float(v.frames)*1000.0/maxf(1.0,v.sum_ms)
+        v["frame_mean_ms"] = v.sum_ms/maxi(1,v.frames)
+    events.sort_custom(func(a,b):return a.session<b.session if a.session!=b.session else a.seq<b.seq)
+    return {"schema":2,"device":_device,"provenance":_manifest,"limitations":_limitations,
+        "histogram_upper_ms":LIMIT_MS,"cost_columns":["calls","inclusive_us","max_us","exclusive_us","units","mean_us_in_summary"],
+        "summary":{"coverage":coverage,"sessions":sessions.keys(),"frames":frames,"seconds":seconds,
+            "priority_rows":priority_rows,"observed_deviations":anomalies,"operation_cost":operations,
+            "module_inventory_latest":_geometry,
+            "interpretation":"Correlated observations require review. Missing coverage does not demonstrate correct behaviour."},
+        "events":events}
