@@ -25,15 +25,15 @@ static func install(root: Node3D, plan: Variant) -> Dictionary:
         if not record.has("chunk"):
             return _conflict(str(record.path))
         var node := locate(root, record) as MeshInstance3D
-        var frame := root.get_node_or_null(NodePath(record.frame)) as Node3D
+        var frame := _locate_frame(root,record,"frame")
         if node == null or node.mesh == null or frame == null or node.mesh.get_surface_count() != int(record.surfaces) or not relative_pose(frame,node).is_equal_approx(record.pose) or not node.mesh.get_aabb().is_equal_approx(record.bounds) or node.visible != bool(record.visible):
-            rejected[str(record.chunk)] = true
+            rejected[str(record.chunk)] = str(record.path)
         else:
             nodes[str(record.path)] = node
     for record in plan.chunks:
-        var parent := root.get_node_or_null(NodePath(record.parent)) as Node3D
+        var parent := _locate_frame(root,record,"parent")
         if parent == null or parent.has_node(NodePath(record.name)):
-            rejected[str(record.name)] = true
+            rejected[str(record.name)] = str(record.parent)
     for record in plan.records:
         if rejected.has(str(record.chunk)):
             retained[str(record.path)] = true
@@ -55,7 +55,7 @@ static func install(root: Node3D, plan: Variant) -> Dictionary:
     var pending: Array[Dictionary] = []
     for record in plan.chunks:
         if rejected.has(str(record.name)): continue
-        var parent := root.get_node_or_null(NodePath(record.parent)) as Node3D
+        var parent := _locate_frame(root,record,"parent")
         if parent == null or parent.has_node(NodePath(record.name)):
             _discard(pending)
             return _conflict(str(record.parent))
@@ -73,6 +73,8 @@ static func install(root: Node3D, plan: Variant) -> Dictionary:
         for field in record.render:
             chunk.set(field, record.render[field])
         pending.append({"parent": parent, "node": chunk})
+    if pending.is_empty() and not plan.chunks.is_empty():
+        return {"ready":false,"error":"TRAIN_PLAN_NO_COMPATIBLE_CHUNKS","retained_chunks":rejected.size(),"first_conflict":str(rejected.values().front())}
     for binding in valid_bindings:
         var node := locate(root, binding)
         if binding.kind == "surface":
@@ -100,7 +102,15 @@ static func install(root: Node3D, plan: Variant) -> Dictionary:
             light.set(field, record.properties[field])
     root.set_meta("train_prepared_key", plan.source_key)
     root.set_meta("train_prepared_summary", plan.summary)
-    return {"ready": true, "chunks": pending.size(), "retained_chunks": rejected.size(), "source_key": plan.source_key}
+    return {"ready":true,"chunks":pending.size(),"retained_chunks":rejected.size(),"source_key":plan.source_key,
+        "first_conflict":str(rejected.values().front()) if not rejected.is_empty() else ""}
+
+static func _locate_frame(root: Node3D,record: Dictionary,field: String) -> Node3D:
+    var path: String=str(record[field])
+    var steps=record.get(field+"_locator")
+    if steps is Array:
+        return locate(root,{"path":path,"locator":steps}) as Node3D
+    return root.get_node_or_null(NodePath(path)) as Node3D
 
 static func _conflict(path: String) -> Dictionary:
     return {"ready": false, "error": "TRAIN_PLAN_SOURCE_CONFLICT: " + path}

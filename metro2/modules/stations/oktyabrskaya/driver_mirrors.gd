@@ -27,19 +27,21 @@ func _process(delta: float) -> void:
     var closest: Node3D=null
     var nearest := 32.0*32.0
     for item in get_tree().get_nodes_in_group("oktyabrskaya_driver_mirrors"):
-        var candidate := item as Node3D
-        if not candidate.is_visible_in_tree():continue
+        var candidate: MeshInstance3D=item as MeshInstance3D
+        if candidate==null or not candidate.is_visible_in_tree() or (viewer.cull_mask & MIRROR_LAYER)==0: continue
         if (eye-candidate.global_position).dot(candidate.global_basis.z)<0.10:continue
-        if viewer.is_position_behind(candidate.global_position):continue
+        if not candidate._visible_in_camera(viewer): continue
         var d := eye.distance_squared_to(candidate.global_position)
         if d<nearest:nearest=d;closest=candidate
     if closest!=self:return
     if _view==null:_create_reflection(viewer)
     var local_eye := to_local(eye)
     var distance := maxf(0.10,local_eye.z)
+    _camera.cull_mask=viewer.cull_mask & ~MIRROR_LAYER
+    if _camera.environment!=viewer.environment: _camera.environment=viewer.environment
     _camera.global_transform=Transform3D(global_basis*Basis(Vector3.UP,PI),to_global(Vector3(local_eye.x,local_eye.y,-local_eye.z)))
     var size: Vector2=get_meta("mirror_size",Vector2(0.55,1.53))
-    var near := 0.05
+    var near: float=distance+.012
     _camera.set_frustum(size.y*near/distance,Vector2(local_eye.x,-local_eye.y)*near/distance,near,140.0)
     _view.render_target_update_mode=SubViewport.UPDATE_ONCE
     if not _has_frame:
@@ -50,11 +52,28 @@ func _process(delta: float) -> void:
         _material.uv1_offset=Vector3(1,0,0)
         _has_frame=true
 
+func _visible_in_camera(viewer: Camera3D) -> bool:
+    if viewer.is_position_in_frustum(global_position): return true
+    var size: Vector2=get_meta("mirror_size",Vector2(.55,1.53))
+    var screen:=Rect2()
+    var have_corner:=false
+    for x in [-.5,.5]:
+        for y in [-.5,.5]:
+            var corner: Vector3=to_global(Vector3(float(x)*size.x,float(y)*size.y,0))
+            # Near-plane intersections are conservatively kept.
+            if viewer.is_position_behind(corner):
+                if not viewer.is_position_behind(global_position): return true
+                continue
+            var point: Vector2=viewer.unproject_position(corner)
+            screen=screen.expand(point) if have_corner else Rect2(point,Vector2.ZERO)
+            have_corner=true
+    return have_corner and screen.intersects(viewer.get_viewport().get_visible_rect(),true)
+
 func _create_reflection(viewer: Camera3D) -> void:
     _view=SubViewport.new()
     _view.name="NearestMirrorReflection"
     _view.size=Vector2i(192,512)
-    _view.world_3d=get_viewport().world_3d
+    _view.world_3d=get_world_3d()
     _view.handle_input_locally=false
     _view.render_target_update_mode=SubViewport.UPDATE_DISABLED
     add_child(_view)
@@ -64,3 +83,4 @@ func _create_reflection(viewer: Camera3D) -> void:
     _camera.environment=viewer.environment
     _view.add_child(_camera)
     _camera.current=true
+

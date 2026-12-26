@@ -302,7 +302,13 @@ if (n.x>0.5) {
     copy_scope(PETROV,'modules/stations/petrovshchina/connector_trackwork.gd',True)
     from npc_resources import stage as stage_npcs
     stage_npcs(target,repository)
-    for name in ('audio/audio_system.gd','scripts/depot/saloon_equipment.gd'):
+    # Keep pinned station/train assets, then overlay the current compatible scripts.
+    current_sources = ['audio/audio_system.gd','scripts/depot/saloon_equipment.gd',
+        'scripts/v33_door_controller.gd','scripts/cab_v37.gd',
+        'scripts/passengers/passenger_train_adapter.gd','modules/gameplay/walk_lite.gd']
+    if 'oktyabrskaya' in STATIONS:
+        current_sources.append('modules/stations/oktyabrskaya/driver_mirrors.gd')
+    for name in current_sources:
         dest=target/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_bytes(git('show','HEAD:metro2/'+name))
@@ -399,12 +405,6 @@ func _redundant_inner_seam_strip(poly: Array,material: Material,seam: float) -> 
     var z: float=absf((lo.z+hi.z)*.5-seam)
     return z>.024 and z<.17 and (lo.z-seam)*(hi.z-seam)>0.0 and hi.z-lo.z<.035 and hi.y-lo.y>.04
 '''
-            require(text.count("func setup(consist: Node3D) -> void:")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/v33_door_controller.gd")
-            text = text.replace("func setup(consist: Node3D) -> void:","var _android_door_pose_written := false\n\nfunc setup(consist: Node3D) -> void:\n    _android_door_pose_written = false",1)
-            require(text.count("    for side in [-1,1]:\n        side_open[side] = move_toward")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/v33_door_controller.gd")
-            text = text.replace("    for side in [-1,1]:\n        side_open[side] = move_toward","    var previous_left: float = float(side_open[-1])\n    var previous_right: float = float(side_open[1])\n    for side in [-1,1]:\n        side_open[side] = move_toward",1)
-            require(text.count("    target_open = bool(side_targets[-1]) or bool(side_targets[1])\n    for leaf in leaves:")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/v33_door_controller.gd")
-            text = text.replace("    target_open = bool(side_targets[-1]) or bool(side_targets[1])\n    for leaf in leaves:","    target_open = bool(side_targets[-1]) or bool(side_targets[1])\n    if _android_door_pose_written and is_equal_approx(previous_left,float(side_open[-1])) and is_equal_approx(previous_right,float(side_open[1])): return\n    _android_door_pose_written = true\n    for leaf in leaves:",1)
         if path=="scripts/cab_v37.gd":
             require(text.count("var _lamp_materials: Array[BaseMaterial3D] = []")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/cab_v37.gd")
             text = text.replace("var _lamp_materials: Array[BaseMaterial3D] = []","var _lamp_materials: Array[BaseMaterial3D] = []\nvar _android_headlights: Array[Node] = []",1)

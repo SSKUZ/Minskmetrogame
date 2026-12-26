@@ -11,6 +11,7 @@
   "immutable_material_deduplication": true,
   "immutable_mesh_deduplication": true,
   "batch_static_geometry": true,
+  "batch_rigid_door_panels": true,
   "instance_repeated_geometry": true,
   "rebase_known_wear_shader": true,
   "exact_box_collisions": true,

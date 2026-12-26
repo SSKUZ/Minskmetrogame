@@ -30,6 +30,7 @@ var tokens: Dictionary = {}
 var ready_for_service := false
 var _depot_releasing := false
 var _depot_loading := false
+var _malinovka_aperture_state: Array=[]
 
 func initialize(owner_host: Node3D) -> Dictionary:
     host = owner_host
@@ -130,22 +131,30 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
             return {"ready":false,"error":{"code":"STATION_CONNECTOR_FAILED","message":connector.error_message}}
         _enable_native_passenger_collisions(node)
         if id=="malinovka": _stabilize_malinovka_lighting(node)
-        var saved_station: Node3D = host.station
-        var saved_id: String = host.selected_station_id
-        host.station = node
-        host.selected_station_id = id
-        var nav: Dictionary = host._native_platform_navigation()
-        host.station = saved_station
-        host.selected_station_id = saved_id
-        if nav.is_empty(): return {"ready":false,"error":{"code":"NATIVE_PLATFORM_SLAB_MISSING","message":id}}
-        var data: Dictionary = node.get_meta("metro_walk_lite_data",{}) if node.has_meta("station_prepared") else {}
-        if data.is_empty():
+        var data: Dictionary
+        if node.has_meta("station_prepared"):
+            # The converter already verified the physical slab/sections and kept
+            # their collision shapes. Use its local navigation table directly.
+            data = node.get_meta("metro_walk_lite_data",{})
+            var prepared: Dictionary = node.get_meta("station_prepared")
+            if str(prepared.get("module_id",""))!=id or not Walking.verify_floor(data):
+                return {"ready":false,"error":{"code":"PREPARED_PLATFORM_FLOOR_UNCONFIRMED","message":id}}
+        else:
+            var saved_station: Node3D = host.station
+            var saved_id: String = host.selected_station_id
+            host.station = node
+            host.selected_station_id = id
+            var nav: Dictionary = host._native_platform_navigation()
+            host.station = saved_station
+            host.selected_station_id = saved_id
+            if nav.is_empty(): return {"ready":false,"error":{"code":"NATIVE_PLATFORM_SLAB_MISSING","message":id}}
             data = await host.walking.describe_station(node,nav)
-        if not Walking.verify_floor(data):
-            var records: Array = data.get("records",[])
-            records.append(nav.native_slab_record)
-            data = {"schema":1,"units":"metres","records":records,"navigation":nav,"floor_verified":false,"bench_seats":data.get("bench_seats",[])}
-        if not Walking.verify_floor(data): return {"ready":false,"error":{"code":"PLATFORM_FLOOR_UNCONFIRMED","message":id}}
+            if not Walking.verify_floor(data):
+                var records: Array = data.get("records",[])
+                records.append(nav.native_slab_record)
+                data = {"schema":1,"units":"metres","records":records,"navigation":nav,"floor_verified":false,"bench_seats":data.get("bench_seats",[])}
+            if not Walking.verify_floor(data):
+                return {"ready":false,"error":{"code":"PLATFORM_FLOOR_UNCONFIRMED","message":id}}
         node.set_meta("metro_walk_lite_data",data)
         var navigation = Navigation.new()
         if not navigation.read_prepared(data.navigation,node.global_transform):
@@ -434,6 +443,10 @@ func terminal_departure_ready() -> bool:
 func _update_malinovka_edge_access() -> void:
     if not platform_data.has(0): return
     var root: Node3D=platform_data[0].node
+    var open_mask: int=train.layout.open_side_mask() if absf(train.speed)<.05 and train.layout.platform_selected else 0
+    var state: Array=[root.get_instance_id(),open_mask,train.layout.platform_revision if open_mask!=0 else -1]
+    if state==_malinovka_aperture_state: return
+    _malinovka_aperture_state=state
     var shapes: Array=root.get_meta("metro_edge_guard_shapes",[])
     if not root.has_meta("metro_edge_guard_shapes"):
         for hit in root.find_children("*","CollisionShape3D",true,false):
@@ -445,7 +458,7 @@ func _update_malinovka_edge_access() -> void:
         var bounds:=AABB(Walking.v(description.position),Walking.v(description.size))
         var gaps: Array[Vector2]=[]
         var key: String=""
-        if absf(train.speed)<.05 and train.layout.platform_selected:
+        if open_mask!=0:
             for door in train.layout.doors:
                 if not train.layout.usable(door): continue
                 var point: Vector3=root.to_local(door.marker.global_position)

@@ -72,6 +72,9 @@ var _monitor: Dictionary = {}
 var _monitor_mode := "carriage"
 var _video_clock := 0.0
 var _lamp_materials: Array[BaseMaterial3D] = []
+var _instrument_model: Node3D
+var _speed_on_display:=-1
+var _pilot_pattern:=-1
 
 func initialize(owner_game: Node3D, lead: Node3D, door_system: Node) -> void:
     game = owner_game
@@ -766,31 +769,41 @@ func _bind_instruments() -> void:
     model.add_child(_readout)
 
 func _update_instruments() -> void:
-    var speed := float(game.get("speed"))*3.6
-    var number := 88 if lamp_test else mini(99,roundi(speed))
-    var bits := [0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f]
-    for index in range(_speed_segments.size()):
-        var digit := int(number/10) if index < 7 else number%10
-        var on := (int(bits[digit]) & (1 << (index%7))) != 0
-        var material := _speed_segments[index].material_override as BaseMaterial3D
-        material.albedo_color = Color(0.65,0.88,0.13) if on else Color(0.018,0.027,0.012)
-        material.emission_enabled = on
-        material.emission = Color(0.4,0.65,0.08)
-    var moving_doors := float(doors.get("openness")) > 0.001 and float(doors.get("openness")) < 0.999
-    var statuses := [traction_actual > 0.0,false,applied_brake > 0.01,false,traction_actual == 0.0 and applied_brake < 0.01,false,bool(doors.get("target_open")),moving_doors,bool(doors.call("can_move")),false]
+    if _instrument_model!=model:
+        # The existing leading-cab presenter swaps the instruments with the model.
+        _instrument_model=model
+        _speed_on_display=-1
+        _pilot_pattern=-1
+        for needle in _gauge_needles:
+            needle.rotation.z=-PI*.75
+        _radio_readout.hide()
+        _readout.hide()
+    var number: int=88 if lamp_test else clampi(roundi(float(game.get("speed"))*3.6),0,99)
+    if _speed_on_display!=number:
+        _speed_on_display=number
+        var bits := [0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f]
+        for index in range(_speed_segments.size()):
+            var digit: int=int(float(number)*.1) if index<7 else number%10
+            var on: bool=(int(bits[digit]) & (1 << (index%7)))!=0
+            var material := _speed_segments[index].material_override as BaseMaterial3D
+            material.albedo_color=Color(.65,.88,.13) if on else Color(.018,.027,.012)
+            material.emission_enabled=on
+            material.emission=Color(.4,.65,.08)
+    var moving_doors: bool=float(doors.get("openness"))>.001 and float(doors.get("openness"))<.999
+    var statuses := [traction_actual>0.0,false,applied_brake>.01,false,traction_actual==0.0 and applied_brake<.01,false,bool(doors.get("target_open")),moving_doors,bool(doors.call("can_move")),false]
+    var pattern:=0
     for index in range(_pilot_materials.size()):
-        var on: bool = lamp_test or (index < statuses.size() and bool(statuses[index]))
-        _pilot_materials[index].albedo_color = _pilot_colors[index] if on else Color(0.035,0.04,0.035)
-        _pilot_materials[index].emission_enabled = true
-        _pilot_materials[index].emission = _pilot_colors[index]
-        _pilot_materials[index].emission_energy_multiplier = 0.9 if on else 0.02
-    for index in range(_gauge_needles.size()):
-        var fraction := 0.0 # Original electrical instruments explicitly say НЕТ ДАННЫХ.
-        _gauge_needles[index].rotation.z = -PI*0.75+PI*1.5*clampf(fraction,0.0,1.0)
-    _radio_readout.visible = false
-    _radio_readout.text = radio_channel+" · "+("ПЕРЕДАЧА" if radio_tx else "ВЫЗОВ" if radio_call else "ПРИЁМ")
-    _readout.visible = false # Preserve original panel lettering; screen HUD carries game status.
-
+        if lamp_test or (index<statuses.size() and bool(statuses[index])): pattern|=1<<index
+    if pattern!=_pilot_pattern:
+        _pilot_pattern=pattern
+        for index in range(_pilot_materials.size()):
+            var on: bool=(pattern & (1<<index))!=0
+            _pilot_materials[index].albedo_color=_pilot_colors[index] if on else Color(.035,.04,.035)
+            _pilot_materials[index].emission_enabled=true
+            _pilot_materials[index].emission=_pilot_colors[index]
+            _pilot_materials[index].emission_energy_multiplier=.9 if on else .02
+    var radio_text: String=radio_channel+" · "+("ПЕРЕДАЧА" if radio_tx else "ВЫЗОВ" if radio_call else "ПРИЁМ")
+    if _radio_readout.text!=radio_text: _radio_readout.text=radio_text
 
 func _install_audio() -> void:
     _horn = AudioStreamPlayer.new()
@@ -886,7 +899,8 @@ func _install_car_mirrors(frame: Node3D,rear: bool) -> void:
         _mirrors.append(video)
 
 func _update_video() -> void:
-    var viewer := game.get("camera") as Camera3D
+    var viewer := get_viewport().get_camera_3d()
+    if viewer==null: return
     for video in _mirrors:
         var enabled := bool(switches.mirrorLeft if video.side < 0.0 else switches.mirrorRight)
         var pivot := video.pivot as Node3D
@@ -898,7 +912,7 @@ func _update_video() -> void:
         var normal := (toward_eye+toward_rear).normalized()
         var open_angle := atan2(normal.x,normal.z)
         pivot.rotation.y = open_angle if enabled else open_angle+float(video.side)*PI*0.5
-        if not enabled or not viewer.is_position_in_frustum(pivot.global_position): continue
+        if not enabled or not pivot.is_visible_in_tree() or (viewer.cull_mask & 32)==0 or not viewer.is_position_in_frustum(pivot.global_position): continue
         var camera := video.camera as Camera3D
         # A small outboard offset keeps the rear-view lens clear of the body
         # after moving the visible mirror inward into the windscreen opening.

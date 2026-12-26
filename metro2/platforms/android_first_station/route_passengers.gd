@@ -164,11 +164,6 @@ func bump(person: Node3D,player: Node3D) -> void:
         break
 
 func _physics_process(delta: float) -> void:
-    # Cab driving parks the player's capsule. NPCs still need the very same
-    # live door blockers and threshold supports as a walking player.
-    var session: Node=_line.gameplay
-    if is_instance_valid(session) and session.running and (not is_instance_valid(session.player) or not session.player.active):
-        session._geometry.update_doors(session)
     platform_waiting.update(delta)
     super._physics_process(delta)
     for id in _bodies.keys():

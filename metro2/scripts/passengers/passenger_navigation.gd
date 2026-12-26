@@ -1,6 +1,14 @@
 extends RefCounted
 ## Static furniture and dynamic body discs share one bounded visibility graph.
-var obstacles: Array[Rect2]=[]
+const OBSTACLE_CELL_M:=6.0
+const WALK_CLEARANCE_M:=.32
+var obstacles: Array[Rect2]=[]:
+    set(value):
+        obstacles=value
+        _indexed_count=-1
+var _indexed_count:=-1
+var _obstacle_cells: Dictionary={}
+var _wide_obstacles: Array[int]=[]
 var platform:=Rect2(-10.0,-11.0,9.1,101.0)
 var platform_area:=platform
 var height := 1.1805
@@ -72,6 +80,7 @@ func read_prepared(data: Dictionary, pose: Transform3D) -> bool:
     height=(pose*Vector3(0,local_height,0)).y
     if platform.size.x<=0.0 or platform.size.y<=0.0 or not is_finite(height): return false
     obstacles.clear()
+    _indexed_count=-1
     for values in data.get("obstacles",[]):
         if values.size()!=4: return false
         obstacles.append(_prepared_rect(values,local_height,pose))
@@ -94,12 +103,13 @@ func _add_box(box: AABB) -> void:
         shape=combined
         obstacles.remove_at(i)
     obstacles.append(shape)
+    _indexed_count=-1
 
 func free_point(point: Vector3) -> Vector3:
     point.x=clampf(point.x,platform.position.x,platform.end.x-0.001)
     point.z=clampf(point.z,platform.position.y,platform.end.y-0.001)
     point.y=height
-    if not obstacles.any(func(o: Rect2): return o.grow(0.34).has_point(Vector2(point.x,point.z))): return point
+    if not _point_blocked(Vector2(point.x,point.z)): return point
     var nearest:=point
     var best:=INF
     for radius in range(1,11):
@@ -107,12 +117,50 @@ func free_point(point: Vector3) -> Vector3:
             var angle: float=float(direction)*TAU/16.0
             var candidate:=point+Vector3(cos(angle),0,sin(angle))*float(radius)*0.35
             if not platform.has_point(Vector2(candidate.x,candidate.z)): continue
-            if obstacles.any(func(o: Rect2): return o.grow(0.34).has_point(Vector2(candidate.x,candidate.z))): continue
+            if _point_blocked(Vector2(candidate.x,candidate.z)): continue
             var distance: float=point.distance_squared_to(candidate)
             if distance<best: best=distance;nearest=candidate
         if is_finite(best): return nearest
     return nearest
 
+
+func _index_obstacles() -> void:
+    if _indexed_count==obstacles.size(): return
+    _indexed_count=obstacles.size()
+    _obstacle_cells.clear()
+    _wide_obstacles.clear()
+    for i in obstacles.size():
+        var box: Rect2=obstacles[i].grow(.38)
+        var begin:=Vector2i((box.position/OBSTACLE_CELL_M).floor())
+        var end:=Vector2i((box.end/OBSTACLE_CELL_M).floor())
+        if (end.x-begin.x+1)*(end.y-begin.y+1)>64:
+            _wide_obstacles.append(i)
+            continue
+        for x in range(begin.x,end.x+1):
+            for z in range(begin.y,end.y+1):
+                var key:=Vector2i(x,z)
+                if not _obstacle_cells.has(key): _obstacle_cells[key]=[]
+                _obstacle_cells[key].append(i)
+
+func _obstacles_near(area: Rect2) -> Array:
+    _index_obstacles()
+    var begin:=Vector2i((area.position/OBSTACLE_CELL_M).floor())
+    var end:=Vector2i((area.end/OBSTACLE_CELL_M).floor())
+    if begin==end and _wide_obstacles.is_empty():
+        return _obstacle_cells.get(begin,[])
+    var indices: Dictionary={}
+    for i in _wide_obstacles: indices[i]=true
+    for x in range(begin.x,end.x+1):
+        for z in range(begin.y,end.y+1):
+            for i in _obstacle_cells.get(Vector2i(x,z),[]): indices[i]=true
+    var result: Array=indices.keys()
+    result.sort() # Preserve the authored obstacle order and equal-cost routes.
+    return result
+
+func _point_blocked(point: Vector2) -> bool:
+    for i in _obstacles_near(Rect2(point,Vector2.ZERO)):
+        if obstacles[i].grow(.34).has_point(point): return true
+    return false
 
 static func distance_to_segment(p: Vector2,a: Vector2,b: Vector2) -> float:
     var delta:=b-a
@@ -123,12 +171,15 @@ func clear_segment(a: Vector3,b: Vector3,people: Array=[],use_static: bool=true)
     var start:=Vector2(a.x,a.z)
     var finish:=Vector2(b.x,b.z)
     if use_static:
-        for shape in obstacles:
-            var box:=shape.grow(0.32)
-            if box.has_point(start) or box.has_point(finish):return false
-            var corners: Array[Vector2]=[box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]
-            for i in range(4):
-                if Geometry2D.segment_intersects_segment(start,finish,corners[i],corners[(i+1)%4])!=null:return false
+        var query:=Rect2(start,Vector2.ZERO).expand(finish)
+        for i in _obstacles_near(query):
+            var box: Rect2=obstacles[i].grow(WALK_CLEARANCE_M)
+            if not query.intersects(box,true): continue
+            if box.has_point(start) or box.has_point(finish): return false
+            var top_right:=Vector2(box.end.x,box.position.y)
+            var bottom_left:=Vector2(box.position.x,box.end.y)
+            if Geometry2D.segment_intersects_segment(start,finish,box.position,top_right)!=null or Geometry2D.segment_intersects_segment(start,finish,top_right,box.end)!=null or Geometry2D.segment_intersects_segment(start,finish,box.end,bottom_left)!=null or Geometry2D.segment_intersects_segment(start,finish,bottom_left,box.position)!=null:
+                return false
     for person in people:
         var center:=Vector2(person.position.x,person.position.z)
         var clearance: float=person.clearance
@@ -144,7 +195,8 @@ func route(a: Vector3,b: Vector3,people: Array=[],region: Rect2=Rect2(),use_stat
     var nodes: Array[Vector3]=[a,b]
     if use_static:
         var corridor:=Rect2(Vector2(a.x,a.z),Vector2.ZERO).expand(Vector2(b.x,b.z)).grow(1.6)
-        for shape in obstacles:
+        for i in _obstacles_near(corridor):
+            var shape: Rect2=obstacles[i]
             if not shape.intersects(corridor):continue
             var box:=shape.grow(0.38)
             for point in [box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]:

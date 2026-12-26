@@ -5,6 +5,8 @@ const Budget=preload("res://modules/line/build_budget.gd")
 const WORLD:=1<<16
 const TRAIN:=1<<17
 var error_message:=""
+var _door_layout: RefCounted
+var _door_geometry_state:=Vector3i(-1,-1,-1)
 
 static func v(a: Array) -> Vector3:
     return Vector3(float(a[0]),float(a[1]),float(a[2]))
@@ -331,29 +333,40 @@ func prepare_train(service: Node) -> bool:
             _box(body,"OriginalSeatLimit",Vector3(place.position.x,(floor+float(place.height))*0.5,place.position.z),Vector3(0.53,maxf(0.15,float(place.height)-floor),0.52))
         car.add_child(body)
         car.set_meta("metro_walk_lite_train",{"body":body,"floor":floor,"bounds":AABB(Vector3(-1.34,floor,lo),Vector3(2.68,2.2,hi-lo)),"portals":portals})
+    _door_geometry_state=Vector3i(-1,-1,-1)
     update_doors(service)
     return true
 
 func update_doors(service: Node) -> void:
     var layout=service.line.passengers.layout
-    var stopped: bool=absf(float(service.train.speed))<0.05
+    var mask: int=0
+    if absf(float(service.train.speed))<.05 and layout.platform_selected:
+        mask=layout.open_side_mask()
+    var geometry:=Vector3i(layout.platform_revision if mask!=0 else -1,mask,layout.cars.size())
+    if _door_layout==layout and geometry==_door_geometry_state: return
+    _door_layout=layout
+    _door_geometry_state=geometry
     for car in layout.cars:
         var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
         if state.is_empty(): continue
         for portal in state.portals:
             var door: Dictionary=portal.door
-            var opened: bool=stopped and layout.platform_selected and layout.usable(door)
-            if portal.blocker.disabled!=opened: portal.blocker.set_deferred("disabled",opened)
-            if portal.bridge.disabled==opened: portal.bridge.set_deferred("disabled",not opened)
-            if not opened: continue
-            var outside: Vector3=car.to_local(layout.landing(door,0.80))
-            var inner_x: float=float(door.side)*1.10
-            var dx: float=outside.x-inner_x
-            var dy: float=outside.y-float(state.floor)
-            if absf(dx)<0.05: continue
-            var shape: BoxShape3D=portal.bridge.shape
-            shape.size=Vector3(sqrt(dx*dx+dy*dy),0.10,1.32)
-            portal.bridge.position=Vector3((outside.x+inner_x)*0.5,(outside.y+float(state.floor))*0.5-0.05,door.marker.position.z)
-            portal.bridge.rotation.z=atan(dy/dx)
-
-
+            var opened: bool=mask!=0 and layout.usable(door)
+            if opened:
+                var outside: Vector3=car.to_local(layout.landing(door,0.80))
+                var inner_x: float=float(door.side)*1.10
+                var dx: float=outside.x-inner_x
+                var dy: float=outside.y-float(state.floor)
+                if absf(dx)>=.05:
+                    var bridge := portal.bridge as CollisionShape3D
+                    var shape := bridge.shape as BoxShape3D
+                    var size:=Vector3(sqrt(dx*dx+dy*dy),0.10,1.32)
+                    var centre:=Vector3((outside.x+inner_x)*.5,(outside.y+float(state.floor))*.5-.05,door.marker.position.z)
+                    var tilt: float=atan(dy/dx)
+                    if not shape.size.is_equal_approx(size): shape.size=size
+                    if not bridge.position.is_equal_approx(centre): bridge.position=centre
+                    if not is_equal_approx(bridge.rotation.z,tilt): bridge.rotation.z=tilt
+            if portal.get("opened",null)!=opened:
+                portal.opened=opened
+                portal.blocker.set_deferred("disabled",opened)
+                portal.bridge.set_deferred("disabled",not opened)

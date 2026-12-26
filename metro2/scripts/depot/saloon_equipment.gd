@@ -11,6 +11,7 @@ var _span := 512.0
 var _scroll := 0.0
 var _tick := 0.0
 var _material: StandardMaterial3D
+var _car_children:=-1
 
 func initialize(game: Node3D,train: Node3D) -> void:
     _game=game
@@ -47,6 +48,8 @@ func initialize(game: Node3D,train: Node3D) -> void:
     _install_cars()
 
 func _install_cars() -> void:
+    if _train.get_child_count()==_car_children: return
+    _car_children=_train.get_child_count()
     for node in _train.get_children():
         if node is Node3D and str(node.name).begins_with("OriginalV106Car"):
             _install_car(node as Node3D)
@@ -154,18 +157,24 @@ func _process(delta: float) -> void:
     # Fourth original car is attached asynchronously by the existing scene.
     _install_cars()
     var viewer := get_viewport().get_camera_3d()
-    var nearby := false
+    if viewer==null or not _train.is_visible_in_tree(): return
+    var nearby:=false
+    var visible_display:=false
     for car in _cars:
         var entry: Dictionary=_cars[car]
         var housing := entry.housing as Node3D
         var mount := entry.mount as Node3D
         var using_this := str(_game.get("camera_mode")) == "salon" and viewer != null and viewer.global_position.distance_squared_to(mount.global_position) < 0.16
-        housing.visible=not using_this
-        if viewer != null and viewer.global_position.distance_squared_to((entry.face as Node3D).global_position) < 10000.0: nearby=true
+        if housing.visible==using_this: housing.visible=not using_this
+        var face: MeshInstance3D=entry.face
+        if viewer.global_position.distance_squared_to(face.global_position)>=10000.0: continue
+        nearby=true
+        if not visible_display and face.is_visible_in_tree() and (viewer.cull_mask & face.layers)!=0:
+            visible_display=_visible_display(viewer,face)
     if not nearby: return
     _scroll+=delta*43.0
     _tick+=delta
-    if _tick < 0.05: return
+    if not visible_display or _tick<.05: return
     _tick=0.0
     var information: Dictionary=_game.call("passenger_information")
     var message := "Наст. ст. "+str(information.get("next_station_be",""))
@@ -180,3 +189,18 @@ func _process(delta: float) -> void:
     _view.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 
+
+func _visible_display(viewer: Camera3D,face: MeshInstance3D) -> bool:
+    if viewer.is_position_in_frustum(face.global_position) or viewer.global_position.distance_squared_to(face.global_position)<1.0: return true
+    var bounds: AABB=face.get_aabb()
+    var screen:=Rect2()
+    var started:=false
+    for i in 8:
+        var corner: Vector3=face.to_global(bounds.get_endpoint(i))
+        if viewer.is_position_behind(corner):
+            if not viewer.is_position_behind(face.global_position): return true
+            continue
+        var point: Vector2=viewer.unproject_position(corner)
+        screen=screen.expand(point) if started else Rect2(point,Vector2.ZERO)
+        started=true
+    return started and screen.intersects(viewer.get_viewport().get_visible_rect(),true)

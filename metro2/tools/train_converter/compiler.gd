@@ -131,7 +131,7 @@ func _mesh_reason(node: MeshInstance3D) -> String:
         if adapter.mutable(material):
             return "runtime-controlled material retained"
         if material is ShaderMaterial:
-            if not bool(config.get("rebase_known_wear_shader", true)) or shaders.rebase(material, transform) == null:
+            if adapter.rigid_leaf_frames.has(frame) or not bool(config.get("rebase_known_wear_shader", true)) or shaders.rebase(material, transform) == null:
                 return "custom shader local coordinates retained"
         if material is BaseMaterial3D:
             if material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
@@ -301,7 +301,7 @@ func _emit(items: Array) -> void:
 
 func _record(node: MeshInstance3D, frame: Node3D, chunk_name: String) -> void:
     plan.records.append({"chunk": chunk_name, "path": str(source.get_path_to(node)), "frame": str(source.get_path_to(frame)),
-        "locator": Runtime.locator(source, node),
+        "locator": Runtime.locator(source, node), "frame_locator": Runtime.locator(source,frame),
         "pose": Runtime.relative_pose(frame,node),
         "bounds": node.mesh.get_aabb(), "surfaces": node.mesh.get_surface_count(), "visible": node.visible})
 
@@ -317,7 +317,7 @@ func _effective_material(node: MeshInstance3D, surface: int) -> Resource:
 
 func _chunk(node: MeshInstance3D, frame: Node3D) -> Dictionary:
     var record := {"name": "TrainPreparedGeometry%05d" % serial,
-        "parent": str(source.get_path_to(frame)), "kind": "mesh",
+        "parent": str(source.get_path_to(frame)), "parent_locator": Runtime.locator(source,frame), "kind": "mesh",
         "pose": Transform3D.IDENTITY, "render": _render(node)}
     serial += 1
     return record

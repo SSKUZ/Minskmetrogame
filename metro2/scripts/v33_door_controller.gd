@@ -3,6 +3,7 @@ extends Node
 ## Existing leaf parents move all child meshes together with their caution decal.
 signal ready_count(count: int)
 var leaves: Array[Dictionary] = []
+var _leaves_by_side: Dictionary={-1:[],1:[]}
 var openness: float = 0.0
 var target_open: bool = false
 var validated: bool = false
@@ -13,6 +14,7 @@ const ANIMATION_SECONDS := 1.3
 
 func setup(consist: Node3D) -> void:
     leaves.clear()
+    _leaves_by_side={-1:[],1:[]}
     validated = false
     for car in consist.get_children():
         if not str(car.name).begins_with("OriginalV106Car"):
@@ -80,6 +82,9 @@ func setup(consist: Node3D) -> void:
         _restore_door_stripes(car,car_leaves)
         leaves.append_array(car_leaves)
     validated = leaves.size() == 64
+    for leaf in leaves:
+        var center: Vector3=leaf.center
+        _leaves_by_side[-1 if center.x<0.0 else 1].append(leaf)
     ready_count.emit(leaves.size())
     if leaves.size() != 64:
         push_warning("Door controller expected 64 leaves; found %d. Animation disabled." % leaves.size())
@@ -337,21 +342,22 @@ func _attach_stationary_leaf_details(car: Node3D, car_leaves: Array[Dictionary])
         car_leaves[i]["parts"].append({"node":part,"origin":Vector3.ZERO,"slide_axis":Vector3(0,0,1)})
 
 func _process(delta: float) -> void:
-    if not validated:
-        return
+    if not validated: return
     for side in [-1,1]:
-        side_open[side] = move_toward(float(side_open[side]),1.0 if side_targets[side] else 0.0,delta/ANIMATION_SECONDS)
-    openness = maxf(float(side_open[-1]),float(side_open[1]))
-    target_open = bool(side_targets[-1]) or bool(side_targets[1])
-    for leaf in leaves:
-        var direction: float = leaf["direction"]
-        var amount: float = side_open[-1 if (leaf["center"] as Vector3).x < 0.0 else 1]
-        for item in leaf["parts"]:
-            var node: Node3D = item["node"]
-            node.position = item["origin"] + item["slide_axis"] * direction * SLIDE_METERS * amount
-        for item in leaf["decals"]:
-            var node: Node3D = item["node"]
-            node.position = item["origin"] + item["slide_axis"] * direction * SLIDE_METERS * amount
+        var previous: float=float(side_open[side])
+        var amount: float=move_toward(previous,1.0 if side_targets[side] else 0.0,delta/ANIMATION_SECONDS)
+        if amount==previous: continue
+        side_open[side]=amount
+        for leaf in _leaves_by_side[side]:
+            var travel: float=float(leaf.direction)*SLIDE_METERS*amount
+            for item in leaf.parts:
+                var node: Node3D=item.node
+                node.position=item.origin+item.slide_axis*travel
+            for item in leaf.decals:
+                var node: Node3D=item.node
+                node.position=item.origin+item.slide_axis*travel
+    openness=maxf(float(side_open[-1]),float(side_open[1]))
+    target_open=bool(side_targets[-1]) or bool(side_targets[1])
 
 func request_side(side: int, speed_mps: float) -> bool:
     if absf(speed_mps) > 0.05 or not validated:

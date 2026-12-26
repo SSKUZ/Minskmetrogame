@@ -4,6 +4,7 @@ var issues: Array[Dictionary] = []
 var protected_nodes: Dictionary = {}
 var mutable_resources: Dictionary = {}
 var moving_roots: Array[Node] = []
+var rigid_leaf_frames: Dictionary = {}
 var cars: Array[Node3D] = []
 var visited: Dictionary = {}
 var root: Node3D
@@ -48,6 +49,12 @@ func initialize(source: Node3D, settings: Dictionary, tree: SceneTree) -> Dictio
 
 func _discover(doors: Node, cab: Node) -> void:
     for leaf in doors.get("leaves"):
+        if bool(config.get("batch_rigid_door_panels",false)) and not leaf.parts.is_empty():
+            var frame: Node3D=leaf.parts[0].node
+            # Only the native leaf's own rigid hierarchy; attached trim parts,
+            # decals, animated roots and cab-lazy subtrees keep their guards.
+            if frame!=null and not frame is GeometryInstance3D and frame.get_script()==null and not frame.top_level:
+                rigid_leaf_frames[frame]=true
         for field in ["parts", "decals"]:
             for part in leaf.get(field, []):
                 _protect_tree(part.node, "independent door movement")
@@ -120,6 +127,11 @@ func _scan_value(value: Variant) -> void:
     state_depth -= 1
 
 func frame_for(node: Node) -> Node3D:
+    if not rigid_leaf_frames.is_empty():
+        var parent: Node=node.get_parent()
+        while parent!=null and parent!=root:
+            if rigid_leaf_frames.has(parent): return parent as Node3D
+            parent=parent.get_parent()
     for car in cars:
         if car == node or car.is_ancestor_of(node):
             return car
@@ -132,6 +144,7 @@ func static_reason(node: Node) -> String:
     if frame == null:
         return "outside a known rigid car frame"
     for moving in moving_roots:
+        if moving==frame and rigid_leaf_frames.has(frame): continue
         if node == moving or moving.is_ancestor_of(node):
             return "independent mechanism or retained subtree"
     var ancestor: Node = node
