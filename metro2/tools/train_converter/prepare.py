@@ -26,6 +26,8 @@ RESOURCE = re.compile(r"res://([A-Za-z0-9_./%+@{}-]+)")
 FILES = {"plan.res", "prepared_train.gd", "prepared_train.tscn",
          "portable_source.scn", "portable_module.json", "summary.json"}
 CONTRACT = "native_construction_then_precompiled_render_plan_v1"
+PACKED_CONTRACT = "packed_native_consist_v2"
+PACKED_FILES = (FILES - {"plan.res", "prepared_train.gd"}) | {"prepared_consist.scn"}
 
 
 def _ci() -> None:
@@ -197,6 +199,10 @@ def stage(source_project: Path, destination: Path, source_scene: str,
         raise ValueError("TRAIN_GEOMETRY_LIMITS_INVALID")
     if int(settings.get("minimum_batch_surfaces", 0)) < 2 or int(settings.get("instance_minimum", 0)) < 2:
         raise ValueError("TRAIN_BATCH_THRESHOLDS_INVALID")
+    contract = settings.get("loader_contract",CONTRACT)
+    if contract not in (CONTRACT,PACKED_CONTRACT):
+        raise ValueError("TRAIN_UNKNOWN_LOADER_CONTRACT")
+    version = "2.0.0" if contract == PACKED_CONTRACT else VERSION
     destination.mkdir(parents=True, exist_ok=True)
     inputs = {}
     originals = {}
@@ -212,6 +218,8 @@ def stage(source_project: Path, destination: Path, source_scene: str,
     # The adapter's own dependencies are copied as source, with its siblings.
     converter_prefix = "tools/train_converter/"
     for path in sorted(HERE.iterdir()):
+        if path.name == "packed_route.gd" and contract == CONTRACT:
+            continue
         if path.is_file() and path.suffix in {".gd", ".json", ".py"}:
             name = converter_prefix + path.name
             data = path.read_bytes()
@@ -276,15 +284,18 @@ def stage(source_project: Path, destination: Path, source_scene: str,
     if 'script = ExtResource(' not in native:
         raise ValueError("TRAIN_SCENE_REQUIRES_EXPLICIT_ADAPTER")
     settings["source_scene"] = "res://" + scene_name
-    settings["source_commit"] = source_commit
+    if contract == CONTRACT:
+        settings["source_commit"] = source_commit
     config_name = converter_prefix + "request_profile.json"
     _json(destination / config_name, settings)
     inputs[config_name] = _digest(destination / config_name)
-    identity = {"engine": "Godot-4.3", "converter": VERSION, "module_id": settings["module_id"],
-                "source_scene": scene_name, "source_commit": source_commit,
+    identity = {"engine": "Godot-4.3", "converter": version, "module_id": settings["module_id"],
+                "source_scene": scene_name, "loader_contract": contract,
                 "inputs": dict(sorted(inputs.items())), "original_inputs": dict(sorted(originals.items()))}
+    if contract == CONTRACT:
+        identity["source_commit"] = source_commit
     source_key = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    request = {"schema": 1, "version": VERSION, "module_id": settings["module_id"],
+    request = {"schema": 1, "version": version, "loader_contract": contract, "module_id": settings["module_id"],
                "source_scene": "res://" + scene_name, "source_commit": source_commit,
                "source_key": source_key, "config": "res://" + config_name,
                "inputs": dict(sorted(inputs.items())), "original_inputs": dict(sorted(originals.items())),
@@ -302,13 +313,19 @@ def prepared_scene(project: Path) -> str | None:
             return None
         folder = project / "generated/trains" / module
         receipt = json.loads((folder / "receipt.json").read_text())
-        if (receipt.get("schema") != 1 or receipt.get("version") != VERSION
+        contract = request.get("loader_contract", CONTRACT)
+        if contract not in (CONTRACT,PACKED_CONTRACT):
+            return None
+        packed = contract == PACKED_CONTRACT
+        if (receipt.get("schema") != (2 if packed else 1)
+                or receipt.get("version") != ("2.0.0" if packed else VERSION)
                 or receipt.get("source_key") != request["source_key"]
-                or receipt.get("source_commit") != request["source_commit"]
+                or not re.fullmatch(r"[0-9a-f]{40}",receipt.get("source_commit",""))
+                or (not packed and receipt["source_commit"] != request["source_commit"])
                 or receipt.get("source_scene") != request["source_scene"]
                 or receipt.get("module_id") != module
-                or receipt.get("loader_contract") != CONTRACT
-                or set(receipt.get("files", {})) != FILES):
+                or receipt.get("loader_contract") != contract
+                or set(receipt.get("files", {})) != (PACKED_FILES if packed else FILES)):
             return None
         for name, digest in request["inputs"].items():
             if _digest(project / _name(name)) != digest:
@@ -328,6 +345,15 @@ def build(project: Path, godot: str, display_compiler: bool = False) -> str:
     cached = prepared_scene(project)
     if cached:
         return cached
+    # A cache restored for a changed request may contain a previous derivative.
+    # Remove only its known output files before Godot sees the compile project.
+    request = json.loads((project / "train_conversion.json").read_text())
+    module = request["module_id"]
+    if not re.fullmatch(r"[a-z0-9_-]+",module):
+        raise ValueError("TRAIN_PROFILE_INVALID")
+    output = project / "generated/trains" / module
+    for name in FILES | PACKED_FILES | {"receipt.json"}:
+        (output / name).unlink(missing_ok=True)
     version = subprocess.check_output([godot, "--version"], text=True).strip()
     if not version.startswith("4.3."):
         raise RuntimeError("TRAIN_CONVERTER_REQUIRES_GODOT_4_3")

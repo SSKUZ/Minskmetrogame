@@ -146,7 +146,24 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then cat build/android/tunnel-resources.log; exit 1; fi
           python3 metro2/platforms/android_first_station/route_resources.py finalize
-          python3 metro2/platforms/android_first_station/train_integration.py stage
+      - name: Fingerprint the pinned train inputs
+        id: train_sources
+        if: steps.train_mode.outputs.variant == 'optimized'
+        run: python3 metro2/platforms/android_first_station/train_integration.py stage
+      - name: Reuse the prepared train for identical source inputs
+        if: steps.train_mode.outputs.variant == 'optimized'
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/v106-optimized/generated/trains/v106_optimized
+            build/v106-optimized/generated/trains/mesh_cache
+          key: Godot43-V106-${{ runner.os }}-${{ steps.train_sources.outputs.source_key }}
+          restore-keys: |
+            Godot43-V106-${{ runner.os }}-
+      - name: Prepare and bind the selected train resources
+        shell: bash
+        run: |
+          set -euo pipefail
           if [ "$TRAIN_VARIANT" = optimized ]; then
             LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python3 metro2/tools/train_converter/prepare.py build --project build/v106-optimized --godot Godot_v4.3-stable_linux.x86_64 --display-compiler > build/android/train-conversion.log 2>&1 || { cat build/android/train-conversion.log; exit 1; }
           fi

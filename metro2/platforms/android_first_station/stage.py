@@ -237,11 +237,11 @@ func _mini_npc_contact(object: Object) -> void:
     # dependency scanner cannot discover that dynamic PackedScene path.
     # Explicitly package the compiled scene without its portable source/cache.
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"',
-                            'include_filter="*.json,*.bin,*.ogg,*.mp3,*.wav,generated/stations/*/android.scn,generated/trains/*/prepared_train.tscn,generated/trains/*/plan.res"')
+                            'include_filter="*.json,*.bin,*.ogg,*.mp3,*.wav,generated/stations/*/android.scn,generated/trains/*/prepared_train.tscn,generated/trains/*/prepared_consist.scn"')
     # Retain the full unmerged source in CI, not as a second station in APK.
     preset = re.sub(r'exclude_filter="([^"]*)"', lambda match:
         'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','station_requests/*','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/*.json']))+'"',preset)
-    # Keep the three runtime scripts exportable; the base tools/* exclusion
+    # Keep the packed runtime scripts exportable; the base tools/* exclusion
     # otherwise strips their dependencies from the optimized train scene.
     preset=preset.replace('tools/*,','',1)
     train_excluded=['generated/trains/*/portable_source.scn','generated/trains/*/portable_module.json',
@@ -252,7 +252,8 @@ func _mini_npc_contact(object: Object) -> void:
     train_excluded += ['tools/train_converter/'+name for name in (
         'prebuild.gd','compiler.gd','v106_adapter.gd','portable_data.gd',
         'resource_pool.gd','shader_adapter.gd','prepare.py','profile.json',
-        'request_profile.json','README.md','loader.gd')]
+        'request_profile.json','README.md','loader.gd','packed_builder.gd','packed_geometry.gd',
+        'plan.gd','runtime.gd')]
     preset=preset.replace('exclude_filter="','exclude_filter="'+','.join(train_excluded)+',',1)
     preset = re.sub(r'package/name="[^"]*"', 'package/name="Минское метро 2.0 · Диагностика"',preset)
     preset = preset.replace('gradle_build/use_gradle_build=false','gradle_build/use_gradle_build=true')

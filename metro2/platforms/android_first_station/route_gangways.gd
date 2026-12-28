@@ -22,7 +22,9 @@ func prepare(route: Node3D) -> bool:
             error_message = "INTERCAR_COUPLING_GEOMETRY_MISMATCH: "+str(i)
             return false
         for pair in [[cars[i],a],[cars[i+1],b]]:
-            if not await _open_original_door(pair[0],pair[1]): return false
+            var state: Dictionary = pair[0].get_meta("metro_walk_lite_train")
+            if not await _open_original_door(pair[0],pair[1],float(state.floor),float(route.host.rules.walking.height)):
+                return false
             _extend_native_floor(pair[0],pair[1])
         var body := AnimatableBody3D.new()
         body.name = "OriginalGangwayPassage%d" % i
@@ -39,6 +41,21 @@ func prepare(route: Node3D) -> bool:
     _physics_process(0)
     await get_tree().physics_frame
     return links.size()==3
+
+func prepare_source_geometry(layout: RefCounted, walking_height: float) -> bool:
+    # CI runs the same native clipper before batching. The route still creates
+    # and owns the passage collisions and hinge operation when a trip starts.
+    for i in range(layout.cars.size()-1):
+        for pair in [[layout.cars[i],true],[layout.cars[i+1],false]]:
+            var car: Node3D = pair[0]
+            var frame := _end(car,pair[1])
+            var doors: Array = layout.doors.filter(func(door): return door.car == car)
+            if frame == null or doors.is_empty():
+                error_message = "AUTHORED_INTERCAR_END_MISSING: "+str(i)
+                return false
+            if not await _open_original_door(car,frame,doors[0].marker.position.y,walking_height):
+                return false
+    return true
 
 func _end(car: Node3D, high: bool) -> Node3D:
     var candidates: Array[Node3D] = []
@@ -79,14 +96,12 @@ func _extend_native_floor(car: Node3D, end: Node3D) -> void:
             body.add_child(jamb)
     state.bounds = AABB(Vector3(box.position.x,box.position.y,lo),Vector3(box.size.x,box.size.y,hi-lo))
 
-func _open_original_door(car: Node3D, frame: Node3D) -> bool:
+func _open_original_door(car: Node3D, frame: Node3D, floor: float, walking_height: float) -> bool:
     if frame.has_meta("android_original_door_open"): return true
-    var state: Dictionary = car.get_meta("metro_walk_lite_train")
-    var floor: float = float(state.floor)
     # Width comes from the source GLB classic-intercar-end doorClearWidth.
     # Height clears the unchanged native character, retaining the header/frame.
     var width := 0.735
-    var height: float = float(owner_route.host.rules.walking.height)+0.12
+    var height: float = walking_height+0.12
     var volume := AABB(Vector3(-width*0.5,floor+0.01,-0.12),Vector3(width,height,0.24))
     var planes: Array[Plane] = []
     for axis in range(3):

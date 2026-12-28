@@ -2,6 +2,7 @@ extends SceneTree
 ## Explicit CI resource compiler. Never invoked by an editor import/autoload.
 const VERSION := "1.0.0"
 const Compiler = preload("res://tools/train_converter/compiler.gd")
+const PackedBuilder = preload("res://tools/train_converter/packed_builder.gd")
 const Portable = preload("res://tools/train_converter/portable_data.gd")
 var source: Node3D
 var output := "res://generated/trains/"
@@ -55,6 +56,9 @@ func _compile() -> void:
     if not initialized.get("ready", false):
         _fail(str(initialized.get("error", "TRAIN_ADAPTER_FAILED")))
         return
+    if request.get("loader_contract","") == "packed_native_consist_v2":
+        _compile_packed(adapter,settings)
+        return
     var compiler := Compiler.new()
     var plan: Variant = compiler.compile(source, adapter, settings, str(request.source_key))
     var portable := Portable.new()
@@ -93,6 +97,57 @@ func _compile() -> void:
     source.free()
     quit(0)
 
+func _compile_packed(adapter: Variant, settings: Dictionary) -> void:
+    var packed_version: String = request.version
+    settings["source_key"] = str(request.source_key)
+    settings["version"] = packed_version
+    var portable := Portable.new()
+    var metadata: Dictionary = portable.describe(source,adapter,settings,settings.source_key,{})
+    # The unmerged source is for future export work. Its geometry is never
+    # loaded by the prepared route. The derivative retains standard meshes.
+    var builder := PackedBuilder.new()
+    var result: Dictionary = await builder.prepare(source,settings,_snapshot)
+    if result.has("error"):
+        _fail(str(result.error))
+        return
+    if ResourceSaver.save(result.scene,output+"prepared_consist.scn",ResourceSaver.FLAG_COMPRESS) != OK:
+        _fail("V106_PACKED_CONSIST_SAVE_FAILED")
+        return
+    var scene := "[gd_scene load_steps=4 format=3]\n\n"
+    scene += "[ext_resource type=\"PackedScene\" path="+JSON.stringify(str(request.source_scene))+" id=\"1\"]\n"
+    scene += "[ext_resource type=\"Script\" path=\"res://tools/train_converter/packed_route.gd\" id=\"2\"]\n"
+    scene += "[ext_resource type=\"PackedScene\" path="+JSON.stringify(output+"prepared_consist.scn")+" id=\"3\"]\n\n"
+    scene += "[node name="+JSON.stringify(str(source.name))+" instance=ExtResource(\"1\")]\n"
+    scene += "script = ExtResource(\"2\")\nprepared_consist = ExtResource(\"3\")\n"
+    scene += "prepared_source_key = "+JSON.stringify(str(request.source_key))+"\n"
+    var contract: Dictionary = metadata.extensions.train_converter
+    contract["summary"] = result.summary
+    contract["prepared_geometry"] = "prepared_consist.scn"
+    metadata.limitations[1] = {"code":"native_bindings","detail":"Native door, cab and service state uses the prepared component bindings."}
+    if not _text(output+"prepared_train.tscn",scene) or not _json(output+"portable_module.json",metadata) \
+            or not _json(output+"summary.json",result.summary):
+        _fail("V106_PACKED_METADATA_SAVE_FAILED")
+        return
+    var receipt := {"schema":2,"version":packed_version,"module_id":request.module_id,
+        "source_key":request.source_key,"source_commit":request.source_commit,"source_scene":request.source_scene,
+        "loader_contract":request.loader_contract,"scene":output+"prepared_train.tscn","files":{}}
+    for path in _output_names():
+        receipt.files[path] = FileAccess.get_sha256(output+path)
+    if not _json(output+"receipt.json",receipt):
+        _fail("V106_PACKED_RECEIPT_SAVE_FAILED")
+        return
+    print("V106_PACKED_PREPARED: "+str(result.summary))
+    source.free()
+    quit(0)
+
+func _output_names() -> Array:
+    var names := ["prepared_train.tscn","portable_source.scn","portable_module.json","summary.json"]
+    if request.get("loader_contract","") == "packed_native_consist_v2":
+        names.append("prepared_consist.scn")
+    else:
+        names.append_array(["plan.res","prepared_train.gd"])
+    return names
+
 func _snapshot() -> bool:
     # Standard resources remain shared, not copied into a second RAM model.
     var snapshot := source.duplicate(0) as Node3D
@@ -119,9 +174,9 @@ func _cached() -> bool:
     if not FileAccess.file_exists(output + "receipt.json"):
         return false
     var receipt: Variant = JSON.parse_string(FileAccess.get_file_as_string(output + "receipt.json"))
-    if not receipt is Dictionary or receipt.get("source_key", "") != request.source_key or receipt.get("version", "") != VERSION:
+    if not receipt is Dictionary or receipt.get("source_key", "") != request.source_key or receipt.get("version", "") != request.get("version",VERSION):
         return false
-    var names: Array = ["plan.res", "prepared_train.gd", "prepared_train.tscn", "portable_source.scn", "portable_module.json", "summary.json"]
+    var names := _output_names()
     if receipt.get("files", {}).size() != names.size():
         return false
     for name in names:

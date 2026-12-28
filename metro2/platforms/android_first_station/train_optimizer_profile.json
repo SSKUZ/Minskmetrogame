@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "loader_contract": "packed_native_consist_v2",
   "module_id": "v106_optimized",
   "adapter": "res://platforms/android_first_station/train_conversion_adapter.gd",
   "expected_cars": 4,
@@ -24,6 +25,7 @@
     "res://modules/trains/v106/visual_finish.json",
     "res://modules/trains/v106/destination_signs.json",
     "res://assets/saloon_v49/mounts.json",
-    "res://modules/line/route_layout.json"
+    "res://modules/line/route_layout.json",
+    "res://modules/gameplay/gameplay_rules.json"
   ]
 }

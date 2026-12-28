@@ -121,18 +121,17 @@ def placement():
     for hit in metro_expanded_hits:''')
 
 def train():
-    path = 'generated/trains/v106_optimized/prepared_train.gd'
-    change(path,'    super._attach_fourth_car(third_car,third_bounds)', '''    var metro_start := Time.get_ticks_usec()
-    super._attach_fourth_car(third_car,third_bounds)
-    MetroTrace.cost("v106.attach_fourth_car_wall",Time.get_ticks_usec()-metro_start)''')
-    change(path,'    var result: Dictionary=TrainPreparedRuntime.install(self,TrainPreparedPlan)', '''    var metro_before: Dictionary = MetroTrace.census_once(train)
-    var metro_install_start := Time.get_ticks_usec()
-    var result: Dictionary=TrainPreparedRuntime.install(self,TrainPreparedPlan)
-    var metro_install_us := Time.get_ticks_usec()-metro_install_start
-    MetroTrace.event("v106_install",{"wall_us":metro_install_us,"result":result,
-        "mode":("original_fallback" if not result.get("ready",false) else ("optimized_partial" if int(result.get("retained_chunks",0))>0 else "optimized")),
-        "before":metro_before,"after":MetroTrace.census_once(train)},true)
-    MetroTrace.watch_module("v106",train)''')
+    path = A+'route_world.gd'
+    change(path,'        if not node.failure.is_empty(): return {"ready":false,"error":{"code":"V106_ASSEMBLY_FAILED","message":node.failure}}', """        var installation: Dictionary = node.get_meta("train_prepared_installation",{})
+        var mode: String = node.get_meta("train_variant","original")
+        var construction_us := Time.get_ticks_usec()-int(node.get_meta("v106_constructor_start_us",Time.get_ticks_usec()))
+        MetroTrace.cost("v106.construction_wall",construction_us)
+        MetroTrace.event("v106_install",{"wall_us":construction_us,
+            "result":installation,"mode":mode,"before":installation.get("before",{}),
+            "after":MetroTrace.census_once(node.train) if is_instance_valid(node.train) else {}},true)
+        if not node.failure.is_empty(): return {"ready":false,"error":{"code":"V106_ASSEMBLY_FAILED","message":node.failure}}
+        MetroTrace.watch_module("v106",node.train)""")
+    at_start(A+'route_train.gd','_ready','set_meta("v106_constructor_start_us",Time.get_ticks_usec())')
     path = 'scripts/v106_four_cars_preview.gd'
     change(path,'    train.position.z = distance','''    MetroTrace.count("transform.train.root.writes")
     if train.position.z==distance: MetroTrace.count("transform.train.root.redundant")

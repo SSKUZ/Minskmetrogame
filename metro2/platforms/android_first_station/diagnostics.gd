@@ -360,12 +360,15 @@ func enqueue_census(id: String, root: Node) -> void:
     if _jobs.size()>=16:
         _job_overflow += 1
         return
-    _jobs.append({"id":id,"todo":[weakref(root)],"stats":_blank_census()})
+    _jobs.append({"id":id,"todo":[weakref(root)],"stats":_blank_census(id=="v106")})
 
-func _blank_census() -> Dictionary:
-    return {"nodes":0,"processing":0,"meshes":0,"multimeshes":0,"nonempty":0,"surface_slots_all":0,"visible_nonempty":0,"mesh_surface_slots":0,
+func _blank_census(count_materials: bool = false) -> Dictionary:
+    var result := {"nodes":0,"processing":0,"meshes":0,"multimeshes":0,"nonempty":0,"surface_slots_all":0,"visible_nonempty":0,"mesh_surface_slots":0,
         "multimesh_instances":0,"chunks":0,"physics_objects":0,"enabled_shapes":0,"visible_lights":0,
         "shadow_lights":0,"subviewports":0,"viewport_updates_enabled":0,"alpha_blend_surface_slots":0}
+
+    if count_materials: result["_materials"] = {}
+    return result
 
 func _inventory(item: Node, stats: Dictionary) -> void:
     stats.nodes += 1
@@ -383,6 +386,11 @@ func _inventory(item: Node, stats: Dictionary) -> void:
         if mesh != null:
             stats.nonempty += 1
             stats.surface_slots_all += mesh.get_surface_count()
+        if mesh != null and stats.has("_materials"):
+            for i in mesh.get_surface_count():
+                var material: Material = item.material_override
+                if material==null: material=item.get_active_material(i) if item is MeshInstance3D else mesh.surface_get_material(i)
+                if material!=null: stats._materials[material.get_instance_id()] = true
         if mesh != null and item.is_visible_in_tree():
             stats.visible_nonempty += 1
             stats.chunks += int(str(item.name).begins_with("Chunk"))
@@ -405,15 +413,21 @@ func _inventory(item: Node, stats: Dictionary) -> void:
 
 func census_once(root: Node) -> Dictionary:
     var start := Time.get_ticks_usec()
-    var stats := _blank_census()
+    var stats := _blank_census(true)
     var todo: Array = [root]
     while not todo.is_empty():
         var node: Node = todo.pop_back()
         _inventory(node,stats)
         todo.append_array(node.get_children())
+    _finish_census(stats)
     stats["census_us"] = Time.get_ticks_usec()-start
     stats["memory_static_bytes"] = Performance.get_monitor(Performance.MEMORY_STATIC)
     return stats
+
+func _finish_census(stats: Dictionary) -> void:
+    if stats.has("_materials"):
+        stats["materials"] = stats._materials.size()
+        stats.erase("_materials")
 
 func _scan_slice() -> void:
     var now := Time.get_ticks_usec()
@@ -433,6 +447,7 @@ func _scan_slice() -> void:
         for child in item.get_children(): job.todo.append(weakref(child))
     cost("observer.census_slice",Time.get_ticks_usec()-now)
     if job.todo.is_empty():
+        _finish_census(job.stats)
         _geometry[job.id] = job.stats
         event("scene_inventory",{"module":job.id,"inventory":job.stats,"dropped_jobs":_job_overflow})
         _jobs.pop_front()

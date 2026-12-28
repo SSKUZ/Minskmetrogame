@@ -22,11 +22,15 @@ func _ready() -> void:
     camera.keep_aspect = Camera3D.KEEP_WIDTH
     camera.fov = _cab_fov
 
-func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
+func _make_route_input() -> void:
     info_binding = InputPort.new()
     info_binding.owner_route = line
     info_binding.passenger_mode = line.host.route_role=="passenger"
     add_child(info_binding)
+
+func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
+    set_meta("train_variant","original")
+    _make_route_input()
     var hidden: Array[Node3D] = []
     var ancestor: Node = self
     while ancestor!=null:
@@ -35,20 +39,24 @@ func _attach_fourth_car(third_car: Node3D, third_bounds: AABB) -> void:
             ancestor.show()
         ancestor = ancestor.get_parent()
     super._attach_fourth_car(third_car,third_bounds)
+    for node in hidden: node.hide()
+    _finish_route_attachment(false)
+
+func _finish_route_attachment(prepared: bool) -> void:
     # The deferred fourth-car assembly adds native cab buttons and diagnostics
     # after _install_inspection_ui; suppress those duplicates as well.
     for child in _ui_layer.get_children():
         if child is CanvasItem and child!=_flight_ui: child.hide()
-    for node in hidden: node.hide()
     _ui_layer.hide()
     camera.clear_current()
     if not is_instance_valid(door_system) or not door_system.validated or not is_instance_valid(cab_runtime) or not cab_runtime.ready_for_play:
         failure = "V106_NATIVE_SERVICES_NOT_READY"
         return
-    preload("res://platforms/android_first_station/saloon_service_finish.gd").apply(train)
+    if not prepared:
+        preload("res://platforms/android_first_station/saloon_service_finish.gd").apply(train)
     cab_runtime.bind_trip_direction(1,true)
     cab_runtime.direction = 1
-    layout.configure(train,door_system)
+    if not prepared: layout.configure(train,door_system)
     if layout.cars.size()!=4:
         failure = "V106_FOUR_CARS_REQUIRED"
         return

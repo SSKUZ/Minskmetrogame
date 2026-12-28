@@ -610,6 +610,10 @@ static func ensure_exact_station_surface(root: Node3D,node: MeshInstance3D,mesh:
             scenes = {key:'res://modules/stations/'+key+'/'+key+'.tscn' for key in STATIONS}
             text = text.replace('const StaticStation','const SCENES := '+json.dumps(scenes)+'\nconst StaticStation',1)
         if path=='scripts/v106_four_cars_preview.gd':
+            # Split the pinned native constructor at its car/view boundary. The
+            # prepared route overrides only the car side of this interface.
+            from train_integration import staged_preview
+            text = staged_preview(text)
             before = '        speed = maxf(speed-dt*SERVICE_BRAKE_DECEL*brake_request*adhesion,0.0)'
             require(text.count(before)==1, 'V106_SERVICE_BRAKE_INTERFACE_CONFLICT')
             text = text.replace(before,'''        var service_gain: float = 1.0 if is_instance_valid(cab_runtime) and bool(cab_runtime.emergency) else 2.0

@@ -11,9 +11,13 @@ with zipfile.ZipFile(apk) as archive:
     manifest_path = 'assets/diagnostic_provenance.json'
     manifest = json.loads(archive.read(manifest_path))
     hashes = {}
-    paths = ['generated/trains/v106_optimized/plan.res', 'generated/trains/v106_optimized/prepared_train.gd',
-             'platforms/android_first_station/diagnostics.gd', 'project.binary',
+    paths = ['platforms/android_first_station/diagnostics.gd', 'project.binary',
              'integration/module_resource_bindings.json']
+    train = manifest['v106']
+    if train['variant'] == 'optimized':
+        paths.extend([f"generated/trains/{train['module_id']}/prepared_consist.scn",
+                      'tools/train_converter/packed_route.gd',
+                      'tools/train_converter/packed_runtime.gd'])
     paths.extend(f'generated/stations/{station}/android.scn' for station in manifest['stations'])
     paths.extend(manifest['diagnostic_rewrites'])
     for path in set(paths):

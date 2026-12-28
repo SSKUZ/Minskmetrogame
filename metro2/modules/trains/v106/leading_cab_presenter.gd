@@ -149,14 +149,13 @@ func _prepare_b() -> bool:
         return false
     # Apply the existing lining exclusion only while the driver uses CAB_B.
     # Record and restore every changed source mesh; never hide a whole car.
-    var before: Array[Dictionary]=[]
-    for node in _b_frame.find_children("*","MeshInstance3D",true,false):
-        before.append({"node":node,"visible":node.visible})
-    cab.call("_hide_old_interior",_b_frame)
-    for item in before:
-        if item.node.visible!=item.visible:
-            _simple.append({"node":item.node,"passenger":item.visible,"driver":item.node.visible})
-        item.node.visible=item.visible
+    if _b_frame.has_meta("v106_prepared_rear_lining"):
+        for node in _b_frame.find_children("*","MeshInstance3D",true,false):
+            if node.has_meta("v106_rear_driver_visible"):
+                _simple.append({"node":node,"passenger":node.visible,
+                    "driver":bool(node.get_meta("v106_rear_driver_visible"))})
+    else:
+        _simple=rear_lining_changes()
     _b_model=_a_model.duplicate(0) as Node3D
     if _b_model==null:
         error_message="Не удалось подготовить представление CAB_B"
@@ -173,6 +172,19 @@ func _prepare_b() -> bool:
         _picks.append({"node":node,"layer":node.collision_layer})
         node.collision_layer=0
     return true
+
+func rear_lining_changes() -> Array[Dictionary]:
+    var changed: Array[Dictionary]=[]
+    if not is_instance_valid(_b_frame): return changed
+    var before: Array[Dictionary]=[]
+    for node in _b_frame.find_children("*","MeshInstance3D",true,false):
+        before.append({"node":node,"visible":node.visible})
+    cab.call("_hide_old_interior",_b_frame)
+    for item in before:
+        if item.node.visible!=item.visible:
+            changed.append({"node":item.node,"passenger":item.visible,"driver":item.node.visible})
+        item.node.visible=item.visible
+    return changed
 
 func _remap(value):
     if value is Node:
