@@ -375,7 +375,7 @@ func _environment() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(float(data.sun_degrees[0]),float(data.sun_degrees[1]),float(data.sun_degrees[2]))
     sun.light_energy = float(data.sun_energy)
-    sun.light_cull_mask |= 1<<5 # Preserve the same sunlight on Malinovka's isolated static-light layer.
+    sun.light_cull_mask |= preload("res://integration/render_feed_budget.gd").STATION_LIGHT_LAYER
     world.add_child(sun)
 
 func _build_controls() -> void:

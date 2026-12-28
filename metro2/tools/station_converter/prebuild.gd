@@ -16,6 +16,10 @@ func _compile() -> void:
         push_error("STATION_CONVERTER_CI_ONLY")
         quit(1)
         return
+    var render_request := OS.get_environment("METRO_STATION_RENDER_REQUEST")
+    if not render_request.is_empty():
+        _render_portable(render_request)
+        return
     var request: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://station_conversion.json"))
     var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(request.config))
     module_id = str(config.module_id)
@@ -78,8 +82,8 @@ func _compile() -> void:
     var compiler := Compiler.new()
     var result: Dictionary = compiler.compile(source,config)
     metadata["android"] = result
-    if int(result.chunks)==0:
-        _fallback("NO_COMPATIBLE_STATIC_GEOMETRY")
+    if not result.physics_and_markers_preserved:
+        _fallback("GRAPHICS_COMPILER_TOUCHED_FUNCTIONAL_NODES")
         return
     # All saved descendants own their live scripts/markers/lights/collisions.
     # No construction script remains active in the generated Android scene.
@@ -196,3 +200,52 @@ func _patch_existing(config: Dictionary,key: String) -> void:
         return
     print("STATION_PREPARED_PATCH: "+module_id+" geometry retained source="+key)
     quit(0)
+
+func _render_portable(path: String) -> void:
+    var request: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+    module_id = str(request.module_id)
+    output_dir = "res://generated/stations/"+module_id+"/"
+    var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(request.config))
+    var portable_path := output_dir+"portable_source.scn"
+    if FileAccess.get_sha256(portable_path)!=request.baseline.files["portable_source.scn"]:
+        _render_error("PORTABLE_BASE_HASH_CONFLICT")
+        return
+    var packed := load(portable_path) as PackedScene
+    if packed==null:
+        _render_error("PORTABLE_BASE_MISSING")
+        return
+    source = packed.instantiate() as Node3D
+    if source==null or source.get("station_id")!=module_id:
+        _render_error("PORTABLE_BASE_STATION_ID")
+        return
+    var native: Dictionary=source.get_meta("station_prepared",{})
+    if native.get("source_key")!=request.baseline.source_key or not source.has_meta("metro_walk_lite_data"):
+        _render_error("PORTABLE_BASE_RUNTIME_CONTRACT")
+        return
+    # Compile off-tree. No retained process, lighting controller, reflection,
+    # construction callback or collision preparation is started.
+    var result: Dictionary=Compiler.new().compile(source,config)
+    if not result.physics_and_markers_preserved:
+        _render_error("GRAPHICS_COMPILER_TOUCHED_FUNCTIONAL_NODES")
+        return
+    source.set_meta("station_render",{"version":request.version,"module_id":module_id,
+        "source_commit":request.baseline.source_commit,"source_key":request.source_key,
+        "base_source_key":request.baseline.source_key,"geometry":result})
+    var scene := output_dir+"render.scn"
+    if not _pack(scene):
+        _render_error("RENDER_SCENE_SAVE_FAILED")
+        return
+    var receipt := {"schema":1,"module_id":module_id,"version":request.version,"source_key":request.source_key,
+        "source_commit":request.baseline.source_commit,"base_source_key":request.baseline.source_key,
+        "scene":scene,"files":{"render.scn":FileAccess.get_sha256(scene)},"geometry":result}
+    if not _json(output_dir+"render_receipt.json",receipt):
+        _render_error("RENDER_RECEIPT_SAVE_FAILED")
+        return
+    print("STATION_RENDER_PREPARED "+module_id+" "+str(result))
+    source.free()
+    quit(0)
+
+func _render_error(message: String) -> void:
+    push_error("STATION_RENDER_FAILED: "+module_id+"/"+message)
+    if is_instance_valid(source): source.free()
+    quit(1)

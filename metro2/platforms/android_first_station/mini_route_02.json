@@ -21,6 +21,15 @@
   "passengers_per_platform": 32,
   "boarding_per_platform": 24,
   "convert_stations": [],
+  "render_stations": [
+    "malinovka",
+    "petrovshchina",
+    "mihalovo",
+    "grushevka",
+    "institut_kultury",
+    "ploshchad_lenina",
+    "oktyabrskaya"
+  ],
   "sources": {
     "v106_integration": "d453f3e289e8f0b9d64aae53875ad26286b9ebaf",
     "malinovka": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",

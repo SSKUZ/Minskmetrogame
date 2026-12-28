@@ -237,10 +237,13 @@ func _mini_npc_contact(object: Object) -> void:
     # dependency scanner cannot discover that dynamic PackedScene path.
     # Explicitly package the compiled scene without its portable source/cache.
     preset = preset.replace('include_filter="*.json,*.pck,*.cfg,*.svg"',
-                            'include_filter="*.json,*.bin,*.ogg,*.mp3,*.wav,generated/stations/*/android.scn,generated/trains/*/prepared_train.tscn,generated/trains/*/prepared_consist.scn"')
+                            'include_filter="*.json,*.bin,*.ogg,*.mp3,*.wav,generated/stations/*/android.scn,generated/stations/*/render.scn,generated/trains/*/prepared_train.tscn,generated/trains/*/prepared_consist.scn"')
     # Retain the full unmerged source in CI, not as a second station in APK.
     preset = re.sub(r'exclude_filter="([^"]*)"', lambda match:
         'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','station_requests/*','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/*.json']))+'"',preset)
+    render_excluded = ['generated/stations/*/render_receipt.json']
+    render_excluded += ['generated/stations/'+station+'/android.scn' for station in profile.get('render_stations',[])]
+    preset = preset.replace('exclude_filter="','exclude_filter="'+','.join(render_excluded)+',',1)
     # Keep the packed runtime scripts exportable; the base tools/* exclusion
     # otherwise strips their dependencies from the optimized train scene.
     preset=preset.replace('tools/*,','',1)

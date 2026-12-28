@@ -3,6 +3,7 @@ signal master_interaction_changed(held: bool)
 signal audio_control_used(id: String, phase: String)
 ## Runtime bindings for the confirmed cab-r2.1 source entry; complete fresh Three.js export.
 ## Control IDs, positions and handle animation follow js/cab/CabControls.js.
+const Feeds = preload("res://integration/render_feed_budget.gd")
 const CAB_SCENE = preload("res://assets/cab_r21/cab_r21.glb")
 const CAB_MATERIAL = preload("res://scripts/cab_r36_material.gdshader")
 const POSITION := Vector3(0,0.8975,-10.15)
@@ -838,7 +839,7 @@ func _make_video() -> Dictionary:
     viewport.transparent_bg = false
     add_child(viewport)
     var camera := Camera3D.new()
-    camera.cull_mask = 1
+    camera.cull_mask = 1 | Feeds.STATION_LIGHT_LAYER
     camera.fov = 48.0
     camera.far = 120.0
     camera.near = 0.08
@@ -912,7 +913,7 @@ func _update_video() -> void:
         var normal := (toward_eye+toward_rear).normalized()
         var open_angle := atan2(normal.x,normal.z)
         pivot.rotation.y = open_angle if enabled else open_angle+float(video.side)*PI*0.5
-        if not enabled or not pivot.is_visible_in_tree() or (viewer.cull_mask & 32)==0 or not viewer.is_position_in_frustum(pivot.global_position): continue
+        if not _mirror_feed_required(video,viewer): continue
         var camera := video.camera as Camera3D
         # A small outboard offset keeps the rear-view lens clear of the body
         # after moving the visible mirror inward into the windscreen opening.
@@ -921,7 +922,27 @@ func _update_video() -> void:
         lens.z += 0.04
         camera.global_position = frame.to_global(lens)
         camera.look_at(frame.to_global(behind),frame.global_basis.y)
-        (video.viewport as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+        Feeds.request(self,video.viewport,"cab_mirror",_mirror_feed_required.bind(video,viewer))
+
+func _mirror_feed_required(video: Dictionary, viewer: Camera3D) -> bool:
+    if not is_instance_valid(viewer) or get_viewport().get_camera_3d()!=viewer: return false
+    var switch: String = "mirrorLeft" if float(video.side)<0.0 else "mirrorRight"
+    if not bool(switches[switch]) or (viewer.cull_mask & 32)==0: return false
+    var pivot := video.pivot as Node3D
+    if not is_instance_valid(pivot) or not pivot.is_visible_in_tree(): return false
+    # In the prepared variant the view/material are rebound at mount. Locate
+    # the real display surfaces on first use, then use their current bounds.
+    if not video.has("surfaces"):
+        var surfaces: Array[MeshInstance3D] = []
+        for child in pivot.get_children():
+            if child is MeshInstance3D and child.material_override==video.material:
+                surfaces.append(child)
+        video["surfaces"]=surfaces
+    for surface in video.surfaces:
+        if Feeds.visible_surface(viewer,surface): return true
+    # Retain compatible cabs with no material anchor, such as a historical
+    # standalone module mounted by the viewer.
+    return video.surfaces.is_empty() and viewer.is_position_in_frustum(pivot.global_position)
 
 func make_screen_controls(ui: CanvasLayer) -> void:
     _cab_light_button = Button.new()

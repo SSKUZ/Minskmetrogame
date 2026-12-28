@@ -1,5 +1,6 @@
 
 extends CanvasLayer
+const Feeds = preload("res://integration/render_feed_budget.gd")
 ## Offline diagnostics for this Android variant. All durations use monotonic clocks.
 const MONITORS = {
     "fps":Performance.TIME_FPS, "process_s":Performance.TIME_PROCESS,
@@ -56,7 +57,7 @@ var _limitations := {
     "hardware_cpu_utilization":null, "hardware_gpu_time_compatibility":null, "hardware_vram":null,
     "thermal":null, "power_mode":null, "per_material_gpu_cost":null,
     "blocked_main_thread_live_trace":null, "native_crash_cause":null,
-    "render_metrics":"Godot viewport/frame counters, not per-station or per-pass GPU attribution.",
+    "render_metrics":"Godot frame counters and per-Viewport draw/primitive counters. CPU dispatcher timings do not measure GPU work.",
     "scope_us":"Synchronous inclusive/exclusive wall time of instrumented calls on the main thread. Deferred engine work is outside scopes.",
     "async_us":"Elapsed time including awaits. Never summed into synchronous costs.",
     "frame_percentile":"Upper bounds of histogram bins, null for the overflow bin.",
@@ -219,7 +220,9 @@ func _sample(now: int) -> void:
     w["p99_upper_ms"] = _percentile(w,.99)
     _windows[key] = int(_windows.get(key,0))+1
     var allocations := _read_crowd()
-    event("sample",{"target_context_at_end":next,"frame":w,"metrics":readings,"cost":_cost,
+    var graphics := {"main_view":Feeds.metrics(get_viewport()),"feeds":Feeds.read_counters(get_viewport()),
+        "pass_types":{"0":"visible","1":"shadow","2":"canvas"}}
+    event("sample",{"target_context_at_end":next,"frame":w,"metrics":readings,"cost":_cost,"graphics":graphics,
         "counts":_counters,"crowd":allocations,"portals":_last_portals,"after_spike":_after_spike,
         "sample_self_us":Time.get_ticks_usec()-started})
     _last_crowd = allocations
@@ -360,7 +363,7 @@ func enqueue_census(id: String, root: Node) -> void:
     if _jobs.size()>=16:
         _job_overflow += 1
         return
-    _jobs.append({"id":id,"todo":[weakref(root)],"stats":_blank_census(id=="v106")})
+    _jobs.append({"id":id,"todo":[weakref(root)],"stats":_blank_census(true)})
 
 func _blank_census(count_materials: bool = false) -> Dictionary:
     var result := {"nodes":0,"processing":0,"meshes":0,"multimeshes":0,"nonempty":0,"surface_slots_all":0,"visible_nonempty":0,"mesh_surface_slots":0,
@@ -386,19 +389,17 @@ func _inventory(item: Node, stats: Dictionary) -> void:
         if mesh != null:
             stats.nonempty += 1
             stats.surface_slots_all += mesh.get_surface_count()
-        if mesh != null and stats.has("_materials"):
+        if mesh != null:
+            var visible := item.is_visible_in_tree()
+            if visible:
+                stats.visible_nonempty += 1
+                stats.chunks += int(str(item.name).begins_with("Chunk"))
+                stats.mesh_surface_slots += mesh.get_surface_count()
             for i in mesh.get_surface_count():
                 var material: Material = item.material_override
                 if material==null: material=item.get_active_material(i) if item is MeshInstance3D else mesh.surface_get_material(i)
-                if material!=null: stats._materials[material.get_instance_id()] = true
-        if mesh != null and item.is_visible_in_tree():
-            stats.visible_nonempty += 1
-            stats.chunks += int(str(item.name).begins_with("Chunk"))
-            stats.mesh_surface_slots += mesh.get_surface_count()
-            for i in mesh.get_surface_count():
-                var material: Material = item.material_override
-                if material==null: material=item.get_active_material(i) if item is MeshInstance3D else mesh.surface_get_material(i)
-                if material is BaseMaterial3D and material.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA:
+                if material!=null and stats.has("_materials"): stats._materials[material.get_instance_id()] = true
+                if visible and material is BaseMaterial3D and material.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA:
                     stats.alpha_blend_surface_slots += 1
     elif item is CollisionObject3D:
         stats.physics_objects += int(item.collision_layer!=0)
@@ -448,6 +449,13 @@ func _scan_slice() -> void:
     cost("observer.census_slice",Time.get_ticks_usec()-now)
     if job.todo.is_empty():
         _finish_census(job.stats)
+        var module: Node = _station_nodes[job.id].get_ref() if _station_nodes.has(job.id) else null
+        if is_instance_valid(module) and module.has_meta("station_render"):
+            var provenance: Dictionary = module.get_meta("station_render")
+            var groups: Dictionary = provenance.get("geometry",{})
+            job.stats["render_source"] = {"key":provenance.source_key,"version":provenance.version,
+                "cell_m":groups.get("cell_m"),"mesh_groups":groups.get("mesh_groups",0),
+                "instance_groups":groups.get("instance_groups",0)}
         _geometry[job.id] = job.stats
         event("scene_inventory",{"module":job.id,"inventory":job.stats,"dropped_jobs":_job_overflow})
         _jobs.pop_front()

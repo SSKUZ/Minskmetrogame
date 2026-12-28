@@ -121,3 +121,56 @@ func _surface(id: String,colour: Color,finish: int,roughness: float) -> void:
     material.set_shader_parameter("base_color",colour)
     material.set_shader_parameter("finish",finish)
     material.set_shader_parameter("base_roughness",roughness)
+
+func _flush() -> void:
+    # Preserve the existing local-light cells. Share primitive resources by
+    # shape and paint, and use an ordinary mesh for fully opaque singletons.
+    var meshes: Dictionary = {}
+    for key in batches:
+        var data: Dictionary = batches[key]
+        var signature := str([data.kind,data.material])
+        if not meshes.has(signature):
+            var mesh: PrimitiveMesh
+            match str(data.kind):
+                "cylinder":
+                    var cylinder := CylinderMesh.new()
+                    cylinder.top_radius=0.5
+                    cylinder.bottom_radius=0.5
+                    cylinder.height=1.0
+                    cylinder.radial_segments=12
+                    mesh=cylinder
+                "sphere":
+                    var ball := SphereMesh.new()
+                    ball.radius=0.5
+                    ball.height=1.0
+                    ball.radial_segments=12
+                    ball.rings=6
+                    mesh=ball
+                _:
+                    var box := BoxMesh.new()
+                    box.size=Vector3.ONE
+                    mesh=box
+            mesh.material=mats[data.material]
+            meshes[signature]=mesh
+        var prototype: PrimitiveMesh=meshes[signature]
+        var node: GeometryInstance3D
+        var material := prototype.material as BaseMaterial3D
+        if data.poses.size()==1 and material!=null and material.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED:
+            var single := MeshInstance3D.new()
+            single.mesh=prototype
+            single.transform=data.poses[0]
+            node=single
+        else:
+            var bank := MultiMesh.new()
+            bank.transform_format=MultiMesh.TRANSFORM_3D
+            bank.mesh=prototype
+            bank.instance_count=data.poses.size()
+            for i in bank.instance_count: bank.set_instance_transform(i,data.poses[i])
+            var multi := MultiMeshInstance3D.new()
+            multi.multimesh=bank
+            node=multi
+        node.name="Depot_"+key.replace(":","_")
+        if data.material in ["white_light","warm_light","red_light"]:
+            node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        add_child(node)
+    batches.clear()

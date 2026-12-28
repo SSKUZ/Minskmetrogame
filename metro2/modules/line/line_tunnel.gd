@@ -375,7 +375,7 @@ func _exit_tree() -> void:
     _wanted.clear()
 
 func _base_visible(root: Node3D, available: bool) -> void:
-    root.visible=available
+    if root.visible!=available: root.visible=available
     for part in root.get_children():
         var body:=part.get_node_or_null("WalkCollision") as StaticBody3D
         if body==null: continue

@@ -5,14 +5,21 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 
 VERSION = '1.0.0'
+RENDER_VERSION = '2.0.0'
+PLATFORM = 'platforms/android_first_station/'
 DIRECTORY = 'generated/stations/mihalovo' # Existing callers keep their default.
 
 def stage(repository, target, modules=None):
     modules = list(modules or ['mihalovo'])
     source = repository/'metro2/tools/station_converter'
     shutil.copytree(source, target/'tools/station_converter', dirs_exist_ok=True)
+    pool = 'tools/train_converter/resource_pool.gd'
+    (target/pool).parent.mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(repository/'metro2'/pool,target/pool)
     runtime = repository/'metro2/integration/prepared_station.gd'
     runtime_target = target/'integration/prepared_station.gd'
     runtime_target.parent.mkdir(parents=True, exist_ok=True)
@@ -94,7 +101,7 @@ def stage(repository, target, modules=None):
             stream.write('station_key='+keys.get('mihalovo',keys[modules[0]])+'\n')
     return keys
 
-def prepared_scene(target, module_id='mihalovo'):
+def _base_scene(target, module_id='mihalovo'):
     request_path = target/'station_requests'/f'{module_id}.json'
     if not request_path.is_file(): request_path = target/'station_conversion.json'
     if not request_path.is_file(): return None
@@ -122,3 +129,97 @@ def prepared_scene(target, module_id='mihalovo'):
     except (OSError,ValueError,KeyError):
         return None
 
+
+
+def _render_profile(target):
+    profile_path = target/PLATFORM/'build_profile.json'
+    if profile_path.is_file():
+        return json.loads(profile_path.read_text())
+    path = os.environ.get('METRO_BUILD_PROFILE')
+    return json.loads(Path(path).read_text()) if path else {}
+
+
+def _digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _base_render_request(target, module_id):
+    profile = _render_profile(target)
+    lock = json.loads((target/PLATFORM/'station_render_sources.json').read_text())
+    if lock['schema']!=1 or lock['artifact']!=profile.get('prepared_resources'):
+        raise RuntimeError('STATION_RENDER_ARCHIVE_CONFLICT')
+    base = lock['stations'][module_id]
+    source_id = 'mihalovo_assets' if module_id=='mihalovo' else module_id
+    if profile['sources'].get(source_id)!=base['source_commit']:
+        raise RuntimeError('STATION_RENDER_SOURCE_PIN_CONFLICT: '+module_id)
+    for name,digest in base['construction_scripts'].items():
+        if _digest(target/name)!=digest:
+            raise RuntimeError('STATION_RENDER_REQUIRES_NEW_PORTABLE_BASE: '+name)
+    folder = target/'generated/stations'/module_id
+    receipt = json.loads((folder/'receipt.json').read_text())
+    for name in ('module_id','source_commit','source_key','files'):
+        if receipt.get(name)!=(module_id if name=='module_id' else base[name]):
+            raise RuntimeError('STATION_RENDER_BASE_RECEIPT_CONFLICT: '+module_id)
+    for name, digest in base['files'].items():
+        if _digest(folder/name)!=digest:
+            raise RuntimeError('STATION_RENDER_BASE_HASH_CONFLICT: '+module_id+'/'+name)
+    original = json.loads((target/'station_requests'/f'{module_id}.json').read_text())
+    # The current station sources and renderer code are part of the render key.
+    # Godot import sidecars may be rewritten by the mandatory editor import.
+    inputs = {path:_digest(target/path) for path in original['inputs'] if not path.endswith('.import')}
+    for path in ('integration/render_feed_budget.gd','integration/station_reflection.gd',
+                 'tools/train_converter/resource_pool.gd'):
+        inputs[path] = _digest(target/path)
+    request = {'module_id':module_id,'version':RENDER_VERSION,'engine':'Godot 4.3 Compatibility',
+               'baseline':base,'config':original['config'],'inputs':inputs,
+               'import_options':{path:digest for path,digest in original['inputs'].items() if path.endswith('.import')}}
+    request['source_key'] = hashlib.sha256(json.dumps(request,sort_keys=True).encode()).hexdigest()
+    return request
+
+
+def prepared_scene(target,module_id='mihalovo'):
+    if module_id not in _render_profile(target).get('render_stations',[]):
+        return _base_scene(target,module_id)
+    folder = target/'generated/stations'/module_id
+    try:
+        request = json.loads((target/'station_requests'/f'{module_id}.render.json').read_text())
+        receipt = json.loads((folder/'render_receipt.json').read_text())
+        if (receipt.get('schema')!=1 or receipt.get('version')!=RENDER_VERSION
+                or receipt.get('source_key')!=request['source_key'] or receipt.get('module_id')!=module_id
+                or receipt.get('source_commit')!=request['baseline']['source_commit']
+                or receipt.get('base_source_key')!=request['baseline']['source_key']
+                or receipt.get('scene')!=f'res://generated/stations/{module_id}/render.scn'
+                or receipt.get('files')!={'render.scn':_digest(folder/'render.scn')}):
+            return None
+        return f'generated/stations/{module_id}/render.scn'
+    except (OSError,ValueError,KeyError):
+        return None
+
+
+def render_all(target, godot):
+    if os.environ.get('GITHUB_ACTIONS')!='true':
+        raise RuntimeError('STATION_RENDER_CI_ONLY')
+    profile = _render_profile(target)
+    stations = profile.get('render_stations',[])
+    if not stations: return
+    if (len(stations)!=len(set(stations)) or not set(stations)<=set(profile['station_module_ids'])
+            or set(stations).intersection(profile.get('convert_stations',[])+profile.get('patch_stations',[]))):
+        raise RuntimeError('STATION_RENDER_PROFILE_CONFLICT')
+    for module_id in stations:
+        request = _base_render_request(target,module_id)
+        filename = f'station_requests/{module_id}.render.json'
+        (target/filename).write_text(json.dumps(request,indent=2)+'\n')
+        if prepared_scene(target,module_id): continue
+        folder = target/'generated/stations'/module_id
+        (folder/'render_receipt.json').unlink(missing_ok=True)
+        subprocess.run([godot,'--rendering-method','gl_compatibility','--audio-driver','Dummy',
+                        '--path',str(target),'--script','res://tools/station_converter/prebuild.gd'],
+                       env=dict(os.environ,METRO_STATION_RENDER_REQUEST='res://'+filename),check=True)
+        if not prepared_scene(target,module_id):
+            raise RuntimeError('STATION_RENDER_RECEIPT_MISSING: '+module_id)
+
+
+if __name__=='__main__':
+    if len(sys.argv)!=4 or sys.argv[1]!='render':
+        raise SystemExit('Use station_conversion.py render <staged-project> <godot>')
+    render_all(Path(sys.argv[2]).resolve(),sys.argv[3])

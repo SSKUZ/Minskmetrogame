@@ -18,13 +18,15 @@ with zipfile.ZipFile(apk) as archive:
         paths.extend([f"generated/trains/{train['module_id']}/prepared_consist.scn",
                       'tools/train_converter/packed_route.gd',
                       'tools/train_converter/packed_runtime.gd'])
-    paths.extend(f'generated/stations/{station}/android.scn' for station in manifest['stations'])
+    station_paths = {station:f"generated/stations/{station}/{record.get('exported_scene','android.scn')}"
+                     for station, record in manifest['stations'].items()}
+    paths.extend(station_paths.values())
     paths.extend(manifest['diagnostic_rewrites'])
     for path in set(paths):
         data = archive.read('assets/'+path)
         hashes[path] = hashlib.sha256(data).hexdigest()
     for station, record in manifest['stations'].items():
-        if hashes[f'generated/stations/{station}/android.scn'] != record['android_scene_sha256']:
+        if hashes[station_paths[station]] != record['android_scene_sha256']:
             raise RuntimeError(f'Exported station mismatch: {station}')
     for path, hashes_before_after in manifest['diagnostic_rewrites'].items():
         if hashes[path] != hashes_before_after['staged_after']:

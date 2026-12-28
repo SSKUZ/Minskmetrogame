@@ -1,202 +1,441 @@
 extends RefCounted
-## Lossless triangle batching, bounded by cell/material/render state/vertex count.
-## Unsupported attributes stay on their original nodes rather than being dropped.
-var groups: Dictionary = {}
-var limitations: Array = []
-var emitted := 0
-var config: Dictionary
+## Shared station render compiler. Uses authored visibility/animation boundaries
+## and the full object bounds. Collisions and portable scene state stay native.
+const Pool = preload("res://tools/train_converter/resource_pool.gd")
+const FIELDS := ["layers","cast_shadow","gi_mode","extra_cull_margin","lod_bias",
+    "sorting_offset","sorting_use_aabb_center","ignore_occlusion_culling"]
+const CHANNELS := [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TANGENT,
+    Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2]
 var root: Node3D
+var config: Dictionary
 var output: Node3D
-var animated_roots: Array[Node] = []
+var pool := Pool.new()
+var protected: Dictionary = {}
+var local_lights: Array[Dictionary] = []
+var emitted := 0
+var collected := 0
+var instance_groups := 0
+var mesh_groups := 0
+var singleton_groups := 0
+var lights_unchanged := 0
+var limitations: Dictionary = {}
+var groups: Dictionary = {}
+var banks: Dictionary = {}
+var bank_shader_safe: Dictionary = {}
 
 func compile(source: Node3D, settings: Dictionary) -> Dictionary:
     root = source
     config = settings
+    pool.adapter = self
+    var started := Time.get_ticks_usec()
+    var before := census(source)
+    var functional := _physical_signature()
+    _discover_constraints()
     output = Node3D.new()
     output.name = "PreparedStaticGeometry"
     root.add_child(output)
+    for node in root.find_children("*","GeometryInstance3D",true,false):
+        if not _static(node): continue
+        if node is MultiMeshInstance3D: _collect_bank(node)
+        elif node is MeshInstance3D: _collect_mesh(node)
+    for group in groups.values(): _bake_mesh_group(group)
+    for family in banks.values(): _bake_bank_family(family)
+    if output.get_child_count()==0: output.free()
+    var after := census(source)
+    return {"chunks":emitted,"before":before,"after":after,"mesh_groups":mesh_groups,
+        "instance_groups":instance_groups,"singleton_geometries":singleton_groups,
+        "converted_nodes":collected,"material_and_mesh_aliases":pool.aliases,
+        "cell_m":settings.get("chunk_metres",12.0),
+        "protected_light_count":lights_unchanged,"limitations":limitations,
+        "physics_and_markers_preserved":functional==_physical_signature(),
+        "prepare_cpu_us":Time.get_ticks_usec()-started}
+
+func mutable(resource: Resource) -> bool:
+    # Only ordinary immutable opaque materials can be shared or batched.
+    if resource.resource_local_to_scene: return true
+    if resource is ShaderMaterial: return true
+    if resource is BaseMaterial3D:
+        return not _opaque(resource)
+    return false
+
+func _discover_constraints() -> void:
+    for path in root.get_meta("prepared_runtime_state",{}):
+        var target := root.get_node_or_null(NodePath(path))
+        if target!=null: protected[target]=true
     for player in root.find_children("*","AnimationPlayer",true,false):
         var target: Node = player.get_node_or_null(player.root_node)
-        if target!=null: animated_roots.append(target)
-    var nodes: Array[Node] = root.find_children("*","GeometryInstance3D",true,false)
-    for node in nodes:
-        if not _static(node): continue
-        if node is MultiMeshInstance3D:
-            _multi(node)
-        elif node is MeshInstance3D:
-            _mesh(node)
-    for key in groups.keys(): _flush(key)
-    return {"chunks":emitted,"limitations":limitations}
+        if target==null: continue
+        for name in player.get_animation_list():
+            var animation: Animation = player.get_animation(name)
+            for track in animation.get_track_count():
+                var animated := target.get_node_or_null(NodePath(str(animation.track_get_path(track)).get_slice(":",0)))
+                if animated!=null: protected[animated]=true
+    for item in root.find_children("*","Light3D",true,false):
+        lights_unchanged += 1
+        var reach := 0.0
+        if item is OmniLight3D: reach=item.omni_range
+        elif item is SpotLight3D: reach=item.spot_range
+        if reach<=0.0: continue
+        var center: Vector3 = _pose(item).origin
+        var radius := Vector3.ONE*reach
+        # A conservative volume preserves the influence of a spot even with
+        # a wide cone, and leaves actual light/shadow settings untouched.
+        local_lights.append({"box":AABB(center-radius,radius*2.0),"mask":item.light_cull_mask})
 
-func _static(node: Node) -> bool:
-    if node is Node3D and (not node.is_visible_in_tree() or node.top_level): return false
-    var culling = node.get("custom_aabb")
-    var dependency = node.get("visibility_parent")
-    if (culling is AABB and culling.size!=Vector3.ZERO) or (dependency is NodePath and not dependency.is_empty()):
-        limitations.append({"node":str(root.get_path_to(node)),"retained":"custom culling/visibility dependency"})
-        return false
-    for animated in animated_roots:
-        if animated==node or animated.is_ancestor_of(node): return false
+func _static(node: GeometryInstance3D) -> bool:
+    if node.get_child_count()>0 or node.get_meta_list().size()>0:
+        return _retain("functional/annotated geometry")
+    if (node.custom_aabb.size!=Vector3.ZERO or not node.visibility_parent.is_empty()
+            or node.visibility_range_begin!=0.0 or node.visibility_range_end!=0.0
+            or node.material_overlay!=null or node.transparency!=0.0):
+        return _retain("custom visibility or render state")
+    var label := str(node.name).to_lower()
+    for token in ["mirror","clock","spawn","marker","indicator","display","moving","doorhinge","adslot"]:
+        if label.contains(token): return _retain("named runtime geometry")
+    for property in node.get_property_list():
+        if str(property.name).begins_with("instance_shader_parameters/"):
+            return _retain("instance shader settings")
     var path: String = str(root.get_path_to(node))
     for retained in config.get("retain_paths",[]):
-        if path==retained or path.begins_with(str(retained)+"/"): return false
+        if path==retained or path.begins_with(str(retained)+"/"): return _retain("profile retention")
     var current: Node = node
     while current!=root:
-        if current.get_script()!=null or current.get_meta("converter_dynamic",false): return false
-        if current is AnimatableBody3D or current is RigidBody3D or current is Skeleton3D: return false
-        if current.find_children("*","AnimationPlayer",true,false).size()>0: return false
-        current = current.get_parent()
+        if (protected.has(current) or current.get_script()!=null or current.get_meta("converter_dynamic",false)
+                or current is RigidBody3D or current is AnimatableBody3D or current is Skeleton3D):
+            return _retain("animated or scripted hierarchy")
+        if current is Node3D and (not current.visible or current.top_level): return _retain("independent visibility")
+        current=current.get_parent()
     return true
 
-func _properties(node: GeometryInstance3D) -> String:
+func _retain(reason: String) -> bool:
+    limitations[reason]=int(limitations.get(reason,0))+1
+    return false
+
+func _pose(node: Node3D) -> Transform3D:
+    # This also works for an instantiated portable source outside the tree,
+    # where live station callbacks never run.
+    var pose := Transform3D.IDENTITY
+    var current: Node=node
+    while current!=root:
+        if current is Node3D: pose=current.transform*pose
+        current=current.get_parent()
+    return pose
+
+func _policy(node: GeometryInstance3D) -> Array:
     var values: Array = []
-    for key in ["layers","cast_shadow","gi_mode","material_overlay","extra_cull_margin",
-        "visibility_range_begin","visibility_range_end","visibility_range_begin_margin",
-        "visibility_range_end_margin","visibility_range_fade_mode","lod_bias","sorting_offset",
-        "sorting_use_aabb_center","ignore_occlusion_culling","transparency"]:
-        values.append(node.get(key))
-    return str(values)
+    for field in FIELDS: values.append(node.get(field))
+    return values
 
-func _cell(point: Vector3) -> String:
+func _cell(box: AABB, layers: int) -> String:
     var length: float = float(config.get("chunk_metres",12.0))
-    return "%d_%d_%d" % [floori(point.x/length),floori(point.y/length),floori(point.z/length)]
+    var scale := Vector3(length*0.5,length*0.5,length)
+    var middle := (box.get_center()/scale).floor()
+    var coverage := ""
+    if box.size.x>scale.x or box.size.y>scale.y or box.size.z>scale.z:
+        coverage=str([(box.position/scale).floor(),(box.end/scale).ceil()])
+    var lights := PackedInt32Array()
+    for i in local_lights.size():
+        var light: Dictionary=local_lights[i]
+        if (layers & int(light.mask))!=0 and (light.box as AABB).intersects(box):
+            lights.append(i)
+    return str(middle)+coverage+str(lights)
 
-func _clone(node: GeometryInstance3D) -> GeometryInstance3D:
-    var copy := node.duplicate(0) as GeometryInstance3D
-    for child in copy.get_children(): child.free()
-    copy.owner = null
-    copy.name = "Chunk%d" % emitted
-    output.add_child(copy)
-    emitted += 1
-    return copy
+func _opaque(paint: BaseMaterial3D) -> bool:
+    return (paint.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED and paint.next_pass==null
+        and not paint.uv1_triplanar and not paint.uv2_triplanar and not paint.grow_enabled
+        and not paint.proximity_fade_enabled and paint.distance_fade_mode==BaseMaterial3D.DISTANCE_FADE_DISABLED
+        and paint.billboard_mode==BaseMaterial3D.BILLBOARD_DISABLED and not paint.no_depth_test)
 
-func _multi(node: MultiMeshInstance3D) -> void:
-    var bank: MultiMesh = node.multimesh
-    if bank==null or bank.mesh==null or bank.transform_format!=MultiMesh.TRANSFORM_3D: return
-    var transform: Transform3D = root.global_transform.affine_inverse()*node.global_transform
-    var cells: Dictionary = {}
-    for i in range(bank.instance_count):
-        var key := _cell(transform*bank.get_instance_transform(i)*bank.mesh.get_aabb().get_center())
-        if not cells.has(key): cells[key]=[]
-        cells[key].append(i)
-    for key in cells:
-        var indices: Array = cells[key]
-        var multi := MultiMesh.new()
-        multi.transform_format = MultiMesh.TRANSFORM_3D
-        multi.use_colors = bank.use_colors
-        multi.use_custom_data = bank.use_custom_data
-        multi.mesh = bank.mesh
-        multi.instance_count = indices.size()
-        var active := 0
-        for i in range(indices.size()):
-            var original: int = int(indices[i])
-            multi.set_instance_transform(i,bank.get_instance_transform(original))
-            if bank.use_colors: multi.set_instance_color(i,bank.get_instance_color(original))
-            if bank.use_custom_data: multi.set_instance_custom_data(i,bank.get_instance_custom_data(original))
-            if bank.visible_instance_count<0 or original<bank.visible_instance_count: active+=1
-        multi.visible_instance_count = active
-        var copy := _clone(node) as MultiMeshInstance3D
-        copy.transform = transform
-        copy.multimesh = multi
-    node.multimesh = null
-
-func _mesh(node: MeshInstance3D) -> void:
-    var mesh: Mesh = node.mesh
-    if mesh==null or node.skin!=null or (mesh is ArrayMesh and (mesh as ArrayMesh).get_blend_shape_count()>0): return
-    # Imported resources may contain LODs/compression not accessible through
-    # the generic Mesh API. Retain them intact; no unverified format promise.
-    if not mesh is ArrayMesh and not mesh is PrimitiveMesh: return
-    if not mesh.resource_path.is_empty() and not mesh.resource_path.contains("::"):
-        limitations.append({"node":str(root.get_path_to(node)),"retained":"external mesh / imported LOD contract"})
+func _collect_mesh(node: MeshInstance3D) -> void:
+    var mesh: Mesh=node.mesh
+    if mesh==null or mesh.get_surface_count()==0: return
+    if node.skin!=null or (not node.skeleton.is_empty() and node.get_node_or_null(node.skeleton) is Skeleton3D):
+        _retain("skin or skeleton")
         return
-    var transform: Transform3D = root.global_transform.affine_inverse()*node.global_transform
-    if absf(transform.basis.determinant())<0.0000001: return
-    for surface in range(mesh.get_surface_count()):
-        if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface)!=Mesh.PRIMITIVE_TRIANGLES: return
-        var arrays: Array = mesh.surface_get_arrays(surface)
-        if arrays.size()!=Mesh.ARRAY_MAX or arrays[Mesh.ARRAY_VERTEX]==null: return
-        for channel in [Mesh.ARRAY_BONES,Mesh.ARRAY_WEIGHTS,Mesh.ARRAY_CUSTOM0,Mesh.ARRAY_CUSTOM1,Mesh.ARRAY_CUSTOM2,Mesh.ARRAY_CUSTOM3]:
-            if arrays[channel]!=null and arrays[channel].size()>0:
-                limitations.append({"node":str(root.get_path_to(node)),"retained":"skinning/custom vertex format"})
+    if mesh is ArrayMesh:
+        if mesh.shadow_mesh!=null or mesh.get_blend_shape_count()>0 or mesh.custom_aabb.size!=Vector3.ZERO:
+            _retain("authored mesh variants")
+            return
+        var storage: Array=mesh.get("_surfaces")
+        if storage.size()!=mesh.get_surface_count(): return
+        for surface in storage:
+            if surface.has("lods"):
+                _retain("authored LOD ranges")
                 return
-        var material: Material = node.get_active_material(surface)
-        if material is BaseMaterial3D and material.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA:
-            return # Retain transparent object sorting/identity.
-    for surface in range(mesh.get_surface_count()):
-        _surface(node,surface,transform)
-    node.mesh = null
+    elif not mesh is PrimitiveMesh:
+        return
+    var parts: Array=[]
+    var size := 0
+    var pose := _pose(node)
+    if absf(pose.basis.determinant())<0.0000001: return
+    var max_vertices: int=int(config.get("max_vertices",60000))
+    for i in mesh.get_surface_count():
+        if mesh is ArrayMesh and mesh.surface_get_primitive_type(i)!=Mesh.PRIMITIVE_TRIANGLES: return
+        var material := node.get_active_material(i)
+        if material!=null and (not material is BaseMaterial3D or mutable(material)):
+            _retain("transparent, locally shaded or mutable material")
+            return
+        var arrays: Array=mesh.surface_get_arrays(i)
+        if arrays.size()!=Mesh.ARRAY_MAX or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array: return
+        if not _supported(arrays):
+            _retain("unsupported vertex attributes")
+            return
+        var format := 0
+        for field in CHANNELS:
+            if arrays[field]!=null and not arrays[field].is_empty(): format |= 1<<field
+        var paint: Material=pool.canonical(material)
+        parts.append({"arrays":arrays,"material":paint,"signature":str([0 if paint==null else paint.get_instance_id(),format])})
+        size+=arrays[Mesh.ARRAY_VERTEX].size()
+        if size>max_vertices:
+            _retain("large native surface")
+            return
+    var key := str(_policy(node))+_cell(pose*node.get_aabb(),node.layers)
+    if not groups.has(key): groups[key]=[]
+    groups[key].append({"node":node,"parts":parts,"pose":pose,"vertices":size})
 
-func _surface(node: MeshInstance3D, surface: int, transform: Transform3D) -> void:
-    var arrays: Array = node.mesh.surface_get_arrays(surface)
-    var material: Material = node.get_active_material(surface)
-    # Keep MODEL_MATRIX/local-triplanar semantics for custom shaders. Such
-    # triangles still partition spatially, but only within this original node.
-    var local_frame: bool = material is ShaderMaterial
-    if material is BaseMaterial3D:
-        local_frame = material.uv1_triplanar and not material.uv1_world_triplanar
-    var path: String = str(root.get_path_to(node))
-    var format := ""
-    for i in range(Mesh.ARRAY_MAX):
-        if arrays[i]!=null and arrays[i].size()>0: format+=str(i)+":"
-    var policy: String = path+":"+str(surface) if local_frame else "world"
-    var signature: String = str(material.get_instance_id() if material!=null else 0)+_properties(node)+format+policy
-    var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-    var indices := PackedInt32Array()
-    if arrays[Mesh.ARRAY_INDEX]!=null: indices=arrays[Mesh.ARRAY_INDEX]
-    if indices.is_empty():
-        for i in range(vertices.size()): indices.append(i)
-    var normal_basis := transform.basis.inverse().transposed()
-    for triangle in range(0,indices.size(),3):
-        if triangle+2>=indices.size(): break
-        var ids: Array = [indices[triangle],indices[triangle+1],indices[triangle+2]]
-        var center: Vector3 = (vertices[ids[0]]+vertices[ids[1]]+vertices[ids[2]])/3.0
-        var key: String = signature+_cell(transform*center)
-        if not groups.has(key): _group(key,node,material,transform if local_frame else Transform3D.IDENTITY)
-        if groups[key].arrays[Mesh.ARRAY_VERTEX].size()+3>int(config.get("max_vertices",60000)):
-            _flush(key)
-            _group(key,node,material,transform if local_frame else Transform3D.IDENTITY)
-        var group: Dictionary = groups[key]
-        if not local_frame and transform.basis.determinant()<0: ids.reverse()
-        for index in ids:
-            var vertex_key: String = path+":"+str(surface)+":"+str(index)
-            if not group.remap.has(vertex_key):
-                group.remap[vertex_key]=group.arrays[Mesh.ARRAY_VERTEX].size()
-                group.arrays[Mesh.ARRAY_VERTEX].append(vertices[index] if local_frame else transform*vertices[index])
-                for channel in [Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2]:
-                    if arrays[channel]==null or arrays[channel].is_empty(): continue
-                    var value = arrays[channel][index]
-                    if channel==Mesh.ARRAY_NORMAL and not local_frame: value=(normal_basis*value).normalized()
-                    if group.arrays[channel]==null: group.arrays[channel]=arrays[channel].slice(0,0)
-                    group.arrays[channel].append(value)
-                if arrays[Mesh.ARRAY_TANGENT]!=null and not arrays[Mesh.ARRAY_TANGENT].is_empty():
-                    if group.arrays[Mesh.ARRAY_TANGENT]==null: group.arrays[Mesh.ARRAY_TANGENT]=PackedFloat32Array()
-                    var offset: int = index*4
-                    var tangent := Vector3(arrays[Mesh.ARRAY_TANGENT][offset],arrays[Mesh.ARRAY_TANGENT][offset+1],arrays[Mesh.ARRAY_TANGENT][offset+2])
-                    var w: float = arrays[Mesh.ARRAY_TANGENT][offset+3]
-                    if not local_frame:
-                        tangent=(transform.basis*tangent).normalized()
-                        if arrays[Mesh.ARRAY_NORMAL]!=null and not arrays[Mesh.ARRAY_NORMAL].is_empty():
-                            var normal: Vector3 = (normal_basis*arrays[Mesh.ARRAY_NORMAL][index]).normalized()
-                            tangent=(tangent-normal*normal.dot(tangent)).normalized()
-                        w*=signf(transform.basis.determinant())
-                    group.arrays[Mesh.ARRAY_TANGENT].append_array(PackedFloat32Array([tangent.x,tangent.y,tangent.z,w]))
-            group.arrays[Mesh.ARRAY_INDEX].append(group.remap[vertex_key])
+func _supported(arrays: Array) -> bool:
+    var count: int=arrays[Mesh.ARRAY_VERTEX].size()
+    if count==0: return false
+    for field in [Mesh.ARRAY_BONES,Mesh.ARRAY_WEIGHTS,Mesh.ARRAY_CUSTOM0,Mesh.ARRAY_CUSTOM1,
+            Mesh.ARRAY_CUSTOM2,Mesh.ARRAY_CUSTOM3]:
+        if arrays[field]!=null and not arrays[field].is_empty(): return false
+    for field in [Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2,Mesh.ARRAY_TANGENT]:
+        if arrays[field]==null or arrays[field].is_empty(): continue
+        if arrays[field].size()!=count*(4 if field==Mesh.ARRAY_TANGENT else 1): return false
+    var indices: Variant=arrays[Mesh.ARRAY_INDEX]
+    if indices==null or indices.is_empty(): return count%3==0
+    if indices.size()%3!=0: return false
+    for index in indices:
+        if index<0 or index>=count: return false
+    return true
 
-func _group(key: String,node: MeshInstance3D,material: Material,transform: Transform3D) -> void:
-    var arrays: Array = []
-    arrays.resize(Mesh.ARRAY_MAX)
-    arrays[Mesh.ARRAY_VERTEX]=PackedVector3Array()
-    arrays[Mesh.ARRAY_INDEX]=PackedInt32Array()
-    groups[key]={"arrays":arrays,"material":material,"prototype":node,"transform":transform,"remap":{}}
+func _bake_mesh_group(items: Array) -> void:
+    var selected: Array=[]
+    var vertices := 0
+    for item in items:
+        if vertices+int(item.vertices)>int(config.get("max_vertices",60000)):
+            _emit_mesh(selected)
+            selected=[]
+            vertices=0
+        selected.append(item)
+        vertices+=int(item.vertices)
+    _emit_mesh(selected)
 
-func _flush(key: String) -> void:
-    var group: Dictionary = groups[key]
+func _emit_mesh(items: Array) -> void:
+    if items.is_empty(): return
+    var surfaces: Dictionary={}
+    for item in items:
+        for part in item.parts:
+            if not surfaces.has(part.signature): surfaces[part.signature]={"paint":part.material,"sources":[]}
+            surfaces[part.signature].sources.append({"arrays":part.arrays,"pose":item.pose})
+    if items.size()==1 and surfaces.size()==items[0].parts.size():
+        _share_materials(items[0].node)
+        return
     var mesh := ArrayMesh.new()
-    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,group.arrays)
-    mesh.surface_set_material(0,group.material)
-    var copy := _clone(group.prototype) as MeshInstance3D
-    copy.transform = group.transform
-    copy.mesh = mesh
-    copy.material_override = null
-    for surface in range(copy.get_surface_override_material_count()): copy.set_surface_override_material(surface,null)
-    groups.erase(key)
+    for surface in surfaces.values():
+        var count := mesh.get_surface_count()
+        mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_merge(surface.sources))
+        if mesh.get_surface_count()!=count+1:
+            _retain("surface assembly rejected")
+            return
+        mesh.surface_set_material(count,surface.paint)
+    var node := MeshInstance3D.new()
+    node.mesh=pool.canonical(mesh) as Mesh
+    _attach(node,items[0].node)
+    for item in items:
+        item.node.free()
+        collected+=1
+    mesh_groups+=1
+
+func _merge(sources: Array) -> Array:
+    var result: Array=[]
+    result.resize(Mesh.ARRAY_MAX)
+    for field in CHANNELS:
+        var channel: Variant=sources[0].arrays[field]
+        if channel!=null and not channel.is_empty(): result[field]=channel.slice(0,0)
+    var indices := PackedInt32Array()
+    for entry in sources:
+        var arrays: Array=entry.arrays
+        var pose: Transform3D=entry.pose
+        var normal_matrix := pose.basis.inverse().transposed()
+        var flip := pose.basis.determinant()<0.0
+        var vertices: PackedVector3Array=result[Mesh.ARRAY_VERTEX]
+        var offset := vertices.size()
+        for vertex in arrays[Mesh.ARRAY_VERTEX]: vertices.append(pose*vertex)
+        result[Mesh.ARRAY_VERTEX]=vertices
+        if result[Mesh.ARRAY_NORMAL]!=null:
+            var normals: PackedVector3Array=result[Mesh.ARRAY_NORMAL]
+            for normal in arrays[Mesh.ARRAY_NORMAL]: normals.append((normal_matrix*normal).normalized())
+            result[Mesh.ARRAY_NORMAL]=normals
+        if result[Mesh.ARRAY_TANGENT]!=null:
+            var tangents: PackedFloat32Array=result[Mesh.ARRAY_TANGENT]
+            var values: PackedFloat32Array=arrays[Mesh.ARRAY_TANGENT]
+            for i in range(0,values.size(),4):
+                var tangent := (pose.basis*Vector3(values[i],values[i+1],values[i+2])).normalized()
+                if result[Mesh.ARRAY_NORMAL]!=null:
+                    var normal: Vector3=result[Mesh.ARRAY_NORMAL][offset+int(i/4)]
+                    tangent=(tangent-normal*normal.dot(tangent)).normalized()
+                tangents.append_array(PackedFloat32Array([tangent.x,tangent.y,tangent.z,
+                    -values[i+3] if flip else values[i+3]]))
+            result[Mesh.ARRAY_TANGENT]=tangents
+        for field in [Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2]:
+            if result[field]!=null:
+                var output_array: Variant=result[field]
+                output_array.append_array(arrays[field])
+                result[field]=output_array
+        var original: Variant=arrays[Mesh.ARRAY_INDEX]
+        var indexed: bool=original!=null and not original.is_empty()
+        var count: int=original.size() if indexed else arrays[Mesh.ARRAY_VERTEX].size()
+        for i in range(0,count,3):
+            var a: int=offset+(int(original[i]) if indexed else i)
+            var b: int=offset+(int(original[i+1]) if indexed else i+1)
+            var c: int=offset+(int(original[i+2]) if indexed else i+2)
+            indices.append(a)
+            indices.append(c if flip else b)
+            indices.append(b if flip else c)
+    result[Mesh.ARRAY_INDEX]=indices
+    return result
+
+func _collect_bank(node: MultiMeshInstance3D) -> void:
+    var bank := node.multimesh
+    if bank==null or bank.mesh==null or bank.instance_count<1: return
+    if (bank.transform_format!=MultiMesh.TRANSFORM_3D or bank.custom_aabb.size!=Vector3.ZERO
+            or (bank.visible_instance_count>=0 and bank.visible_instance_count!=bank.instance_count)):
+        _retain("authored bounds, instance format or active count")
+        return
+    var override := node.material_override
+    if not _bank_material_safe(override): return
+    for i in bank.mesh.get_surface_count():
+        if not _bank_material_safe(bank.mesh.surface_get_material(i)): return
+    var pose := _pose(node)
+    if pose.basis.determinant()<=0.0: return
+    var mesh := pool.canonical(bank.mesh) as Mesh
+    var paint := pool.canonical(override) as Material
+    var signature := str([mesh.get_instance_id(),0 if paint==null else paint.get_instance_id(),
+        bank.use_colors,bank.use_custom_data,_policy(node)])
+    if not banks.has(signature):
+        banks[signature]={"mesh":mesh,"material":paint,"colors":bank.use_colors,
+            "custom":bank.use_custom_data,"sources":[],"cells":{}}
+    var family: Dictionary=banks[signature]
+    family.sources.append(node)
+    var source_bounds := mesh.get_aabb()
+    for index in bank.instance_count:
+        var transform := pose*bank.get_instance_transform(index)
+        var key := _cell(transform*source_bounds,node.layers)
+        if not family.cells.has(key): family.cells[key]=[]
+        family.cells[key].append({"pose":transform,
+            "color":bank.get_instance_color(index) if bank.use_colors else Color.WHITE,
+            "custom":bank.get_instance_custom_data(index) if bank.use_custom_data else Color(0,0,0,0)})
+
+func _bank_material_safe(material: Material) -> bool:
+    if material==null: return true
+    if material is BaseMaterial3D: return _opaque(material) and not material.resource_local_to_scene
+    if material is ShaderMaterial and material.shader!=null and material.next_pass==null and not material.resource_local_to_scene:
+        var shader: Shader=material.shader
+        if not bank_shader_safe.has(shader):
+            var code := shader.code
+            var safe := true
+            # The full instance transform and per-instance data survive. Keep
+            # vertex deformation, cross-object textures and order-dependent
+            # fragment programmes on their original renderer instances.
+            for token in ["#include","vertex(","vertex (","INSTANCE_ID","NODE_POSITION",
+                    "ALPHA","hint_screen_texture","hint_depth_texture","blend_add","blend_sub","blend_mul","discard"]:
+                if code.contains(token):
+                    safe=false
+                    break
+            bank_shader_safe[shader]=safe
+        if bank_shader_safe[shader]: return true
+    return _retain("custom or sorted MultiMesh material")
+
+func _bake_bank_family(family: Dictionary) -> void:
+    var cells: Dictionary=family.cells
+    var sources: Array=family.sources
+    var singleton_count := 0
+    for items in cells.values():
+        if items.size()==1: singleton_count+=1
+    # A sparse bank would otherwise explode into separate draw submissions.
+    if cells.size()>sources.size() and singleton_count*2>cells.size(): return
+    if sources.size()==1 and cells.size()==1 and sources[0].multimesh.instance_count>1: return
+    var prototype: MultiMeshInstance3D=sources[0]
+    for items in cells.values():
+        var node: GeometryInstance3D
+        if items.size()==1 and not family.colors and not family.custom and items[0].pose.basis.determinant()>0.0:
+            var single := MeshInstance3D.new()
+            single.mesh=family.mesh
+            single.transform=items[0].pose
+            node=single
+            singleton_groups+=1
+        else:
+            var bank := MultiMesh.new()
+            bank.transform_format=MultiMesh.TRANSFORM_3D
+            bank.use_colors=family.colors
+            bank.use_custom_data=family.custom
+            bank.mesh=family.mesh
+            bank.instance_count=items.size()
+            for index in items.size():
+                var item: Dictionary=items[index]
+                bank.set_instance_transform(index,item.pose)
+                if bank.use_colors: bank.set_instance_color(index,item.color)
+                if bank.use_custom_data: bank.set_instance_custom_data(index,item.custom)
+            var multi := MultiMeshInstance3D.new()
+            multi.multimesh=bank
+            node=multi
+            instance_groups+=1
+        node.material_override=family.material
+        _attach(node,prototype)
+    for node in sources:
+        node.free()
+        collected+=1
+
+func _share_materials(node: MeshInstance3D) -> void:
+    if node.material_override!=null:
+        node.material_override=pool.canonical(node.material_override) as Material
+    else:
+        for i in node.mesh.get_surface_count():
+            var paint := node.get_active_material(i)
+            var shared := pool.canonical(paint) as Material
+            if shared!=paint: node.set_surface_override_material(i,shared)
+
+func _attach(node: GeometryInstance3D, reference: GeometryInstance3D) -> void:
+    for field in FIELDS: node.set(field,reference.get(field))
+    node.name="Chunk%d" % emitted
+    output.add_child(node)
+    emitted+=1
+
+func _physical_signature() -> Dictionary:
+    var result: Dictionary={}
+    for node in root.find_children("*","Node3D",true,false):
+        if node is CollisionShape3D:
+            result[root.get_path_to(node)]=[node.transform,node.shape,node.disabled]
+        elif node is CollisionObject3D:
+            result[root.get_path_to(node)]=[node.transform,node.collision_layer,node.collision_mask,node.disable_mode]
+        elif node is Marker3D or node is NavigationRegion3D or node.has_meta("functional_point"):
+            result[root.get_path_to(node)]=[node.transform,node.get_script()]
+    return result
+
+static func census(source: Node3D) -> Dictionary:
+    var data := {"render_objects":0,"mesh_nodes":0,"multimesh_nodes":0,"single_instance_banks":0,
+        "instances":0,"surfaces":0,"materials":0,"lights":0,"shadow_lights":0}
+    var materials_seen: Dictionary={}
+    for node in source.find_children("*","Node3D",true,false):
+        if node is Light3D:
+            data.lights+=1
+            if node.shadow_enabled: data.shadow_lights+=1
+        var mesh: Mesh
+        if node is MeshInstance3D and node.mesh!=null:
+            mesh=node.mesh
+            data.mesh_nodes+=1
+        elif node is MultiMeshInstance3D and node.multimesh!=null and node.multimesh.mesh!=null:
+            mesh=node.multimesh.mesh
+            data.multimesh_nodes+=1
+            data.instances+=node.multimesh.instance_count
+            if node.multimesh.instance_count==1: data.single_instance_banks+=1
+        if mesh==null: continue
+        data.render_objects+=1
+        data.surfaces+=mesh.get_surface_count()
+        for i in mesh.get_surface_count():
+            var paint: Material=node.material_override
+            if paint==null: paint=node.get_active_material(i) if node is MeshInstance3D else mesh.surface_get_material(i)
+            if paint!=null: materials_seen[paint]=true
+    data.materials=materials_seen.size()
+    return data

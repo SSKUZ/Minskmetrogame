@@ -20,7 +20,10 @@ def main():
     manifest = deploy.published(ref,'module-packs.json')
     state = deploy.published(ref,deploy.POLICY['state_file'])
     modules = {}
-    for key in profile['convert_stations']:
+    selected = list(dict.fromkeys(profile['convert_stations']+profile.get('web_render_stations',[])))
+    if not set(profile.get('web_render_stations',[]))<=set(profile.get('render_stations',[])):
+        raise RuntimeError('WEB_RENDER_STATION_NOT_PREPARED')
+    for key in selected:
         # These are independently pinned module sources, not assumed ancestors
         # of the Android integration branch. Match the exact previously accepted
         # publication, and retain publish()'s atomic expected-version/dependency
@@ -82,6 +85,11 @@ def main():
             'warmup':[], 'world_files':world_files(pack),
             'station_seating_schema':1,'prepared_station_schema':1,
             'prepared_source_key':receipt['source_key'],'station_source_commit':receipt['source_commit']}
+        render_receipt = TARGET/'generated/stations'/key/'render_receipt.json'
+        if key in profile.get('web_render_stations',[]):
+            render = json.loads(render_receipt.read_text())
+            entry['render_source_key'] = render['source_key']
+            entry['render_converter_version'] = render['version']
         if size > 32*1024*1024:
             chunks = []
             with pack.open('rb') as stream:

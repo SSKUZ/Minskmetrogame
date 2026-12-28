@@ -1,11 +1,13 @@
 extends Node
 ## Existing livery board only. Reads the cab reverser; never drives the train.
+const Feeds = preload("res://integration/render_feed_budget.gd")
 const LAYOUT := "res://modules/trains/v106/destination_signs.json"
 var _game: Node3D
 var _layout: Dictionary
 var _boards: Array[Dictionary] = []
 var _direction := 1
 var _clock := 0.0
+var _dirty: Dictionary = {}
 
 func initialize(game: Node3D,train: Node3D) -> void:
     _game=game
@@ -83,7 +85,7 @@ func _install(car: Node3D,frame: Node3D) -> void:
     board.layers|=17
     board.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     board.set_meta("portable_destination_layout",LAYOUT)
-    _boards.append({"label":text,"viewport":view,"rear":str(car.name)=="OriginalV106Car04"})
+    _boards.append({"label":text,"viewport":view,"surface":board,"rear":str(car.name)=="OriginalV106Car04"})
 
 func _read_direction() -> void:
     if not is_instance_valid(_game):return
@@ -105,10 +107,22 @@ func _refresh() -> void:
         if bool(board.rear):towards_malinovka=not towards_malinovka
         var terminal = str(_layout.positive_cab_direction if towards_malinovka else _layout.negative_cab_direction)
         (board.label as Label).text=str(_layout.terminals[terminal])
-        (board.viewport as SubViewport).render_target_update_mode=SubViewport.UPDATE_ONCE
+        _dirty[board.viewport]=board.get("surface")
+    _submit_visible()
+
+func _submit_visible() -> void:
+    if _dirty.is_empty(): return
+    var viewer := get_viewport().get_camera_3d()
+    if viewer==null: return
+    for view in _dirty.keys():
+        var surface := _dirty[view] as MeshInstance3D
+        if is_instance_valid(surface) and not Feeds.visible_surface(viewer,surface): continue
+        Feeds.request(self,view,"destination_sign")
+        _dirty.erase(view)
 
 func _process(delta: float) -> void:
     _clock+=delta
     if _clock<0.1:return
     _clock=0.0
     _read_direction()
+    _submit_visible()

@@ -305,9 +305,19 @@ if (n.x>0.5) {
     # Keep pinned station/train assets, then overlay the current compatible scripts.
     current_sources = ['audio/audio_system.gd','scripts/depot/saloon_equipment.gd',
         'scripts/v33_door_controller.gd','scripts/cab_v37.gd',
+        'modules/trains/v106/destination_signs.gd',
+        'integration/render_feed_budget.gd','integration/station_reflection.gd',
         'modules/gameplay/walk_lite.gd','modules/gameplay/automatic_service.gd']
-    if 'oktyabrskaya' in STATIONS:
+    render_modules = PROFILE.get('render_stations',[])
+    for id in render_modules:
+        require(id in STATIONS,'STATION_RENDER_MODULE_OUTSIDE_ROUTE: '+id)
+        current_sources.append('modules/stations/'+id+'/driver_mirrors.gd')
+    if 'oktyabrskaya' in STATIONS and 'oktyabrskaya' not in render_modules:
         current_sources.append('modules/stations/oktyabrskaya/driver_mirrors.gd')
+    if 'petrovshchina' in render_modules:
+        current_sources.append('modules/stations/petrovshchina/end_reflection.gd')
+    if 'mihalovo' in render_modules:
+        current_sources.append('modules/stations/mihalovo/floor_reflections.gd')
     for name in current_sources:
         dest=target/name
         dest.parent.mkdir(parents=True,exist_ok=True)
@@ -790,7 +800,8 @@ func _new_section() -> Node3D:
                  'conductor_offset':-1.52,'conductor_underside_y':0.14}})
     temporary = repository/'build/android/tunnel-source'
     save(repository/'build/android/tunnel-control.json',{'module':'full_line','source_commit':TUNNEL,
-         'destination':str(temporary),'index':str(target/'modules/line/prebuilt/tunnels.json')})
+         'destination':str(temporary),'index':str(target/'modules/line/prebuilt/tunnels.json'),
+         'compact_render_details':bool(PROFILE.get('render_stations'))})
     from station_conversion import stage as stage_station_conversion
     stage_station_conversion(repository,target,STATIONS if PROFILE else ['mihalovo'])
     make_registry(target,native_stage=True)

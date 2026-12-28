@@ -245,8 +245,13 @@ def provenance():
     for station in profile['station_module_ids']:
         folder = ROOT/'generated/stations'/station
         receipt = read(folder/'receipt.json')
-        stations[station] = {**receipt,"reused_artifact":station_artifact,
-                             "android_scene_sha256":sha((folder/'android.scn').read_bytes())}
+        scene = 'android.scn'
+        record = {**receipt, "reused_artifact":station_artifact}
+        if station in profile.get('render_stations',[]):
+            record['render'] = read(folder/'render_receipt.json')
+            scene = 'render.scn'
+        stations[station] = {**record, "exported_scene":scene,
+                             "android_scene_sha256":sha((folder/scene).read_bytes())}
     report = {
         'schema':2,
         'build':{'commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'versionCode':11508,

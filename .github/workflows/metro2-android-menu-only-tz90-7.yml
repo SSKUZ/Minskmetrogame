@@ -33,6 +33,12 @@ jobs:
             metro2/modules/stations/petrovshchina
             metro2/scripts/v106_warning_stickers.gd
             metro2/modules/trains/v106/leading_cab_presenter.gd
+            metro2/modules/trains/v106/destination_signs.gd
+            metro2/integration/render_feed_budget.gd
+            metro2/integration/station_reflection.gd
+            metro2/modules/stations/*/driver_mirrors.gd
+            metro2/modules/stations/petrovshchina/end_reflection.gd
+            metro2/modules/stations/mihalovo/floor_reflections.gd
             metro2/platforms/android/export_presets.cfg
             metro2/integration/safe_spawn_validator.gd
             metro2/integration/unified_module_loader.gd
@@ -145,6 +151,8 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri ffmpeg
           LIBGL_ALWAYS_SOFTWARE=1 METRO_STATIC_CONTROL="$GITHUB_WORKSPACE/build/android/tunnel-control.json" xvfb-run -a Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path build/tz92 --script res://tools/automated_deploy/static_world/prebuild.gd > build/android/tunnel-resources.log 2>&1 || { cat build/android/tunnel-resources.log; exit 1; }
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/tunnel-resources.log; then cat build/android/tunnel-resources.log; exit 1; fi
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python3 metro2/platforms/android_first_station/station_conversion.py render build/tz92 Godot_v4.3-stable_linux.x86_64 > build/android/station-render.log 2>&1 || { cat build/android/station-render.log; exit 1; }
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|ERROR:' build/android/station-render.log; then cat build/android/station-render.log; exit 1; fi
           python3 metro2/platforms/android_first_station/route_resources.py finalize
       - name: Fingerprint the pinned train inputs
         id: train_sources

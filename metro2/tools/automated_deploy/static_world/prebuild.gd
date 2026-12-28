@@ -448,7 +448,19 @@ func _tunnels() -> void:
                 # Preserve physical cabinets, doors and other native detail
                 # surfaces in the same streamed fragment, prepared only in CI.
                 await WalkingGeometry.new().prepare(section)
-                var description: Dictionary=await _fragment(section)
+                var visual_source := section
+                if control.get("compact_render_details",false):
+                    # Work on an isolated copy. The native section and its
+                    # alternate track contacts remain the source of the base pool.
+                    visual_source=section.duplicate(0) as Node3D
+                    var compiler=load("res://tools/station_converter/mesh_compiler.gd").new()
+                    var inventory: Dictionary=compiler.compile(visual_source,{"chunk_metres":16.0})
+                    if not inventory.physics_and_markers_preserved:
+                        visual_source.free()
+                        _fail("Tunnel rendering changed a native collider")
+                        return
+                var description: Dictionary=await _fragment(visual_source)
+                if visual_source!=section: visual_source.free()
                 description["low"]=span.x
                 description["high"]=span.y
                 spans[key]=description
@@ -460,11 +472,12 @@ func _tunnels() -> void:
             var alternate_parts: Array=parts.duplicate(true)
             for part_index in range(base_nodes.size()):
                 var node: Node3D=base_nodes[part_index]
-                if node is MeshInstance3D:
-                    alternate_parts[part_index]["mesh"]=(node as MeshInstance3D).mesh
+                if node is MeshInstance3D and node.mesh!=parts[part_index].mesh:
+                    alternate_parts[part_index]["mesh"]=node.mesh
                     var faces: PackedVector3Array=node.mesh.get_faces()
                     if not faces.is_empty(): alternate_parts[part_index]["collision"]=WalkingGeometry.triangle_shape(faces)
-                else: alternate_parts[part_index]["multimesh"]=(node as MultiMeshInstance3D).multimesh
+                elif node is MultiMeshInstance3D and node.multimesh!=parts[part_index].multimesh:
+                    alternate_parts[part_index]["multimesh"]=node.multimesh
             var alternate := Resource.new()
             alternate.set_meta("parts",alternate_parts)
             var alternate_local: Resource=await _local_resource(alternate)

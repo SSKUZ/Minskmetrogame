@@ -1,4 +1,5 @@
 extends Node3D
+const Feeds = preload("res://integration/render_feed_budget.gd")
 ## Shared passenger ticker and ceiling CCTV mounts. No train control or physics.
 var _game: Node3D
 var _train: Node3D
@@ -169,8 +170,11 @@ func _process(delta: float) -> void:
         var face: MeshInstance3D=entry.face
         if viewer.global_position.distance_squared_to(face.global_position)>=10000.0: continue
         nearby=true
-        if not visible_display and face.is_visible_in_tree() and (viewer.cull_mask & face.layers)!=0:
-            visible_display=_visible_display(viewer,face)
+        if not visible_display:
+            for surface in entry.faces:
+                if Feeds.visible_surface(viewer,surface):
+                    visible_display=true
+                    break
     if not nearby: return
     _scroll+=delta*43.0
     _tick+=delta
@@ -186,21 +190,15 @@ func _process(delta: float) -> void:
         for label in _labels: label.text=_message
     var offset := fposmod(_scroll,_span)
     for i in range(_labels.size()): _labels[i].position.x=-offset+float(i)*_span
-    _view.render_target_update_mode=SubViewport.UPDATE_ONCE
+    Feeds.request(self,_view,"passenger_ticker",_ticker_visible.bind(viewer))
 
 
 
-func _visible_display(viewer: Camera3D,face: MeshInstance3D) -> bool:
-    if viewer.is_position_in_frustum(face.global_position) or viewer.global_position.distance_squared_to(face.global_position)<1.0: return true
-    var bounds: AABB=face.get_aabb()
-    var screen:=Rect2()
-    var started:=false
-    for i in 8:
-        var corner: Vector3=face.to_global(bounds.get_endpoint(i))
-        if viewer.is_position_behind(corner):
-            if not viewer.is_position_behind(face.global_position): return true
-            continue
-        var point: Vector2=viewer.unproject_position(corner)
-        screen=screen.expand(point) if started else Rect2(point,Vector2.ZERO)
-        started=true
-    return started and screen.intersects(viewer.get_viewport().get_visible_rect(),true)
+func _ticker_visible(viewer: Camera3D) -> bool:
+    if not is_instance_valid(viewer) or get_viewport().get_camera_3d()!=viewer: return false
+    if not is_instance_valid(_train) or not _train.is_visible_in_tree(): return false
+    for entry in _cars.values():
+        for surface in entry.faces:
+            if (viewer.global_position.distance_squared_to(surface.global_position)<10000.0
+                    and Feeds.visible_surface(viewer,surface)): return true
+    return false

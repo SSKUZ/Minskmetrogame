@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "apk_code": 11508,
+  "apk_commit": "4cc9c6d83a818c9668789d6d8aad6bd35e028056",
+  "artifact": {
+    "artifact": "Mini-Route-02-prepared-stations-7a3275e666ffe7c3fe4050f94982dd71708023fd",
+    "run_id": 51924815063,
+    "source_commit": "7a3275e666ffe7c3fe4050f94982dd71708023fd"
+  },
+  "stations": {
+    "grushevka": {
+      "source_commit": "10f499f93cc9c706c18034f904f35df60a95c9ca",
+      "source_key": "4a4a6bf11a205bd4bf4c367b338b2240d0d7a2cc69e79892e522ccafcee4b2d0",
+      "files": {
+        "android.scn": "7a666e38cab5cb88794b2dbb094fb206adb4c1f9eb984a500106d899851d0b25",
+        "portable.json": "c9102f43fcd681bdd6795af78a8a9178d7a4af4ef5453214b4c96083bebb7aa1",
+        "portable_source.scn": "55331f33b4f291efeec578fe281131210f4079ed74eb269ab796fe37c53a31bd"
+      },
+      "construction_scripts": {
+        "modules/stations/grushevka/grushevka.gd": "1e6e89641dd46d2d49fafe8b82ee3b15a1ca8df95b9e2d4627785f97936a3454",
+        "modules/stations/grushevka/station_builder.gd": "8898a513604c414ccd98e3aadf3a96a8d7fb6d9615a2b5ffcbd99197c4ef5453",
+        "modules/stations/grushevka/station_base.gd": "c24196ce2f170d0c735f49f1a106158e185025ff16da8b1d45928c8d0e05a50c"
+      }
+    },
+    "institut_kultury": {
+      "source_commit": "ac7331f6ff41bb42c0d96b391834ae0af8b3da4a",
+      "source_key": "ce74efaa0d8907cb0516154ab4e54a9f810a2f674586aede4318fd1c549b1ed0",
+      "files": {
+        "android.scn": "ddcd4ebe3d71091b0684fe122f5fdc1c36cfc412a4a0b83a2e839d1605429421",
+        "portable.json": "8acc526a81e106a91a6b403aec2611462ace0eb6463f6b43e38bf7bcb2995713",
+        "portable_source.scn": "903c2919f107ef0b32acef5525e8e1f559f62bdaa7db1f168a648db357d1e52d"
+      },
+      "construction_scripts": {
+        "modules/stations/institut_kultury/institut_kultury.gd": "5e1b1a3575eb26dac45e806cfcc40126f042b6c78c6fa55f172da828c8ab24ee",
+        "modules/stations/institut_kultury/station_builder.gd": "6072b66c513e9e9ec5a6ecfed8dade6c0866ec77d366725f2b9d3f7b118b5eb4",
+        "modules/stations/institut_kultury/station_base.gd": "c24196ce2f170d0c735f49f1a106158e185025ff16da8b1d45928c8d0e05a50c"
+      }
+    },
+    "malinovka": {
+      "source_commit": "7da95421ec5a6da8ba925c27b4bedffffc3d4e06",
+      "source_key": "9588b2d13fde38bd3f5c23c0d08f3610188d604815a7a7454f61efd780807f2c",
+      "files": {
+        "android.scn": "46fcd1c0a700c0dcba1e9cf81cca7ce330e92703a15f48ef63e1f9a53165d1e3",
+        "portable.json": "a6f3e0a5025c3c3f50f2b26921f4d3060d64b1717da486935eb73f4299d4e086",
+        "portable_source.scn": "aa3085b25415d7beb74903e1770a8aa1630195cd61b04540cc8ac16a58504de5"
+      },
+      "construction_scripts": {
+        "modules/stations/malinovka/malinovka.gd": "e91f50ff204a3845ea466da22919f0e5429818b0c316b71a928576d1d6cea3e7",
+        "modules/stations/malinovka/station_builder.gd": "c14f98179b13540d63b38be9f97a030fa4ef50ae715f6df80a8a73a8305104b0",
+        "modules/stations/malinovka/station_base.gd": "00ce72726c58d8fcea6067fd0e4868f7a2c446965c1c8a036b6de64960b8bfc3",
+        "modules/stations/malinovka/station_infrastructure.gd": "413b5960d3e5a53a8ad1c75e2ebfec337bc62995f6574f77fc09ccc8726c0da4"
+      }
+    },
+    "mihalovo": {
+      "source_commit": "367a94e63d8dff40529e59df90caa284d37dbca6",
+      "source_key": "ce9e908ceb67d129fdb3ad256701ee63455a4bca8d8afbd3f29554f53c013bf1",
+      "files": {
+        "android.scn": "4d9603626ea0ace2a85e62d2e4f3ac09a730a426398d1d9c0ec9e59c5541e12b",
+        "portable.json": "218539724799527975ef58244ab085048618fd1fd2c17bdef530583c6c869716",
+        "portable_source.scn": "e41c0bc15ba88f121168269f99c1de5af3e5680a0970a0ae864cbe7b31ed317c"
+      },
+      "construction_scripts": {
+        "modules/stations/mihalovo/mihalovo.gd": "d25489ac01624466f99dc2276a19191cf1a8e02cbc7b160d60355356ed899721",
+        "modules/stations/mihalovo/station_builder.gd": "79ad45528835a97c4e28df7460ad7bc53c9e09f394c1ea3f5742de758937d6a5",
+        "modules/stations/mihalovo/station_base.gd": "e9ae4291b928dcc1fa9b4d67d0fe8d06ceba4653ab4b09794a22638c36730f6f",
+        "modules/stations/mihalovo/station_infrastructure.gd": "410b7cc6b674fd15cf1d40fdba004eb8bd759d75799886e3e2a6f26175c54010"
+      }
+    },
+    "oktyabrskaya": {
+      "source_commit": "3236f9af5d192c3d2f81e428e0c6e25f3ae27677",
+      "source_key": "2e9301c0bea376be5992a27dbd702787052c05c2ccadb0652b85f82dd7b15859",
+      "files": {
+        "android.scn": "e1883ffc04076e3e0354ea726e8add9dd8a30ac50b3236a030092ebf13e7b2bf",
+        "portable.json": "5a51aab14327f7320478b03084fa4ad42bddc9ef0b9329ffd4b8569f1490daa8",
+        "portable_source.scn": "f361dc9a523a943dac1caeedd19835fd159b7dcdecf7b42f016bff3227a0a810"
+      },
+      "construction_scripts": {
+        "modules/stations/oktyabrskaya/oktyabrskaya.gd": "ee6a4e5f48ce14b704df1c25694297ebc9760a189880167e5d91ec3b3c96f6e0",
+        "modules/stations/oktyabrskaya/station_builder.gd": "0abc6afe7e88cc6f7e0b6c0058bc085fca655c380d0cffc15294b0b2162d37df",
+        "modules/stations/oktyabrskaya/station_base.gd": "81cd71704baa675ecaf7b616ef3c08e1bc446d3bfcf3d647fa3feba318d5a190"
+      }
+    },
+    "petrovshchina": {
+      "source_commit": "fedacc8322c0aff44799dfe449d090166f75afd2",
+      "source_key": "5bcb1807765e82acde94df6f65f303de9ce4d40d79e02967eaea1763a97bdcab",
+      "files": {
+        "android.scn": "b8518b8ee29a0f735e13d1fa94a7fe72fa383dd8c2e3f192d7331642a1a56ef2",
+        "portable.json": "7284934775741d4b0458b868b16deda465831ff6157a082af60c2029eb3f00c3",
+        "portable_source.scn": "bcdc329938f5fa0f3b6a33a1cdf82d77c9dda34a9580495a988e79ada0a6869f"
+      },
+      "construction_scripts": {
+        "modules/stations/petrovshchina/petrovshchina.gd": "8f70b8f1662dceaeefe0faced968508b0a23f21057a29437c38c8bce53dffbf6",
+        "modules/stations/petrovshchina/station_builder.gd": "e2b8acfbc7be04cfb36798439591e26a66edde9b8ca10b0bd82115aec4f301aa",
+        "modules/stations/petrovshchina/station_base.gd": "eb75e0de1abb757546fe3b38913cd4289ce0c830da62082afbdb58248e0c7707",
+        "modules/stations/petrovshchina/station_infrastructure.gd": "41e7fbf311d18ef166fa1b58bf4e1cccabd536c00666234fb1260218c418cfec"
+      }
+    },
+    "ploshchad_lenina": {
+      "source_commit": "57566e5788b17da31137f01190ac6af2e7455fd6",
+      "source_key": "9337f388c1d3925bebe41c589b1a15417cbb58e8e81c2136f997655a860cb231",
+      "files": {
+        "android.scn": "383ba4087869e808959fab4cb0624528fa51d4ca7ba6947380644a6c85729a88",
+        "portable.json": "1db611b4c71a082bf629cf74f6372c7fbe6769fb018778d4e4fae6ed2e0f43bb",
+        "portable_source.scn": "18fdb836e2acca7b236da46484f2d7b660d72565c32cf00c5b63302889fcb652"
+      },
+      "construction_scripts": {
+        "modules/stations/ploshchad_lenina/ploshchad_lenina.gd": "479758152c60b55d5ef294c280e89b6e8001d9262f19a87636aa05134e2ffde0",
+        "modules/stations/ploshchad_lenina/station_builder.gd": "fc5a9e7b1d45336ab6eab5e0adeb89e3a7fc45fe53346435cafbd56cee98611e",
+        "modules/stations/ploshchad_lenina/station_base.gd": "c24196ce2f170d0c735f49f1a106158e185025ff16da8b1d45928c8d0e05a50c"
+      }
+    }
+  }
+}
