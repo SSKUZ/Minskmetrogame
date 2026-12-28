@@ -10,6 +10,7 @@ var platform_height := 1.1805
 var platform_revision:=0
 var _platform_navigation: RefCounted
 var _platform_obstacles:=-1
+var _platform_nav_revision:=-1
 var _platform_door_count:=0
 var _platform_car_poses: Array[Transform3D]=[]
 var _places_by_car: Dictionary={}
@@ -68,7 +69,8 @@ func clear_door(car: Node3D,p: Vector3,margin: float) -> bool:
 
 func select_platform(area: Rect2, height: float, navigation: RefCounted=null) -> int:
     var obstacle_count: int=navigation.obstacles.size() if navigation!=null else 0
-    if area==platform_area and is_equal_approx(height,platform_height) and navigation==_platform_navigation and obstacle_count==_platform_obstacles and _same_car_poses():
+    var nav_revision: int=navigation.revision if navigation!=null else -1
+    if area==platform_area and is_equal_approx(height,platform_height) and navigation==_platform_navigation and obstacle_count==_platform_obstacles and nav_revision==_platform_nav_revision and _same_car_poses():
         platform_selected=_platform_door_count>0
         return _platform_door_count
     _platform_navigation=navigation
@@ -86,6 +88,7 @@ func select_platform(area: Rect2, height: float, navigation: RefCounted=null) ->
         if d.available and navigation!=null:
             d.available=navigation.clear_segment(point,landing(d,0.80))
         if d.available: count+=1
+    _platform_nav_revision=navigation.revision if navigation!=null else -1
     _platform_door_count=count
     platform_selected=count>0
     return count

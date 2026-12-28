@@ -76,49 +76,15 @@ def wrap(path, name, key, *, asynchronous=False, units='0', extra='', before='')
 
 def placement():
     p = A+'route_passengers.gd'
-    change(p,'if nav.clear_segment(point,point): entry.placement_grid.append(point)',
-           'if nav.clear_segment(point,point): entry.placement_grid.append(point)\n                else: MetroTrace.reject(instance,signf(point.x-nav.platform_area.get_center().x),"grid_obstacle")')
-    change(p,'        candidates.sort_custom(','''        MetroTrace.reject(instance,edge,"side_filtered",entry.placement_grid.size()-candidates.size())
-        candidates.sort_custom(''')
-    change(p,'        var request: Dictionary={"person":weakref(person),"candidates":candidates,"cursor":0}', '''        MetroTrace.reject(instance,edge,"created")
-        if candidates.is_empty():
-            MetroTrace.reject(instance,edge,"no_candidates")
-            MetroTrace.reject(instance,edge,"no_retry_enqueued")
-        var request: Dictionary={"person":weakref(person),"candidates":candidates,"cursor":0}''')
-    change(p,'        if not area.has_point(Vector2(point.x,point.z)): continue','''        if not area.has_point(Vector2(point.x,point.z)):
-            MetroTrace.reject(station,float(person.get_meta("mini_platform_edge",0)),"outside_area")
-            continue''')
-    change(p,'        request.cursor=(int(request.cursor)+1)%candidates.size()', '''        request.cursor=(int(request.cursor)+1)%candidates.size()
-        if request.cursor==0: MetroTrace.reject(station,float(person.get_meta("mini_platform_edge",0)),"candidate_cycle")''')
-    change(p,'        if not body_clear(person,world): continue','''        if not body_clear(person,world):
-            MetroTrace.reject(station,float(person.get_meta("mini_platform_edge",0)),"capsule_blocked")
-            continue''')
-    change(p,'        if occupied: continue','''        if occupied:
-            MetroTrace.reject(station,float(person.get_meta("mini_platform_edge",0)),"other_passenger")
-            continue''')
-    change(p,'        person.show()\n        return true\n    return false','''        person.show()
-        MetroTrace.reject(station,float(person.get_meta("mini_platform_edge",0)),"placed")
-        if not person.is_visible_in_tree():
-            MetroTrace.reject(station,float(person.get_meta("mini_platform_edge",0)),"not_visible_at_placement")
-        return true
-    MetroTrace.reject(station,float(person.get_meta("mini_platform_edge",0)),"no_safe_space_this_slice")
-    return false''')
-    change(p,'    var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(ray)','''    var metro_ray_start: int = MetroTrace.begin()
-    var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(ray)
-    MetroTrace.end("physics.platform_ray",metro_ray_start,1)''')
-    change(p,'    if floor.is_empty() or floor.normal.y<.65 or absf(floor.position.y-world.y)>.12: return false',
-           '''    if floor.is_empty() or floor.normal.y<.65 or absf(floor.position.y-world.y)>.12:
-        if station!=null: MetroTrace.reject(station,0.0,"floor_missing_or_invalid")
-        return false
-    if station!=null and not (floor.collider is Node and station.is_ancestor_of(floor.collider)):
-        MetroTrace.reject(station,0.0,"floor_wrong_collider_owner")''')
-    change(p,'    var hits: Array=space.intersect_shape(query,1)','''    var metro_query_start: int = MetroTrace.begin()
+    change(p,'    var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(_floor_ray)',"""    var metro_ray_start: int = MetroTrace.begin()
+    var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(_floor_ray)
+    MetroTrace.end("physics.platform_ray",metro_ray_start,1)""")
+    change(p,'    var hits: Array=space.intersect_shape(query,1)',"""    var metro_query_start: int = MetroTrace.begin()
     var hits: Array=space.intersect_shape(query,1)
-    MetroTrace.end("physics.npc_capsule",metro_query_start,1)''')
-    change(p,'    for hit in space.intersect_shape(query,32):','''    metro_query_start = MetroTrace.begin()
-    var metro_expanded_hits := space.intersect_shape(query,32)
-    MetroTrace.end("physics.npc_capsule_expanded",metro_query_start,1)
-    for hit in metro_expanded_hits:''')
+    MetroTrace.end("physics.npc_capsule",metro_query_start,1)""")
+    change(p,'    var expanded: Array=space.intersect_shape(query,32)',"""    metro_query_start = MetroTrace.begin()
+    var expanded: Array=space.intersect_shape(query,32)
+    MetroTrace.end("physics.npc_capsule_expanded",metro_query_start,1)""")
 
 def train():
     path = A+'route_world.gd'
@@ -196,10 +162,10 @@ def hooks():
     at_start(L+'line_passengers.gd','record_alighter','MetroTrace.count("npc.alighted")')
     at_start(L+'line_passengers.gd','_deactivate_person','MetroTrace.count("npc.deactivation/"+str(person.state))')
     at_start(L+'line_passengers.gd','add_platform','MetroTrace.event("platform_population_requested",{"station":station.module_id,"expected":int(_line.layout.get("passengers_per_platform",platform_population))})')
-    change(P+'passenger_boarding.gd','                    active.space="train"','                    active.space="train"\n                    MetroTrace.count("npc.boarded")')
-    change(P+'passenger_navigation.gd','        for i in _obstacles_near(query):','''        var metro_obstacles: Array = _obstacles_near(query)
-        MetroTrace.count("navigation.segment.obstacle_candidates",metro_obstacles.size())
-        for i in metro_obstacles:''')
+    at_start(P+'passenger_boarding.gd','finish_boarding','MetroTrace.count("npc.boarded")')
+    change(P+'passenger_navigation.gd','    for i in _obstacles_near(query):',"""    var metro_obstacles: Array=_obstacles_near(query)
+    MetroTrace.count("navigation.segment.obstacle_candidates",metro_obstacles.size())
+    for i in metro_obstacles:""")
     at_start('scripts/v33_door_controller.gd','request_side','MetroTrace.event("door_open_request",{"side":side,"speed_mps":speed_mps,"validated":validated})')
     at_start('scripts/v33_door_controller.gd','request_close','if target_open: MetroTrace.event("door_close_request")')
     change(G+'walk_lite.gd','                _queue_door_collision(portal)',"""                MetroTrace.count("door.collision_requests")
@@ -237,12 +203,12 @@ def hooks():
         A+'route_streamer.gd': {'_load_station':'station.load','_prepare_service':'station.service','_dispose_station':'station.dispose'},
         A+'route_train.gd': {'_ready':'v106.ready_initial','_physics_process':'v106.physics_android','_update_camera':'v106.camera'},
         A+'route_gangways.gd': {'prepare':'gangways.prepare','_physics_process':'gangways.physics','transfer':'gangways.transfer'},
-        A+'route_passengers.gd': {'prepare_platform_people':'npc.prepare','_try_placement':'npc.placement','body_clear':'npc.body_clear'},
+        A+'route_passengers.gd': {'prepare_platform_people':'npc.prepare','_try_placement':'npc.placement','_placement_reason':'npc.placement_probe','body_clear':'npc.body_clear'},
         A+'route_npc_agent.gd': {'step':'npc.android_step'},
         G+'walk_lite.gd': {'prepare_region':'physics.prepare_region','prepare_train':'physics.prepare_train','update_doors':'physics.update_doors'},
         G+'automatic_service.gd': {'_physics_process':'automatic.physics','update_info':'automatic.informator'},
         G+'player_controller.gd': {'_physics_process':'player.physics','_step':'player.step'},
-        L+'line_passengers.gd': {'add_platform':'npc.add_platform','update_service':'npc.service','_finish_exchange_if_due':'npc.finish_exchange','_platform_clearance':'npc.clearance','remove_platform':'npc.remove_platform'},
+        L+'line_passengers.gd': {'add_platform':'npc.add_platform','update_service':'npc.service','_finish_exchange_if_due':'npc.finish_exchange','flow_position_clear':'npc.clearance','remove_platform':'npc.remove_platform'},
         L+'line_train.gd': {'_place_consist':'v106.pose_cars','_physics_process':'v106.physics_line'},
         L+'line_tunnel.gd': {'_process':'tunnel.update','sync_to_view':'tunnel.sync','approach_limit':'tunnel.guard','_prepare_pool':'tunnel.pool','_index_base':'tunnel.index'},
         'integration/unified_module_loader.gd': {'load_module':'loader.load','_load_resource':'loader.resource','release_module':'loader.release'},
@@ -264,8 +230,8 @@ def hooks():
                 suffix = 'if metro_result==0: MetroTrace.count("door.no_eligible_portal")'
             wrap(path,name,key,extra=suffix)
     wrap(P+'passenger_navigation.gd','route','navigation.route',units='obstacles.size()',
-         extra='MetroTrace.count("navigation.no_path" if metro_result.is_empty() else "navigation.paths_found")\nif metro_elapsed>1900: MetroTrace.alert("navigation_call_over_budget",{"us":metro_elapsed,"obstacle_table":obstacles.size(),"neighbors":people.size()},4000)')
-    wrap(P+'passenger_boarding.gd','update','npc.board_dispatch',units='_path_attempts if can_exchange else 0',
+         extra='MetroTrace.count("navigation."+route_resolution)\nif not route_deferred: MetroTrace.count("navigation.no_path" if metro_result.is_empty() else "navigation.paths_found")\nif metro_elapsed>1900: MetroTrace.alert("navigation_call_over_budget",{"us":metro_elapsed,"obstacle_table":obstacles.size(),"neighbors":people.size()},4000)')
+    wrap(P+'passenger_boarding.gd','update','npc.board_dispatch',units='_path_attempts',
          extra='if can_exchange and metro_elapsed>1900: MetroTrace.alert("boarding_dispatch_over_budget",{"us":metro_elapsed,"tasks":_path_attempts,"queued_groups":_pending.size()},4000)')
     for script in (ROOT/'modules/stations').glob('*/driver_mirrors.gd'):
         source = script.read_text()

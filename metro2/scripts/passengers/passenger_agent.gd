@@ -73,6 +73,7 @@ func _refine_materials() -> void:
                 pbr.roughness=maxf(pbr.roughness,.58)
 
 var _settled_clip: String=""
+var step_credit:=0.0
 
 func resting_pose() -> bool:
     return path.is_empty() and (state=="seated" or (space=="train" and state=="riding"))
@@ -114,6 +115,9 @@ func follow(points: Array[Vector3], next_state: String) -> void:
     state = next_state
     animation.play("Walk")
 
+func motion_clear(_point: Vector3) -> bool:
+    return true
+
 func step(dt: float,agents: Array,nearby: Array = []) -> bool:
     replan_delay=maxf(0,replan_delay-dt)
     if path.is_empty():return true
@@ -125,28 +129,31 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
     var desired_speed: float=minf(walk_speed,stopping_speed)*clampf(1.0-turn/1.65,.18,1.0)
     current_speed=move_toward(current_speed,desired_speed,dt*1.75)
     var amount:=minf(offset.length(),current_speed*dt)
-    var desired:=position+offset.normalized()*amount
+    var desired:=goal if offset.length()-amount<.015 else position+offset.normalized()*amount
     var blocker: Node3D
     var frame:=get_parent() as Node3D
     var inverse:=frame.global_transform.affine_inverse()
-    var candidates: Array=nearby if not nearby.is_empty() else agents
+    if not is_instance_valid(passenger_manager) and frame.has_method("take_walking_replan"): passenger_manager=frame
+    var candidates: Array=nearby if is_instance_valid(passenger_manager) or not nearby.is_empty() else agents
+    var start:=Vector2(position.x,position.z)
+    var finish:=Vector2(desired.x,desired.z)
     for other in candidates:
         if other==self:continue
         var other_point: Vector3=inverse*other.global_position
         if absf(other_point.y-position.y)>1.25: continue
         var center:=Vector2(other_point.x,other_point.z)
-        var start:=Vector2(position.x,position.z)
-        var finish:=Vector2(desired.x,desired.z)
         var clearance: float=radius+other.radius+0.025
         # Swept separation protects bodies even at a low animation rate.
         if start.distance_to(center)<clearance and (finish-start).dot(start-center)>0:continue
         if navigation.distance_to_segment(center,start,finish)<clearance:
             blocker=other;break
     var static_blocked := false
-    if not is_instance_valid(passenger_manager) and frame.has_method("take_walking_replan"): passenger_manager=frame
     if space=="platform" and navigation!=null and navigation.platform.has_point(Vector2(position.x,position.z)) and navigation.platform.has_point(Vector2(desired.x,desired.z)):
         static_blocked=not navigation.clear_segment(position,desired)
-    if is_instance_valid(blocker) or static_blocked:
+    var physical_blocked:=false
+    if not is_instance_valid(blocker) and not static_blocked and desired!=position:
+        physical_blocked=not motion_clear(frame.to_global(desired))
+    if is_instance_valid(blocker) or static_blocked or physical_blocked:
         blocked_for+=dt
         current_speed=move_toward(current_speed,0.0,dt*2.6)
         animation.play("Walk" if current_speed>.08 else "Idle")
@@ -165,7 +172,17 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
                     if absf(other_point.y-position.y)>1.25: continue
                     people.append({"position":other_point,"clearance":radius+other.radius+0.07})
                 var region: Rect2=navigation.platform if space=="platform" else aisle
-                var replacement: Array[Vector3]=navigation.route(position,waypoint,people,region,space=="platform")
+                var deadline: int=passenger_manager.route_deadline() if is_instance_valid(passenger_manager) else 0
+                var replacement: Array[Vector3]=navigation.route(position,waypoint,people,region,space=="platform",deadline)
+                if physical_blocked and (replacement.is_empty() or (replacement.size()==1 and replacement[0]==waypoint)):
+                    replacement.clear()
+                    for side in [-1.0,1.0]:
+                        var around: Vector3=position+Vector3.UP.cross(offset.normalized())*(.55*side)
+                        if not region.has_point(Vector2(around.x,around.z)): continue
+                        if not navigation.clear_segment(position,around,people,space=="platform"): continue
+                        if motion_clear(frame.to_global(around)):
+                            replacement.append(around)
+                            break
                 if not replacement.is_empty():detour=replacement
                 replan_delay=0.7+float(id%3)*0.12
         return false
@@ -186,7 +203,7 @@ func idle(dt: float, speed: float, acceleration: float) -> void:
     clock += dt
     if space=="platform" and path.is_empty() and state in ["waiting","waitingNextTrain"] and has_meta("platform_heading"):
         rotation.y=rotate_toward(rotation.y,float(get_meta("platform_heading")),dt*.7)
-    if space=="train" and get_parent() is Node3D: car=get_parent() as Node3D
+    if space=="train" and not is_instance_valid(car): car=get_parent() as Node3D
     if not resting_pose(): animation.balance(dt,clock,speed,acceleration,false,false)
     if state == "waiting" or state == "queued":
         current_speed=move_toward(current_speed,0.0,dt*2.2)

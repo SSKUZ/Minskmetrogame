@@ -324,18 +324,17 @@ func _read_crowd() -> Dictionary:
         data.active += int(person.can_process())
         data.pending += int(person.has_meta("platform_placement_pending"))
         data.states[person.state] = int(data.states.get(person.state,0))+1
+    var population:= {}
     for index in crowd._platforms:
-        var info: Dictionary = crowd._platforms[index]
-        var id: String = str(world.stations[index].module_id)
-        var waiting: int = info.get("placement_requests",[]).size()
+        var id: String=str(world.stations[index].module_id)
+        var status: Dictionary=crowd.platform_population_status(index)
         var visible := 0
-        var pending := 0
         for key in [id+"/-1",id+"/1"]:
-            if rows.has(key):
-                visible += int(rows[key].visible)
-                pending += int(rows[key].pending)
-        if info.ready and (pending>0 and visible==0 or waiting>0):
-            alert("npc_placement_degraded/"+id,{"visible":visible,"pending":pending,"requests":waiting,"grid":info.get("placement_grid",[]).size()},15000)
+            if rows.has(key): visible+=int(rows[key].visible)
+        status["visible_now"]=visible
+        population[id]=status
+        if status.state in ["partial","failed"]:
+            alert("npc_placement_degraded/"+id,status,15000)
     var doors := []
     for door in crowd.layout.doors:
         if door.enter.is_empty() and door.exit.is_empty() and door.active==null: continue
@@ -353,7 +352,9 @@ func _read_crowd() -> Dictionary:
             if is_instance_valid(actor): officers.append({"station":actor.get("station_id"),"visible":actor.is_visible_in_tree(),"position":str(actor.global_position)})
     if not queues.is_empty() and Time.get_ticks_usec()-_state_since>25000000:
         alert("exchange_wait",{"queues":queues},16000)
-    return {"by_station_side_and_car":rows,"queues":queues,"officers":officers,"assignments":crowd.boarding._pending.size(),"exchange":crowd.exchange_enabled}
+    return {"by_station_side_and_car":rows,"queues":queues,"officers":officers,
+        "assignments":crowd.boarding._pending_members.size(),"exchange":crowd.exchange_enabled,
+        "population":population,"work":crowd.take_work_stats(),"exchange_work":crowd.boarding.exchange_stats.duplicate()}
 
 func watch_module(id: String, root: Node) -> void:
     if is_instance_valid(root):

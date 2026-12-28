@@ -21,6 +21,7 @@ var _train_geometry_started: bool = false
 var _train_geometry_ready: bool = false
 var _warning_route_car: int = -1
 var _warning_arrival: float = 0.0
+var _route_retry_at:=0
 
 func configure(owner_manager: Node3D) -> void:
     manager = owner_manager
@@ -172,6 +173,7 @@ func present(data: Dictionary) -> bool:
         _nodes.clear()
         _pause = 0
         _replan = 0
+        _route_retry_at=0
         _warning_route_car = -1
         _warning_arrival = 0
     _command = data.duplicate(true)
@@ -202,11 +204,11 @@ func evidence() -> Dictionary:
 
 func update(delta: float) -> void:
     var dt: float = minf(delta,.08)
+    var camera: Camera3D=manager.get_viewport().get_camera_3d()
     for id in terminals:
         var entry: Dictionary = terminals[id]
         var actor = entry.actor
         if not is_instance_valid(actor): continue
-        var camera: Camera3D = manager.get_viewport().get_camera_3d()
         if (id != _active_station or _command.is_empty()) and camera != null and camera.global_position.distance_to(actor.global_position)>180 and not bool(entry.returning): continue
         if id != _active_station or _command.is_empty() or str(_command.get("stage","waiting")) == "waiting":
             _wait_or_return(entry,dt)
@@ -230,9 +232,13 @@ func update(delta: float) -> void:
             if stage == "approach_player":
                 _approach_player(entry,dt)
             else:
-                if _nodes.is_empty():
+                var now:=Time.get_ticks_msec()
+                if _nodes.is_empty() and now>=_route_retry_at:
+                    var started: int=manager.begin_work()
                     entry.routes.people = _people(actor)
                     _nodes = entry.routes.resume_nodes(stage,int(_command.get("car",0)),actor.global_position)
+                    manager.end_work(started)
+                    if _nodes.is_empty(): _route_retry_at=now+350
                 if not _nodes.is_empty() and _advance(entry,dt): _done = _token
         else:
             actor.velocity_mps = 0
@@ -260,9 +266,11 @@ func _advance(entry: Dictionary, dt: float) -> bool:
         var reached: bool = actor.move_towards(position,dt,_people(actor))
         if not reached:
             _replan -= dt
-            if actor.blocked and _replan <= 0 and not bool(node.get("crossing",false)):
+            if actor.blocked and _replan <= 0 and not bool(node.get("crossing",false)) and manager.work_available():
                 _replan = .7
+                var started: int=manager.begin_work()
                 _detour(entry,position)
+                manager.end_work(started)
             return false
     else: actor.velocity_mps = move_toward(actor.velocity_mps,0,dt*2.8)
     # Inspection glances, door orientation, and signal lifting are real poses.
@@ -300,7 +308,7 @@ func _detour(entry: Dictionary, goal: Vector3) -> void:
     _nodes = replacement
 
 func _people(actor: Node3D) -> Array:
-    var result: Array = manager.agents.filter(func(other):return is_instance_valid(other) and other!=actor)
+    var result: Array=manager.people_near(actor.global_position,6.0)
     for other in actors():
         if other != actor: result.append(other)
     return result
@@ -363,10 +371,12 @@ func _wait_or_return(entry: Dictionary, dt: float) -> void:
         actor.set_duty_state("LOWER_SIGNAL" if actor.signal_blend > .01 else "RETURN_TO_WAITING")
         if actor.signal_blend <= .01:
             entry.return_replan = float(entry.return_replan)-dt
-            if entry.return_path.is_empty() or (actor.blocked and float(entry.return_replan)<=0):
+            if float(entry.return_replan)<=0 and (entry.return_path.is_empty() or actor.blocked) and manager.work_available():
+                var started: int=manager.begin_work()
                 entry.routes.people = _people(actor)
                 entry.return_path = entry.routes.platform_route(actor.global_position,entry.waiting)
                 entry.return_replan = .7
+                manager.end_work(started)
             if not entry.return_path.is_empty():
                 if actor.move_towards(entry.return_path[0],dt,_people(actor)): entry.return_path.pop_front()
             if actor.global_position.distance_to(entry.waiting)<.04 and entry.return_path.is_empty():

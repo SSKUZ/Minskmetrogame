@@ -8,6 +8,7 @@ var _active_visit := ""
 var _active_station := -1
 var _travel_direction := 1
 var _simulation: Array=[]
+var _platform_cohorts: Dictionary={}
 var _activity_clock := 0.0
 var _spaces: Dictionary = {}
 var _was_stopped := false
@@ -52,6 +53,7 @@ func configure_passenger_flow() -> void:
     platform_waiting.manager=self
     boarding.passengers_per_car=car_population
     boarding.queue_places_per_door=boarding_queue_places
+    if is_instance_valid(layout.controller): layout.controller.npc_hold_side=hold_npc_door_side
 
 # Dormant platforms retain only portable scalar passenger descriptors, not Nodes.
 var _platform_states: Dictionary = {}
@@ -68,8 +70,11 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
     var nav: RefCounted=shared_platform_navigation(index)
     var has_shared_navigation: bool=nav!=null
     if not has_shared_navigation: nav=Navigation.new()
+    var count: int=maxi(0,int(_line.layout.get("passengers_per_platform",platform_population)))
     _platforms[index]={"navigation":nav,"ready":false,"navigation_ready":false,"token":token,
-        "deadline":Time.get_ticks_msec()+180000}
+        "deadline":Time.get_ticks_msec()+180000,"placement_expected":count,"placement_done":0,
+        "placement_failed":0,"placement_sides":{},"placement_target_sides":{},"placement_failed_sides":{},
+        "placement_reasons":{},"placement_wait_max_ms":0}
     var prepared: Dictionary=instance.get_meta("metro_platform_navigation",{})
     if has_shared_navigation:
         pass # Android has already verified the scene and transformed its floor data.
@@ -118,7 +123,6 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             agents.append(person)
             people.append(person)
         _platform_states.erase(index)
-    var count: int=maxi(0,int(_line.layout.get("passengers_per_platform",platform_population)))
     var boarders: int=clampi(int(_line.layout.get("boarding_per_platform",platform_boarders)),0,count)
     if people.size()<count:
         var spawn_nav=Navigation.new()
@@ -154,9 +158,14 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             person.position.x=nav.platform.get_center().x+edge*width
             person.position=nav.free_point(person.position)
         person.set_meta("mini_platform_edge",edge if edge!=0.0 else 1.0)
+    var entry: Dictionary=_platforms[index]
+    entry.placement_expected=people.size()
+    for person in people:
+        var edge: int=int(person.get_meta("mini_platform_edge",1))
+        entry.placement_target_sides[edge]=int(entry.placement_target_sides.get(edge,0))+1
     spawner.finish_groups(people)
     if not await prepare_platform_people(index,instance,people,budget): return
-    if not _platforms.has(index) or int(_platforms[index].token)!=token: return
+    if not _platforms.has(index) or int(_platforms[index].token)!=token or not is_instance_valid(instance): return
     platform_waiting.register(index,instance,[],terminal_side)
     _platforms[index].exit_points=_station_exit_points(instance,nav) if terminal_direction(index)!=0 else []
     spawner.cache.clear()
@@ -167,14 +176,18 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
 func shared_platform_navigation(_index: int) -> RefCounted:
     return null
 
-func prepare_platform_people(_index: int,_instance: Node3D,people: Array,_budget: RefCounted) -> bool:
+func prepare_platform_people(index: int,_instance: Node3D,people: Array,_budget: RefCounted) -> bool:
+    var entry: Dictionary=_platforms[index]
     for person in people:
         person.remove_meta("platform_placement_pending")
         person.show()
+        entry.placement_done+=1
+        var edge: int=int(person.get_meta("mini_platform_edge",1))
+        entry.placement_sides[edge]=int(entry.placement_sides.get(edge,0))+1
     return true
 
 func platform_error(index: int) -> String:
-    if _platforms.has(index) and not bool(_platforms[index].get("navigation_ready",false)) and Time.get_ticks_msec()>=int(_platforms[index].get("deadline",0)):
+    if _platforms.has(index) and not bool(_platforms[index].get("ready",false)) and Time.get_ticks_msec()>=int(_platforms[index].get("deadline",0)):
         return "Не завершена регистрация навигации платформы: "+str(_line.stations[index].module_id)
     return str(_platform_errors.get(index,""))
 
@@ -197,7 +210,31 @@ func platform_spawn_ready(index: int) -> bool:
     return not region.is_empty() and bool(region.get("ready",false))
 
 func platform_ready(index: int) -> bool:
+    # Rail/platform service readiness is independent of population failures.
     return _platforms.has(index) and bool(_platforms[index].get("ready",false)) and is_instance_valid(_line.station_instance(index))
+
+func platform_population_ready(index: int) -> bool:
+    return platform_population_status(index).get("state")=="complete"
+
+func platform_population_status(index: int) -> Dictionary:
+    var entry: Dictionary=_platforms.get(index,{})
+    if entry.is_empty(): return {"state":"unrequested"}
+    var requested: int=entry.placement_expected
+    var placed: int=entry.placement_done
+    var pending: int=entry.get("placement_requests",[]).size()
+    var state: String="pending"
+    if bool(entry.ready):
+        if pending>0: state="placing"
+        elif placed==requested: state="complete"
+        elif placed>0: state="partial"
+        else: state="failed"
+    return {"state":state,"service_ready":entry.ready,"requested":requested,"placed":placed,
+        "pending":pending,"failed":entry.placement_failed,"target_by_side":entry.placement_target_sides,
+        "placed_by_side":entry.placement_sides,"failed_by_side":entry.placement_failed_sides,
+        "reasons_by_side":entry.placement_reasons,"max_wait_ms":entry.placement_wait_max_ms}
+
+func bench_changed(_person: Node3D) -> void:
+    pass
 
 func terminal_direction(index: int) -> int:
     if index<0 or index>=_line.stations.size(): return 0
@@ -220,13 +257,13 @@ func can_board_at(person: Node3D,index: int,edge: float) -> bool:
     return person.space=="platform" and not person.has_meta("platform_placement_pending") and person.wants_board and int(person.get_meta("origin_station",-1))==index and float(person.get_meta("mini_platform_edge",edge))==edge and int(person.get_meta("alighted_call",-1))!=_visit_serial
 
 func boarding_window_at(index: int) -> bool:
-    return _active_station==index and _was_stopped and not _dispatch_closing and exchange_enabled
+    return _active_station==index and _was_stopped and not _dispatch_closing and (exchange_enabled or boarding.preparing)
 
 func complete() -> bool:
     return not departure_exchange_pending() and doors_clear()
 
 func can_unload_platform(index: int) -> bool:
-    if _platforms.has(index) and not bool(_platforms[index].get("ready",true)): return false
+    if _platforms.has(index) and not bool(_platforms[index].get("ready",true)) and platform_error(index).is_empty(): return false
     if index!=_active_station: return true
     if not doors_clear(): return false
     for door in layout.doors:
@@ -238,6 +275,7 @@ func can_unload_platform(index: int) -> bool:
 func remove_platform(index: int) -> void:
     if not _platforms.has(index) or not can_unload_platform(index): return
     platform_waiting.release(index)
+    boarding.release_platform(index)
     var old_navigation: RefCounted=_platforms[index].navigation
     var saved: Array=[]
     for person in agents.duplicate():
@@ -286,6 +324,7 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
     acceleration=change
     if absf(velocity)>=.05:
         exchange_enabled=false
+        boarding.preparing=false
         if _was_stopped:
             if _exchange_side!=0 and not _dispatch_closing: close_boarding_window(0.0)
             boarding.cancel_waiters()
@@ -301,11 +340,12 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
         _reset_exchange_window()
     _travel_direction=direction
     _was_stopped=true
-    if _exchange_side!=0 and not _dispatch_closing and not bool(_game.door_system.side_targets[_exchange_side]):
+    if _exchange_side!=0 and boarding.opened and not _dispatch_closing and not bool(_game.door_system.side_targets[_exchange_side]):
         # A manual close request is already in progress. Resolve real NPC
         # conflicts now so the controller never reopens a door for an NPC.
         close_boarding_window(0.0)
     if _dispatch_closing:
+        exchange_enabled=_finishing and layout.doors.any(func(d):return layout.usable(d))
         if _finishing: _finish_exchange_if_due()
         return
     if Time.get_ticks_msec()>=_next_probe or not is_finite(_probe_z) or absf(float(_game.distance)-_probe_z)>0.02:
@@ -318,13 +358,17 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
             if not candidates.has(int(key)): candidates.append(int(key))
         for candidate in candidates:
             if not platform_ready(candidate): continue
+            var nav_bounds: Rect2=_platforms[candidate].navigation.platform_area
+            if _probe_z+_game._train_bounds.end.z<nav_bounds.position.y-2.0 or _probe_z+_game._train_bounds.position.z>nav_bounds.end.y+2.0: continue
             var nav: RefCounted=_platforms[candidate].navigation
             if layout.select_platform(nav.platform_area,nav.height,nav)>0:
                 _probe_index=candidate
                 break
     var index: int=_probe_index if platform_ready(_probe_index) else -1
     exchange_enabled=index>=0 and layout.doors.any(func(d):return layout.usable(d))
-    if not exchange_enabled: return
+    if index<0:
+        boarding.preparing=false
+        return
     var visit := "%d:%d:%d" % [index,_travel_direction,_visit_serial]
     if visit!=_active_visit:
         boarding.cancel_waiters()
@@ -339,15 +383,17 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
         _terminal_arrival=terminal_direction(index)==_travel_direction
         _exchange_edge=signf(float(_game.track_x)-navigation.platform_area.get_center().x)
         for door in layout.doors:
-            if layout.usable(door):
+            if layout.usable(door,false):
                 _exchange_side=int(door.side)
                 break
         if int(_station_calls.get(index,-1))!=_visit_serial:
             if _station_calls.has(index):
-                for person in agents:
-                    if person.space=="platform" and int(person.get_meta("origin_station",-1))==index and not bool(person.get_meta("terminal_alighter",false)):
+                for person in platform_people(index):
+                    if person.space=="platform" and not bool(person.get_meta("terminal_alighter",false)):
                         person.wants_board=int(person.get_meta("alighted_call",-1))!=_visit_serial
             _station_calls[index]=_visit_serial
+    boarding.preparing=not exchange_enabled and not _terminal_arrival
+    if exchange_enabled and not boarding.exchange_active: _next_assignment=0
     if Time.get_ticks_msec()<_next_assignment: return
     _next_assignment=Time.get_ticks_msec()+450
     var alighters: Array=[]
@@ -355,8 +401,9 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
     var next: int=index+_travel_direction
     var takes_passengers: bool=not _terminal_arrival and next>=0 and next<_line.stations.size()
     if takes_passengers: platform_waiting.before_exchange(index,_exchange_edge)
-    for person in agents:
-        if person.space=="train":
+    for person in _train_indexed.values():
+        if not is_instance_valid(person): continue
+        if person.space=="train" and exchange_enabled:
             person.navigation=navigation
             if str(person.get_meta("boarded_visit",""))==_active_visit: continue
             var target: int=int(person.get_meta("travel_destination",index))
@@ -368,7 +415,8 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
             if _terminal_arrival or target<0 or (index-target)*_travel_direction>=0:
                 person.set_meta("travel_destination",index)
                 alighters.append(person)
-        elif takes_passengers and can_board_at(person,index,_exchange_edge) and person.state in ["waiting","waitingNextTrain"]:
+    for person in platform_people(index):
+        if takes_passengers and can_board_at(person,index,_exchange_edge) and person.state in ["waiting","waitingNextTrain"]:
             person.navigation=navigation
             person.set_meta("travel_destination",_destination(person,index))
             person.set_meta("destination_direction",_travel_direction)
@@ -379,12 +427,24 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
 func _destination(person: Node3D,index: int) -> int:
     return clampi(index+_travel_direction*(1+posmod(person.id+_visit_serial,4)),0,_line.stations.size()-1)
 
+func hold_npc_door_side(side: int) -> bool:
+    if side!=_exchange_side or not _was_stopped: return false
+    return not doors_clear()
+
 func guard_doors(_doors: Node) -> void:
     # Player and technical interlocks are evaluated independently by the host.
     pass
 
 func doors_clear() -> bool:
-    return not agents.any(func(person):return not occupied_door(person).is_empty())
+    return doorway_occupant().is_empty()
+
+func doorway_occupant() -> Dictionary:
+    if _exchange_side==0: return {}
+    for door in layout.doors:
+        if int(door.side)!=_exchange_side or not layout.usable(door,false): continue
+        for person in people_near(door.marker.global_position,1.3,1.1):
+            if occupied_door(person)==door: return {"door":door,"person":person}
+    return {}
 
 func occupied_door(person: Node3D) -> Dictionary:
     if _exchange_side==0 or not is_instance_valid(person) or person.has_meta("platform_placement_pending"): return {}
@@ -417,32 +477,46 @@ func _door_at(point: Vector3,radius: float,doors: Array) -> Dictionary:
 func simulation_agents() -> Array:
     return _simulation
 
+func platform_people(index: int) -> Array:
+    return _platform_cohorts.get(index,[])
+
 func _refresh_activity() -> void:
     _simulation.clear()
+    _platform_cohorts.clear()
     var viewer: Camera3D=get_viewport().get_camera_3d()
     var camera_z: float=viewer.global_position.z if is_instance_valid(viewer) else _game.camera.global_position.z
     var train_z: float=float(_game.distance)
     for person in agents:
         if person.has_meta("platform_placement_pending"): continue
-        var active: bool=person.space=="train" or person.state in ["boarding","alighting","returning"]
-        if not active:
+        var active: bool=person.space=="train" or not person.path.is_empty() or person.state in ["boarding","alighting","returning","sittingDown","aligningSeat","benchStanding"]
+        if person.space=="platform":
             var index: int=int(person.get_meta("origin_station",-1))
             if index>=0 and index<_line.stations.size():
+                if not _platform_cohorts.has(index): _platform_cohorts[index]=[]
+                _platform_cohorts[index].append(person)
                 var stop: float=float(_line.stations[index].stop_z)
                 active=active or absf(train_z-stop)<340.0 or absf(camera_z-stop)<340.0
         var mode: int=Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
         if person.process_mode!=mode: person.process_mode=mode
         if active: _simulation.append(person)
+    _sync_index(agents)
+
+func prepare_spatial_index(_active: Array) -> void:
+    # Platform residents remain in place between their own walking steps.
+    # Riders inherit a changing world transform even when they are seated.
+    for person in _train_indexed.values():
+        if is_instance_valid(person) and not person.is_queued_for_deletion():
+            index_person(person)
 
 func _physics_process(delta: float) -> void:
     _activity_clock-=delta
     if _activity_clock<=0.0:
         _activity_clock=0.2
         _refresh_activity()
-    platform_waiting.update(delta)
     super._physics_process(delta)
-    _update_terminal_exits()
-    _finish_stalled_settling()
+    if work_available(): _update_terminal_exits()
+    if work_available(): _finish_stalled_settling()
+    platform_waiting.update(delta)
     for person in _simulation:
         var old: String=str(_spaces.get(person.id,"platform"))
         if old==str(person.space): continue
@@ -469,6 +543,7 @@ func retire_virtual_service() -> void:
         person.queue_free()
     boarding.exchange_active=false
     boarding.opened=false
+    boarding.preparing=false
     _active_visit=""
     _active_station=-1
     _exchange_side=0
@@ -480,6 +555,7 @@ func close_boarding_window(grace: float=-1.0) -> void:
     if _exchange_side==0: return
     if not _dispatch_closing:
         _dispatch_closing=true
+        boarding.preparing=false
         boarding.stop_boarding()
         if grace<0.0:
             var dispatch: Dictionary=_line.gameplay.rules.dispatch
@@ -494,8 +570,8 @@ func departure_exchange_pending() -> bool:
     return _finishing or (_terminal_arrival and _exchange_side!=0 and _has_alighters())
 
 func _has_alighters() -> bool:
-    for person in agents:
-        if person.space=="train" and (_terminal_arrival or int(person.get_meta("travel_destination",-1))==_active_station):
+    for person in _train_indexed.values():
+        if is_instance_valid(person) and person.space=="train" and (_terminal_arrival or int(person.get_meta("travel_destination",-1))==_active_station):
             if str(person.get_meta("boarded_visit",""))!=_active_visit or _terminal_arrival: return true
     return false
 
@@ -507,117 +583,79 @@ func _finish_exchange_if_due() -> void:
     if clock<_finish_at:
         if _has_alighters(): return
         if layout.doors.any(func(d):return d.active!=null) or not doors_clear(): return
-    for person in agents.duplicate():
-        var door: Dictionary=occupied_door(person)
-        var pending: Dictionary=layout.door(person.door_id)
-        var should_exit: bool=person.space=="train" and (_terminal_arrival or (person.state in ["alighting","exitQueued","standingUp"] and not pending.is_empty()))
-        if should_exit:
-            if not door.is_empty(): pending=door
-            if pending.is_empty(): pending=boarding._exit_door(person)
-            if pending.is_empty():
-                for candidate in layout.doors:
-                    if candidate.car==person.car and int(candidate.side)==_exchange_side and layout.usable(candidate,false):
-                        pending=candidate
-                        break
-            if _terminal_arrival or not pending.is_empty():
-                _move_to_platform(person,pending,true)
-                return
-        elif person.state=="boarding" or not door.is_empty() or (person.state=="leaving" and person.path.is_empty() and not pending.is_empty()):
-            if door.is_empty(): door=pending
-            var inside: bool=person.space=="train"
-            if person.state=="boarding" and not door.is_empty():
-                inside=(person.global_position-door.marker.global_position).dot(layout.outward(door))<-.20
-            if inside:
-                if not _move_to_car_place(person,door): _deactivate_person(person)
+    for door in layout.doors:
+        var person: Node3D=door.active
+        if not is_instance_valid(person): continue
+        var across: float=(person.global_position-door.marker.global_position).dot(layout.outward(door))
+        if person.state in ["boarding","returning"] and not layout.usable(door) and occupied_door(person).is_empty():
+            if across<-.20: boarding.finish_boarding(person,door,_simulation)
             else:
-                _move_to_platform(person,door,person.state=="leaving")
+                boarding.remove_from_door(person,door)
+                person.car=null
+                person.state="waitingNextTrain"
+                person.animation.play("Idle")
+                boarding.exchange_stats["cancelled"]+=1
             return
+        if person.state=="boarding":
+            if across>=-.20: boarding.return_to_platform(person,door)
+            boarding.exchange_stats["finish_reason"]="boarder_clearing_door"
+            return
+        if person.state=="returning":
+            boarding.exchange_stats["finish_reason"]="boarder_returning"
+            return
+        if person.state=="alighting":
+            if not layout.usable(door) and across>float(person.radius)+.25 and occupied_door(person).is_empty():
+                boarding.finish_alighting(person,door,_simulation,false)
+                return
+            if across>=-.30 or not occupied_door(person).is_empty():
+                boarding.exchange_stats["finish_reason"]="alighter_clearing_door"
+                return
+    if _terminal_arrival and _has_alighters():
+        boarding.exchange_stats["finish_reason"]="terminal_alighters_pending"
+        return
+    var blocked:=doorway_occupant()
+    if not blocked.is_empty():
+        boarding.exchange_stats["finish_reason"]="npc_in_doorway"
+        _clear_idle_occupant(blocked.person,blocked.door)
+        return
+    # Incomplete alighters still fully inside the car retain their places.
+    # No normal close path reparents or teleports somebody across the sill.
+    for door in layout.doors:
+        if door.exit.is_empty(): continue
+        var person: Node3D=door.exit[0]
+        if not is_instance_valid(person):
+            door.exit.pop_front()
+            return
+        if person.state=="standingUp": return
+        boarding.remove_from_door(person,door,false)
+        boarding.settle(person,door,_simulation)
+        boarding.exchange_stats["cancelled"]+=1
+        return
     exchange_enabled=false
     boarding.exchange_active=false
     _finishing=false
+    boarding.exchange_stats["finish_reason"]="clear"
 
-func _move_to_car_place(person: Node3D,door: Dictionary) -> bool:
-    var car: Node3D=person.car
-    if not is_instance_valid(car): return false
-    var active_door: Dictionary=layout.door(person.door_id)
-    var previous: Dictionary=person.slot
-    var candidates: Array=[]
-    if not previous.is_empty() and layout.space_for(previous,previous): candidates.append(previous)
-    for place in layout.places:
-        if place.car==car and not place.used and layout.space_for(place,previous): candidates.append(place)
-    var local: Vector3=car.to_local(person.global_position)
-    candidates.sort_custom(func(a,b):return local.distance_squared_to(a.position)<local.distance_squared_to(b.position))
-    for place in candidates:
-        person.slot=place
-        var target: Vector3=car.to_global(place.position)
-        if not flow_position_clear(person,target): continue
-        if previous!=place: layout.release(previous)
-        place.used=true
-        boarding.remove_from_door(person,active_door if not active_door.is_empty() else door,false)
-        if person.get_parent()!=car: person.reparent(car,true)
-        person.position=place.position
-        person.rotation.y=float(place.heading)
-        person.space="train"
-        person.aisle=layout.aisle_bounds(car)
-        person.state="seated" if place.seated else "riding"
-        person.animation.play("Sit idle (chair)" if place.seated else "Idle")
-        return true
-    person.slot=previous
-    return false
+func _clear_idle_occupant(person: Node3D,door: Dictionary) -> void:
+    if not person.path.is_empty() or clock<float(person.get_meta("door_yield_at",0.0)): return
+    if person.state not in ["waiting","waitingNextTrain","riding","leaving"]: return
+    person.set_meta("door_yield_at",clock+.35)
+    var frame:=person.get_parent() as Node3D
+    var on_platform: bool=person.space=="platform"
+    var world: Vector3=layout.landing(door,1.85) if on_platform else door.car.to_global(Vector3(float(door.side)*.35,door.marker.position.y,door.marker.position.z))
+    var target:=frame.to_local(world)
+    if on_platform and not person.navigation.platform.has_point(Vector2(target.x,target.z)): return
+    if not person.navigation.clear_segment(person.position,target,[],on_platform) or not flow_position_clear(person,world): return
+    person.set_meta("clearing_door",true)
+    person.follow([target],"leaving" if on_platform else "clearingCarDoor")
 
-func _move_to_platform(person: Node3D,door: Dictionary,as_alighter: bool) -> void:
-    var pending: Dictionary=layout.door(person.door_id)
-    platform_waiting.release_seat(person)
-    var safe: Vector3=_platform_clearance(person,door)
-    boarding.remove_from_door(person,pending if not pending.is_empty() else door)
-    if not safe.is_finite():
-        _deactivate_person(person)
-        return
-    if person.get_parent()!=self: person.reparent(self,true)
-    person.position=safe
-    person.navigation=navigation
-    person.car=null
-    person.space="platform"
-    person.wants_board=false
-    person.state="waitingNextTrain"
-    person.set_meta("alighted_call",_visit_serial)
-    if as_alighter: record_alighter(person)
-    person.animation.play("Idle")
-
-func _platform_clearance(person: Node3D,door: Dictionary) -> Vector3:
-    if _active_station<0 or not platform_ready(_active_station): return Vector3(INF,INF,INF)
-    var nav: RefCounted=_platforms[_active_station].navigation
-    var area: Rect2=nav.platform.grow(-float(person.radius)-.09)
-    if not area.has_area(): return Vector3(INF,INF,INF)
-    var preferred: Vector3=to_local(person.global_position)
-    if not door.is_empty(): preferred=to_local(layout.landing(door,2.1))
-    preferred=Vector3(clampf(preferred.x,area.position.x,area.end.x),nav.height,clampf(preferred.z,area.position.y,area.end.y))
-    var candidates: Array[Vector3]=[preferred]
-    for step in range(1,10):
-        for heading in range(12):
-            var angle: float=float(heading)*TAU/12.0
-            candidates.append(preferred+Vector3(cos(angle),0,sin(angle))*float(step)*.42)
-    var farther: Array[Vector3]=[]
-    for z in range(1,8):
-        for x in range(1,5):
-            farther.append(Vector3(lerpf(area.position.x,area.end.x,float(x)/5.0),nav.height,lerpf(area.position.y,area.end.y,float(z)/8.0)))
-    farther.sort_custom(func(a,b):return preferred.distance_squared_to(a)<preferred.distance_squared_to(b))
-    candidates.append_array(farther)
-    for point in candidates:
-        if not area.has_point(Vector2(point.x,point.z)) or not nav.clear_segment(point,point): continue
-        var world: Vector3=to_global(point)
-        if not door.is_empty() and (world-door.marker.global_position).dot(layout.outward(door))<1.6: continue
-        var near_door: bool=layout.doors.any(func(d):
-            if int(d.side)!=_exchange_side or not layout.usable(d,false): return false
-            var offset: Vector3=world-d.marker.global_position
-            return offset.dot(layout.outward(d))<1.85 and absf(offset.dot(d.car.global_basis.z.normalized()))<1.0)
-        if near_door or not flow_position_clear(person,world) or not flow_platform_floor(world): continue
-        return point
-    return Vector3(INF,INF,INF)
+func exchange_block_reason() -> String:
+    if not _finishing and doors_clear(): return ""
+    return str(boarding.exchange_stats.get("finish_reason","npc_in_doorway"))
 
 func flow_position_clear(person: Node3D,world: Vector3) -> bool:
-    for other in _simulation:
-        if other==person or not is_instance_valid(other): continue
+    for other in people_near(world,1.1):
+        if other==person: continue
         var offset: Vector3=other.global_position-world
         if absf(offset.y)<1.25 and Vector2(offset.x,offset.z).length() < float(person.radius)+float(other.radius)+.04: return false
     return true
@@ -628,7 +666,7 @@ func flow_platform_floor(_world: Vector3) -> bool:
     return true
 
 func bench_place_available(person: Node3D,place: Dictionary,point: Vector3,approach: Vector3) -> bool:
-    for other in _simulation:
+    for other in platform_people(int(person.get_meta("origin_station",-1))):
         if other==person or not other.has_meta("station_bench"): continue
         var reserved: Dictionary=other.get_meta("station_bench")
         var clearance: float=float(person.radius)+float(other.radius)+.04
@@ -653,8 +691,7 @@ func _finish_stalled_settling() -> void:
     _next_settle_step=clock+.25
     for person in _simulation:
         if person.state!="settling" or person.clock<float(person.get_meta("settle_until",INF)): continue
-        if _move_to_car_place(person,{}): return
-        if not occupied_door(person).is_empty(): return
+        if not occupied_door(person).is_empty(): continue
         if not person.aisle.has_point(Vector2(person.position.x,person.position.z)): continue
         # The rider has already cleared the doorway and stands on the car floor.
         boarding.remove_from_door(person,{})
@@ -707,15 +744,24 @@ func _update_terminal_exits() -> void:
                 continue
             if person.state=="leaving" and not person.path.is_empty(): continue
             if clock<float(person.get_meta("exit_retry_at",0.0)): continue
+            if not _platforms.has(index): break
+            if not work_available(): return
+            var started:=begin_work()
             var targets: Array=_platforms[index].exit_points.duplicate()
             var from: Vector3=person.position
             targets.sort_custom(func(a,b):return from.distance_squared_to(a)<from.distance_squared_to(b))
             for point in targets:
                 if not flow_position_clear(person,to_global(point)) or not flow_platform_floor(to_global(point)): continue
-                var path: Array[Vector3]=person.navigation.route(from,point)
+                var path: Array[Vector3]=person.navigation.route(from,point,[],Rect2(),true,route_deadline())
+                note_work("route_"+person.navigation.route_resolution)
+                if person.navigation.route_deferred: break
                 if path.is_empty(): continue
                 person.set_meta("exit_walk_until",clock+from.distance_to(point)/person.walk_speed+12.0)
                 person.follow(path,"stationExit")
+                break
+            end_work(started)
+            if person.navigation.route_deferred:
+                person.set_meta("exit_retry_at",clock+.25)
                 break
             person.set_meta("exit_retry_at",clock+3.0)
             if person.state!="stationExit" and int(person.get_meta("exit_attempts",0))>=2:
@@ -740,12 +786,15 @@ func _deactivate_person(person: Node3D) -> void:
     person.queue_free()
 
 func open_boarding_window() -> void:
-    if _was_stopped and _exchange_side!=0: return
+    if _was_stopped and _exchange_side!=0 and (not _dispatch_closing or _finishing): return
     _reset_exchange_window()
 
 func _reset_exchange_window() -> void:
     _dispatch_closing=false
+    boarding.preparing=false
     _exchange_side=0
+    _active_visit=""
+    _next_probe=0
     _terminal_arrival=false
     _finishing=false
     _finish_at=INF

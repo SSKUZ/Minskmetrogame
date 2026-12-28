@@ -341,10 +341,14 @@ func _attach_stationary_leaf_details(car: Node3D, car_leaves: Array[Dictionary])
         car.add_child(part)
         car_leaves[i]["parts"].append({"node":part,"origin":Vector3.ZERO,"slide_axis":Vector3(0,0,1)})
 
+var npc_hold_side: Callable
+
 func _process(delta: float) -> void:
     if not validated: return
     for side in [-1,1]:
         var previous: float=float(side_open[side])
+        if not side_targets[side] and previous>=.99 and npc_hold_side.is_valid() and npc_hold_side.call(side):
+            continue
         var amount: float=move_toward(previous,1.0 if side_targets[side] else 0.0,delta/ANIMATION_SECONDS)
         if amount==previous: continue
         side_open[side]=amount

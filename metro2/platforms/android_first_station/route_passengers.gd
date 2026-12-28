@@ -10,82 +10,146 @@ func initialize_line(owner_line: Node3D, game: Node3D) -> void:
     boarding.platform_root=self
     boarding.navigation=navigation
     configure_passenger_flow()
+    _floor_ray.collision_mask=PLATFORM_LAYER
 
 const NPC_LAYER := 1<<21
 const PLATFORM_LAYER := 1<<16
 var _bodies: Dictionary={}
-var _yielding: Dictionary={}
 var _queries: Dictionary={}
 var _next_placement_retry:=0
+var _last_placement_slice:=0
 var _placement_station_cursor:=0
+var _floor_ray:=PhysicsRayQueryParameters3D.new()
+var _floor_result:=""
 
 func shared_platform_navigation(index: int) -> RefCounted:
     return _line.platform_data[index].navigation if _line.platform_data.has(index) else null
 
 func prepare_platform_people(index: int,instance: Node3D,people: Array,budget: RefCounted) -> bool:
-    if people.is_empty(): return true
     var entry: Dictionary=_platforms[index]
     var nav: RefCounted=entry.navigation
-    entry.placement_grid=[]
+    entry.placement_grid={-1:[],1:[]}
     entry.placement_requests=[]
     entry.placement_floor={}
     var area: Rect2=nav.platform.grow(-.24)
     if area.has_area():
-        # Keep prepared obstacles and sample the walk band at fixed metre spacing.
-        # The exact capsule and a station floor hit are still required at use.
         var columns: int=maxi(1,ceili(area.size.x/.52))
         var rows: int=maxi(1,ceili(area.size.y/2.4))
         for row in rows:
-            if not await budget.checkpoint(): return false
+            if not await budget.checkpoint() or not is_instance_valid(instance) or _platforms.get(index)!=entry: return false
             for column in columns:
                 var point:=Vector3(area.position.x+area.size.x*(column+.5)/columns,nav.height,area.position.y+area.size.y*(row+.5)/rows)
-                if nav.clear_segment(point,point): entry.placement_grid.append(point)
+                var edge:=1 if point.x>=nav.platform_area.get_center().x else -1
+                if nav.clear_segment(point,point):
+                    entry.placement_grid[edge].append(point)
+                else:
+                    _placement_rejected(entry,edge,"grid_obstacle")
     for person in people:
-        if not await budget.checkpoint(): return false
-        var edge: float=float(person.get_meta("mini_platform_edge",1.0))
+        var edge: int=int(person.get_meta("mini_platform_edge",1))
         var preferred: Vector3=person.position
-        var candidates: Array=entry.placement_grid.filter(func(point):
-            return signf(point.x-nav.platform_area.get_center().x)==edge)
-        candidates.sort_custom(func(a,b):return a.distance_squared_to(preferred)<b.distance_squared_to(preferred))
-        if signf(preferred.x-nav.platform_area.get_center().x)==edge and nav.clear_segment(preferred,preferred):
-            candidates.push_front(preferred)
-        var request: Dictionary={"person":weakref(person),"candidates":candidates,"cursor":0}
-        if not _try_placement(instance,entry,request,8) and not candidates.is_empty():
-            entry.placement_requests.append(request)
+        var grid: Array=entry.placement_grid[edge]
+        # The grid is sorted by chainage. Share it across the whole side, and
+        # start at the longitudinal row nearest the passenger's own preference.
+        var lower:=0
+        var upper:=grid.size()
+        while lower<upper:
+            var middle: int=(lower+upper)>>1
+            if (grid[middle] as Vector3).z<preferred.z: lower=middle+1
+            else: upper=middle
+        var preferred_valid: bool=signf(preferred.x-nav.platform_area.get_center().x)==float(edge) and nav.clear_segment(preferred,preferred)
+        if not preferred_valid: _placement_rejected(entry,edge,"preferred_position_invalid")
+        if grid.is_empty() and not preferred_valid:
+            _placement_failed(entry,edge,"no_candidate_on_side")
+            continue
+        entry.placement_requests.append({"person":weakref(person),"edge":edge,"preferred":preferred,
+            "preferred_valid":preferred_valid,
+            "left":mini(lower,maxi(0,grid.size()-1))-1,"right":mini(lower,maxi(0,grid.size()-1)),
+            "temporary":[],"retry":0,"after":0,"started":Time.get_ticks_msec()})
     return true
 
-func _try_placement(station: Node3D,entry: Dictionary,request: Dictionary,max_probes: int) -> bool:
+func _placement_rejected(entry: Dictionary,edge: int,reason: String) -> void:
+    var reasons: Dictionary=entry.placement_reasons.get(edge,{})
+    reasons[reason]=int(reasons.get(reason,0))+1
+    entry.placement_reasons[edge]=reasons
+
+func _placement_failed(entry: Dictionary,edge: int,reason: String) -> void:
+    entry.placement_failed+=1
+    entry.placement_failed_sides[edge]=int(entry.placement_failed_sides.get(edge,0))+1
+    _placement_rejected(entry,edge,reason)
+
+func _next_placement_point(grid: Array,request: Dictionary) -> Vector3:
+    if request.preferred_valid:
+        request.preferred_valid=false
+        return request.preferred
+    if int(request.retry)>0:
+        if request.temporary.is_empty(): return Vector3.INF
+        return request.temporary.pop_front()
+    var left: int=request.left
+    var right: int=request.right
+    if left<0 and right>=grid.size(): return Vector3.INF
+    var preferred: Vector3=request.preferred
+    if left>=0 and (right>=grid.size() or absf(grid[left].z-preferred.z)<=absf(grid[right].z-preferred.z)):
+        request.left=left-1
+        return grid[left]
+    request.right=right+1
+    return grid[right]
+
+func _try_placement(station: Node3D,entry: Dictionary,request: Dictionary,max_probes: int,reserved_probe: bool=false) -> bool:
     var person: Node3D=request.person.get_ref()
     if not is_instance_valid(person) or person.is_queued_for_deletion(): return true
     var area: Rect2=entry.navigation.platform.grow(-float(person.radius)-.06)
-    var candidates: Array=request.candidates
-    for _i in mini(max_probes,candidates.size()):
-        var point: Vector3=candidates[request.cursor]
-        request.cursor=(int(request.cursor)+1)%candidates.size()
-        if not area.has_point(Vector2(point.x,point.z)): continue
-        var world: Vector3=to_global(point)
-        if not entry.placement_floor.has(point):
-            if not _platform_support(world,station): continue
-            entry.placement_floor[point]=true
-        if not body_clear(person,world): continue
-        # A newly attached capsule can become visible to the physics server
-        # after this slice. Keep earlier placements in this slice separate.
-        var occupied: bool=agents.any(func(other):
-            if other==person or not other.has_meta("mini_npc_body"): return false
-            var gap: float=float(person.radius)+float(other.radius)+.08
-            return other.global_position.distance_squared_to(world)<gap*gap)
-        if occupied: continue
+    var edge: int=request.edge
+    var grid: Array=entry.placement_grid[edge]
+    for i in max_probes:
+        if not (reserved_probe and i==0) and not work_available(): return false
+        var started:=begin_work()
+        var point:=_next_placement_point(grid,request)
+        if not point.is_finite():
+            end_work(started)
+            if int(request.retry)==0 and not request.temporary.is_empty():
+                request.retry=1
+                request.after=Time.get_ticks_msec()+850
+                return false
+            _placement_failed(entry,edge,"candidates_exhausted")
+            return true
+        var reason:=_placement_reason(station,entry,person,point,area)
+        end_work(started)
+        if not reason.is_empty():
+            _placement_rejected(entry,edge,reason)
+            if int(request.retry)==0 and reason in ["occupied","capsule_blocked"] and request.temporary.size()<16:
+                request.temporary.append(point)
+            continue
         person.position=point
         _attach_body(person)
         person.remove_meta("platform_placement_pending")
         person.show()
+        index_person(person)
+        entry.placement_done+=1
+        entry.placement_sides[edge]=int(entry.placement_sides.get(edge,0))+1
+        entry.placement_wait_max_ms=maxi(int(entry.placement_wait_max_ms),Time.get_ticks_msec()-int(request.started))
+        _next_assignment=0
         return true
     return false
+
+func _placement_reason(station: Node3D,entry: Dictionary,person: Node3D,point: Vector3,area: Rect2) -> String:
+    if not area.has_point(Vector2(point.x,point.z)): return "outside_area"
+    var world:=to_global(point)
+    var floor: Dictionary=entry.placement_floor
+    if not floor.has(point):
+        floor[point]="" if _platform_support(world,station) else _floor_result
+    if not str(floor[point]).is_empty(): return floor[point]
+    for other in people_near(world,1.0,1.4):
+        if other==person: continue
+        var gap: float=float(person.radius)+float(other.radius)+.08
+        if other.global_position.distance_squared_to(world)<gap*gap: return "occupied"
+    return "" if body_clear(person,world) else "capsule_blocked"
 
 func _retry_platform_placements() -> void:
     var now: int=Time.get_ticks_msec()
     if now<_next_placement_retry: return
-    _next_placement_retry=now+95
+    var reserve: bool=not work_available()
+    if reserve and now-_last_placement_slice<220: return
+    _next_placement_retry=now+24
     var stations: Array=_platforms.keys()
     for offset in stations.size():
         var slot: int=(_placement_station_cursor+offset)%stations.size()
@@ -94,31 +158,42 @@ func _retry_platform_placements() -> void:
         if not platform_ready(index) or entry.get("placement_requests",[]).is_empty(): continue
         var station: Node3D=_line.station_instance(index)
         var requests: Array=entry.placement_requests
-        var request: Dictionary=requests.pop_front()
-        if not _try_placement(station,entry,request,6): requests.append(request)
+        for i in mini(4,requests.size()):
+            var request: Dictionary=requests.pop_front()
+            if now<int(request.after):
+                requests.append(request)
+                continue
+            _last_placement_slice=now
+            if not _try_placement(station,entry,request,1 if reserve else 3,reserve): requests.append(request)
+            if reserve or not work_available(): break
         _placement_station_cursor=(slot+1)%stations.size()
         return
 
 func body_clear(person: Node3D,point: Vector3) -> bool:
     var id: int=person.get_instance_id()
     if not _queries.has(id):
+        _track_body_lifetime(person,id)
         var shape:=CapsuleShape3D.new()
         shape.radius=float(person.radius)
         shape.height=1.15 if bool(person.get_meta("passenger_child",false)) else 1.6
         var created:=PhysicsShapeQueryParameters3D.new()
         created.shape=shape
         created.collide_with_areas=false
+        if _bodies.has(id): created.exclude=[(_bodies[id].body as CollisionObject3D).get_rid()]
         _queries[id]=created
     var query: PhysicsShapeQueryParameters3D=_queries[id]
     query.transform=Transform3D(Basis.IDENTITY,point+Vector3.UP*((query.shape as CapsuleShape3D).height*.5+.035))
     query.collision_mask=(1<<16)|(1<<17)|NPC_LAYER
     if is_instance_valid(_line.host.player): query.collision_mask|=_line.host.player.collision_layer
-    if _bodies.has(id): query.exclude=[(_bodies[id].body as CollisionObject3D).get_rid()]
+    note_work("capsule_queries")
     var space: PhysicsDirectSpaceState3D=get_world_3d().direct_space_state
     var hits: Array=space.intersect_shape(query,1)
     if hits.is_empty(): return true
     if not _ignorable_contact(person,point,hits[0]): return false
-    for hit in space.intersect_shape(query,32):
+    note_work("capsule_expanded_queries")
+    var expanded: Array=space.intersect_shape(query,32)
+    if expanded.size()>=32: return false
+    for hit in expanded:
         if not _ignorable_contact(person,point,hit): return false
     return true
 
@@ -141,10 +216,16 @@ func flow_platform_floor(world: Vector3) -> bool:
     return _platform_support(world)
 
 func _platform_support(world: Vector3,station: Node3D=null) -> bool:
-    var ray:=PhysicsRayQueryParameters3D.create(world+Vector3.UP*.3,world-Vector3.UP*.25,PLATFORM_LAYER)
-    var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(ray)
-    if floor.is_empty() or floor.normal.y<.65 or absf(floor.position.y-world.y)>.12: return false
-    return station==null or (floor.collider is Node and station.is_ancestor_of(floor.collider))
+    _floor_ray.from=world+Vector3.UP*.3
+    _floor_ray.to=world-Vector3.UP*.25
+    note_work("floor_queries")
+    var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(_floor_ray)
+    if floor.is_empty(): _floor_result="floor_missing"
+    elif floor.normal.y<.65: _floor_result="floor_slope"
+    elif absf(floor.position.y-world.y)>.12: _floor_result="floor_height"
+    elif station!=null and not (floor.collider is Node and station.is_ancestor_of(floor.collider)): _floor_result="floor_wrong_collider_owner"
+    else: _floor_result=""
+    return _floor_result.is_empty()
 
 func _attach_body(person: Node3D) -> void:
     if person.has_meta("mini_npc_body"): return
@@ -163,11 +244,36 @@ func _attach_body(person: Node3D) -> void:
     body.add_child(hit)
     person.add_child(body)
     person.set_meta("mini_npc_body",true)
-    _bodies[person.get_instance_id()]={"person":weakref(person),"body":body}
+    var id:=person.get_instance_id()
+    if _queries.has(id):
+        var query: PhysicsShapeQueryParameters3D=_queries[id]
+        query.exclude=[body.get_rid()]
+    _bodies[id]={"person":weakref(person),"body":body}
+    _track_body_lifetime(person,id)
+
+var _body_agents: Dictionary={}
+
+func _track_body_lifetime(person: Node3D,id: int) -> void:
+    _body_agents[id]=weakref(person)
+    var cleanup:=_forget_if_removed.bind(id)
+    if not person.tree_exiting.is_connected(cleanup): person.tree_exiting.connect(cleanup,CONNECT_ONE_SHOT)
+
+func _forget_if_removed(id: int) -> void:
+    call_deferred("_forget_body",id)
+
+func _forget_body(id: int) -> void:
+    if not _body_agents.has(id): return
+    var person:=(_body_agents[id] as WeakRef).get_ref() as Node3D
+    if is_instance_valid(person) and person.is_inside_tree() and not person.is_queued_for_deletion():
+        _track_body_lifetime(person,id)
+        return
+    _body_agents.erase(id)
+    _queries.erase(id)
+    _bodies.erase(id)
+    _bench_bodies.erase(id)
 
 func bump(person: Node3D,player: Node3D) -> void:
     if not is_instance_valid(person) or person.state in ["seated","sittingDown","standingUp"]: return
-    var id: int=person.get_instance_id()
     # Repeated player contact must remain responsive; a previous sidestep
     # does not suppress a new one. The existing collision/nav checks still apply.
     var frame:=person.get_parent() as Node3D
@@ -176,7 +282,7 @@ func bump(person: Node3D,player: Node3D) -> void:
     if away.length_squared()<.001: away=Vector3.RIGHT
     away=away.normalized()
     var people: Array=[]
-    for other in agents:
+    for other in people_near(person.global_position,1.8):
         if other!=person: people.append({"position":frame.to_local(other.global_position),"clearance":float(person.radius)+float(other.radius)+.06})
     for direction in [away,Vector3.UP.cross(away),-Vector3.UP.cross(away)]:
         var goal: Vector3=person.position+direction*.38
@@ -188,30 +294,29 @@ func bump(person: Node3D,player: Node3D) -> void:
         person.detour.clear()
         if person.path.is_empty(): person.path=[goal]
         else: person.detour.push_front(goal)
-        _yielding[id]={"person":weakref(person),"goal":goal}
         break
+
+var _bench_bodies: Dictionary={}
+
+func bench_changed(person: Node3D) -> void:
+    var id:=person.get_instance_id()
+    if person.has_meta("station_bench"):
+        if _bodies.has(id): _bench_bodies[id]=person
+    elif _bench_bodies.erase(id) and _bodies.has(id):
+        (_bodies[id].body as Node3D).position=Vector3.ZERO
+
+func after_door_work() -> void:
+    _retry_platform_placements()
 
 func _physics_process(delta: float) -> void:
     super._physics_process(delta)
-    _retry_platform_placements()
-    for id in _bodies.keys():
-        var person: Node3D=_bodies[id].person.get_ref()
-        if not is_instance_valid(person) or person.is_queued_for_deletion():
-            _queries.erase(id)
-            _bodies.erase(id)
-            _yielding.erase(id)
-            continue
+    for id in _bench_bodies:
+        var person: Node3D=_bench_bodies[id]
+        if not is_instance_valid(person) or person.state not in ["sittingDown","benchStanding","seated"]: continue
         var body: Node3D=_bodies[id].body
-        # The capsule follows the passenger by parenting. Only sitting on a
-        # station bench adds the animated local offset.
-        if person.has_meta("station_bench"):
-            var seat: Dictionary=person.get_meta("station_bench")
-            var position_at_feet: Vector3=person.global_position.lerp(to_global(seat.point),person.station_bench_weight())
-            if not body.global_position.is_equal_approx(position_at_feet): body.global_position=position_at_feet
-        elif body.position!=Vector3.ZERO:
-            body.position=Vector3.ZERO
-        if _yielding.has(id) and (person.position.distance_to(_yielding[id].goal)<.04 or (person.path.is_empty() and person.detour.is_empty())):
-            _yielding.erase(id)
+        var seat: Dictionary=person.get_meta("station_bench")
+        var position_at_feet: Vector3=person.global_position.lerp(to_global(seat.point),person.station_bench_weight())
+        if not body.global_position.is_equal_approx(position_at_feet): body.global_position=position_at_feet
 
 func terminal_clear() -> bool:
     if not platform_ready(0) or _active_station!=0 or _travel_direction>=0: return false
@@ -226,7 +331,7 @@ func clear_alighting_way(person: Node3D) -> void:
     var finish: Vector3=start.move_toward(goal,1.0)
     # A waiting platform body cannot replan an alighter's train-local aisle
     # path. Reuse the existing checked sidestep for the actual nearby blocker.
-    for other in agents:
+    for other in people_in_box(start,finish,1.0,1.4):
         if other==person or other.space!="platform" or int(other.get_meta("origin_station",-1))!=_active_station: continue
         if other.state not in ["waiting","waitingNextTrain","queued","queueing"]: continue
         if absf(other.global_position.y-start.y)>1.4: continue
