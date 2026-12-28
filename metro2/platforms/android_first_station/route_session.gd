@@ -35,6 +35,10 @@ func initialize_route(world: Node3D) -> Dictionary:
     ui.hide()
     return {"ready":true}
 
+func _update_walk_door_geometry() -> void:
+    # RouteWorld applies the shared walking constraints after platform selection.
+    pass
+
 func start_route() -> bool:
     line.duty=preload("res://platforms/android_first_station/route_duty.gd").new()
     line.add_child(line.duty)

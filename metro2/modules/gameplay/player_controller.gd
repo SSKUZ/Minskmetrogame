@@ -15,6 +15,9 @@ var eye: Node3D
 var capsule: CollisionShape3D
 var _climb: Array[Vector3]=[]
 var _safe_position:=Vector3.ZERO
+var _electric_query:=PhysicsShapeQueryParameters3D.new()
+var _step_result:=PhysicsTestMotionResult3D.new()
+var _step_parameters:=PhysicsTestMotionParameters3D.new()
 
 func initialize(owner_service: Node, settings: Dictionary) -> void:
     service=owner_service
@@ -33,6 +36,9 @@ func initialize(owner_service: Node, settings: Dictionary) -> void:
     shape.radius=float(rules.radius)
     shape.height=float(rules.height)
     capsule.shape=shape
+    _electric_query.shape=shape
+    _electric_query.collision_mask=Geometry.ELECTRIC
+    _electric_query.margin=0.025
     capsule.disabled=true
     capsule.position.y=shape.height*0.5
     add_child(capsule)
@@ -52,8 +58,10 @@ func _eye_pose() -> void:
     # Feet follow the current floor, including steps and the moving car. Eye
     # offsets are world metres, never inherited model/character scale units.
     var up: Vector3=aboard.global_basis.y.normalized() if is_instance_valid(aboard) else Vector3.UP
-    eye.global_position=global_position+up*(seated_eye_height if seated else float(rules.eye_height))
-    eye.rotation=Vector3(pitch,yaw,0)
+    var position:=global_position+up*(seated_eye_height if seated else float(rules.eye_height))
+    var rotation:=Vector3(pitch,yaw,0)
+    if eye.global_position!=position: eye.global_position=position
+    if eye.rotation!=rotation: eye.rotation=rotation
 
 func set_seated(value: bool, eye_height: float=1.20) -> void:
     seated=value
@@ -97,7 +105,7 @@ func climb_door(points: Array[Vector3]) -> void:
 func _physics_process(delta: float) -> void:
     if not active: return
     if service.driver_seated or seated:
-        velocity=Vector3.ZERO
+        if velocity!=Vector3.ZERO: velocity=Vector3.ZERO
         _eye_pose()
         return
     var previous: Vector3=global_position
@@ -110,7 +118,7 @@ func _physics_process(delta: float) -> void:
         var keyboard:=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
         var input: Vector2=(stick+keyboard).limit_length() if service.train.camera_mode=="walk" else Vector2.ZERO
         var up: Vector3=aboard.global_basis.y.normalized() if is_instance_valid(aboard) else Vector3.UP
-        up_direction=up
+        if up_direction!=up: up_direction=up
         var desired: Vector3=FlightCamera.movement_direction(eye.global_basis,input,true)
         desired-=up*desired.dot(up)
         if desired.length_squared()>0.000001: desired=desired.normalized()*input.length()*float(rules.speed)
@@ -130,12 +138,10 @@ func _physics_process(delta: float) -> void:
         if object!=null and object.has_meta("metro_electric"):
             service.respawn("Контактный рельс · поражение током")
             return
-    var electric:=PhysicsShapeQueryParameters3D.new()
-    electric.shape=capsule.shape
-    electric.transform=capsule.global_transform
-    electric.collision_mask=Geometry.ELECTRIC
-    electric.margin=0.025
-    if not get_world_3d().direct_space_state.intersect_shape(electric,1).is_empty():
+    if _electric_query.shape!=capsule.shape: _electric_query.shape=capsule.shape
+    var capsule_pose:=capsule.global_transform
+    if _electric_query.transform!=capsule_pose: _electric_query.transform=capsule_pose
+    if not get_world_3d().direct_space_state.intersect_shape(_electric_query,1).is_empty():
         service.respawn("Контактный рельс · поражение током")
         return
     # A passenger is parented to the original moving car. The route's world
@@ -154,10 +160,8 @@ func _step(delta: float) -> void:
     var raised:=global_transform
     raised.origin+=rise
     if test_move(raised,horizontal): return
-    var result:=PhysicsTestMotionResult3D.new()
-    var parameters:=PhysicsTestMotionParameters3D.new()
-    parameters.from=raised.translated(horizontal)
-    parameters.motion=-rise-up_direction*0.08
-    if PhysicsServer3D.body_test_motion(get_rid(),parameters,result) and result.get_collision_normal().dot(up_direction)>0.65:
-        global_position+=rise+result.get_travel()
+    _step_parameters.from=raised.translated(horizontal)
+    _step_parameters.motion=-rise-up_direction*0.08
+    if PhysicsServer3D.body_test_motion(get_rid(),_step_parameters,_step_result) and _step_result.get_collision_normal().dot(up_direction)>0.65:
+        global_position+=rise+_step_result.get_travel()
 

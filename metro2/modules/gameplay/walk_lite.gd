@@ -7,6 +7,8 @@ const TRAIN:=1<<17
 var error_message:=""
 var _door_layout: RefCounted
 var _door_geometry_state:=Vector3i(-1,-1,-1)
+var _door_updates: Dictionary={}
+var _door_flush_queued:=false
 
 static func v(a: Array) -> Vector3:
     return Vector3(float(a[0]),float(a[1]),float(a[2]))
@@ -372,5 +374,24 @@ func update_doors(service: Node) -> void:
                     if not is_equal_approx(bridge.rotation.z,tilt): bridge.rotation.z=tilt
             if portal.get("opened",null)!=opened:
                 portal.opened=opened
-                portal.blocker.set_deferred("disabled",opened)
-                portal.bridge.set_deferred("disabled",not opened)
+                _queue_door_collision(portal)
+
+func _queue_door_collision(portal: Dictionary) -> void:
+    if not is_instance_valid(portal.blocker): return
+    var blocker: CollisionShape3D=portal.blocker
+    _door_updates[blocker.get_instance_id()]=portal
+    if not _door_flush_queued:
+        _door_flush_queued=true
+        call_deferred("_flush_door_collisions")
+
+func _flush_door_collisions() -> void:
+    var pending := _door_updates
+    _door_updates={}
+    _door_flush_queued=false
+    for portal in pending.values():
+        if not is_instance_valid(portal.blocker) or not is_instance_valid(portal.bridge): continue
+        var opened: bool=portal.opened
+        var blocker: CollisionShape3D=portal.blocker
+        var bridge: CollisionShape3D=portal.bridge
+        if blocker.disabled!=opened: blocker.disabled=opened
+        if bridge.disabled==opened: bridge.disabled=not opened

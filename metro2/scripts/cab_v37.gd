@@ -77,6 +77,17 @@ var _instrument_model: Node3D
 var _speed_on_display:=-1
 var _pilot_pattern:=-1
 
+const SPEED_BITS := [0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f]
+var _visual_model: Node3D
+var _wipers: Array[Node3D] = []
+var _rotary_bases: Dictionary = {}
+var _headlight_owner: Node3D
+var _headlights: Array[Node] = []
+var _applied_volume := NAN
+var _radio_display_channel := ""
+var _radio_display_mode := -1
+var _speed_materials: Array[BaseMaterial3D] = []
+
 func initialize(owner_game: Node3D, lead: Node3D, door_system: Node) -> void:
     game = owner_game
     doors = door_system
@@ -306,16 +317,17 @@ func _restore_neutral_glazing(lead: Node3D) -> void:
 
 func _apply_cab_light() -> void:
     var enabled: bool = switches.cabLight
-    if _cab_light != null: _cab_light.visible = enabled
-    if _cab_fill != null: _cab_fill.visible = enabled
+    if is_instance_valid(_cab_light) and _cab_light.visible!=enabled: _cab_light.visible=enabled
+    if is_instance_valid(_cab_fill) and _cab_fill.visible!=enabled: _cab_fill.visible=enabled
     var state := 1.0 if enabled else 0.0
     if state != _material_light_state:
         _material_light_state = state
         for material in _cab_materials:
             material.set_shader_parameter("cab_light_on",state)
-    if _cab_light_button != null:
-        _cab_light_button.text = "СВЕТ КАБИНЫ: "+("ВКЛ." if enabled else "ВЫКЛ.")
-        _cab_light_button.set_pressed_no_signal(enabled)
+    if is_instance_valid(_cab_light_button):
+        var label := "СВЕТ КАБИНЫ: "+("ВКЛ." if enabled else "ВЫКЛ.")
+        if _cab_light_button.text!=label: _cab_light_button.text=label
+        if _cab_light_button.button_pressed!=enabled: _cab_light_button.set_pressed_no_signal(enabled)
 
 func _hide_old_interior(lead: Node3D) -> void:
     for child in lead.find_children("*","MeshInstance3D",true,false):
@@ -684,51 +696,99 @@ func physics_inputs(delta: float, speed: float, screen_throttle: bool, screen_br
     return {"traction":desired_traction,"brake":applied_brake,"direction":direction,"adhesion":1.1 if sand_left or sand_right else 1.0}
 
 func _process(delta: float) -> void:
-    if not ready_for_play:
+    if not ready_for_play or not is_instance_valid(model):
         return
     clock += delta
-    var smooth := 1.0-exp(-minf(delta,0.1)*18.0)
-    for id in moving:
-        var node := moving[id] as Node3D
-        var base: Transform3D = bases[id]
-        if _source_enabled.has(id) and not bool(_source_enabled[id]):
-            node.transform = base
-            continue
-        if id == "master":
-            var lever := -maxf(brake_demand,1.0 if bool(game.get("brake")) else 0.0) if brake_demand > 0.0 or bool(game.get("brake")) else maxf(controller_value,1.0 if bool(game.get("throttle")) else 0.0)
-            node.position.y = lerpf(node.position.y,-0.079+lever*(0.249 if lever > 0.0 else 0.079),smooth)
-        elif id == "brake":
-            node.rotation.y = lerpf(node.rotation.y,-applied_brake*1.6,smooth)
-        elif id in ROTARIES:
-            var setting: float = float(switches.get(id,false))
-            if id in ["brake1","brake2"]: setting = brake_demand
-            if id == "volume": setting = volume
-            node.rotation.z = lerpf(node.rotation.z,base.basis.get_euler().z-(setting-0.5)*1.5,smooth)
-        else:
-            var pressed := float(node.get_meta("pressed_until",0.0)) > clock
-            if id == "lampTest": pressed = lamp_test
-            if id == "horn": pressed = horn_active
-            if id == "radioTalk": pressed = radio_tx
-            if id == "sandLeft": pressed = sand_left
-            if id == "sandRight": pressed = sand_right
-            node.position.z = lerpf(node.position.z,base.origin.z-(0.005 if pressed else 0.0),smooth)
-    for id in ["Left","Right"]:
-        var wiper := model.find_child("Wiper_"+id,true,false) as Node3D
-        if wiper != null: wiper.rotation.z = (sin(clock*2.6)*0.45+0.45)*(1.0 if id == "Left" else -1.0) if switches["wiper"+id] else 0.0
+    if _visual_model!=model: _bind_visual_model()
+    _animate_controls(1.0-exp(-minf(delta,0.1)*18.0))
+    _update_wipers()
     _apply_cab_light()
-    var train := game.get("train") as Node3D
-    for lamp in train.find_children("TrainHeadlight*","SpotLight3D",true,false):
-        (lamp as SpotLight3D).visible = bool(switches.headlights)
-    for material in _lamp_materials:
-        material.emission_energy_multiplier = 1.5 if switches.headlights else 0.0
-        material.albedo_color = Color(0.65,0.60,0.49) if switches.headlights else Color(0.075,0.07,0.06)
-    _horn.volume_db = linear_to_db(maxf(volume,0.001))
-    _radio.volume_db = linear_to_db(maxf(volume,0.001))
+    _update_headlights()
+    if _applied_volume!=volume:
+        _applied_volume=volume
+        var gain := linear_to_db(maxf(volume,0.001))
+        _horn.volume_db=gain
+        _radio.volume_db=gain
     _update_instruments()
     _video_clock += delta
     if _video_clock > 0.2:
         _video_clock = 0.0
         _update_video()
+
+func _bind_visual_model() -> void:
+    _visual_model=model
+    _wipers.assign([model.find_child("Wiper_Left",true,false),model.find_child("Wiper_Right",true,false)])
+    _rotary_bases.clear()
+    for id in ROTARIES:
+        if bases.has(id):
+            var base: Transform3D=bases[id]
+            _rotary_bases[id]=base.basis.get_euler().z
+
+func _animate_controls(smooth: float) -> void:
+    var screen_throttle := bool(game.get("throttle"))
+    var screen_brake := bool(game.get("brake"))
+    for id in moving:
+        var node := moving[id] as Node3D
+        if not is_instance_valid(node): continue
+        var base: Transform3D=bases[id]
+        if _source_enabled.has(id) and not bool(_source_enabled[id]):
+            if node.transform!=base: node.transform=base
+            continue
+        if id=="master":
+            var lever := -maxf(brake_demand,1.0 if screen_brake else 0.0) if brake_demand>0.0 or screen_brake else maxf(controller_value,1.0 if screen_throttle else 0.0)
+            var position := node.position
+            position.y=lerpf(position.y,-0.079+lever*(0.249 if lever>0.0 else 0.079),smooth)
+            if node.position!=position: node.position=position
+        elif id=="brake":
+            var rotation := node.rotation
+            rotation.y=lerpf(rotation.y,-applied_brake*1.6,smooth)
+            if node.rotation!=rotation: node.rotation=rotation
+        elif _rotary_bases.has(id):
+            var setting := float(switches.get(id,false))
+            if id in ["brake1","brake2"]: setting=brake_demand
+            if id=="volume": setting=volume
+            var rotation := node.rotation
+            rotation.z=lerpf(rotation.z,float(_rotary_bases[id])-(setting-0.5)*1.5,smooth)
+            if node.rotation!=rotation: node.rotation=rotation
+        else:
+            var pressed := float(node.get_meta("pressed_until",0.0))>clock
+            if id=="lampTest": pressed=lamp_test
+            if id=="horn": pressed=horn_active
+            if id=="radioTalk": pressed=radio_tx
+            if id=="sandLeft": pressed=sand_left
+            if id=="sandRight": pressed=sand_right
+            var position := node.position
+            position.z=lerpf(position.z,base.origin.z-(0.005 if pressed else 0.0),smooth)
+            if node.position!=position: node.position=position
+
+func _update_wipers() -> void:
+    var left: bool=switches.wiperLeft
+    var right: bool=switches.wiperRight
+    var sweep := sin(clock*2.6)*0.45+0.45 if left or right else 0.0
+    for i in _wipers.size():
+        var node: Node3D=_wipers[i]
+        if not is_instance_valid(node): continue
+        var rotation := node.rotation
+        rotation.z=(sweep if left else 0.0) if i==0 else (-sweep if right else 0.0)
+        if node.rotation!=rotation: node.rotation=rotation
+
+func _update_headlights() -> void:
+    var consist := game.get("train") as Node3D
+    if not is_instance_valid(consist): return
+    if _headlight_owner!=consist:
+        _headlight_owner=consist
+        _headlights=consist.find_children("TrainHeadlight*","SpotLight3D",true,false)
+    var enabled: bool=switches.headlights
+    for lamp in _headlights:
+        if not is_instance_valid(lamp):
+            _headlight_owner=null
+            continue
+        if lamp.visible!=enabled: lamp.visible=enabled
+    var energy := 1.5 if enabled else 0.0
+    var color := Color(0.65,0.60,0.49) if enabled else Color(0.075,0.07,0.06)
+    for material in _lamp_materials:
+        if material.emission_energy_multiplier!=energy: material.emission_energy_multiplier=energy
+        if material.albedo_color!=color: material.albedo_color=color
 
 func _bind_instruments() -> void:
     var speed_group := model.find_child("SpeedDisplay",true,false) as Node3D
@@ -775,6 +835,10 @@ func _update_instruments() -> void:
         _instrument_model=model
         _speed_on_display=-1
         _pilot_pattern=-1
+        _radio_display_mode=-1
+        _speed_materials.clear()
+        for segment in _speed_segments:
+            _speed_materials.append(segment.material_override as BaseMaterial3D)
         for needle in _gauge_needles:
             needle.rotation.z=-PI*.75
         _radio_readout.hide()
@@ -782,29 +846,42 @@ func _update_instruments() -> void:
     var number: int=88 if lamp_test else clampi(roundi(float(game.get("speed"))*3.6),0,99)
     if _speed_on_display!=number:
         _speed_on_display=number
-        var bits := [0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f]
-        for index in range(_speed_segments.size()):
-            var digit: int=int(float(number)*.1) if index<7 else number%10
-            var on: bool=(int(bits[digit]) & (1 << (index%7)))!=0
-            var material := _speed_segments[index].material_override as BaseMaterial3D
+        var tens: int=int(float(number)*.1)
+        var units: int=number%10
+        for index in _speed_materials.size():
+            var digit: int=tens if index<7 else units
+            var on: bool=(int(SPEED_BITS[digit]) & (1 << (index%7)))!=0
+            var material: BaseMaterial3D=_speed_materials[index]
             material.albedo_color=Color(.65,.88,.13) if on else Color(.018,.027,.012)
             material.emission_enabled=on
             material.emission=Color(.4,.65,.08)
-    var moving_doors: bool=float(doors.get("openness"))>.001 and float(doors.get("openness"))<.999
-    var statuses := [traction_actual>0.0,false,applied_brake>.01,false,traction_actual==0.0 and applied_brake<.01,false,bool(doors.get("target_open")),moving_doors,bool(doors.call("can_move")),false]
-    var pattern:=0
-    for index in range(_pilot_materials.size()):
-        if lamp_test or (index<statuses.size() and bool(statuses[index])): pattern|=1<<index
+    var openness: float=doors.get("openness")
+    var pattern := 0
+    if lamp_test:
+        pattern=(1<<_pilot_materials.size())-1
+    else:
+        pattern=int(traction_actual>0.0)
+        pattern|=int(applied_brake>.01)<<2
+        pattern|=int(traction_actual==0.0 and applied_brake<.01)<<4
+        pattern|=int(bool(doors.get("target_open")))<<6
+        pattern|=int(openness>.001 and openness<.999)<<7
+        pattern|=int(bool(doors.call("can_move")))<<8
     if pattern!=_pilot_pattern:
+        var changes: int=-1 if _pilot_pattern<0 else pattern^_pilot_pattern
         _pilot_pattern=pattern
-        for index in range(_pilot_materials.size()):
-            var on: bool=(pattern & (1<<index))!=0
+        for index in _pilot_materials.size():
+            var mask := 1<<index
+            if (changes & mask)==0: continue
+            var on: bool=(pattern & mask)!=0
             _pilot_materials[index].albedo_color=_pilot_colors[index] if on else Color(.035,.04,.035)
             _pilot_materials[index].emission_enabled=true
             _pilot_materials[index].emission=_pilot_colors[index]
             _pilot_materials[index].emission_energy_multiplier=.9 if on else .02
-    var radio_text: String=radio_channel+" · "+("ПЕРЕДАЧА" if radio_tx else "ВЫЗОВ" if radio_call else "ПРИЁМ")
-    if _radio_readout.text!=radio_text: _radio_readout.text=radio_text
+    var radio_mode := 2 if radio_tx else 1 if radio_call else 0
+    if radio_channel!=_radio_display_channel or radio_mode!=_radio_display_mode:
+        _radio_display_channel=radio_channel
+        _radio_display_mode=radio_mode
+        _radio_readout.text=radio_channel+" · "+["ПРИЁМ","ВЫЗОВ","ПЕРЕДАЧА"][radio_mode]
 
 func _install_audio() -> void:
     _horn = AudioStreamPlayer.new()
@@ -912,7 +989,9 @@ func _update_video() -> void:
         var toward_rear := (behind-pivot.position).normalized()
         var normal := (toward_eye+toward_rear).normalized()
         var open_angle := atan2(normal.x,normal.z)
-        pivot.rotation.y = open_angle if enabled else open_angle+float(video.side)*PI*0.5
+        var rotation := pivot.rotation
+        rotation.y=open_angle if enabled else open_angle+float(video.side)*PI*0.5
+        if pivot.rotation!=rotation: pivot.rotation=rotation
         if not _mirror_feed_required(video,viewer): continue
         var camera := video.camera as Camera3D
         # A small outboard offset keeps the rear-view lens clear of the body
@@ -920,8 +999,15 @@ func _update_video() -> void:
         var lens := pivot.position
         lens.x = float(video.side)*maxf(absf(lens.x),1.46)
         lens.z += 0.04
-        camera.global_position = frame.to_global(lens)
-        camera.look_at(frame.to_global(behind),frame.global_basis.y)
+        var origin := frame.to_global(lens)
+        var target := frame.to_global(behind)
+        var up := frame.global_basis.y
+        if video.get("camera_origin",Vector3.INF)!=origin or video.get("camera_target",Vector3.INF)!=target or video.get("camera_up",Vector3.INF)!=up:
+            video["camera_origin"]=origin
+            video["camera_target"]=target
+            video["camera_up"]=up
+            camera.global_position=origin
+            camera.look_at(target,up)
         Feeds.request(self,video.viewport,"cab_mirror",_mirror_feed_required.bind(video,viewer))
 
 func _mirror_feed_required(video: Dictionary, viewer: Camera3D) -> bool:

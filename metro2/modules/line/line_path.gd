@@ -5,11 +5,15 @@ const Depot = preload("res://scripts/depot/route_profile.gd")
 var stations: Array[Dictionary] = []
 var spans: Array[Dictionary] = []
 var lower_z := -10000.0
+var pose_revision := 0
+var station_reference_revision := 0
+var _has_bends := false
 const DEPOT_STOP := 430.0
 const TRACK_2_X := -11.732
 
 func configure_route(layout: Dictionary, info: Dictionary) -> bool:
     # Only scalar/Vector data survives station eviction. No PackedScene or Node.
+    station_reference_revision+=1
     stations.clear()
     spans.clear()
     var previous_exit: float=float(layout.first_station_root_z)
@@ -36,13 +40,29 @@ func configure_route(layout: Dictionary, info: Dictionary) -> bool:
                 "low_profile":record.high_profile,
                 "low_portal":record,"high_portal":stations[i-1]})
         previous_exit=float(record.low)
-    if stations.is_empty(): return false
+    if stations.is_empty():
+        refresh_pose_profile()
+        return false
     lower_z=float(stations[-1].low)-160.0
     spans.push_front({"high":Depot.PORTAL_Z,"low":float(stations[0].high),"bend_m":0.0,
         "low_profile":stations[0].high_profile,"low_portal":stations[0]})
     spans.append({"high":float(stations[-1].low),"low":lower_z,"bend_m":0.0,
         "high_profile":stations[-1].low_profile,"high_portal":stations[-1]})
+    refresh_pose_profile()
     return true
+
+func refresh_pose_profile() -> void:
+    pose_revision+=1
+    _has_bends=false
+    for span in spans:
+        if float(span.bend_m)!=0.0:
+            _has_bends=true
+            break
+
+func set_station_stop(index: int, stop_z: float) -> void:
+    if float(stations[index].stop_z)==stop_z: return
+    stations[index].stop_z=stop_z
+    station_reference_revision+=1
 
 func nearest_station(z: float) -> Dictionary:
     var nearest: Dictionary={}
@@ -64,6 +84,7 @@ func position_at(z: float, track_x: float = Depot.CENTER_X) -> Vector3:
     return Vector3(track_x + lateral(z), Depot.height(z), z)
 
 func lateral(z: float) -> float:
+    if not _has_bends: return 0.0
     for span in spans:
         if z > float(span.high) or z < float(span.low): continue
         var u := (z-float(span.low))/(float(span.high)-float(span.low))

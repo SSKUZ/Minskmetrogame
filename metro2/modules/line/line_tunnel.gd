@@ -38,6 +38,17 @@ var _refresh_clock := 0.0
 var _direction := 1
 var _speed := 0.0
 
+var _base_windows: Array[Vector2i]=[]
+var _detail_windows: Array[Vector2i]=[]
+var _window_path_id:=0
+var _window_path_revision:=-1
+var _window_track_x:=NAN
+var _base_revision:=0
+var _guard_revision:=-1
+var _guard_slots:=Vector2i.ZERO
+var _guard_extent:=Vector2.ZERO
+var _missing_guard_spans: Array[Vector2]=[]
+
 func _ready() -> void:
     _store=Store.shared(self)
     if not prepared_spans.is_empty() and not base_spans.is_empty(): return
@@ -74,43 +85,67 @@ func _process(delta: float) -> void:
         _refresh_clock=0.2
         sync_to_view()
 
-func _include_slots(required: Dictionary, z0: float, z1: float, ahead: bool=false, travel_direction: int=0, travel_speed: float=-1.0) -> void:
+func _slot_window(z0: float, z1: float, ahead: bool=false, travel_direction: int=0, travel_speed: float=-1.0) -> Vector2i:
     var direction: int=travel_direction if travel_direction!=0 else _direction
     var velocity: float=travel_speed if travel_speed>=0.0 else _speed
     var lead: float=clampf(velocity*12.0+velocity*velocity/1.3+64.0,192.0,1024.0) if ahead else 0.0
     var low: float=z0-VISIBLE_DISTANCE-GUARD_DISTANCE-(lead if direction>0 else 0.0)
     var high: float=z1+VISIBLE_DISTANCE+GUARD_DISTANCE+(lead if direction<0 else 0.0)
-    for slot in range(floori(low/16.0),floori(high/16.0)+1): required[slot]=true
+    return Vector2i(floori(low/16.0),floori(high/16.0))
+
+func _slots_for_windows(windows: Array[Vector2i]) -> Dictionary:
+    var slots: Dictionary={}
+    for window in windows:
+        for slot in range(window.x,window.y+1): slots[slot]=true
+    return slots
 
 func sync_to_view() -> void:
     if path==null or not is_instance_valid(_train) or not is_instance_valid(_camera): return
-    var required: Dictionary={}
-    _include_slots(required,_train.global_position.z+_train_bounds.position.z,_train.global_position.z+_train_bounds.end.z,true)
-    _include_slots(required,_camera.global_position.z,_camera.global_position.z)
-    var player: Node3D=line.gameplay.player if is_instance_valid(line) and is_instance_valid(line.gameplay) else null
+    var train_z:=_train.global_position.z
+    var camera_z:=_camera.global_position.z
+    var train_low:=train_z+_train_bounds.position.z
+    var train_high:=train_z+_train_bounds.end.z
+    var common: Array[Vector2i]=[_slot_window(camera_z,camera_z)]
+    var gameplay: Node=line.gameplay if is_instance_valid(line) else null
+    var player: Node3D=gameplay.player if is_instance_valid(gameplay) else null
     if is_instance_valid(player) and player.active:
-        _include_slots(required,player.global_position.z,player.global_position.z)
-    if is_instance_valid(line.gameplay):
-        for envelope in line.gameplay.timetable.envelopes():
+        var z:=player.global_position.z
+        common.append(_slot_window(z,z))
+    var base_windows: Array[Vector2i]=common.duplicate()
+    base_windows.append(_slot_window(train_low,train_high,true))
+    var lead:=clampf(_speed*6.0+32.0,64.0,192.0)
+    var detail_windows: Array[Vector2i]=common.duplicate()
+    detail_windows.append(_slot_window(train_low-(lead if _direction>0 else 0.0),
+        train_high+(lead if _direction<0 else 0.0)))
+    if is_instance_valid(gameplay):
+        for envelope in gameplay.timetable.envelopes():
             var actor: Node3D=envelope.train
-            var actor_bounds: AABB=envelope.bounds
-            _include_slots(required,float(actor.distance)+actor_bounds.position.z,float(actor.distance)+actor_bounds.end.z,true,int(actor.cab_runtime.direction),absf(float(actor.speed)))
-    _sync_base(required)
-    # The long braking horizon belongs to base track only. Detail resources
-    # retain the original view distance plus a short time-based prefetch band.
-    var detail_slots: Dictionary={}
-    var lead: float=clampf(_speed*6.0+32.0,64.0,192.0)
-    _include_slots(detail_slots,_train.global_position.z+_train_bounds.position.z-(lead if _direction>0 else 0.0),
-        _train.global_position.z+_train_bounds.end.z+(lead if _direction<0 else 0.0))
-    _include_slots(detail_slots,_camera.global_position.z,_camera.global_position.z)
-    if is_instance_valid(player) and player.active:
-        _include_slots(detail_slots,player.global_position.z,player.global_position.z)
-    if is_instance_valid(line.gameplay):
-        for envelope in line.gameplay.timetable.envelopes():
-            var actor: Node3D=envelope.train
-            if absf(float(actor.distance)-_camera.global_position.z)>VISIBLE_DISTANCE+GUARD_DISTANCE: continue
-            var actor_bounds: AABB=envelope.bounds
-            _include_slots(detail_slots,float(actor.distance)+actor_bounds.position.z,float(actor.distance)+actor_bounds.end.z)
+            var bounds: AABB=envelope.bounds
+            var z: float=actor.distance
+            var low:=z+bounds.position.z
+            var high:=z+bounds.end.z
+            base_windows.append(_slot_window(low,high,true,int(actor.cab_runtime.direction),absf(float(actor.speed))))
+            if absf(z-camera_z)<=VISIBLE_DISTANCE+GUARD_DISTANCE:
+                detail_windows.append(_slot_window(low,high))
+    var path_id: int=path.get_instance_id()
+    var revision: int=path.pose_revision
+    var reconfigured := (_window_path_id!=path_id or _window_path_revision!=revision or _window_track_x!=center_x)
+    _window_path_id=path_id
+    _window_path_revision=revision
+    _window_track_x=center_x
+    if reconfigured or _base_windows!=base_windows:
+        _base_windows=base_windows
+        _sync_base(_slots_for_windows(base_windows))
+    elif not base_ready or _base_active.size()!=_base_wanted.size():
+        _request_base()
+    if reconfigured or _detail_windows!=detail_windows:
+        _detail_windows=detail_windows
+        _sync_detail(_slots_for_windows(detail_windows))
+    elif not _busy and _route_active.size()!=_wanted.size():
+        _busy=true
+        call_deferred("_pump")
+
+func _sync_detail(detail_slots: Dictionary) -> void:
     _wanted.clear()
     for slot in detail_slots:
         for span in path.tunnel_pieces(float(slot)*16.0,float(slot+1)*16.0):
@@ -124,7 +159,7 @@ func sync_to_view() -> void:
         section.hide()
         _store.release_chunk(section)
         section.queue_free()
-    if not _busy:
+    if not _busy and _route_active.size()!=_wanted.size():
         _busy=true
         call_deferred("_pump")
 
@@ -164,6 +199,7 @@ func _pump() -> void:
     _busy=false
 
 func _index_base() -> void:
+    _base_revision+=1
     _base_slots.clear()
     _base_coverage.clear()
     var base_upper: float=-INF
@@ -227,6 +263,7 @@ func _prepare_pool() -> void:
     _request_base()
 
 func _release_base(root: Node3D) -> void:
+    _base_revision+=1
     _base_visible(root,false)
     for part in root.get_children():
         if part is MeshInstance3D:
@@ -260,7 +297,7 @@ func station_track_changed(index: int, available: bool) -> void:
         if int(base_spans[key].get("station",-1))==index: _base_visible(_base_active[key],not available)
 
 func _request_base() -> void:
-    if not _pool_ready or _base_busy: return
+    if not _pool_ready or _base_busy or (base_ready and _base_active.size()==_base_wanted.size()): return
     _base_busy=true
     call_deferred("_pump_base")
 
@@ -319,6 +356,7 @@ func _pump_base() -> void:
             root.position=Vector3(center_x,0,float(base_spans[next].low))
             _base_visible(root,not _station_has_track(base_spans[next]))
             _base_active[next]=root
+            _base_revision+=1
         await get_tree().process_frame
     _base_busy=false
     if not base_ready and _pool_ready and _initial_base_complete():
@@ -341,19 +379,29 @@ func approach_limit(z: float, direction: int, bounds: AABB) -> float:
     var low: float=maxf(z+bounds.position.z-(lead if direction>0 else VISIBLE_DISTANCE),path.lower_z)
     var high: float=minf(z+bounds.end.z+(lead if direction<0 else VISIBLE_DISTANCE),96.0)
     if high<=low: return limit
-    for slot in range(floori(low/16.0),ceili(high/16.0)):
-        var missing: Array=[]
+    var slots:=Vector2i(floori(low/16.0),ceili(high/16.0))
+    var extent:=Vector2(path.lower_z,96.0)
+    if _guard_revision!=_base_revision or _guard_slots!=slots or _guard_extent!=extent:
+        _refresh_missing_guard_spans(slots,extent)
+    for span in _missing_guard_spans:
+        var edge: float=span.y-bounds.position.z+GUARD_DISTANCE if direction>0 else span.x-bounds.end.z-GUARD_DISTANCE
+        if direction>0 and edge<=z: limit=maxf(limit,edge)
+        elif direction<0 and edge>=z: limit=minf(limit,edge)
+        elif z+bounds.end.z>=span.x and z+bounds.position.z<=span.y: return z
+    return limit
+
+func _refresh_missing_guard_spans(slots: Vector2i,extent: Vector2) -> void:
+    _guard_revision=_base_revision
+    _guard_slots=slots
+    _guard_extent=extent
+    _missing_guard_spans.clear()
+    for slot in range(slots.x,slots.y):
         if not bool(_base_coverage.get(slot,false)):
-            missing.append(Vector2(maxf(float(slot)*16.0,path.lower_z),minf(float(slot+1)*16.0,96.0)))
+            _missing_guard_spans.append(Vector2(maxf(float(slot)*16.0,extent.x),minf(float(slot+1)*16.0,extent.y)))
         else:
             for key in _base_slots[slot]:
-                if not _base_active.has(key): missing.append(Vector2(float(base_spans[key].low),float(base_spans[key].high)))
-        for span in missing:
-            var edge: float=span.y-bounds.position.z+GUARD_DISTANCE if direction>0 else span.x-bounds.end.z-GUARD_DISTANCE
-            if direction>0 and edge<=z: limit=maxf(limit,edge)
-            elif direction<0 and edge>=z: limit=minf(limit,edge)
-            elif z+bounds.end.z>=span.x and z+bounds.position.z<=span.y: return z
-    return limit
+                if not _base_active.has(key):
+                    _missing_guard_spans.append(Vector2(float(base_spans[key].low),float(base_spans[key].high)))
 
 func constrain_camera(world_position: Vector3) -> Vector3:
     if path.in_station(world_position.z,10.0): return world_position
@@ -379,4 +427,5 @@ func _base_visible(root: Node3D, available: bool) -> void:
     for part in root.get_children():
         var body:=part.get_node_or_null("WalkCollision") as StaticBody3D
         if body==null: continue
-        body.collision_layer=(WalkingGeometry.WORLD|(WalkingGeometry.ELECTRIC if body.has_meta("metro_electric") else 0)) if available and part.visible else 0
+        var layer: int=(WalkingGeometry.WORLD|(WalkingGeometry.ELECTRIC if body.has_meta("metro_electric") else 0)) if available and part.visible else 0
+        if body.collision_layer!=layer: body.collision_layer=layer

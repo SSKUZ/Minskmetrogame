@@ -307,7 +307,8 @@ if (n.x>0.5) {
         'scripts/v33_door_controller.gd','scripts/cab_v37.gd',
         'modules/trains/v106/destination_signs.gd',
         'integration/render_feed_budget.gd','integration/station_reflection.gd',
-        'modules/gameplay/walk_lite.gd','modules/gameplay/automatic_service.gd']
+        'modules/gameplay/walk_lite.gd','modules/gameplay/player_controller.gd',
+        'modules/gameplay/automatic_service.gd']
     render_modules = PROFILE.get('render_stations',[])
     for id in render_modules:
         require(id in STATIONS,'STATION_RENDER_MODULE_OUTSIDE_ROUTE: '+id)
@@ -415,11 +416,6 @@ func _redundant_inner_seam_strip(poly: Array,material: Material,seam: float) -> 
     var z: float=absf((lo.z+hi.z)*.5-seam)
     return z>.024 and z<.17 and (lo.z-seam)*(hi.z-seam)>0.0 and hi.z-lo.z<.035 and hi.y-lo.y>.04
 '''
-        if path=="scripts/cab_v37.gd":
-            require(text.count("var _lamp_materials: Array[BaseMaterial3D] = []")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/cab_v37.gd")
-            text = text.replace("var _lamp_materials: Array[BaseMaterial3D] = []","var _lamp_materials: Array[BaseMaterial3D] = []\nvar _android_headlights: Array[Node] = []",1)
-            require(text.count("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):")==1, "TZ100_NATIVE_PATCH_CONFLICT: scripts/cab_v37.gd")
-            text = text.replace("    for lamp in train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false):","    if _android_headlights.is_empty():\n        _android_headlights = train.find_children(\"TrainHeadlight*\",\"SpotLight3D\",true,false)\n    for lamp in _android_headlights:",1)
         if path=="scripts/v106_four_cars_preview.gd":
             # The two original headlights project 105 m shadow maps with default
             # bias. Disable only these shadows on Android Compatibility; their

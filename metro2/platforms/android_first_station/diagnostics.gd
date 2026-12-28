@@ -31,6 +31,7 @@ var _context_key := ""
 var _windows := {}
 var _cost := {}
 var _counters := {}
+var _peaks := {}
 var _stack: Array = []
 var _ring: Array = []
 var _pending: Array[String] = []
@@ -126,6 +127,9 @@ func _record_cost(kind: String, duration: int, own: int, units: int) -> void:
 
 func count(kind: String, amount: int = 1) -> void:
     _counters[kind] = int(_counters.get(kind,0))+amount
+
+func peak(kind: String, value: int) -> void:
+    _peaks[kind] = maxi(int(_peaks.get(kind,0)),value)
 
 func reject(station: Node, side: float, reason: String, amount: int = 1) -> void:
     count("npc.place/%s/%d/%s" % [station.get("station_id"),int(side),reason],amount)
@@ -223,7 +227,7 @@ func _sample(now: int) -> void:
     var graphics := {"main_view":Feeds.metrics(get_viewport()),"feeds":Feeds.read_counters(get_viewport()),
         "pass_types":{"0":"visible","1":"shadow","2":"canvas"}}
     event("sample",{"target_context_at_end":next,"frame":w,"metrics":readings,"cost":_cost,"graphics":graphics,
-        "counts":_counters,"crowd":allocations,"portals":_last_portals,"after_spike":_after_spike,
+        "counts":_counters,"peaks":_peaks,"crowd":allocations,"portals":_last_portals,"after_spike":_after_spike,
         "sample_self_us":Time.get_ticks_usec()-started})
     _last_crowd = allocations
     if _after_spike: _flush()
@@ -231,6 +235,7 @@ func _sample(now: int) -> void:
     _window = {}
     _cost = {}
     _counters = {}
+    _peaks = {}
     _window_us = now
 
 func _read_context() -> Dictionary:

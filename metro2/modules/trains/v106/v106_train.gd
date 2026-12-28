@@ -8,6 +8,10 @@ var route_information: Callable
 var _pose_cache: Dictionary = {}
 var _rest_poses: Dictionary = {}
 var _flight_ui: Control
+var _tracked_pose_root: Node3D
+var _consist_topology_dirty := true
+var _standalone_pose_root := Transform3D.IDENTITY
+var _standalone_distance := NAN
 
 func _ready() -> void:
     distance = spawn_z
@@ -58,7 +62,33 @@ func passenger_information() -> Dictionary:
 func _info_route_root() -> Node:
     return get_parent()
 
+func _track_consist_root() -> void:
+    if _tracked_pose_root==train: return
+    if is_instance_valid(_tracked_pose_root):
+        _tracked_pose_root.child_order_changed.disconnect(invalidate_consist_pose)
+    _tracked_pose_root=train
+    train.child_order_changed.connect(invalidate_consist_pose)
+    invalidate_consist_pose()
+
+func invalidate_consist_pose() -> void:
+    _consist_topology_dirty=true
+
+func _prune_consist_records() -> void:
+    for car in _pose_cache.keys():
+        if not is_instance_valid(car):
+            _pose_cache.erase(car)
+            _rest_poses.erase(car)
+            _bogie_visuals._cars.erase(car)
+
 func _place_consist() -> void:
+    if not is_instance_valid(train): return
+    _track_consist_root()
+    var root_pose := train.global_transform
+    if not _consist_topology_dirty and _standalone_pose_root==root_pose and _standalone_distance==distance: return
+    if _consist_topology_dirty: _prune_consist_records()
+    _consist_topology_dirty=false
+    _standalone_pose_root=root_pose
+    _standalone_distance=distance
     preload("res://scripts/depot/v106_route_placement.gd").place(self,_pose_cache,_rest_poses)
 
 func _configure_tunnel() -> void:

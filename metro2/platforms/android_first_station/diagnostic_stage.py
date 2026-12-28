@@ -133,21 +133,41 @@ def train():
         MetroTrace.watch_module("v106",node.train)""")
     at_start(A+'route_train.gd','_ready','set_meta("v106_constructor_start_us",Time.get_ticks_usec())')
     path = 'scripts/v106_four_cars_preview.gd'
-    change(path,'    train.position.z = distance','''    MetroTrace.count("transform.train.root.writes")
-    if train.position.z==distance: MetroTrace.count("transform.train.root.redundant")
+    change(path,'    if position==target: return\n    train.position=target',"""    MetroTrace.count("transform.train.root.requests")
+    if position==target:
+        MetroTrace.count("transform.train.root.skipped")
+        return
+    MetroTrace.count("transform.train.root.writes")
     MetroTrace.count("transform.train.root."+("stopped" if speed<.05 else "moving"))
     var metro_write_start: int = MetroTrace.begin()
-    train.position.z = distance
-    MetroTrace.end("transform.train.root_scope",metro_write_start,1)''')
+    train.position=target
+    MetroTrace.end("transform.train.root_scope",metro_write_start,1)""")
     path = L+'line_train.gd'
-    for name,value,prop in [('car','record.node','global_transform'),('bogie','bogie.root','global_transform'),
-                            ('wheel','wheel','rotation.x')]:
-        param = 'pose' if name=='car' else ('frame' if name=='bogie' else 'wheel_angle')
-        indent = '        ' if name=='car' else ('            ' if name=='bogie' else '                ')
-        flag = f'{value}.{prop}'
-        old = indent+f'if {flag}!={param}: {flag}={param}'
-        if old in content(path):
-            change(path,old,indent+f'if {flag}!={param}:\n'+indent+f'    {flag}={param}\n'+indent+f'    MetroTrace.count("transform.{name}.writes")')
+    change(path,'    if not rail_changed and _posed_root==root_pose and _posed_route==route_pose: return',"""    if not rail_changed and _posed_root==root_pose and _posed_route==route_pose:
+        MetroTrace.count("transform.train.pose_reused")
+        return
+    MetroTrace.count("transform.train.pose_solved")""")
+    change(path,'    if rail_changed: _pose_frames.clear()',"""    if rail_changed: _pose_frames.clear()
+    var metro_existing_frames: int=_pose_frames.size()
+    var metro_frame_requests: int=2*_pose_cars.size()+_pose_couplers.size()""")
+    change(path,'        for bogie in record.bogies:\n            var frame: Transform3D=_pose_frame',"""        for bogie in record.bogies:
+            metro_frame_requests+=1
+            var frame: Transform3D=_pose_frame""")
+    change(path,'        if record.node.global_transform!=pose: record.node.global_transform=pose\n\nfunc release_station',
+           """        if record.node.global_transform!=pose:
+            record.node.global_transform=pose
+            MetroTrace.count("transform.coupler.writes")
+    var metro_new_frames: int=_pose_frames.size()-metro_existing_frames
+    MetroTrace.count("transform.route.samples",metro_new_frames)
+    MetroTrace.count("transform.route.samples_reused",metro_frame_requests-metro_new_frames)
+
+func release_station""")
+    for prop,statement,condition,indent in [
+        ("car","record.node.global_transform=pose","record.node.global_transform!=pose",'        '),
+        ("bogie","bogie.root.global_transform=frame","bogie.root.global_transform!=frame",'            '),
+        ("wheel","wheel.rotation=rotation","wheel.rotation!=rotation",'                ')]:
+        change(path,indent+f'if {condition}: {statement}',
+               indent+f'if {condition}:\n'+indent+f'    {statement}\n'+indent+f'    MetroTrace.count("transform.{prop}.writes")')
 
 def hooks():
     placement()
@@ -182,9 +202,34 @@ def hooks():
         for i in metro_obstacles:''')
     at_start('scripts/v33_door_controller.gd','request_side','MetroTrace.event("door_open_request",{"side":side,"speed_mps":speed_mps,"validated":validated})')
     at_start('scripts/v33_door_controller.gd','request_close','if target_open: MetroTrace.event("door_close_request")')
-    change(G+'walk_lite.gd','                portal.blocker.set_deferred("disabled",opened)','''                MetroTrace.count("door.collision_mutations",2)
+    change(G+'walk_lite.gd','                _queue_door_collision(portal)',"""                MetroTrace.count("door.collision_requests")
                 MetroTrace.event("door_collision_deferred",{"id":door.id,"side":door.side,"car":str(car.name),"open":opened})
-                portal.blocker.set_deferred("disabled",opened)''')
+                _queue_door_collision(portal)""")
+    change(G+'walk_lite.gd','        if blocker.disabled!=opened: blocker.disabled=opened',"""        if blocker.disabled!=opened:
+            blocker.disabled=opened
+            MetroTrace.count("door.collision_mutations")""")
+    change(G+'walk_lite.gd','        if bridge.disabled==opened: bridge.disabled=not opened',"""        if bridge.disabled==opened:
+            bridge.disabled=not opened
+            MetroTrace.count("door.collision_mutations")""")
+    wrap(G+'walk_lite.gd','_flush_door_collisions','door.collision_flush',
+         before='var metro_portals: int = _door_updates.size()',units='metro_portals',
+         extra='MetroTrace.peak("door.collision_queue_depth",metro_portals)')
+    wrap(A+'route_world.gd','_flush_edge_apertures','door.station_edge_flush',
+         before='var metro_edges: int = _edge_updates.size()',units='metro_edges',
+         extra='MetroTrace.peak("door.station_edge_queue_depth",metro_edges)')
+    change(A+'route_gangways.gd','    if a==link.last_a and b==link.last_b and width==link.last_width:',"""    if a==link.last_a and b==link.last_b and width==link.last_width:
+        MetroTrace.count("gangways.pose_reused")""")
+    change(A+'route_gangways.gd','    link.last_a=a','    MetroTrace.count("gangways.pose_solved")\n    link.last_a=a')
+    change(L+'line_tunnel.gd','    if _guard_revision!=_base_revision or _guard_slots!=slots or _guard_extent!=extent:\n        _refresh_missing_guard_spans(slots,extent)',"""    if _guard_revision!=_base_revision or _guard_slots!=slots or _guard_extent!=extent:
+        MetroTrace.count("tunnel.guard_recalculated")
+        _refresh_missing_guard_spans(slots,extent)
+    else:
+        MetroTrace.count("tunnel.guard_reused")""")
+    change(L+'line_tunnel.gd','        if body.collision_layer!=layer: body.collision_layer=layer',"""        if body.collision_layer!=layer:
+            body.collision_layer=layer
+            MetroTrace.count("tunnel.collision_layer_writes")
+        else:
+            MetroTrace.count("tunnel.collision_layer_skipped")""")
 
     specs = {
         A+'route_world.gd': {'_factory':'module.instantiate','_initialize_module':'module.initialize','_physics_process':'world.physics','ensure_depot':'depot.ensure'},
@@ -199,7 +244,7 @@ def hooks():
         G+'player_controller.gd': {'_physics_process':'player.physics','_step':'player.step'},
         L+'line_passengers.gd': {'add_platform':'npc.add_platform','update_service':'npc.service','_finish_exchange_if_due':'npc.finish_exchange','_platform_clearance':'npc.clearance','remove_platform':'npc.remove_platform'},
         L+'line_train.gd': {'_place_consist':'v106.pose_cars','_physics_process':'v106.physics_line'},
-        L+'line_tunnel.gd': {'_process':'tunnel.update','_prepare_pool':'tunnel.pool','_index_base':'tunnel.index'},
+        L+'line_tunnel.gd': {'_process':'tunnel.update','sync_to_view':'tunnel.sync','approach_limit':'tunnel.guard','_prepare_pool':'tunnel.pool','_index_base':'tunnel.index'},
         'integration/unified_module_loader.gd': {'load_module':'loader.load','_load_resource':'loader.resource','release_module':'loader.release'},
         P+'passenger_manager.gd': {'_physics_process':'npc.tick'},
         P+'platform_waiting.gd': {'_offer_bench':'npc.bench'},

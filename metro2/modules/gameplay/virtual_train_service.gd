@@ -275,7 +275,6 @@ func _activate(data: Dictionary, slot: Dictionary, index: int, candidate: Dictio
     # sounds cleared the player. Never reload or instantiate V106 here.
     train.service_ready=false
     train.distance=float(candidate.z)
-    train.train.position.z=train.distance
     train.track_x=float(_policy.track_x[str(candidate.direction)])
     train.cab_runtime.direction=int(candidate.direction)
     train.throttle=false
@@ -288,7 +287,7 @@ func _activate(data: Dictionary, slot: Dictionary, index: int, candidate: Dictio
     train._last_speed=train.speed
     train.info_binding.audio._last_speed=train.speed
     train.info_binding.audio._motion_sampled=false
-    train._posed_distance=NAN
+    train.invalidate_consist_pose()
     train._place_consist()
     # Assert the actual posed envelope too, before showing any geometry.
     if not _outside_station_view(_physical_bounds(train),index):

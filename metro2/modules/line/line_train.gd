@@ -8,8 +8,17 @@ var _last_speed := 0.0
 var _saloon_fov := 80.0
 var _pose_cars: Array[Dictionary] = []
 var _pose_couplers: Array[Dictionary] = []
-var _pose_children := -1
 var _posed_distance := NAN
+var _posed_track_x := NAN
+var _posed_path := 0
+var _posed_path_revision := -1
+var _posed_root := Transform3D.IDENTITY
+var _posed_route := Transform3D.IDENTITY
+var _pose_frames: Dictionary = {}
+var _station_sample_z := NAN
+var _station_sample_path := 0
+var _station_sample_revision := -1
+var _station_sample: Dictionary = {}
 var _in_motion_step := false
 var _platform_station: Node3D
 var _flight_frame:=Transform3D.IDENTITY
@@ -109,18 +118,19 @@ func _physics_process(delta: float) -> void:
     if loading_hold or (is_finite(limit) and ((direction>0 and distance<limit) or (direction<0 and distance>limit))):
         distance=before_move if loading_hold else limit
         speed=0.0
-        train.position.z=distance
     if distance>442.0:
         distance=442.0
         speed=0.0
-        train.position.z=distance
+    _finalize_integrated_motion(before_move)
     _place_consist()
     _update_camera()
-    var nearest: Dictionary=line.path.nearest_station(distance)
+    var nearest := _nearest_station_for_motion()
     if not nearest.is_empty():
         _station=line.station_instance(int(nearest.index))
         _station_stop_z=float(nearest.stop_z)
-        line.station_sound_origin.global_position=Vector3(0.992,1.2,_station_stop_z)
+        var origin := Vector3(0.992,1.2,_station_stop_z)
+        if line.station_sound_origin.global_position!=origin:
+            line.station_sound_origin.global_position=origin
     if is_instance_valid(line.passengers): line.passengers.update_service(nearest,speed,(speed-_last_speed)/maxf(delta,0.001))
     _last_speed=speed
     if camera_mode=="flight" and is_instance_valid(_flight_ui):
@@ -128,9 +138,30 @@ func _physics_process(delta: float) -> void:
         var view := Basis.from_euler(Vector3(-orbit_pitch,orbit_yaw,0))
         flight_position+=(view.x*axis.x+view.z*axis.y)*CAMERA_MOVE_SPEED*delta
         _update_camera()
-    hud.text="ДЕПО — ПЛОЩАДЬ ЛЕНИНА · %.0f км/ч · %s" % [speed*3.6,str(info_binding.passenger_information().current_station)]
+    if hud.is_visible_in_tree():
+        var text := "ДЕПО — ПЛОЩАДЬ ЛЕНИНА · %.0f км/ч · %s" % [speed*3.6,str(info_binding.passenger_information().current_station)]
+        if hud.text!=text: hud.text=text
+
+func _commit_integrated_position() -> void:
+    # LineTrain commits the final rail pose after tunnel/manual/automatic limits.
+    pass
+
+func _finalize_integrated_motion(_previous_distance: float) -> void:
+    pass
+
+func _nearest_station_for_motion() -> Dictionary:
+    var path: RefCounted=line.path
+    var path_id := path.get_instance_id()
+    if (_station_sample_z!=distance or _station_sample_path!=path_id
+            or _station_sample_revision!=path.station_reference_revision):
+        _station_sample_z=distance
+        _station_sample_path=path_id
+        _station_sample_revision=path.station_reference_revision
+        _station_sample=path.nearest_station(distance)
+    return _station_sample
 
 func _cache_consist() -> void:
+    _prune_consist_records()
     _pose_cars.clear()
     _pose_couplers.clear()
     for node in train.get_children():
@@ -151,38 +182,55 @@ func _cache_consist() -> void:
             if not car.has_meta("line_coupler_pose"): car.set_meta("line_coupler_pose",car.transform)
             var rest: Transform3D=car.get_meta("line_coupler_pose")
             _pose_couplers.append({"node":car,"z":float((car.get_child(0) as Node3D).position.z+rest.origin.z)})
-    _pose_children=train.get_child_count()
+    _consist_topology_dirty=false
     _posed_distance=NAN
 
-func _pose_frame(z: float, frames: Dictionary) -> Transform3D:
-    if not frames.has(z): frames[z]=line.path.frame_at(z,track_x)
-    return frames[z]
+func _pose_frame(z: float) -> Transform3D:
+    if not _pose_frames.has(z):
+        _pose_frames[z]=line.path.frame_at(z,track_x)
+    return _pose_frames[z]
 
 func _place_consist() -> void:
-    if line==null or not is_instance_valid(train): return
-    if _pose_children!=train.get_child_count(): _cache_consist()
-    if _posed_distance==distance: return
+    if not is_instance_valid(line) or line.path==null or not is_instance_valid(train): return
+    _track_consist_root()
+    if _consist_topology_dirty: _cache_consist()
+    _sync_train_root_distance()
+    var root_pose := train.global_transform
+    var route_pose: Transform3D=line.global_transform
+    var path_id: int=line.path.get_instance_id()
+    var revision: int=line.path.pose_revision
+    var rail_changed := (_posed_distance!=distance or _posed_track_x!=track_x
+        or _posed_path!=path_id or _posed_path_revision!=revision)
+    if not rail_changed and _posed_root==root_pose and _posed_route==route_pose: return
+    if rail_changed: _pose_frames.clear()
     _posed_distance=distance
-    var frames: Dictionary={}
+    _posed_track_x=track_x
+    _posed_path=path_id
+    _posed_path_revision=revision
+    _posed_root=root_pose
+    _posed_route=route_pose
     var wheel_angle: float=fposmod((distance-430.0)/0.390,TAU)
     for record in _pose_cars:
-        var front: Vector3=_pose_frame(distance+float(record.front),frames).origin
-        var rear: Vector3=_pose_frame(distance+float(record.rear),frames).origin
+        var front: Vector3=_pose_frame(distance+float(record.front)).origin
+        var rear: Vector3=_pose_frame(distance+float(record.rear)).origin
         var tangent: Vector3=(rear-front).normalized()
         var right: Vector3=Vector3.UP.cross(tangent).normalized()
         var basis: Basis=Basis(right,tangent.cross(right).normalized(),tangent)*record.basis
         var target: Vector3=front.lerp(rear,float(record.balance))+Vector3(record.centre.x,record.centre.y+0.22,0)
-        var pose: Transform3D=Transform3D(basis,target-basis*record.model_centre)
+        var pose := route_pose*Transform3D(basis,target-basis*record.model_centre)
         if record.node.global_transform!=pose: record.node.global_transform=pose
         for bogie in record.bogies:
-            var frame: Transform3D=_pose_frame(distance+float(bogie.z),frames)
+            var frame: Transform3D=_pose_frame(distance+float(bogie.z))
             frame.origin.y+=0.390
+            frame=route_pose*frame
             if bogie.root.global_transform!=frame: bogie.root.global_transform=frame
             for wheel in bogie.wheels:
-                if wheel.rotation.x!=wheel_angle: wheel.rotation.x=wheel_angle
+                var rotation: Vector3=wheel.rotation
+                rotation.x=wheel_angle
+                if wheel.rotation!=rotation: wheel.rotation=rotation
     for record in _pose_couplers:
-        var frame: Transform3D=_pose_frame(distance+float(record.z),frames)
-        var pose: Transform3D=Transform3D(frame.basis,frame.origin+Vector3(0,0.22,0)-frame.basis*Vector3(0,0,float(record.z)))
+        var frame: Transform3D=_pose_frame(distance+float(record.z))
+        var pose := route_pose*Transform3D(frame.basis,frame.origin+Vector3(0,0.22,0)-frame.basis*Vector3(0,0,float(record.z)))
         if record.node.global_transform!=pose: record.node.global_transform=pose
 
 func release_station(station: Node3D) -> void:

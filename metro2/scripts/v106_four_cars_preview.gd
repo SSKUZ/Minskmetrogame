@@ -408,6 +408,18 @@ func _box(parent: Node3D, pos: Vector3, dimensions: Vector3, color: Color) -> vo
     item.position = pos
     parent.add_child(item)
 
+func _sync_train_root_distance() -> void:
+    var position:=train.position
+    var target:=position
+    # Compare in the same precision as Node3D; route distance is a float
+    # while the stock engine stores each Vector3 component as real_t.
+    target.z=distance
+    if position==target: return
+    train.position=target
+
+func _commit_integrated_position() -> void:
+    _sync_train_root_distance()
+
 func _physics_process(delta: float) -> void:
     var dt := minf(delta,0.1)
     # Four-car train: acceleration and braking are bounded by mass/inertia.
@@ -438,7 +450,7 @@ func _physics_process(delta: float) -> void:
         speed = maxf(speed-dt*COAST_DECEL,0.0)
     distance = maxf(route_end_distance,distance-float(direction)*speed*dt)
     if distance <= route_end_distance and direction == 1: speed = 0.0
-    train.position.z = distance
+    _commit_integrated_position()
     var step := CAMERA_MOVE_SPEED * delta
     if camera_mode == "cabin":
         orbit_yaw = clampf(orbit_yaw,-PI*0.5,PI*0.5)
@@ -458,7 +470,9 @@ func _physics_process(delta: float) -> void:
     if _diagnostic_clock >= 1.0:
         _diagnostic_clock = 0.0
         _publish_diagnostics()
-    hud.text = "V106 · 4 ВАГОНА | %.0f км/ч | %.1f м | %s" % [speed * 3.6, distance, camera_mode]
+    if hud.is_visible_in_tree():
+        var text := "V106 · 4 ВАГОНА | %.0f км/ч | %.1f м | %s" % [speed * 3.6, distance, camera_mode]
+        if hud.text!=text: hud.text=text
 
 func _update_camera() -> void:
     if camera_mode == "external":

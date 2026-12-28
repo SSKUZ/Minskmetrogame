@@ -31,5 +31,8 @@ func request_close() -> void:
 
 func wake_from_targets() -> void:
     # Obstruction reopening also writes these two authoritative targets directly.
-    if validated and not _settled():
+    if not validated or is_processing(): return
+    if not _settled():
         set_process(true)
+    else:
+        target_open=bool(side_targets[-1]) or bool(side_targets[1])

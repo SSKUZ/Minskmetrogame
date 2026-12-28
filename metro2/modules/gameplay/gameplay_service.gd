@@ -537,10 +537,13 @@ func station_at_train() -> int:
             if absf(door.marker.global_position.y-float(nav.height))<0.6 and nav.platform_area.has_point(Vector2(point.x,point.z)): return index
     return -1
 
-func _physics_process(delta: float) -> void:
-    if not running: return
+func _update_walk_door_geometry() -> void:
     if is_instance_valid(player) and player.active:
         _geometry.update_doors(self)
+
+func _physics_process(delta: float) -> void:
+    if not running: return
+    _update_walk_door_geometry()
     if role=="driver" and not driver_seated and _absence_armed:
         if absf(train.speed)<0.05:
             if not _absence_started: _absence_started=true

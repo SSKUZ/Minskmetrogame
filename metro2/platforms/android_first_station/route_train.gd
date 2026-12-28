@@ -103,13 +103,14 @@ func _set_camera_mode(mode: String) -> void:
     super._set_camera_mode(mode)
 
 func _update_camera() -> void:
-    if not is_instance_valid(line): return
+    if _in_motion_step or not is_instance_valid(line): return
     if cab_presenter!=null:
         var service: Node = line.gameplay
         cab_presenter.update_view(is_instance_valid(service) and service.role=="driver" and service.driver_seated and camera_mode=="cabin")
     if camera_mode=="walk":
         if is_instance_valid(line.host.player) and is_instance_valid(camera):
-            camera.global_transform = line.host.player.eye.global_transform
+            var eye_pose: Transform3D=line.host.player.eye.global_transform
+            if camera.global_transform!=eye_pose: camera.global_transform=eye_pose
         return
     super._update_camera()
     if camera_mode=="platform" and is_instance_valid(_platform_station):
@@ -120,15 +121,15 @@ func _update_camera() -> void:
                 camera.look_at(focus,Vector3.UP)
             _platform_view = camera.global_transform
             _platform_view_ready = true
-        camera.global_transform = _platform_view
+        if camera.global_transform!=_platform_view: camera.global_transform=_platform_view
     if is_instance_valid(camera):
         # Godot fov is horizontal only with KEEP_WIDTH. Lock the cab to 62
         # horizontal degrees on phones/tablets without changing passenger view.
         if camera_mode=="cabin":
-            camera.keep_aspect = Camera3D.KEEP_WIDTH
-            camera.fov = 62.0
-        else:
-            camera.keep_aspect = Camera3D.KEEP_HEIGHT
+            if camera.keep_aspect!=Camera3D.KEEP_WIDTH: camera.keep_aspect=Camera3D.KEEP_WIDTH
+            if camera.fov!=62.0: camera.fov=62.0
+        elif camera.keep_aspect!=Camera3D.KEEP_HEIGHT:
+            camera.keep_aspect=Camera3D.KEEP_HEIGHT
         _camera_vibration()
 
 func _zoom_view(ratio: float) -> void:
@@ -162,15 +163,15 @@ func _camera_vibration() -> void:
     camera.rotate_object_local(Vector3.FORWARD,sin(t*11.7)*.00045*_ride_vibration)
 
 func _physics_process(delta: float) -> void:
-    var stop: float=NAN
-    var before: float=distance
-    var automatic: Node=line.automatic if is_instance_valid(line) else null
-    if is_instance_valid(automatic) and line.host.route_role=="passenger" and automatic.phase==automatic.Phase.RUN and automatic.target>=0 and automatic.target<line.stations.size():
-        stop=float(line.stations[automatic.target].stop_z)
     super._physics_process(delta)
-    if is_finite(stop) and (before-stop)*float(trip_direction)>=0.0 and (distance-stop)*float(trip_direction)<0.0:
-        # Same existing automatic stop datum; manual driving is never clamped.
+
+func _finalize_integrated_motion(previous_distance: float) -> void:
+    var automatic: Node=line.automatic
+    if not is_instance_valid(automatic) or line.host.route_role!="passenger" or automatic.phase!=automatic.Phase.RUN:
+        return
+    if automatic.target<0 or automatic.target>=line.stations.size(): return
+    var stop: float=float(line.stations[automatic.target].stop_z)
+    if is_finite(stop) and (previous_distance-stop)*float(trip_direction)>=0.0 and (distance-stop)*float(trip_direction)<0.0:
+        # Same automatic stop datum. Publish the final pose once in this tick.
         distance=stop
         speed=0.0
-        _place_consist()
-        _update_camera()

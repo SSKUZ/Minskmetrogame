@@ -31,6 +31,8 @@ var ready_for_service := false
 var _depot_releasing := false
 var _depot_loading := false
 var _malinovka_aperture_state: Array=[]
+var _edge_updates: Dictionary={}
+var _edge_flush_queued:=false
 
 func initialize(owner_host: Node3D) -> Dictionary:
     host = owner_host
@@ -277,8 +279,11 @@ func transfer_between_cars(_previous: Vector3) -> bool:
 
 func doorways_clear() -> bool:
     if not is_instance_valid(host.player): return true
+    var position: Vector3=host.player.global_position
+    var local_by_car: Dictionary={}
     for door in train.layout.doors:
-        var local: Vector3 = door.car.to_local(host.player.global_position)
+        if not local_by_car.has(door.car): local_by_car[door.car]=door.car.to_local(position)
+        var local: Vector3=local_by_car[door.car]
         if absf(local.z-door.marker.position.z)<0.80 and absf(absf(local.x)-absf(door.marker.position.x))<0.55 and absf(local.y-door.marker.position.y)<2.0:
             return false
     return true
@@ -297,8 +302,9 @@ func _physics_process(_delta: float) -> void:
             if door.available:
                 side = int(door.side)
                 break
-        if side!=0: train.door_system.side_targets[-side] = false
-    elif absf(train.speed)>0.05:
+        if side!=0 and bool(train.door_system.side_targets[-side]): train.door_system.side_targets[-side]=false
+    elif absf(train.speed)>0.05 and (bool(train.door_system.target_open)
+            or bool(train.door_system.side_targets[-1]) or bool(train.door_system.side_targets[1])):
         train.door_system.request_close()
     host.walking.update_doors(host)
     _update_malinovka_edge_access()
@@ -397,7 +403,7 @@ func bind_trip_direction(direction: int) -> void:
     if direction not in [-1,1]: return
     for record in stations:
         var datum: Dictionary = layout.station_datums[str(record.module_id)]
-        record.stop_z = reference_stop(record,direction)
+        path.set_station_stop(int(record.index),reference_stop(record,direction))
     if is_instance_valid(train): train.trip_direction = direction
 
 func _start_service_if_ready() -> void:
@@ -482,18 +488,29 @@ func _update_malinovka_edge_access() -> void:
                 if absf(point.x-bounds.get_center().x)>.80 or point.z<bounds.position.z or point.z>bounds.end.z: continue
                 var half: float=.73*absf((root.global_basis.inverse()*door.car.global_basis.z).z)
                 gaps.append(Vector2(point.z-half,point.z+half))
-                key+=str(door.id)+":"+str(snappedf(point.z,.001))+";"
+                key+=str(door.id)+":"+str(snappedf(point.z,.001))+":"+str(snappedf(half,.001))+";"
         if str(hit.get_meta("metro_edge_aperture_key","uninitialized"))==key: continue
         hit.set_meta("metro_edge_aperture_key",key)
-        call_deferred("_apply_edge_apertures",root,hit,bounds,gaps)
+        _edge_updates[hit.get_instance_id()]={"root":weakref(root),"hit":weakref(hit),"bounds":bounds,"gaps":gaps}
+        if not _edge_flush_queued:
+            _edge_flush_queued=true
+            call_deferred("_flush_edge_apertures")
+
+func _flush_edge_apertures() -> void:
+    var updates:=_edge_updates
+    _edge_updates={}
+    _edge_flush_queued=false
+    for update in updates.values():
+        var root := update.root.get_ref() as Node3D
+        var hit := update.hit.get_ref() as CollisionShape3D
+        if not is_instance_valid(root) or not is_instance_valid(hit) or not root.is_inside_tree() or not root.is_ancestor_of(hit): continue
+        _apply_edge_apertures(root,hit,update.bounds,update.gaps)
 
 func _apply_edge_apertures(root: Node3D,hit: CollisionShape3D,bounds: AABB,gaps: Array[Vector2]) -> void:
-    if not is_instance_valid(root) or not is_instance_valid(hit): return
-    var previous: Node=hit.get_meta("metro_edge_aperture_body",null)
-    if is_instance_valid(previous): previous.free()
+    var body := hit.get_meta("metro_edge_aperture_body",null) as StaticBody3D
     if gaps.is_empty():
-        hit.disabled=false
-        if hit.has_meta("metro_edge_aperture_body"): hit.remove_meta("metro_edge_aperture_body")
+        if is_instance_valid(body) and body.collision_layer!=0: body.collision_layer=0
+        if hit.disabled: hit.disabled=false
         return
     var ranges: Array[Vector2]=[Vector2(bounds.position.z,bounds.end.z)]
     for gap in gaps:
@@ -503,15 +520,32 @@ func _apply_edge_apertures(root: Node3D,hit: CollisionShape3D,bounds: AABB,gaps:
             if gap.x>interval.x: remaining.append(Vector2(interval.x,minf(gap.x,interval.y)))
             if gap.y<interval.y: remaining.append(Vector2(maxf(gap.y,interval.x),interval.y))
         ranges=remaining
-    var body:=StaticBody3D.new()
-    body.name="ExistingPlatformEdgeOutsideOpenDoors"
-    body.collision_layer=Walking.WORLD;body.collision_mask=0
+    if not is_instance_valid(body):
+        body=StaticBody3D.new()
+        body.name="ExistingPlatformEdgeOutsideOpenDoors"
+        body.collision_layer=0
+        body.collision_mask=0
+        root.add_child(body)
+        hit.set_meta("metro_edge_aperture_body",body)
+    var used := 0
+    var center := bounds.get_center()
     for interval in ranges:
         if interval.y-interval.x<.01: continue
-        var shape:=BoxShape3D.new();shape.size=Vector3(bounds.size.x,bounds.size.y,interval.y-interval.x)
-        var part:=CollisionShape3D.new();part.shape=shape
-        part.position=Vector3(bounds.get_center().x,bounds.get_center().y,(interval.x+interval.y)*.5)
-        body.add_child(part)
-    root.add_child(body)
-    hit.disabled=true
-    hit.set_meta("metro_edge_aperture_body",body)
+        var part: CollisionShape3D
+        if used<body.get_child_count():
+            part=body.get_child(used) as CollisionShape3D
+        else:
+            part=CollisionShape3D.new()
+            part.shape=BoxShape3D.new()
+            body.add_child(part)
+        var size:=Vector3(bounds.size.x,bounds.size.y,interval.y-interval.x)
+        var position:=Vector3(center.x,center.y,(interval.x+interval.y)*.5)
+        if part.shape.size!=size: part.shape.size=size
+        if part.position!=position: part.position=position
+        if part.disabled: part.disabled=false
+        used+=1
+    for i in range(used,body.get_child_count()):
+        var part := body.get_child(i) as CollisionShape3D
+        if not part.disabled: part.disabled=true
+    if body.collision_layer!=Walking.WORLD: body.collision_layer=Walking.WORLD
+    if not hit.disabled: hit.disabled=true

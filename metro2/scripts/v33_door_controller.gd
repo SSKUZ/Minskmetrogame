@@ -352,10 +352,12 @@ func _process(delta: float) -> void:
             var travel: float=float(leaf.direction)*SLIDE_METERS*amount
             for item in leaf.parts:
                 var node: Node3D=item.node
-                node.position=item.origin+item.slide_axis*travel
+                var position: Vector3=item.origin+item.slide_axis*travel
+                if node.position!=position: node.position=position
             for item in leaf.decals:
                 var node: Node3D=item.node
-                node.position=item.origin+item.slide_axis*travel
+                var position: Vector3=item.origin+item.slide_axis*travel
+                if node.position!=position: node.position=position
     openness=maxf(float(side_open[-1]),float(side_open[1]))
     target_open=bool(side_targets[-1]) or bool(side_targets[1])
 

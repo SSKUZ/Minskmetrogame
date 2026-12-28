@@ -28,6 +28,10 @@ def stage_train(target, repository):
     git('remote', 'add', 'origin', 'https://github.com/SSKUZ/Minskmetrogame.git')
     git('fetch', '--quiet', '--filter=blob:none', '--depth=1', 'origin', COMMIT)
     names = set(git('ls-tree', '-r', '--name-only', COMMIT, '--', 'metro2').decode().splitlines())
+    # Gameplay code overlays keep the original asset/finish closure pinned.
+    # The same entry points are used by the standalone V106 and Android.
+    code_overlays = {'scripts/v106_four_cars_preview.gd','scripts/depot/v106_route_placement.gd',
+                     'modules/trains/v106/v106_train.gd'}
     done = set()
     pending = ['modules/trains/v106/v106_train.tscn', 'scripts/passengers/passenger_train_adapter.gd',
                'modules/passengers/v106_seats.json', 'assets/saloon_v46/',
@@ -93,7 +97,10 @@ def stage_train(target, repository):
                 raise RuntimeError('V106_REQUIRED_DIRECTORY_MISSING: '+path)
             pending.extend(selected)
             continue
-        payload = raw(path) if 'metro2/'+path in names else restore(path)
+        if path in code_overlays:
+            payload = subprocess.check_output(['git','-C',str(repository),'show','HEAD:metro2/'+path])
+        else:
+            payload = raw(path) if 'metro2/'+path in names else restore(path)
         # Artwork textures are referenced by JSON mount records and dynamic load(),
         # so the GDScript res:// dependency scanner cannot discover them.
         # Stage the exact authored assets, without altering geometry or materials.
@@ -162,6 +169,7 @@ def stage_train(target, repository):
     # Kept outside the exported project; no source parts or archives enter APK.
     (repository/'build/android/v106-resources.json').write_text(json.dumps({
         'source_commit':COMMIT, 'cab_archive_sha256':ARCHIVE_SHA256,
+        'gameplay_code_overlays':sorted(code_overlays & set(evidence)),
         'files':evidence, 'scene_execution':False}, indent=2))
     print('TZ92_V106_STAGED: four original GLBs, native cab, original finishes and explicit dependency closure', flush=True)
 

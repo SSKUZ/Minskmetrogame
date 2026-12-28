@@ -32,12 +32,17 @@ func prepare(route: Node3D) -> bool:
         body.collision_layer = 1<<17
         body.collision_mask = 0
         add_child(body)
+        var shapes: Array[CollisionShape3D]=[]
         for part in ["Floor","Left","Right"]:
             var collision := CollisionShape3D.new()
             collision.name = part
             collision.shape = BoxShape3D.new()
             body.add_child(collision)
-        links.append({"a":a,"b":b,"car_a":cars[i],"car_b":cars[i+1],"body":body,"width":0.735})
+            shapes.append(collision)
+        links.append({"a":a,"b":b,"car_a":cars[i],"car_b":cars[i+1],"body":body,"width":0.735,
+            "hinges":[a.get_node_or_null("OriginalIntercarDoorHinge"),b.get_node_or_null("OriginalIntercarDoorHinge")],
+            "frames":[a,b],"shapes":shapes,"last_a":Vector3.INF,"last_b":Vector3.INF,
+            "last_width":-1.0,"pose":Transform3D.IDENTITY})
     _physics_process(0)
     await get_tree().physics_frame
     return links.size()==3
@@ -210,34 +215,55 @@ func _rebind_material_frame(mesh: MeshInstance3D, car: Node3D) -> void:
             material.set_shader_parameter("mesh_to_car",car.global_transform.affine_inverse()*mesh.global_transform)
             mesh.set_surface_override_material(surface,material)
 
-func _physics_process(_delta: float) -> void:
-    var passenger: Node3D = owner_route.host.player if is_instance_valid(owner_route.host.player) else null
+func _physics_process(delta: float) -> void:
+    var passenger: Node3D=owner_route.host.player
+    var watching := is_instance_valid(passenger)
+    var eye_position := passenger.global_position if watching else Vector3.ZERO
     for link in links:
-        for frame in [link.a, link.b]:
-            var hinge := frame.get_node_or_null("OriginalIntercarDoorHinge") as Node3D
-            if hinge != null:
-                var nearby: bool = passenger != null and passenger.global_position.distance_to(frame.global_position) < 1.65
-                hinge.rotation.y = move_toward(hinge.rotation.y, PI * 0.5 if nearby else 0.0, _delta * 2.5)
-        var floor: float = float(link.car_a.get_meta("metro_walk_lite_train").floor)
-        var a: Vector3 = link.a.to_global(Vector3(0,floor,0))
-        var b: Vector3 = link.b.to_global(Vector3(0,floor,0))
-        var tangent: Vector3 = (b-a).normalized()
-        var right: Vector3 = Vector3.UP.cross(tangent).normalized()
-        var body: Node3D = link.body
-        body.global_transform = Transform3D(Basis(right,tangent.cross(right).normalized(),tangent),(a+b)*0.5)
-        var length: float = a.distance_to(b)+0.16
-        var floor_shape := body.get_node("Floor") as CollisionShape3D
-        floor_shape.shape.size = Vector3(float(link.width),0.12,length)
-        floor_shape.position.y = -0.06
-        for side in [-1,1]:
-            var wall := body.get_node("Left" if side<0 else "Right") as CollisionShape3D
-            wall.shape.size = Vector3(0.06,2.1,length)
-            wall.position = Vector3(float(side)*(float(link.width)+0.06)*0.5,1.05,0)
+        for index in 2:
+            if not is_instance_valid(link.hinges[index]): continue
+            var hinge: Node3D=link.hinges[index]
+            var frame: Node3D=link.frames[index]
+            var nearby := watching and eye_position.distance_to(frame.global_position)<1.65
+            var rotation := hinge.rotation
+            rotation.y=move_toward(rotation.y,PI*0.5 if nearby else 0.0,delta*2.5)
+            if hinge.rotation!=rotation: hinge.rotation=rotation
+        _place_passage(link)
+
+func _place_passage(link: Dictionary) -> void:
+    var floor: float=link.car_a.get_meta("metro_walk_lite_train").floor
+    var a: Vector3=link.a.to_global(Vector3(0,floor,0))
+    var b: Vector3=link.b.to_global(Vector3(0,floor,0))
+    var width: float=link.width
+    var body: Node3D=link.body
+    if a==link.last_a and b==link.last_b and width==link.last_width:
+        if body.global_transform!=link.pose: body.global_transform=link.pose
+        return
+    link.last_a=a
+    link.last_b=b
+    link.last_width=width
+    var tangent := (b-a).normalized()
+    var right := Vector3.UP.cross(tangent).normalized()
+    var pose := Transform3D(Basis(right,tangent.cross(right).normalized(),tangent),(a+b)*0.5)
+    link.pose=pose
+    if body.global_transform!=pose: body.global_transform=pose
+    var length := a.distance_to(b)+0.16
+    var floor_shape: CollisionShape3D=link.shapes[0]
+    _set_box(floor_shape,Vector3(width,0.12,length),Vector3(0,-0.06,0))
+    for index in range(1,3):
+        var side := -1.0 if index==1 else 1.0
+        var position := Vector3(side*(width+0.06)*0.5,1.05,0)
+        _set_box(link.shapes[index],Vector3(0.06,2.1,length),position)
+
+func _set_box(node: CollisionShape3D,size: Vector3,position: Vector3) -> void:
+    var shape := node.shape as BoxShape3D
+    if shape.size!=size: shape.size=size
+    if node.position!=position: node.position=position
 
 func covers(point: Vector3) -> bool:
     for link in links:
         var local: Vector3 = link.body.to_local(point)
-        var floor_shape: CollisionShape3D = link.body.get_node("Floor")
+        var floor_shape: CollisionShape3D = link.shapes[0]
         if absf(local.x)<float(link.width)*0.5 and local.z>=-floor_shape.shape.size.z*0.5 and local.z<=floor_shape.shape.size.z*0.5 and local.y>-0.15 and local.y<2.1:
             return true
     return false
