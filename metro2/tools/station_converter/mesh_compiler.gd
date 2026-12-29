@@ -42,6 +42,8 @@ func compile(source: Node3D, settings: Dictionary) -> Dictionary:
     for family in banks.values(): _bake_bank_family(family)
     if output.get_child_count()==0: output.free()
     var after := census(source)
+    # Break the RefCounted compiler/pool ownership cycle before returning.
+    pool.adapter = null
     return {"chunks":emitted,"before":before,"after":after,"mesh_groups":mesh_groups,
         "instance_groups":instance_groups,"singleton_geometries":singleton_groups,
         "converted_nodes":collected,"material_and_mesh_aliases":pool.aliases,

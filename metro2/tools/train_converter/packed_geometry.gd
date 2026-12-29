@@ -51,7 +51,9 @@ func compile(train: Node3D, settings: Dictionary) -> void:
         _collect(node,frame)
     for group in groups.values():
         _compile_group(group)
-        if not error.is_empty(): return
+        if not error.is_empty():
+            pool.adapter = null
+            return
     # Source nodes whose geometry was baked are gone. Delete only empty
     # structural ancestors without contracts or independently changing state.
     var descendants := train.find_children("*","Node3D",true,false)
@@ -61,6 +63,8 @@ func compile(train: Node3D, settings: Dictionary) -> void:
         if (empty_candidates.has(node) and not anchors.has(node) and not retained.has(node)
                 and node.get_script() == null and node.get_meta_list().is_empty()):
             node.free()
+    # The pool must not retain its owning RefCounted compiler.
+    pool.adapter = null
 
 func _frame(node: MeshInstance3D) -> Node3D:
     var cursor := node.get_parent()
