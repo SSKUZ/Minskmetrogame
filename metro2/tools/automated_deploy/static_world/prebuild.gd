@@ -24,6 +24,7 @@ func _initialize() -> void:
     call_deferred("_compile")
 
 func _compile() -> void:
+    var initial_orphans: Array[int] = Node.get_orphan_node_ids()
     control=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("METRO_STATIC_CONTROL")))
     _folder=str(control.destination)
     _host=Node3D.new()
@@ -38,6 +39,15 @@ func _compile() -> void:
     _host=null
     _resources.clear()
     _local_resources.clear()
+    # This isolated CI SceneTree owns all newly created detached nodes.
+    # Free abandoned compiler roots (including duplicated collision bodies)
+    # after serialization, never nodes belonging to the active tree.
+    for id in Node.get_orphan_node_ids():
+        if id in initial_orphans: continue
+        var orphan := instance_from_id(id) as Node
+        if is_instance_valid(orphan) and orphan.get_parent()==null and not orphan.is_inside_tree():
+            print("Releasing detached compiler node: ",orphan.name," ",orphan.get_class())
+            orphan.free()
     # Let the physics/render servers retire compiler-only bodies and shapes.
     await physics_frame
     await process_frame
