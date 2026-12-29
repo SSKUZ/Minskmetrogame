@@ -235,9 +235,15 @@ def render_all(target, godot):
         if prepared_scene(target,module_id): continue
         folder = target/'generated/stations'/module_id
         (folder/'render_receipt.json').unlink(missing_ok=True)
-        subprocess.run([godot,'--rendering-method','gl_compatibility','--audio-driver','Dummy',
+        print('STATION_RENDER_BEGIN: '+module_id,flush=True)
+        run = subprocess.run([godot,'--verbose','--rendering-method','gl_compatibility','--audio-driver','Dummy',
                         '--path',str(target),'--script','res://tools/station_converter/prebuild.gd'],
-                       env=dict(os.environ,METRO_STATION_RENDER_REQUEST='res://'+filename),check=True)
+                       env=dict(os.environ,METRO_STATION_RENDER_REQUEST='res://'+filename),
+                       stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,check=True)
+        print(run.stdout,flush=True)
+        if re.search(r'SCRIPT ERROR:|SHADER ERROR:|ERROR:',run.stdout):
+            raise RuntimeError('STATION_RENDER_ENGINE_ERROR: '+module_id)
+        print('STATION_RENDER_END: '+module_id,flush=True)
         if not prepared_scene(target,module_id):
             raise RuntimeError('STATION_RENDER_RECEIPT_MISSING: '+module_id)
 

@@ -258,8 +258,17 @@ func _render_portable(path: String) -> void:
         _render_error("RENDER_RECEIPT_SAVE_FAILED")
         return
     print("STATION_RENDER_PREPARED "+module_id+" "+str(result))
+    # Serialized scene is complete. Retire only the offline instance's
+    # physics shape owners before destroying the detached hierarchy.
+    for body in source.find_children("*","CollisionObject3D",true,false):
+        for owner_id in body.get_shape_owners():
+            body.shape_owner_clear_shapes(owner_id)
     source.free()
-    quit(0)
+    source=null
+    packed=null
+    await physics_frame
+    await process_frame
+    call_deferred("quit",0)
 
 func _render_error(message: String) -> void:
     push_error("STATION_RENDER_FAILED: "+module_id+"/"+message)
