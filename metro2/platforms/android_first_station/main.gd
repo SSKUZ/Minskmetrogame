@@ -456,7 +456,7 @@ func walking_area_ready(point: Vector3) -> bool:
         for car in layout.cars:
             var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
             if state.is_empty(): continue
-            var local:=car.to_local(point)
+            var local: Vector3 = car.to_local(point)
             if absf(local.x)>=1.10 and absf(local.x)<2.9:
                 for portal in state.portals:
                     var door: Dictionary=portal.door
@@ -494,7 +494,7 @@ func request_walk_area(target: Vector3=Vector3.INF,owner: Node3D=null) -> void:
     if not target.is_finite(): target=player.global_position+player.velocity*.5
     if not is_instance_valid(owner): owner=_walking_station(target)
     if not is_instance_valid(owner) or not owner.is_inside_tree(): return
-    var reason:=walking.region_reason(owner,target,.5)
+    var reason: String = walking.region_reason(owner,target,.5)
     if reason in ["","station_physics_missing"] or Time.get_ticks_msec()<_walk_retry_at: return
     if _walk_requested_station!=null and _walk_requested_station.get_ref()==owner and _walk_requested_at.distance_squared_to(target)<1.0: return
     _walk_requested_station=weakref(owner)

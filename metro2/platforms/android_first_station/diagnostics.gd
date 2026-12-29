@@ -461,7 +461,7 @@ func _inventory(item: Node, stats: Dictionary) -> void:
             stats.nonempty += 1
             stats.surface_slots_all += mesh.get_surface_count()
         if mesh != null:
-            var visible := item.is_visible_in_tree()
+            var visible: bool = item.is_visible_in_tree()
             if visible:
                 stats.visible_nonempty += 1
                 stats.chunks += int(str(item.name).begins_with("Chunk"))
