@@ -312,6 +312,7 @@ func _native_platform_navigation() -> Dictionary:
             var slab_record: Dictionary = Walking.box_record(
                 AABB(-shape.size * 0.5, shape.size), local_pose, "existing_physical_box")
             slab_record["bounds"] = [Walking.array3(box.position), Walking.array3(box.size)]
+            slab_record["native_active"] = (body.collision_layer & Walking.WORLD)!=0
             best = {"height": top,
                 "area": [box.position.x, box.position.z, box.size.x, box.size.z],
                 "walk": [box.position.x + margin, box.position.z + margin,
@@ -449,6 +450,8 @@ func _unhandled_input(event: InputEvent) -> void:
 var walk_gate_reason := ""
 var _walk_requested_at := Vector3.INF
 var _walk_requested_station: WeakRef
+var _walk_requested_cell := Vector3i.ZERO
+var _walk_requested_urgent := false
 var _walk_request_version := 0
 var _walk_worker_epoch := 0
 var _walk_retry_at := 0
@@ -464,7 +467,7 @@ func walking_area_ready(point: Vector3) -> bool:
             if absf(local.x)>=1.10 and absf(local.x)<2.9:
                 for portal in state.portals:
                     var door: Dictionary=portal.door
-                    if not layout.usable(door) or not Walking.matches_portal(door,player.global_position,point,float(player.rules.radius)): continue
+                    if not layout.usable(door) or not Walking.approaches_portal(door,player.global_position,point,float(player.rules.radius)): continue
                     walk_gate_reason=door_crossing_reason(door)
                     return walk_gate_reason.is_empty()
             if (state.bounds as AABB).grow(.20).has_point(local): return true
@@ -485,24 +488,50 @@ func _walking_station(point: Vector3) -> Node3D:
 func door_crossing_reason(door: Dictionary) -> String:
     if absf(float(train.speed))>=.05: return "train_not_stopped"
     var reason:=Walking.portal_reason(layout,door)
-    if not reason.is_empty(): return reason
+    if not reason.is_empty() and reason!="door_physics_pending": return reason
     var landing: Vector3=layout.landing(door,.80)
     var owner: Node3D=active_route.selected_platform_owner(layout) if is_instance_valid(active_route) else station
-    reason=walking.region_reason(owner,landing,.5)
-    if reason in ["walk_region_building","walk_region_outside_coverage"]:
+    var area_reason: String=walking.region_reason(owner,landing)
+    if area_reason in ["walk_region_building","walk_region_outside_coverage"]:
         request_walk_area(landing,owner)
-    return "" if reason.is_empty() else "door_"+reason
+    if not reason.is_empty(): return reason
+    return "" if area_reason.is_empty() else "door_"+area_reason
 
-func request_walk_area(target: Vector3=Vector3.INF,owner: Node3D=null) -> void:
+func prefetch_walk_area(target: Vector3) -> void:
+    if not is_instance_valid(player) or not player.active: return
+    if not is_instance_valid(player.aboard):
+        if walking.covers(station,target,Walking.PREFETCH_MARGIN): return
+        var owner := _walking_station(target)
+        if is_instance_valid(owner) and not walking.covers(owner,target,Walking.PREFETCH_MARGIN):
+            request_walk_area(target,owner,false)
+        return
+    var car: Node3D=player.aboard
+    var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
+    for portal in state.get("portals",[]):
+        var door: Dictionary=portal.door
+        if layout.usable(door) and Walking.approaches_portal(door,player.global_position,target,float(player.rules.radius)):
+            var owner: Node3D=active_route.selected_platform_owner(layout) if is_instance_valid(active_route) else station
+            if is_instance_valid(owner): request_walk_area(layout.landing(door,.80),owner,false)
+            return
+
+func request_walk_area(target: Vector3=Vector3.INF,owner: Node3D=null,urgent: bool=true) -> void:
     if not is_instance_valid(player): return
     if not target.is_finite(): target=player.global_position+player.velocity*.5
     if not is_instance_valid(owner): owner=_walking_station(target)
     if not is_instance_valid(owner) or not owner.is_inside_tree(): return
-    var reason: String = walking.region_reason(owner,target,.5)
+    var margin := Walking.STEP_MARGIN if urgent else Walking.PREFETCH_MARGIN
+    var reason: String=walking.region_reason(owner,target,margin)
     if reason in ["","station_physics_missing"] or Time.get_ticks_msec()<_walk_retry_at: return
-    if _walk_requested_station!=null and _walk_requested_station.get_ref()==owner and _walk_requested_at.distance_squared_to(target)<1.0: return
+    var cell := Walking.region_cell(owner,target)
+    if _walk_requested_station!=null:
+        if _walk_requested_urgent and not urgent: return
+        if _walk_requested_station.get_ref()==owner and _walk_requested_cell==cell:
+            _walk_requested_urgent=_walk_requested_urgent or urgent
+            return
     _walk_requested_station=weakref(owner)
     _walk_requested_at=target
+    _walk_requested_cell=cell
+    _walk_requested_urgent=urgent
     _walk_request_version+=1
     if region_busy: return
     region_busy=true
@@ -514,7 +543,8 @@ func _prepare_requested_walk_area(epoch: int) -> void:
         var owner:=_walk_requested_station.get_ref() as Node3D
         var target:=_walk_requested_at
         if not is_instance_valid(owner) or not owner.is_inside_tree(): break
-        if not walking.covers(owner,target,.5):
+        var margin := Walking.STEP_MARGIN if _walk_requested_urgent else Walking.PREFETCH_MARGIN
+        if not walking.covers(owner,target,margin):
             var ready: bool=await walking.prepare_region(owner,target,18.0)
             if epoch!=_walk_worker_epoch: return
             if not ready: _walk_retry_at=Time.get_ticks_msec()+250
@@ -522,12 +552,18 @@ func _prepare_requested_walk_area(epoch: int) -> void:
     if epoch!=_walk_worker_epoch: return
     _walk_requested_at=Vector3.INF
     _walk_requested_station=null
+    _walk_requested_urgent=false
     region_busy=false
+
+func walk_block_context(from: Vector3,to: Vector3) -> Dictionary:
+    return {"current":walking.region_snapshot(_walking_station(from),from),
+        "target":walking.region_snapshot(_walking_station(to),to)}
 
 func release_walk_station(owner: Node3D) -> void:
     if _walk_requested_station!=null and _walk_requested_station.get_ref()==owner:
         _walk_requested_station=null
         _walk_requested_at=Vector3.INF
+        _walk_requested_urgent=false
         _walk_request_version+=1
     if station==owner:
         station=null
@@ -604,6 +640,7 @@ func _discard() -> void:
     cancelled = true
     _walk_requested_station=null
     _walk_requested_at=Vector3.INF
+    _walk_requested_urgent=false
     _walk_request_version+=1
     _walk_worker_epoch+=1
     _walk_retry_at=0

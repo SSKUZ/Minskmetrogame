@@ -14,6 +14,15 @@ func streaming_metrics() -> Dictionary:
     snapshot["warm_station_index"]=_warm_station
     return snapshot
 
+func player_station_index() -> int:
+    var passenger := _player.get_ref() as Node3D if _player!=null else null
+    if is_instance_valid(passenger) and bool(passenger.get("active")) and not is_instance_valid(passenger.get("aboard")):
+        var owner: Node3D=line.station_at_point(passenger.global_position)
+        if is_instance_valid(owner):
+            var index: int=int(owner.get_meta("route_station_index",-1))
+            if index>=0 and station(index)==owner: return index
+    return super.player_station_index()
+
 func _still_requested(index: int) -> bool:
     return not _stopping and not line.host.cancelled and _wanted.has(index)
 

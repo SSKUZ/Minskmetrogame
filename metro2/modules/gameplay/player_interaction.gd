@@ -278,7 +278,7 @@ func _passage(car: Node3D,from: Vector3,to: Vector3) -> bool:
             var nav: RefCounted=service.line.passengers._platforms[index].navigation
             if not layout.is_selected_navigation(nav): continue
             var station: Node3D=service.line.station_instance(int(index))
-            reason=service._geometry.region_reason(station,landing,.5)
+            reason=service._geometry.region_reason(station,landing)
             if reason.is_empty():
                 service.player.movement_passage_reason=""
                 return true

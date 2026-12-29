@@ -373,7 +373,7 @@ func walking_area_ready(point: Vector3) -> bool:
     var layout=line.passengers.layout
     for door in layout.doors:
         if not layout.platform_selected or not layout.usable(door): continue
-        if not WalkLite.matches_portal(door,player.global_position,point,float(player.rules.radius)): continue
+        if not WalkLite.approaches_portal(door,player.global_position,point,float(player.rules.radius)): continue
         var side_distance: float=absf(door.car.to_local(point).x)
         if side_distance<1.10 or side_distance>2.9: continue
         walk_gate_reason=WalkLite.portal_reason(layout,door)
@@ -383,7 +383,7 @@ func walking_area_ready(point: Vector3) -> bool:
             var nav: RefCounted=line.passengers._platforms[index].navigation
             if not layout.is_selected_navigation(nav): continue
             var station: Node3D=line.station_instance(int(index))
-            walk_gate_reason=_geometry.region_reason(station,landing,.5)
+            walk_gate_reason=_geometry.region_reason(station,landing)
             if walk_gate_reason.is_empty(): return true
             request_walk_area(landing)
             return false

@@ -138,12 +138,15 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         _enable_native_passenger_collisions(node)
         if id=="malinovka": _stabilize_malinovka_lighting(node)
         var data: Dictionary
+        var render: Dictionary=node.get_meta("station_render",{})
         if node.has_meta("station_prepared"):
             # The converter already verified the physical slab/sections and kept
             # their collision shapes. Use its local navigation table directly.
             data = node.get_meta("metro_walk_lite_data",{})
-            if id in ["mihalovo","malinovka"]: data=data.duplicate(true)
+            if id=="malinovka" or (id=="mihalovo" and render.is_empty()): data=data.duplicate(true)
             var prepared: Dictionary = node.get_meta("station_prepared")
+            if not render.is_empty() and (render.get("physics_contract")!=Walking.PHYSICS_CONTRACT or data.get("streaming_contract")!=Walking.PHYSICS_CONTRACT):
+                return {"ready":false,"error":{"code":"PREPARED_WALK_CONTRACT_MISMATCH","module_id":id}}
             if str(prepared.get("module_id",""))!=id or not Walking.verify_floor(data):
                 return {"ready":false,"error":{"code":"PREPARED_PLATFORM_FLOOR_UNCONFIRMED","message":id}}
         else:
@@ -163,14 +166,18 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
             if not Walking.verify_floor(data):
                 return {"ready":false,"error":{"code":"PLATFORM_FLOOR_UNCONFIRMED","message":id}}
         if id=="mihalovo":
-            var physics: Dictionary=preload("res://modules/stations/mihalovo/passenger_physics.gd").apply(node,data)
-            if not physics.ready: return {"ready":false,"error":{"code":str(physics.error),"module_id":id}}
             var prepared: Dictionary=node.get_meta("passenger_physics",{})
-            var render: Dictionary=node.get_meta("station_render",{})
-            physics["removed_proxy_records"]+=int(prepared.get("removed_proxy_records",0))
-            physics["contract"]=Walking.PHYSICS_CONTRACT
-            physics["source_key"]=render.get("source_key",node.get_meta("station_prepared",{}).get("source_key","native"))
-            node.set_meta("passenger_physics",physics)
+            if not render.is_empty():
+                if (not prepared.get("ready",false) or prepared.get("contract")!=Walking.PHYSICS_CONTRACT
+                        or prepared.get("source_key")!=render.get("source_key")):
+                    return {"ready":false,"error":{"code":"MIHALOVO_PASSENGER_PHYSICS_MISMATCH","module_id":id}}
+            else:
+                var physics: Dictionary=preload("res://modules/stations/mihalovo/passenger_physics.gd").apply(node,data)
+                if not physics.ready: return {"ready":false,"error":{"code":str(physics.error),"module_id":id}}
+                physics["removed_proxy_records"]+=int(prepared.get("removed_proxy_records",0))
+                physics["contract"]=Walking.PHYSICS_CONTRACT
+                physics["source_key"]=node.get_meta("station_prepared",{}).get("source_key","native")
+                node.set_meta("passenger_physics",physics)
         if id=="malinovka": _separate_platform_edge_navigation(node,data)
         node.set_meta("metro_walk_lite_data",data)
         var nav_started:=Time.get_ticks_usec()

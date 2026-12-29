@@ -222,21 +222,29 @@ func _render_portable(path: String) -> void:
     if native.get("source_key")!=request.baseline.source_key or not source.has_meta("metro_walk_lite_data"):
         _render_error("PORTABLE_BASE_RUNTIME_CONTRACT")
         return
+    var data: Dictionary=(source.get_meta("metro_walk_lite_data") as Dictionary).duplicate()
+    data["streaming_contract"]=request.physics_contract
     var physics := {}
     if config.has("passenger_physics"):
         var adapter:=load(str(config.passenger_physics)) as Script
         if adapter==null:
             _render_error("PASSENGER_PHYSICS_ADAPTER_MISSING")
             return
-        var data: Dictionary=source.get_meta("metro_walk_lite_data",{})
         physics=adapter.apply(source,data)
         if not physics.get("ready",false):
             _render_error(str(physics.get("error","PASSENGER_PHYSICS_UNCONFIRMED")))
             return
-        source.set_meta("metro_walk_lite_data",data)
+    if module_id=="ploshchad_lenina":
+        var stairs: Dictionary=preload("res://tools/station_converter/station_adapter.gd").remove_lower_escalator_proxies(data)
+        if not stairs.ready:
+            _render_error(str(stairs.error)+"/"+str(stairs.lane))
+            return
+        physics=stairs
+    if not physics.is_empty():
         physics["contract"]=request.physics_contract
         physics["source_key"]=request.source_key
         source.set_meta("passenger_physics",physics)
+    source.set_meta("metro_walk_lite_data",data)
     # Compile off-tree. No retained process, lighting controller, reflection,
     # construction callback or collision preparation is started.
     var result: Dictionary=Compiler.new().compile(source,config)
@@ -245,7 +253,7 @@ func _render_portable(path: String) -> void:
         return
     source.set_meta("station_render",{"version":request.version,"module_id":module_id,
         "source_commit":request.baseline.source_commit,"source_key":request.source_key,
-        "base_source_key":request.baseline.source_key,"geometry":result})
+        "base_source_key":request.baseline.source_key,"geometry":result,"physics_contract":request.physics_contract})
     var scene := output_dir+"render.scn"
     if not _pack(scene):
         _render_error("RENDER_SCENE_SAVE_FAILED")

@@ -20,9 +20,11 @@ var movement_area_reason:=""
 var _electric_query:=PhysicsShapeQueryParameters3D.new()
 var _step_result:=PhysicsTestMotionResult3D.new()
 var _step_parameters:=PhysicsTestMotionParameters3D.new()
+var _prefetch_walk: Callable
 
 func initialize(owner_service: Node, settings: Dictionary) -> void:
     service=owner_service
+    if service.has_method("prefetch_walk_area"): _prefetch_walk=Callable(service,&"prefetch_walk_area")
     rules=settings
     name="GameplayCharacter"
     add_to_group("metro_player")
@@ -132,6 +134,8 @@ func _physics_process(delta: float) -> void:
         vertical=-up*0.5 if is_on_floor() else vertical-up*float(rules.gravity)*delta
         velocity=horizontal+vertical
         var target: Vector3=global_position+horizontal*delta
+        if desired.length_squared()>.000001 and _prefetch_walk.is_valid():
+            _prefetch_walk.call(global_position+desired*.8)
         if horizontal.length_squared()>.000001 and not service.walking_area_ready(target):
             movement_area_reason=str(service.get("walk_gate_reason"))
             velocity=vertical

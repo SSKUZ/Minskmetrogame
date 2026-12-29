@@ -401,8 +401,10 @@ func _read_crowd() -> Dictionary:
         if is_instance_valid(root):
             status["physics"]=root.get_meta("passenger_physics",{})
             var region: Dictionary=root.get_meta("metro_walk_lite_region",{})
+            var ready_areas: Array = region.get("areas",[])
             status["walking_region"]={"revision":region.get("revision",0),"ready":region.get("ready",false),
-                "building":region.get("building",false),"area":str(region.get("area",AABB()))}
+                "building":region.get("building",false),"area":str(ready_areas[0] if not ready_areas.is_empty() else AABB()),
+                "ready_areas":str(ready_areas),"pending_area":str(region.get("pending_area",AABB()))}
         population[id]=status
         if status.state in ["partial","failed"]:
             alert("npc_placement_degraded/"+id,status,15000)
@@ -584,14 +586,17 @@ func movement(player: CharacterBody3D, want: Vector3, before: Vector3, reason: S
         hits.append({"path":str(collider.get_path()),"module":str(module.name) if module!=null else "",
             "contact":"floor" if is_floor else ("opposes_movement" if opposes else "incidental"),
             "source":str(node.get_meta("metro_walk_source","native")) if node!=null else "",
-            "body":collider.get_class(),"layer":collider.collision_layer,"mask":collider.collision_mask,
+            "walk_record":int(node.get_meta("metro_walk_record",-1)) if node!=null else -1,
+            "body":collider.get_class(),"collider_id":collider.get_instance_id(),"layer":collider.collision_layer,"mask":collider.collision_mask,
             "shape_path":str(node.get_path()) if node!=null else "","shape":shape.get_class() if shape!=null else "",
             "dimensions":dimensions,"shape_position":str(node.global_position) if node!=null else "",
             "point":str(hit.get_position()),"normal":str(hit.get_normal())})
     var outcome:=reason if reason!="collision_or_progress" else ("physical_obstruction" if wall_contact else "limited_progress_without_opposing_contact")
     alert("movement_blocked/"+outcome,{"reason":outcome,"held_ms":now-_block_since,
         "wanted_offset":str(want),"actual_offset":str(moved),"player":str(player.global_position),
-        "hits":hits,"portals":_last_portals},1400)
+        "hits":hits,"portals":_last_portals,
+        "on_floor":player.is_on_floor(),
+        "walking_regions":host.walk_block_context(before,before+want) if is_instance_valid(host) else {}},1400)
 
 func _write_segment(prefix: String, batch: Array[String]) -> void:
     if batch.is_empty(): return

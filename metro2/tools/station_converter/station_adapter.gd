@@ -163,6 +163,56 @@ func prepare_collisions(root: Node3D, config: Dictionary) -> Dictionary:
     root.set_meta("metro_walk_lite_data",data)
     return {"ready":true,"stairs":result.flights}
 
+static func remove_lower_escalator_proxies(data: Dictionary) -> Dictionary:
+    # The source provides one inclined box and two flat comb landings per lane.
+    # MovingGroovedTreads is animated render geometry. Its legacy box records
+    # were layered on top of the continuous native support at runtime.
+    var paths := ["lowerescalator1/movinggroovedtreads","lowerescalator2/movinggroovedtreads"]
+    var envelopes: Dictionary = {}
+    var counts: Dictionary = {}
+    var records: Array = data.records
+    for record in records:
+        var label: String = str(record.label)
+        if not paths.has(label) or record.kind!="box" or bool(record.get("native_active",false)): continue
+        var bounds := AABB(Walk.v(record.bounds[0]),Walk.v(record.bounds[1]))
+        envelopes[label]=(envelopes[label] as AABB).merge(bounds) if envelopes.has(label) else bounds
+        counts[label]=int(counts.get(label,0))+1
+    for label in paths:
+        if not envelopes.has(label) or not _has_lower_escalator_support(envelopes[label],records):
+            return {"ready":false,"error":"LOWER_ESCALATOR_NATIVE_SUPPORT_UNCONFIRMED","lane":label}
+    data.records=records.filter(func(record: Dictionary):
+        return record.kind!="box" or bool(record.get("native_active",false)) or not counts.has(str(record.label)))
+    return {"ready":true,"removed_visual_treads":int(counts[paths[0]])+int(counts[paths[1]])}
+
+static func _has_lower_escalator_support(treads: AABB,records: Array) -> bool:
+    var ranges: Array[Vector2] = []
+    var slope := false
+    var upper := false
+    var lower := false
+    for record in records:
+        if record.kind!="box" or str(record.label)!="existing_physical_box" or not bool(record.get("native_active",false)): continue
+        var bounds := AABB(Walk.v(record.bounds[0]),Walk.v(record.bounds[1]))
+        var size := Walk.v(record.size)
+        if absf(size.y-.12)>.015 or absf(bounds.position.x-treads.position.x)>.02 or absf(bounds.size.x-treads.size.x)>.02:
+            continue
+        if bounds.position.z>treads.end.z or bounds.end.z<treads.position.z: continue
+        var tilt := absf(Walk.decode(record.pose).basis.z.normalized().y)
+        if tilt>.2:
+            if bounds.size.z<treads.size.z*.8: continue
+            slope=true
+        elif tilt<.01 and bounds.size.z<1.0:
+            lower=lower or absf(bounds.position.z-treads.position.z)<.06
+            upper=upper or absf(bounds.end.z-treads.end.z)<.06
+        else: continue
+        ranges.append(Vector2(bounds.position.z,bounds.end.z))
+    if not slope or not upper or not lower: return false
+    ranges.sort_custom(func(a: Vector2,b: Vector2): return a.x<b.x)
+    var end := treads.position.z
+    for interval in ranges:
+        if interval.x>end+.06: return false
+        end=maxf(end,interval.y)
+    return end>=treads.end.z-.06
+
 func freeze(root: Node3D, config: Dictionary) -> void:
     var nodes: Array[Node] = [root]
     nodes.append_array(root.find_children("*","",true,false))

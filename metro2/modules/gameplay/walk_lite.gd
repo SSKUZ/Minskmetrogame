@@ -4,7 +4,10 @@ const Seats=preload("res://modules/gameplay/station_seating.gd")
 const Budget=preload("res://modules/line/build_budget.gd")
 const WORLD:=1<<16
 const TRAIN:=1<<17
-const PHYSICS_CONTRACT := "walk-portal-v2"
+const PHYSICS_CONTRACT := "walk-portal-v3"
+const REGION_CELL := 8.0
+const STEP_MARGIN := 1.0
+const PREFETCH_MARGIN := 4.0
 var error_message:=""
 var _door_layout: RefCounted
 var _door_geometry_state:=Vector3i(-1,-1,-1)
@@ -183,18 +186,15 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
     if data.is_empty() or not bool(data.get("floor_verified",false)):
         error_message="Нет подготовленного описания пола платформы"
         return false
-    var local: Vector3=root.to_local(point)
+    var local := Vector3(region_cell(root,point))*REGION_CELL
     var area:=AABB(local-Vector3.ONE*radius,Vector3.ONE*radius*2.0)
     var state: Dictionary=root.get_meta("metro_walk_lite_region",{})
-    # A role/camera change does not invalidate already prepared walking space.
-    # Only extend it when the requested region actually exceeds that coverage.
-    if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):
-        return true
+    if _has_region(state,area): return true
     if not state.is_empty() and bool(state.get("building",false)):
         while is_instance_valid(root) and root.is_inside_tree() and bool(state.building):
             await root.get_tree().process_frame
         if not is_instance_valid(root) or not root.is_inside_tree(): return false
-        if covers(root,point,1.0): return true
+        if _has_region(state,area): return true
     if state.is_empty():
         var body:=StaticBody3D.new()
         body.name="LightWalkingConstraints"
@@ -202,20 +202,22 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
         body.collision_mask=0
         body.set_meta("metro_native_walk",true)
         root.add_child(body)
-        state={"body":body,"parts":{},"ready":false,"area":area}
+        state={"body":body,"parts":{},"ready":false,"areas":[],"pending_area":AABB()}
         root.set_meta("metro_walk_lite_region",state)
     state.building=true
+    state.pending_area=area
     var budget=Budget.new(root,1500)
     if not state.has("record_index"):
-        var index: Dictionary=await _index_walk_records(root,data.records,budget)
-        if index.is_empty() or not is_instance_valid(root):
+        var new_index: Dictionary=await _index_walk_records(data.records,budget)
+        if new_index.is_empty() or not is_instance_valid(root):
             state.building=false
+            state.pending_area=AABB()
             return false
-        state.record_index=index
+        state.record_index=new_index
     var candidates: Dictionary={}
     var index: Dictionary=state.record_index
     for i in index.long_records: candidates[i]=true
-    for slot in range(floori(area.position.z/8.0),floori(area.end.z/8.0)+1):
+    for slot in range(floori(area.position.z/REGION_CELL),floori(area.end.z/REGION_CELL)+1):
         for i in index.cells.get(slot,[]): candidates[i]=true
     for i in candidates:
         var record: Dictionary=data.records[i]
@@ -259,36 +261,44 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
         state.parts[i]={"node":part,"bounds":bounds}
         if not await budget.checkpoint():
             state.building=false
+            state.pending_area=AABB()
             return false
-    # Commit coverage only after the new shapes have reached the physics tick.
+    # Keep the old shapes and ready window live until the replacement reaches
+    # physics. Whole source shapes can straddle cell edges.
     await root.get_tree().physics_frame
     if not is_instance_valid(root) or not root.is_inside_tree():
         state.building=false
+        state.pending_area=AABB()
         return false
+    var areas: Array = [area]
+    if not state.areas.is_empty(): areas.append(state.areas[0])
+    var retained: Array[AABB] = []
+    for window in areas: retained.append((window as AABB).grow(STEP_MARGIN))
     for i in state.parts.keys():
-        if not area.grow(radius).intersects(state.parts[i].bounds):
+        var bounds: AABB = state.parts[i].bounds
+        if not retained[0].intersects(bounds) and (retained.size()==1 or not retained[1].intersects(bounds)):
             state.parts[i].node.queue_free()
             state.parts.erase(i)
-    state.area=area
+    state.areas=areas
     state.ready=true
     state.building=false
+    state.pending_area=AABB()
     state.revision=int(state.get("revision",0))+1
     return true
 
-func _index_walk_records(root: Node3D,records: Array,budget: RefCounted) -> Dictionary:
+func _index_walk_records(records: Array,budget: RefCounted) -> Dictionary:
     var cells: Dictionary={}
     var bounds_by_record: Dictionary={}
     var long_records: Array[int]=[]
-    var native: bool=bool(root.get_meta("android_native_collision_world",false))
     for i in records.size():
         if i%128==0 and not await budget.checkpoint(): return {}
         var record: Dictionary=records[i]
         # Never turn an exact retained trimesh or an active native shape into a box.
-        if record.kind=="native_static" or (native and bool(record.get("native_active",false))): continue
+        if record.kind=="native_static" or bool(record.get("native_active",false)): continue
         var bounds:=AABB(v(record.bounds[0]),v(record.bounds[1]))
         bounds_by_record[i]=bounds
-        var first:=floori(bounds.position.z/8.0)
-        var last:=floori(bounds.end.z/8.0)
+        var first:=floori(bounds.position.z/REGION_CELL)
+        var last:=floori(bounds.end.z/REGION_CELL)
         if last-first>48:
             long_records.append(i)
             continue
@@ -297,22 +307,42 @@ func _index_walk_records(root: Node3D,records: Array,budget: RefCounted) -> Dict
             cells[slot].append(i)
     return {"cells":cells,"bounds":bounds_by_record,"long_records":long_records}
 
-func covers(root: Node3D, point: Vector3, margin: float=1.0) -> bool:
+static func region_cell(root: Node3D,point: Vector3) -> Vector3i:
+    return Vector3i((root.to_local(point)/REGION_CELL).round())
+
+func _has_region(state: Dictionary, area: AABB) -> bool:
+    for window in state.get("areas",[]):
+        if (window as AABB).encloses(area): return true
+    return false
+
+func covers(root: Node3D, point: Vector3, margin: float=STEP_MARGIN) -> bool:
     if not is_instance_valid(root): return false
     if root.has_meta("metro_walk_lite_train"):
         var state: Dictionary=root.get_meta("metro_walk_lite_train")
         var bounds: AABB=state.bounds
         return bounds.grow(.20).has_point(root.to_local(point))
     var state: Dictionary=root.get_meta("metro_walk_lite_region",{})
-    return not state.is_empty() and state.ready and (state.area as AABB).grow(-margin).has_point(root.to_local(point))
+    if not bool(state.get("ready",false)): return false
+    var local := root.to_local(point)
+    for window in state.areas:
+        if (window as AABB).grow(-margin).has_point(local): return true
+    return false
 
-func region_reason(root: Node3D,point: Vector3,margin: float=1.0) -> String:
+func region_reason(root: Node3D,point: Vector3,margin: float=STEP_MARGIN) -> String:
     if not is_instance_valid(root): return "station_not_resident"
     var data: Dictionary=root.get_meta("metro_walk_lite_data",{})
     if not bool(data.get("floor_verified",false)): return "station_physics_missing"
     if covers(root,point,margin): return ""
     var state: Dictionary=root.get_meta("metro_walk_lite_region",{})
     return "walk_region_building" if bool(state.get("building",false)) else "walk_region_outside_coverage"
+
+func region_snapshot(root: Node3D,point: Vector3) -> Dictionary:
+    if not is_instance_valid(root): return {"reason":"station_not_resident"}
+    var state: Dictionary = root.get_meta("metro_walk_lite_region",{})
+    return {"station":str(root.get("station_id")),"local":str(root.to_local(point)),
+        "section":str(region_cell(root,point)),"reason":region_reason(root,point),
+        "ready_areas":str(state.get("areas",[])),"pending_area":str(state.get("pending_area",AABB())),
+        "revision":int(state.get("revision",0))}
 
 static func portal_for(door: Dictionary) -> Dictionary:
     var car: Node3D=door.car
@@ -338,6 +368,15 @@ static func matches_portal(door: Dictionary,previous: Vector3,point: Vector3,rad
     if absf(b.z-marker.z)>0.73 or absf(b.y-marker.y)>0.65: return false
     var side: float=float(door.side)
     return b.x*side>0.0 and maxf(a.x*side,b.x*side)+radius>=1.10
+
+static func approaches_portal(door: Dictionary,previous: Vector3,point: Vector3,radius: float) -> bool:
+    var car: Node3D=door.car
+    var a:=car.to_local(previous)
+    var b:=car.to_local(point)
+    var side: float=float(door.side)
+    # A platform-side step parallel to the train does not use a doorway.
+    return (absf(a.x-b.x)>.001 and minf(a.x*side,b.x*side)<=absf(door.marker.position.x)+radius
+            and matches_portal(door,previous,point,radius))
 
 func _box(parent: Node3D, name: String, center: Vector3, size: Vector3) -> CollisionShape3D:
     var collision:=CollisionShape3D.new()
