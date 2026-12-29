@@ -206,18 +206,20 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
         root.set_meta("metro_walk_lite_region",state)
     state.building=true
     var budget=Budget.new(root,1500)
-    var owns_native_collisions: bool=root.has_meta("station_prepared") and bool(root.get_meta("android_native_collision_world",false))
-    for i in range(data.records.size()):
-        # Skipped records also consume main-thread time. Previously the budget
-        # yielded only after creating a shape, leaving full-table scans unsliced.
-        if i%128==0 and not await budget.checkpoint():
+    if not state.has("record_index"):
+        var index: Dictionary=await _index_walk_records(root,data.records,budget)
+        if index.is_empty() or not is_instance_valid(root):
             state.building=false
             return false
+        state.record_index=index
+    var candidates: Dictionary={}
+    var index: Dictionary=state.record_index
+    for i in index.long_records: candidates[i]=true
+    for slot in range(floori(area.position.z/8.0),floori(area.end.z/8.0)+1):
+        for i in index.cells.get(slot,[]): candidates[i]=true
+    for i in candidates:
         var record: Dictionary=data.records[i]
-        # Prepared packages retain these collision shapes. In particular a
-        # native trimesh must never be recreated as its enclosing solid box.
-        if owns_native_collisions and bool(record.get("native_active",false)): continue
-        var bounds:=AABB(v(record.bounds[0]),v(record.bounds[1]))
+        var bounds: AABB=index.bounds[i]
         if not area.intersects(bounds) or state.parts.has(i): continue
         var collision:=CollisionShape3D.new()
         if record.kind=="capsule":
@@ -258,6 +260,11 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
         if not await budget.checkpoint():
             state.building=false
             return false
+    # Commit coverage only after the new shapes have reached the physics tick.
+    await root.get_tree().physics_frame
+    if not is_instance_valid(root) or not root.is_inside_tree():
+        state.building=false
+        return false
     for i in state.parts.keys():
         if not area.grow(radius).intersects(state.parts[i].bounds):
             state.parts[i].node.queue_free()
@@ -267,6 +274,28 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
     state.building=false
     state.revision=int(state.get("revision",0))+1
     return true
+
+func _index_walk_records(root: Node3D,records: Array,budget: RefCounted) -> Dictionary:
+    var cells: Dictionary={}
+    var bounds_by_record: Dictionary={}
+    var long_records: Array[int]=[]
+    var native: bool=bool(root.get_meta("android_native_collision_world",false))
+    for i in records.size():
+        if i%128==0 and not await budget.checkpoint(): return {}
+        var record: Dictionary=records[i]
+        # Never turn an exact retained trimesh or an active native shape into a box.
+        if record.kind=="native_static" or (native and bool(record.get("native_active",false))): continue
+        var bounds:=AABB(v(record.bounds[0]),v(record.bounds[1]))
+        bounds_by_record[i]=bounds
+        var first:=floori(bounds.position.z/8.0)
+        var last:=floori(bounds.end.z/8.0)
+        if last-first>48:
+            long_records.append(i)
+            continue
+        for slot in range(first,last+1):
+            if not cells.has(slot): cells[slot]=[]
+            cells[slot].append(i)
+    return {"cells":cells,"bounds":bounds_by_record,"long_records":long_records}
 
 func covers(root: Node3D, point: Vector3, margin: float=1.0) -> bool:
     if not is_instance_valid(root): return false

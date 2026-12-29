@@ -15,6 +15,7 @@ var instances: Dictionary = {}
 var _wanted: Dictionary = {}
 var _retry_at: Dictionary = {}
 var _busy := false
+var _stopping := false
 var _clock := 0.0
 var _load_seconds := 20.0
 var _loading_id := ""
@@ -37,6 +38,19 @@ var _next_index := -1
 var _player: WeakRef
 var _startup_target:=-1
 var _errors: Dictionary={}
+
+func stop_streaming() -> void:
+    _stopping=true
+    _startup_target=-1
+    _wanted.clear()
+    _retention.clear()
+    set_process(false)
+    if _building_budget!=null: _building_budget.cancel()
+
+func streaming_metrics() -> Dictionary:
+    return {"wanted":_wanted.size(),"active":instances.size(),"worker_busy":_busy,
+        "loading":_loading_id,"next_index":_next_index,"estimated_station_seconds":_load_seconds,
+        "retained":_retention.size(),"errors":_errors.size()}
 
 func set_startup_target(index: int) -> void:
     _startup_target=index
@@ -143,7 +157,7 @@ func _process(delta: float) -> void:
         refresh()
 
 func refresh() -> void:
-    if not is_instance_valid(line) or line.stations.is_empty(): return
+    if _stopping or not is_instance_valid(line) or line.stations.is_empty(): return
     # The role menu must not start downloading Uruchye (or any station) before
     # the player selects a role. Passenger startup explicitly pins its station;
     # direct driver startup needs the existing cab, not a station download.
@@ -213,7 +227,7 @@ func refresh() -> void:
         var reasons: int=0
         if not virtual_parked and is_instance_valid(line.train) and _z+bounds.end.z>=low and _z+bounds.position.z<=high:
             reasons|=TRAIN
-        if is_instance_valid(line.passengers) and (not line.passengers.can_unload_platform(index) or not line.gameplay.timetable.can_unload_platform(index)): reasons|=TRAIN
+        if is_instance_valid(line.passengers) and (not line.passengers.can_unload_platform(index) or (is_instance_valid(line.gameplay) and not line.gameplay.timetable.can_unload_platform(index))): reasons|=TRAIN
         if index==player_station:
             reasons|=PLAYER
         var visible_from_train:=false
@@ -249,7 +263,7 @@ func _pump() -> void:
     if is_instance_valid(line.gameplay) and not line.gameplay.running and not line.gameplay._starting and _startup_target<0:
         _busy=false
         return
-    while is_inside_tree():
+    while is_inside_tree() and not _stopping:
         # An awaited download may finish after gameplay has returned to the
         # role menu. Re-evaluate ownership before evicting or loading modules.
         if is_instance_valid(line.gameplay) and not line.gameplay.running and not line.gameplay._starting and _startup_target<0:
@@ -260,7 +274,7 @@ func _pump() -> void:
             var index: int=int(key)
             refresh() # Re-evaluate TRAIN/PLAYER/CAMERA after every awaited disposal.
             if _wanted.has(index): continue
-            if is_instance_valid(line.passengers) and (not line.passengers.can_unload_platform(index) or not line.gameplay.timetable.can_unload_platform(index)): continue
+            if is_instance_valid(line.passengers) and (not line.passengers.can_unload_platform(index) or (is_instance_valid(line.gameplay) and not line.gameplay.timetable.can_unload_platform(index))): continue
             var node: Node3D=station(index)
             station_unloading.emit(index,node)
             instances.erase(index)

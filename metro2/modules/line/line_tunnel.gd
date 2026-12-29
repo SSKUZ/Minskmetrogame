@@ -9,6 +9,10 @@ const GUARD_DISTANCE := 32.0
 @export var center_x := 0.992
 signal base_prepared
 const BASE_POOL_SIZE := 128
+const BASE_CACHE_RECENT := 12
+var _base_hits:=0
+var _base_reads:=0
+var _base_read_us:=0
 var base_spans: Dictionary={}
 var base_part_kinds: Array=[]
 var base_cache: Dictionary={"data":{},"order":[]}
@@ -48,6 +52,11 @@ var _guard_revision:=-1
 var _guard_slots:=Vector2i.ZERO
 var _guard_extent:=Vector2.ZERO
 var _missing_guard_spans: Array[Vector2]=[]
+
+func streaming_metrics() -> Dictionary:
+    return {"base_ready":base_ready,"base_wanted":_base_wanted.size(),"base_active":_base_active.size(),
+        "base_decoded_templates":base_cache.data.size(),"base_cache_hits":_base_hits,"base_reads":_base_reads,
+        "base_read_wall_us":_base_read_us,"detail_wanted":_wanted.size(),"detail_active":_route_active.size()}
 
 func _ready() -> void:
     _store=Store.shared(self)
@@ -305,12 +314,28 @@ func _base_data(key: String) -> Resource:
     var resource_path: String=str(base_spans[key].get("track_2_path",base_spans[key].path)) if center_x<0.0 else str(base_spans[key].path)
     key=resource_path # Different conductors, identical shared non-contact meshes.
     if not base_cache.data.has(key):
-        var resource: Resource=ResourceLoader.load(resource_path,"Resource",ResourceLoader.CACHE_MODE_REUSE)
-        if resource==null or not resource.has_meta("parts"): return null
+        var started:=Time.get_ticks_usec()
+        var resource: Resource
+        if OS.has_feature("web") or ResourceLoader.has_cached(resource_path):
+            resource=ResourceLoader.load(resource_path,"Resource",ResourceLoader.CACHE_MODE_REUSE)
+        else:
+            var request:=ResourceLoader.load_threaded_request(resource_path,"Resource",false,ResourceLoader.CACHE_MODE_REUSE)
+            if request!=OK and request!=ERR_BUSY: return null
+            var status:=ResourceLoader.load_threaded_get_status(resource_path)
+            while status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+                await get_tree().process_frame
+                status=ResourceLoader.load_threaded_get_status(resource_path)
+            if status==ResourceLoader.THREAD_LOAD_LOADED:
+                resource=ResourceLoader.load_threaded_get(resource_path)
+        _base_reads+=1
+        _base_read_us+=Time.get_ticks_usec()-started
+        if not is_inside_tree() or resource==null or not resource.has_meta("parts"): return null
         base_cache.data[key]=resource
+    else:
+        _base_hits+=1
     base_cache.order.erase(key)
     base_cache.order.append(key)
-    while base_cache.order.size()>BASE_POOL_SIZE:
+    while base_cache.order.size()>BASE_CACHE_RECENT:
         base_cache.data.erase(base_cache.order.pop_front())
     return base_cache.data[key]
 
@@ -329,7 +354,10 @@ func _pump_base() -> void:
             if distance>1536.0: distance+=10000.0
             if distance<priority: next=str(key);priority=distance
         if next.is_empty(): break
-        var data: Resource=_base_data(next)
+        var track: float=center_x
+        var data: Resource=await _base_data(next)
+        if not is_inside_tree(): return
+        if track!=center_x or not _base_wanted.has(next): continue
         var parts: Array=data.get_meta("parts",[]) if data!=null else []
         if parts.size()!=base_part_kinds.size():
             _retry_at["base:"+next]=Time.get_ticks_msec()+15000
@@ -350,7 +378,7 @@ func _pump_base() -> void:
                 if not bool(payload.get("electric",false)): body.remove_meta("metro_electric")
             elif part is MultiMeshInstance3D: part.multimesh=payload.get("multimesh") as MultiMesh
             if not await _base_budget.checkpoint(): return
-        if not _base_wanted.has(next):
+        if track!=center_x or not _base_wanted.has(next):
             _release_base(root)
         else:
             root.position=Vector3(center_x,0,float(base_spans[next].low))
@@ -417,6 +445,8 @@ func _exit_tree() -> void:
     if _base_budget!=null: _base_budget.cancel()
     _base_active.clear()
     _base_pool.clear()
+    base_cache.data.clear()
+    base_cache.order.clear()
     if is_instance_valid(_store):
         for section in _route_active.values(): _store.release_chunk(section)
     _route_active.clear()

@@ -8,6 +8,7 @@ const PRIORITY := {"cab_mirror":3,"station_mirror":2,"decorative_reflection":1,
 const MAX_WAIT_US := 500000
 
 var _pending: Dictionary = {}
+var _tracked_targets: Dictionary = {}
 var _elections: Dictionary = {}
 var _election_frame := -1
 var _counts: Dictionary = {}
@@ -36,10 +37,19 @@ static func request(origin: Node, target: SubViewport, kind: String, guard: Call
 
 func _queue(origin: Node, target: SubViewport, kind: String, guard: Callable) -> void:
     var id := target.get_instance_id()
+    if not _tracked_targets.has(id):
+        _tracked_targets[id] = true
+        target.tree_exiting.connect(_forget_target.bind(id),CONNECT_ONE_SHOT)
     var old: Dictionary = _pending.get(id,{})
     _pending[id] = {"origin":weakref(origin),"view":weakref(target),"guard":guard,"kind":kind,
         "queued":old.get("queued",Time.get_ticks_usec())}
     set_process(true)
+
+func _forget_target(id: int) -> void:
+    _pending.erase(id)
+    _tracked_targets.erase(id)
+    for views in _last_views.values(): views.erase(id)
+    if _pending.is_empty(): set_process(false)
 
 func _process(_delta: float) -> void:
     var started := Time.get_ticks_usec()
@@ -111,8 +121,9 @@ func _nearest(camera: Camera3D, group: StringName) -> MeshInstance3D:
             if not mirror.call("_feed_surface_visible",camera): continue
             maximum = difference.length_squared()
             nearest = mirror
-        _elections[group]=nearest
-    return _elections[group]
+        _elections[group]=weakref(nearest) if is_instance_valid(nearest) else null
+    var reference: WeakRef = _elections[group]
+    return reference.get_ref() as MeshInstance3D if reference!=null else null
 
 static func read_counters(viewer: Viewport) -> Dictionary:
     if not viewer.has_meta(KEY): return {}

@@ -29,6 +29,20 @@ static func shared(consumer: Node) -> Node:
         root.add_child(service)
     return service
 
+const NATIVE_DISK_CACHE_BYTES := 24*1024*1024
+var _native_verified: Dictionary={}
+var _native_disk_cache: Dictionary={}
+var _native_disk_bytes:=0
+var _io_stats: Dictionary={}
+
+func _io_count(key: String,amount: int=1) -> void:
+    _io_stats[key]=int(_io_stats.get(key,0))+amount
+
+func streaming_metrics() -> Dictionary:
+    return {"chunk_leases":_leases.size(),"io_pending":_pending.size(),"decoded_refs":_decoded.size(),
+        "leased_estimated_resource_bytes":_resident_bytes,"web_archive_bytes":_archive_bytes,
+        "native_warm_disk_bytes":_native_disk_bytes,"counts":_io_stats.duplicate()}
+
 func register_station_archives(consumer: Node, chunks: Array) -> void:
     # Build a path catalogue from the EXISTING index. Extract each shared
     # archive once, rather than fetching it again for each station fragment.
@@ -74,6 +88,10 @@ func instantiate_chunk(description: Dictionary, consumer: Node) -> Node3D:
             if _staged.has(path):
                 _staged_bytes-=int(_staged[path].bytes)
                 _staged.erase(path)
+            if _native_disk_cache.has(path):
+                _native_disk_bytes-=int(_native_disk_cache[path])
+                _native_disk_cache.erase(path)
+                _io_count("native_disk_reuse")
             _trim_archives(int(file.bytes))
             if _resident_bytes+_archive_bytes+_staged_bytes+int(file.bytes)>MAX_RESIDENT_BYTES:
                 error_message="Недостаточно свободной памяти для геометрии"
@@ -104,7 +122,7 @@ func instantiate_chunk(description: Dictionary, consumer: Node) -> Node3D:
         if not _alive(reference):
             _release_paths(reserved)
             return null
-        var resource := ResourceLoader.load(path,"",ResourceLoader.CACHE_MODE_REUSE)
+        var resource: Resource=await _decode(path,"",reference) if int(file.bytes)>262144 else ResourceLoader.load(path,"",ResourceLoader.CACHE_MODE_REUSE)
         if resource==null:
             error_message="Не удалось подготовить ресурс геометрии: "+path
             _release_paths(reserved)
@@ -115,7 +133,7 @@ func instantiate_chunk(description: Dictionary, consumer: Node) -> Node3D:
     if not _alive(reference):
         _release_paths(reserved)
         return null
-    var scene := ResourceLoader.load(str(description.scene),"PackedScene",ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+    var scene := (await _decode(str(description.scene),"PackedScene",reference)) as PackedScene
     var node: Node3D=scene.instantiate() as Node3D if scene!=null else null
     scene=null
     if node==null:
@@ -131,6 +149,22 @@ func instantiate_chunk(description: Dictionary, consumer: Node) -> Node3D:
     _consumer_tokens[consumer_id].append(_lease_serial)
     node.set_meta("static_resource_token",_lease_serial)
     return node
+
+func _decode(path: String,hint: String,reference: WeakRef) -> Resource:
+    if not _alive(reference): return null
+    if OS.has_feature("web") or ResourceLoader.has_cached(path):
+        return ResourceLoader.load(path,hint,ResourceLoader.CACHE_MODE_REUSE)
+    var code:=ResourceLoader.load_threaded_request(path,hint,false,ResourceLoader.CACHE_MODE_REUSE)
+    if code!=OK and code!=ERR_BUSY: return null
+    var started:=Time.get_ticks_usec()
+    var status:=ResourceLoader.load_threaded_get_status(path)
+    while status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+        await get_tree().process_frame
+        status=ResourceLoader.load_threaded_get_status(path)
+    if status!=ResourceLoader.THREAD_LOAD_LOADED: return null
+    var resource:=ResourceLoader.load_threaded_get(path)
+    _io_count("native_decode_us",Time.get_ticks_usec()-started)
+    return resource if _alive(reference) else null
 
 func _ensure_chunk(description: Dictionary, reference: WeakRef) -> bool:
     for archive in description.archives:
@@ -154,8 +188,14 @@ func _ensure_archive(archive: Dictionary, files: Array, reference: WeakRef) -> b
     var missing := false
     for file in files:
         if not FileAccess.file_exists(str(file.path)): missing=true;break
+    var embedded: String=str(archive.get("embedded_path",""))
+    if not OS.has_feature("web") and embedded.begins_with("res://modules/line/prebuilt/"):
+        _pending[key]=true
+        var ready: bool=await _extract_native_archive(archive,files,reference)
+        _pending.erase(key)
+        return ready
     if not missing: return true
-    if not OS.has_feature("web"):
+    if not OS.has_feature("web") and embedded.is_empty():
         error_message="Подготовленный участок отсутствует"
         return false
     _pending[key]=true
@@ -229,6 +269,83 @@ func _ensure_archive(archive: Dictionary, files: Array, reference: WeakRef) -> b
     _pending.erase(key)
     if not success and error_message.is_empty(): error_message="Не удалось распаковать архив: "+str(archive.file)
     return success
+
+func _extract_native_archive(archive: Dictionary,files: Array,reference: WeakRef) -> bool:
+    var embedded: String=str(archive.embedded_path)
+    if embedded!="res://modules/line/prebuilt/"+str(archive.file):
+        error_message="Некорректный путь встроенного архива тоннеля"
+        return false
+    var needed: Array=[]
+    for file in files:
+        var path: String=str(file.path)
+        if not _native_verified.has(path) or not FileAccess.file_exists(path): needed.append(file)
+    if needed.is_empty(): return true
+    var source:=FileAccess.open(embedded,FileAccess.READ)
+    if source==null or source.get_length()!=int(archive.bytes):
+        error_message="Встроенный архив тоннеля отсутствует или повреждён"
+        return false
+    var budget=Budget.new(self,1500)
+    var started:=Time.get_ticks_usec()
+    for file in needed:
+        if not await _ensure_native_slice(source,file,reference,budget):
+            source.close()
+            if _alive(reference): error_message="Не удалось прочитать встроенный ресурс тоннеля: "+str(file.path)
+            return false
+    source.close()
+    _io_count("embedded_read_wall_us",Time.get_ticks_usec()-started)
+    return true
+
+func _ensure_native_slice(source: FileAccess,file: Dictionary,reference: WeakRef,budget: RefCounted) -> bool:
+    var path: String=str(file.path)
+    var digest: String=str(file.sha256)
+    if not path.begins_with("user://metro-static/"+digest+".") or path.get_base_dir()!="user://metro-static": return false
+    while _pending.has(path):
+        await get_tree().process_frame
+        if not _alive(reference): return false
+    if not _alive(reference): return false
+    if _native_verified.has(path) and FileAccess.file_exists(path): return true
+    _pending[path]=true
+    var ready: bool=await _write_native_slice(source,file,reference,budget)
+    _pending.erase(path)
+    return ready
+
+func _write_native_slice(source: FileAccess,file: Dictionary,reference: WeakRef,budget: RefCounted) -> bool:
+    var path: String=str(file.path)
+    var digest: String=str(file.sha256)
+    var offset: int=int(file.offset)
+    var length: int=int(file.bytes)
+    if offset<0 or length<=0 or offset+length>source.get_length(): return false
+    DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+    var partial:=path+".partial"
+    var output:=FileAccess.open(partial,FileAccess.WRITE)
+    if output==null: return false
+    var hasher:=HashingContext.new()
+    hasher.start(HashingContext.HASH_SHA256)
+    source.seek(offset)
+    var remaining:=length
+    while remaining>0 and _alive(reference):
+        var block:=source.get_buffer(mini(remaining,262144))
+        if block.is_empty(): break
+        output.store_buffer(block)
+        hasher.update(block)
+        remaining-=block.size()
+        if not await budget.checkpoint(): break
+    var ready: bool=remaining==0 and _alive(reference) and output.get_error()==OK and hasher.finish().hex_encode()==digest
+    output.close()
+    if ready: ready=DirAccess.rename_absolute(partial,path)==OK
+    if not ready:
+        DirAccess.remove_absolute(partial)
+        return false
+    _native_verified[path]=true
+    _io_count("embedded_extracted_bytes",length)
+    return true
+
+func _drop_native_disk_cache(path: String) -> void:
+    if not _native_disk_cache.has(path): return
+    _native_disk_bytes-=int(_native_disk_cache[path])
+    _native_disk_cache.erase(path)
+    _native_verified.erase(path)
+    if not _users.has(path) and FileAccess.file_exists(path): DirAccess.remove_absolute(path)
 
 func _download(info: Dictionary, reference: WeakRef) -> PackedByteArray:
     # New station packs include their native geometry. Do not perform another
@@ -373,6 +490,7 @@ func _release_consumer(consumer_id: int) -> void:
         _archive_cache.clear()
         _archive_order.clear()
         _archive_bytes=0
+        for path in _native_disk_cache.keys(): _drop_native_disk_cache(str(path))
 
 func _release_paths(paths: Array) -> void:
     for path in paths:
@@ -381,12 +499,20 @@ func _release_paths(paths: Array) -> void:
             _users[path]=count
             continue
         _users.erase(path)
-        if _files.has(path): _resident_bytes-=int(_files[path].bytes)
+        var bytes: int=int(_files.get(path,{}).get("bytes",0))
+        _resident_bytes-=bytes
         _files.erase(path)
         _decoded.erase(path)
         # Scene instances retain decoded Resources until disposed. Godot's cache
         # is weak; neither this service nor a PCK retains the discarded payload.
-        if str(path).begins_with("user://metro-static/") and FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+        if _native_verified.has(path) and bytes>0 and bytes<=NATIVE_DISK_CACHE_BYTES and not _consumer_tokens.is_empty():
+            while _native_disk_bytes+bytes>NATIVE_DISK_CACHE_BYTES and not _native_disk_cache.is_empty():
+                _drop_native_disk_cache(str(_native_disk_cache.keys()[0]))
+            _native_disk_cache[path]=bytes
+            _native_disk_bytes+=bytes
+        elif str(path).begins_with("user://metro-static/") and FileAccess.file_exists(path):
+            _native_verified.erase(path)
+            DirAccess.remove_absolute(path)
 
 func _alive(reference: WeakRef) -> bool:
     var node: Node=reference.get_ref() as Node

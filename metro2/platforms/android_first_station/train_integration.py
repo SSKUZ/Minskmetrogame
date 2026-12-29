@@ -104,14 +104,18 @@ def stage_native_runtime(project):
 
 def bootstrap():
     _ci()
-    mode=_variant(_profile(TARGET))
+    profile=_profile(TARGET)
+    mode=_variant(profile)
     stage_native_runtime(TARGET)
     shutil.copytree(REPO/'metro2/tools/train_converter',TARGET/'tools/train_converter',dirs_exist_ok=True)
-    filename='MinskMetro2-Diagnostics-11508-ARM64.apk'
+    identity=profile['diagnostic_build']
+    filename=identity['apk_file']
     with open(os.environ['GITHUB_OUTPUT'],'a') as out:
         out.write('variant='+mode+'\napk_file='+filename+'\nartifact_name='+filename[:-4]+'\n')
     with open(os.environ['GITHUB_ENV'],'a') as out:
-        out.write('TRAIN_VARIANT='+mode+'\nAPK_FILE='+filename+'\n')
+        for name,value in {'TRAIN_VARIANT':mode,'APK_FILE':filename,'ANDROID_DIAGNOSTIC_PACKAGE':identity['package'],
+                           'ANDROID_DIAGNOSTIC_VERSION':identity['version_code'],'APK_RELEASE_PREFIX':identity['release_prefix']}.items():
+            out.write(f'{name}={value}\n')
     if mode=='original':
         preset=TARGET/'export_presets.cfg'
         text=preset.read_text()

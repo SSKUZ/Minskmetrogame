@@ -51,11 +51,12 @@ func initialize(owner_host: Node3D) -> Dictionary:
     add_child(_stream_status)
     loader = Loader.new()
     add_child(loader)
+    loader.set_suspended(host.application_backgrounded)
     var receipt: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://integration/route_assembly.json"))
     var result: Dictionary = loader.configure(receipt)
     if not result.ready: return result
     for id in (layout.station_module_ids+["depot_malinovka","v106","tunnels","tunnel_connector","tunnel_16m"]):
-        if not loader.bind_initializer(id,_factory,_initialize_module):
+        if not loader.bind_initializer(id,_factory,_initialize_module,_release_module_instance):
             return {"ready":false,"error":"MODULE_INITIALIZER_UNBOUND: "+id}
     streamer = Streamer.new()
     add_child(streamer)
@@ -69,6 +70,7 @@ func initialize(owner_host: Node3D) -> Dictionary:
 
 func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -> Node:
     var node := (resource as PackedScene).instantiate() as Node3D
+    if node==null: return null
     var id: String = str(descriptor.module_id)
     if id=="v106":
         node.line = self
@@ -81,11 +83,12 @@ func _factory(resource: Resource, descriptor: Dictionary, context: Dictionary) -
         node.path = path
         node.line = self
     elif id in layout.station_module_ids:
-        if id in ["ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]:
+        if not node.has_meta("station_render") and id in ["ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]:
             var budget = preload("res://modules/line/build_budget.gd").new(self,2000)
             node.set_meta("metro_line_work",budget)
             node.set_meta("android_build_budget",budget)
         var index: int = layout.station_module_ids.find(id)
+        node.set_meta("route_station_index",index)
         var datum: Dictionary = layout.station_datums[id]
         var offset: Array = datum.placement_origin_local
         node.transform = Transform3D(Basis(Vector3.UP,deg_to_rad(float(datum.placement_yaw_degrees))),
@@ -131,6 +134,7 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         var native_scene := load("res://modules/tunnels/tunnel_section_16m.tscn") as PackedScene
         if not await connector.prepare(node,binding,native_scene):
             return {"ready":false,"error":{"code":"STATION_CONNECTOR_FAILED","message":connector.error_message}}
+        var physical_started:=Time.get_ticks_usec()
         _enable_native_passenger_collisions(node)
         if id=="malinovka": _stabilize_malinovka_lighting(node)
         var data: Dictionary
@@ -169,10 +173,10 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
             node.set_meta("passenger_physics",physics)
         if id=="malinovka": _separate_platform_edge_navigation(node,data)
         node.set_meta("metro_walk_lite_data",data)
+        var nav_started:=Time.get_ticks_usec()
         var navigation = Navigation.new()
         if not navigation.read_prepared(data.navigation,node.global_transform):
             return {"ready":false,"error":{"code":"PLATFORM_NAVIGATION_INVALID","message":id}}
-        platform_data[index] = {"navigation":navigation,"node":node,"agents":[]}
         # Active trip now uses native track 2 in the rotated station. Store
         # the train REFERENCE stop with the same full transform as its sockets.
         # Do not reuse the old native track-1 marker after rotating architecture.
@@ -188,8 +192,19 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         var route_exit := node.get_node("Connections/"+str(datum.exit_socket)) as Node3D
         if route_entry.global_position.z<=route_exit.global_position.z or absf(route_stop.global_position.x-0.992)>0.001:
             return {"ready":false,"error":{"code":"ROTATED_STATION_ROUTE_FRAME_CONFLICT","message":id}}
+        var nav_us:=Time.get_ticks_usec()-nav_started
+        var region_started:=Time.get_ticks_usec()
         if not await host.walking.prepare_region(node,node.get_node("PassengerAnchors/PlatformCentre").global_position,18.0):
             return {"ready":false,"error":{"code":"WALKING_REGION_FAILED","message":id}}
+        # Await scene/physics synchronization before authorizing service or NPCs.
+        await get_tree().physics_frame
+        var required: Callable=context.parameters.get("required",Callable())
+        if host.cancelled or not is_instance_valid(node) or (required.is_valid() and not required.call()):
+            return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED","message":id}}
+        node.set_meta("station_physics_live",{"contract":Walking.PHYSICS_CONTRACT,"wall_us":Time.get_ticks_usec()-physical_started,
+            "walk_region_wall_us":Time.get_ticks_usec()-region_started,"navigation_and_datums_us":nav_us,
+            "source_key":node.get_meta("station_render",{}).get("source_key","native")})
+        platform_data[index] = {"navigation":navigation,"node":node,"agents":[]}
     elif id=="depot_malinovka":
         var socket := node.get_node_or_null("Connections/TunnelEntry") as Node3D
         if socket==null: return {"ready":false,"error":{"code":"DEPOT_EXIT_MARKER_MISSING"}}
@@ -250,7 +265,13 @@ func _station_loaded(index: int, station: Node3D) -> void:
     if is_instance_valid(duty): duty.register_platform(index,station)
     for tunnel in tunnels: tunnel.station_track_changed(index,true)
 
+func _release_module_instance(node: Node) -> void:
+    var index: int=int(node.get_meta("route_station_index",-1))
+    if platform_data.has(index) and platform_data[index].node==node:
+        _station_unloading(index,node as Node3D)
+
 func _station_unloading(index: int, station: Node3D) -> void:
+    if not platform_data.has(index) or platform_data[index].node!=station: return
     for tunnel in tunnels: tunnel.station_track_changed(index,false)
     if is_instance_valid(duty): duty.duty.remove_platform(index)
     if is_instance_valid(crowd): crowd.remove_platform(index)
@@ -350,10 +371,10 @@ func shutdown() -> void:
     if is_instance_valid(train): train.service_ready = false
     if is_instance_valid(automatic): automatic.set_physics_process(false)
     if is_instance_valid(streamer):
-        streamer.set_process(false)
-        streamer._startup_target = -1
-        streamer._wanted.clear()
+        streamer.stop_streaming()
     if is_instance_valid(loader): await loader.shutdown()
+    platform_data.clear()
+    tokens.clear()
 
 func _stabilize_malinovka_lighting(station: Node3D) -> void:
     # Separate station fixtures from V106 saloon lighting and mirror screens.

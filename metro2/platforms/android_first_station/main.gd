@@ -40,6 +40,9 @@ var loading := false
 var region_busy := false
 var recovering := false
 var cancelled := false
+var _discarding := false
+var application_backgrounded := false
+var _application_owns_pause := false
 var diagnostic := ""
 # Existing walking interfaces scoped to one stationary, real consist.
 var consist: Node3D
@@ -592,7 +595,14 @@ func _fail(reason: String) -> void:
     _discard()
 
 func _discard() -> void:
+    if _discarding: return
+    _discarding = true
     cancelled = true
+    _walk_requested_station=null
+    _walk_requested_at=Vector3.INF
+    _walk_request_version+=1
+    _walk_worker_epoch+=1
+    _walk_retry_at=0
     if is_instance_valid(menu) and menu._presentation.return_requested.is_connected(_cancel_load):
         menu._presentation.return_requested.disconnect(_cancel_load)
     if is_instance_valid(active_route): await active_route.shutdown()
@@ -606,14 +616,16 @@ func _discard() -> void:
     player = null
     controls = null
     pause_menu = null
-    _walk_requested_station=null
-    _walk_requested_at=Vector3.INF
-    _walk_request_version+=1
-    _walk_worker_epoch+=1
-    _walk_retry_at=0
+    camera = null
+    route_environment = null
+    native_connections.clear()
+    walking = Walking.new()
+    navigation = Navigation.new()
     region_busy = false
-    loading = false
     await get_tree().process_frame
+    loading = false
+    _discarding = false
+    metro_diag.route_released()
 
 func return_to_menu() -> void:
     if not playing: return
@@ -629,7 +641,21 @@ func return_to_menu() -> void:
     await menu._show_screen("mode")
 
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+    if OS.has_feature("android") and (what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_RESUMED):
+        var background := what==NOTIFICATION_APPLICATION_PAUSED
+        if application_backgrounded==background: return
+        application_backgrounded=background
+        var tree := get_tree()
+        if tree==null: return
+        if is_instance_valid(active_route) and is_instance_valid(active_route.loader):
+            active_route.loader.set_suspended(background)
+        if background:
+            _application_owns_pause=not tree.paused
+            if _application_owns_pause: tree.paused=true
+        elif _application_owns_pause:
+            tree.paused=false
+            _application_owns_pause=false
+    elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
         if playing and is_instance_valid(pause_menu): pause_menu.toggle()
         elif loading:
             cancelled = true
@@ -641,8 +667,8 @@ func notice(message: String) -> void:
     if is_instance_valid(route_status): route_status.text = message
 
 func _launch_route(selected: Dictionary) -> void:
-    metro_diag.event("launch",selected)
-    if loading or playing: return
+    if loading or playing or _discarding: return
+    metro_diag.session_start(selected)
     var mode: String = str(selected.get("mode",""))
     var place: String = str(selected.get("place_id",""))
     if not ((mode=="driver" and place in ["malinovka","depot_malinovka"]) or (mode=="passenger" and place in connected_stations)):

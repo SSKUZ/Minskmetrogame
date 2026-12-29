@@ -229,9 +229,18 @@ func _mini_npc_contact(object: Object) -> void:
     require((TARGET / CONFIG['station_scene'][6:]).is_file(), 'MALINOVKA_SCENE_MISSING')
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
-    preset = re.sub(r'version/code=\d+', 'version/code=11508',preset)
-    preset = re.sub(r'version/name="[^"]*"', 'version/name="0.115.8-Diagnostics"',preset)
-    preset = re.sub(r'package/unique_name="[^"]*"', 'package/unique_name="by.sskuz.minskmetro2.diagnostics"',preset)
+    identity = profile['diagnostic_build']
+    require(identity['package']!=identity['previous_package'] and identity['version_code']>11508,
+            'DIAGNOSTIC_PACKAGE_IDENTITY_CONFLICT')
+    for key,value in {
+        'version/code':str(identity['version_code']),
+        'version/name':json.dumps(identity['version_name'],ensure_ascii=False),
+        'package/unique_name':json.dumps(identity['package'],ensure_ascii=False),
+        'package/name':json.dumps(identity['display_name'],ensure_ascii=False),
+    }.items():
+        pattern = rf'(?m)^{re.escape(key)}=.*$'
+        preset,count = re.subn(pattern,lambda _match: key+'='+value,preset)
+        require(count==1,'DIAGNOSTIC_EXPORT_PRESET_FIELD: '+key)
     preset = re.sub(r'launcher_icons/main_192x192="[^"]*"','launcher_icons/main_192x192="res://modules/startup_main_menu/art/metro_mark.svg"',preset)
     # The prepared station is referenced through JSON bindings only; Godot's
     # dependency scanner cannot discover that dynamic PackedScene path.
@@ -258,14 +267,13 @@ func _mini_npc_contact(object: Object) -> void:
         'request_profile.json','README.md','loader.gd','packed_builder.gd','packed_geometry.gd',
         'plan.gd','runtime.gd')]
     preset=preset.replace('exclude_filter="','exclude_filter="'+','.join(train_excluded)+',',1)
-    preset = re.sub(r'package/name="[^"]*"', 'package/name="Минское метро 2.0 · Диагностика"',preset)
     preset = preset.replace('gradle_build/use_gradle_build=false','gradle_build/use_gradle_build=true')
     preset = preset.replace('[preset.0.options]', '[preset.0.options]\n\nplugins/MetroReport=true',1)
     preset = preset.replace('exclude_filter="','exclude_filter="android/*,',1)
     (TARGET/'export_presets.cfg').write_text(preset)
     (TARGET/'project.godot').write_text('''config_version=5
 [application]
-config/name="Минское метро 2.0 · Диагностика"
+config/name="__DIAGNOSTIC_APP_NAME__"
 config/icon="res://modules/startup_main_menu/art/metro_mark.svg"
 run/main_scene="res://platforms/android_first_station/main.tscn"
 run/max_fps=60
@@ -290,7 +298,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 environment/defaults/default_clear_color=Color(0,0,0,1)
-'''.replace('Minsk Metro 2 — Mini Route 01',str(profile.get('title','Minsk Metro 2 — Mini Route 01'))))
+'''.replace('__DIAGNOSTIC_APP_NAME__',identity['display_name']))
     print('TZ108_STAGED: Mini Route profile; three independent stations; native V106 CAB_A/CAB_B; existing passenger service',flush=True)
 
 if __name__ == '__main__':

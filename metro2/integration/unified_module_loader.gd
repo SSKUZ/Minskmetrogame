@@ -40,6 +40,95 @@ var _last_error: Dictionary = {}
 var _source_commits: Dictionary = {}
 var _web_base_url := ""
 
+var _closing := false
+var _suspended := false
+var _waiters := 0
+var _foreground_path := ""
+var _prefetch_id := ""
+var _prefetch_demand := ""
+var _warm_path := ""
+var _warm_id := ""
+var _warm_resource: Resource
+var _warm_until := 0
+var _stream_counts: Dictionary={}
+
+func set_suspended(value: bool) -> void:
+    _suspended=value
+
+func _stream_count(key: String,amount: int=1) -> void:
+    _stream_counts[key]=int(_stream_counts.get(key,0))+amount
+
+func streaming_metrics() -> Dictionary:
+    var resident:=0
+    var active:=0
+    for row in _records.values():
+        if row.resource!=null: resident+=1
+        if row.refs>0: active+=1
+    return {"foreground":_current_id,"waiters":_waiters,"active_leases":_leases.size(),
+        "resident_templates":resident,"retained_modules":active,"warm_module":_warm_id,
+        "warm_decoded":_warm_resource!=null,"suspended":_suspended,"counts":_stream_counts.duplicate()}
+
+func _required(guard: Callable) -> bool:
+    return is_inside_tree() and not _closing and (not guard.is_valid() or bool(guard.call()))
+
+func _cancelled_result(id: String) -> Dictionary:
+    _stream_count("cancelled")
+    return {"ready":false,"state":"CANCELLED","error":{"code":"MODULE_REQUEST_CANCELLED","module_id":id}}
+
+func prefetch_local(id: String) -> void:
+    if OS.has_feature("web") or _closing or id==_prefetch_demand: return
+    _prefetch_demand=id
+    _prefetch_id=id
+    if not id.is_empty() or not _warm_path.is_empty(): set_process(true)
+
+func _clear_warm() -> void:
+    _warm_resource=null
+    _warm_path=""
+    _warm_id=""
+    _warm_until=0
+
+func _process(_delta: float) -> void:
+    if _closing or _suspended: return
+    if _warm_until>0 and Time.get_ticks_msec()>=_warm_until and _prefetch_id==_warm_id:
+        _prefetch_id=""
+    if not _warm_path.is_empty() and _warm_path!=_foreground_path and _warm_resource==null:
+        var status:=ResourceLoader.load_threaded_get_status(_warm_path)
+        if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+        if status==ResourceLoader.THREAD_LOAD_LOADED:
+            var loaded:=ResourceLoader.load_threaded_get(_warm_path)
+            if _warm_id==_prefetch_id:
+                _warm_resource=loaded
+                _warm_until=Time.get_ticks_msec()+12000
+            else:
+                _stream_count("prefetch_discarded")
+        elif _warm_id==_prefetch_id:
+            _prefetch_id=""
+            _stream_count("prefetch_failed")
+    if _warm_id==_prefetch_id and _warm_resource!=null: return
+    if _warm_path==_foreground_path and not _warm_path.is_empty(): return
+    _clear_warm()
+    if not _busy and _registry.has(_prefetch_id) and not _records[_prefetch_id].prepared:
+        var entry: Dictionary=_registry[_prefetch_id]
+        if _matches(entry,_receipt.get("modules",{}).get(_prefetch_id,{})) and _recipe_matches(_receipt):
+            var path: String=str(entry.get("scene_path",""))
+            if path.begins_with("res://") and _path_exists(path):
+                var identity:=_resource_identity(entry)
+                if _resource_identities.has(path) and _resource_identities[path]!=identity:
+                    _prefetch_id=""
+                    return
+                var started:=ResourceLoader.load_threaded_request(path,"PackedScene",false,ResourceLoader.CACHE_MODE_REUSE)
+                if started==OK:
+                    _resource_identities[path]=identity
+                    _warm_path=path
+                    _warm_id=_prefetch_id
+                    _stream_count("prefetch_requested")
+                    return
+        _prefetch_id=""
+    if _prefetch_id.is_empty(): set_process(false)
+
+func _resource_identity(entry: Dictionary) -> Dictionary:
+    return {"version":entry.version,"source_commit":entry.source_commit,"file_pins":entry.get("file_pins",{})}
+
 func configure(assembly_receipt: Dictionary = {}, pins_path: String = Registry.DEFAULT_PINS, web_base_url: String = "") -> Dictionary:
     if _busy or not _leases.is_empty(): return _failure("", "REGISTERED", "LOADER_IN_USE", "Release leases before reconfiguration")
     if not is_inside_tree(): return _failure("", "UNREGISTERED", "LOADER_NOT_IN_TREE", "Add loader to the SceneTree first")
@@ -89,6 +178,7 @@ func configure(assembly_receipt: Dictionary = {}, pins_path: String = Registry.D
         var registration: Dictionary = register_module(descriptor)
         if not registration.ready: return registration
     _web_base_url = web_base_url
+    set_process(false)
     # Root-owned service survives a particular loader/scene; PCK state is global.
     _source = get_tree().root.get_node_or_null("MetroUnifiedPackageSource")
     if _source == null:
@@ -142,14 +232,19 @@ func describe_module(id: String) -> Dictionary:
 
 func load_module(id: String, parent: Node = null, requested_readiness: String = "scene", parameters: Dictionary = {}) -> Dictionary:
     if not is_inside_tree(): return _failure(id, "UNREGISTERED", "LOADER_NOT_IN_TREE", "No SceneTree")
-    while _busy: await get_tree().process_frame
+    var guard: Callable=parameters.get("required",Callable())
+    if not _required(guard): return _cancelled_result(id)
+    _waiters+=1
+    while (_busy or _suspended) and _required(guard): await get_tree().process_frame
+    _waiters-=1
+    if not _required(guard): return _cancelled_result(id)
     _busy = true
     _last_error = {}
     var result: Dictionary = await _load(id, parent, requested_readiness, parameters)
     _busy = false
     _current_id = ""
     if result.ready: module_ready.emit(result)
-    else: module_failed.emit(result)
+    elif result.get("state","")!="CANCELLED": module_failed.emit(result)
     return result
 
 func acquire_resources(id: String) -> Dictionary:
@@ -162,6 +257,7 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
     var canonical: Dictionary = _canonical(requested_id)
     if not canonical.ready: return canonical
     var id: String = canonical.module_id
+    var guard: Callable=parameters.get("required",Callable())
     var root: Dictionary = _registry[id]
     if root.get("loadable", true) == false: return _failure(id, "RESOLVING", "SOURCE_REFERENCE_ONLY", id)
     if root.source_kind in ["binding", "resource_group", "package"]:
@@ -185,6 +281,9 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
     # Acquire the WHOLE closure before the first await. Roll back on any error.
     for dependency in graph: _records[dependency].refs += 1
     for dependency in graph:
+        if not _required(guard):
+            _release_refs(graph)
+            return _cancelled_result(id)
         _current_id = dependency
         _set_state(dependency, "PREPARING")
         var preparation: Dictionary = await _prepare(dependency)
@@ -200,8 +299,13 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
                 return _failure(id, "LOADING", loaded.error.code, loaded.error.message, dependency)
             _records[dependency].resource = loaded.get("resource")
             _records[dependency].prepared = true
+        else: _stream_count("resource_reuse")
         _complete_operation(dependency, "LOADING")
         if dependency != id: _prepared_dependencies += 1
+    while _suspended and _required(guard): await get_tree().process_frame
+    if not _required(guard):
+        _release_refs(graph)
+        return _cancelled_result(id)
     _current_id = id
     _set_state(id, "INITIALIZING")
     _sample(id, "INITIALIZING", 0, null, "unknown")
@@ -213,6 +317,14 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
         "unresolved_bindings": unresolved.duplicate(), "coordinates_adapter": "res://integration/station_stop_adapter.gd"}
     var initialization := {"ready": resource_only, "readiness": {"scene": resource_only and not resources_only, "services": false, "gameplay": false}, "interfaces": {}}
     if not resource_only:
+        # Keep a process-frame boundary between resource decode and scene
+        # materialization. Instantiation and add_child remain on the main thread.
+        await get_tree().process_frame
+        while _suspended and _required(guard): await get_tree().process_frame
+        if not _required(guard):
+            _release_refs(graph)
+            return _cancelled_result(id)
+        var materialize_started:=Time.get_ticks_usec()
         if hooks.get("factory", Callable()).is_valid():
             var created: Variant = await hooks.factory.call(resource, root.duplicate(true), context)
             instance = created as Node
@@ -220,6 +332,8 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
             instance = resource.instantiate()
         elif resource is Script and resource.can_instantiate():
             instance = resource.new() as Node
+        _stream_count("instantiate_us",Time.get_ticks_usec()-materialize_started)
+        _stream_count("instantiate_calls")
         if instance == null:
             _release_refs(graph)
             return _failure(id, "INITIALIZING", "INSTANCE_CREATION_FAILED", str(root.source_path))
@@ -231,12 +345,26 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
             instance.free()
             _release_refs(graph)
             return _failure(id, "INITIALIZING", "FACTORY_OWNERSHIP_INVALID", "Factory must return an unparented instance")
+        var attach_started:=Time.get_ticks_usec()
         parent.add_child(instance)
+        _stream_count("attach_us",Time.get_ticks_usec()-attach_started)
+        _stream_count("attach_calls")
         if hooks.get("initialize", Callable()).is_valid():
             var report: Variant = await hooks.initialize.call(instance, root.duplicate(true), context)
             if report is Dictionary: initialization = report
         elif root.initialization == "node_ready" and instance.is_node_ready():
             initialization = {"ready": true, "readiness": {"scene": true, "services": false, "gameplay": false}, "interfaces": {}}
+    if not _required(guard):
+        await _dispose(instance,hooks)
+        _release_refs(graph)
+        return _cancelled_result(id)
+    if not resource_only and not bool(parameters.get("keep_scene_template",true)):
+        # Node instances hold the underlying resources they actually reference.
+        # The catalog lease records ownership without pinning a full template.
+        _records[id].resource=null
+        _records[id].prepared=false
+        resource=null
+        _stream_count("templates_released")
     var evidence: Variant = initialization.get("readiness", {})
     var readiness := {"resources": true, "scene": false, "services": false, "gameplay": false}
     if evidence is Dictionary:
@@ -409,23 +537,42 @@ func _load_resource(id: String) -> Dictionary:
     if path.is_empty(): return _failure(id, "LOADING", "SOURCE_PATH_MISSING", id)
     if not (path.begins_with("res://") or path.begins_with("user://") or path.is_absolute_path()):
         return _failure(id, "LOADING", "RESOURCE_SOURCE_UNSUPPORTED", path)
-    var identity := {"version": entry.version, "source_commit": entry.source_commit, "file_pins": entry.get("file_pins", {})}
+    var identity := _resource_identity(entry)
     if _resource_identities.has(path) and _resource_identities[path] != identity:
         return _failure(id, "LOADING", "RESOURCE_VERSION_CONFLICT_RESTART_REQUIRED", path)
     _resource_identities[path] = identity
+    if _warm_path==path and _warm_resource!=null:
+        var prefetched:=_warm_resource
+        _clear_warm()
+        if _prefetch_id==id: _prefetch_id=""
+        _stream_count("prefetch_used")
+        return {"ready":true,"resource":prefetched}
+    if OS.has_feature("web"):
+        var local:=ResourceLoader.load(path,"",ResourceLoader.CACHE_MODE_REUSE)
+        if local==null: return _failure(id,"LOADING","RESOURCE_LOAD_FAILED",path)
+        return {"ready":true,"resource":local}
     var existing_status: int = ResourceLoader.load_threaded_get_status(path)
     if not existing_status in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
         var code: int = ResourceLoader.load_threaded_request(path, "", false, ResourceLoader.CACHE_MODE_REUSE)
         if code != OK and code != ERR_BUSY: return _failure(id, "LOADING", "RESOURCE_REQUEST_FAILED", path + ":" + str(code))
+    _foreground_path=path
     while true:
         var measured: Array = []
         var status: int = ResourceLoader.load_threaded_get_status(path, measured)
         if status == ResourceLoader.THREAD_LOAD_LOADED:
             var resource: Resource = ResourceLoader.load_threaded_get(path)
+            _foreground_path=""
+            if _warm_path==path:
+                _clear_warm()
+                if _prefetch_id==id: _prefetch_id=""
+                _stream_count("prefetch_used")
             if resource == null: return _failure(id, "LOADING", "RESOURCE_LOAD_FAILED", path)
             _resource_identities[path] = identity
             return {"ready": true, "resource": resource}
-        if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS: return _failure(id, "LOADING", "RESOURCE_LOAD_FAILED", path)
+        if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+            _foreground_path=""
+            if _warm_path==path: _clear_warm()
+            return _failure(id, "LOADING", "RESOURCE_LOAD_FAILED", path)
         _sample(id, "LOADING", float(measured[0]) if not measured.is_empty() else 0.0, 1.0 if not measured.is_empty() else null, "resources")
         await get_tree().process_frame
     return _failure(id, "LOADING", "RESOURCE_LOAD_FAILED", path)
@@ -439,6 +586,7 @@ func release_module(owner_token: String) -> Dictionary:
     for id in lease.ids: _set_state(id, "UNLOADING")
     await _dispose(lease.instance, lease.hooks)
     _release_refs(lease.ids)
+    _stream_count("unloaded")
     _busy = false
     return {"ready": true, "error": null, "mounted_storage": "persistent_accounted" if not PackageSource.mounted_packages.is_empty() else "none"}
 
@@ -506,7 +654,17 @@ func _failure(id: String, stage: String, code: String, reason: String, dependenc
 
 func shutdown() -> void:
     # Call before removing the loader: await custom cleanup, then drop references.
+    _closing=true
+    _suspended=false
+    _prefetch_id=""
+    set_process(false)
     while _busy: await get_tree().process_frame
+    if not _warm_path.is_empty() and _warm_resource==null:
+        while ResourceLoader.load_threaded_get_status(_warm_path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+            await get_tree().process_frame
+        if ResourceLoader.load_threaded_get_status(_warm_path)==ResourceLoader.THREAD_LOAD_LOADED:
+            ResourceLoader.load_threaded_get(_warm_path)
+    _clear_warm()
     for token in _leases.keys(): await release_module(str(token))
     if is_instance_valid(_source) and _source.source_progress.is_connected(_source_sample):
         _source.source_progress.disconnect(_source_sample)

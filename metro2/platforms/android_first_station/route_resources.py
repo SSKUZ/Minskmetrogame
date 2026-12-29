@@ -538,11 +538,6 @@ func _redundant_inner_seam_strip(poly: Array,material: Material,seam: float) -> 
             text = text.replace("        if str(record.get(\"label\",\"\"))!=\"existing_physical_box\": continue","        if str(record.get(\"label\",\"\")) not in [\"existing_physical_box\",\"existing_physical_trimesh\"]: continue",1)
             require(text.count("        var native: bool=str(record.get(\"label\",\"\"))==\"existing_physical_box\"")==1, 'TZ103_WALK_INTERFACE_CONFLICT')
             text = text.replace("        var native: bool=str(record.get(\"label\",\"\"))==\"existing_physical_box\"","        var native: bool=str(record.get(\"label\",\"\")) in [\"existing_physical_box\",\"existing_physical_trimesh\"]",1)
-            # Preserve the recovery branch's region ownership guard and the
-            # existing native trimesh protection in the staged Android script.
-            region_anchor = '        if owns_native_collisions and bool(record.get("native_active",false)): continue\n        var bounds:='
-            require(text.count(region_anchor)==1, 'TZ103_WALK_INTERFACE_CONFLICT')
-            text = text.replace(region_anchor, '        if bool(record.get("native_active",false)) or record.kind=="native_static": continue # Reuse original native shapes.\n        var bounds:=',1)
             require(text.count("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
             text = text.replace("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()","        if mesh==null: continue\n        if str(root.get(\"station_id\")) in [\"ploshchad_pobedy\",\"oktyabrskaya\"] and node is MeshInstance3D and label.contains(\"vaultsections\"):\n            # Builder.flush merges disconnected oak seat skins by material.\n            # Their common AABB bridges the real passage between bench rows.\n            var wood_only: bool = mesh.get_surface_count()>0\n            for surface in range(mesh.get_surface_count()):\n                var paint = node.get_active_material(surface) as BaseMaterial3D\n                if paint==null or paint.albedo_texture==null or paint.albedo_texture.resource_path.get_file()!=\"bench_oak.jpg\":\n                    wood_only=false\n                    break\n            if wood_only: continue # Dedicated source-sized bench bodies below.\n        var box: AABB=mesh.get_aabb()",1)
 
@@ -657,22 +652,6 @@ func _new_section() -> Node3D:
         _variant(section,"E",16.0)
     return section
 '''
-        if path=='modules/line/static_resource_store.gd':
-            # Embedded resources work offline on native Android as well as Web.
-            gate = '    if not OS.has_feature("web"):'
-            require(text.count(gate)==1, 'ANDROID_EMBEDDED_ARCHIVE_GATE_CONFLICT')
-            text = text.replace(gate,
-                '    if not OS.has_feature("web") and str(archive.get("embedded_path","")).is_empty():',1)
-            start = text.index('func _download(')
-            end = text.index('func _read_embedded_archive(',start)
-            text = text[:start]+'''func _download(info: Dictionary, reference: WeakRef) -> PackedByteArray:
-    var embedded: String = str(info.get("embedded_path",""))
-    if not embedded.is_empty(): return await _read_embedded_archive(info,embedded,reference)
-    error_message = "ANDROID_LOCAL_ARCHIVE_REQUIRED: "+str(info.get("file",""))
-    return PackedByteArray()
-
-'''+text[end:]
-            text = text.replace('not path.trim_prefix("res://").begins_with("modules/stations/")','not (path.trim_prefix("res://").begins_with("modules/stations/") or path.trim_prefix("res://").begins_with("modules/line/prebuilt/"))')
         if path=='modules/tunnel_connector/portal_geometry.gd':
             # Optional depot endpoint parameters; existing station defaults are
             # byte-for-byte identical coordinates. Original loft/rail builder.
@@ -845,12 +824,9 @@ def make_registry(target,native_stage=False):
         modules[id] = {'version':commit,'source_commit':commit,'path_versions':{}}
     save(target/'integration/module_resource_bindings.json',{'format':'metro2.module-bindings/1',
          'pins_sha256':hashlib.sha256(pins_path.read_bytes()).hexdigest(),'modules':bound})
-    hashes = {str(p.relative_to(target)):hashlib.sha256(p.read_bytes()).hexdigest()
-              for p in target.rglob('*') if p.is_file() and '.godot' not in p.parts
-              and p.name!='route_assembly.json'}
     save(target/'integration/route_assembly.json',{'format':'metro2.module-assembly/1','modules':modules,'packages':{},
          'module_packages':{},'directory_files':{},'shared_sources':{},'file_pins':{},
-         'source_commits':{id:value['commit'] for id,value in sources.items()},'resource_hashes':hashes,
+         'source_commits':{id:value['commit'] for id,value in sources.items()},
          'composition':{'integration':current,'native_interfaces':BASE,'petrovshchina_connector_delta':PETROV,
                         'station_geometry_preserved':True,'coordinate_status':'PROJECT_PENDING_DEVICE_REVIEW',
                         'build_profile':PROFILE.get('id','full_android'),
@@ -887,13 +863,25 @@ def finalize():
     document = json.loads(path.read_text())
     require(document.get('base') and document.get('spans'),'NATIVE_TUNNEL_PREPARATION_EMPTY')
     folder = REPO/'build/android/tunnel-source'
+    embedded = {}
     for span in document['spans'].values():
         for archive in span.get('archives',[]):
-            source = folder/archive['file']
-            require(source.is_file(),'NATIVE_TUNNEL_ARCHIVE_MISSING: '+str(source))
-            require(hashlib.sha256(source.read_bytes()).hexdigest()==archive['sha256'],'NATIVE_TUNNEL_ARCHIVE_HASH_CONFLICT')
-            shutil.copyfile(source,path.parent/source.name)
-            archive['embedded_path'] = 'res://modules/line/prebuilt/'+source.name
+            name = archive['file']
+            source = folder/name
+            require(source.name==name and source.is_file(),'NATIVE_TUNNEL_ARCHIVE_MISSING: '+str(source))
+            if name not in embedded:
+                hasher = hashlib.sha256()
+                with source.open('rb') as stream:
+                    for block in iter(lambda: stream.read(1024 * 1024), b''):
+                        hasher.update(block)
+                digest = hasher.hexdigest()
+                require(digest==archive['sha256'],'NATIVE_TUNNEL_ARCHIVE_HASH_CONFLICT: '+name)
+                shutil.copyfile(source,path.parent/name)
+                embedded[name] = digest
+            require(embedded[name]==archive['sha256'],'NATIVE_TUNNEL_ARCHIVE_IDENTITY_CONFLICT: '+name)
+            archive['embedded_path'] = 'res://modules/line/prebuilt/'+name
+    document['native_archive_contract'] = 1
+    document['native_archive_count'] = len(embedded)
     save(path,document)
     if PROFILE:
         from station_conversion import prepared_scene

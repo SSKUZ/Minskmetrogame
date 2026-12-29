@@ -257,6 +257,9 @@ def provenance():
     bindings = read(apk_bindings)
     profile = read(ROOT/A/'build_profile.json')
     station_artifact = profile['prepared_resources']
+    identity = profile['diagnostic_build']
+    tunnel_path = ROOT/'modules/line/prebuilt/tunnels.json'
+    tunnel_index = read(tunnel_path)
     stations = {}
     for station in profile['station_module_ids']:
         folder = ROOT/'generated/stations'/station
@@ -270,9 +273,17 @@ def provenance():
                              "android_scene_sha256":sha((folder/scene).read_bytes())}
     report = {
         'schema':2,
-        'build':{'commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'versionCode':11508,
-                 'baseline_game':'c35ca77a0a643650aa47a9cd1f550a3d2c98bf6f','previous_diagnostics':'bb554e1b3ca2ec08c83b21cd4da3f24478cbf60c'},
+        'build':{'commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],
+                 'versionCode':identity['version_code'],'version':identity['version_name'],
+                 'package':identity['package'],'apk_file':identity['apk_file'],
+                 'diagnostics_revision':identity['diagnostics_revision'],
+                 'baseline_game':identity['base_commit'],
+                 'previous_diagnostics':identity['previous_commit'],
+                 'integration_chain':['452037f','9c812ef','e770274','e153927',identity['base_commit']]},
         'registry':bindings, 'stations':stations,
+        'tunnels':{'index_sha256':sha(tunnel_path.read_bytes()),
+                   'archive_contract':tunnel_index['native_archive_contract'],
+                   'archive_count':tunnel_index['native_archive_count']},
         'v106':read(ROOT/'train_runtime_selection.json'),
         'source_profiles':profile,
         'staged_export_scripts':{p.relative_to(ROOT).as_posix():sha(p.read_bytes()) for p in ROOT.rglob('*.gd')

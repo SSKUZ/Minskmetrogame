@@ -169,7 +169,9 @@ def _base_render_request(target, module_id):
     # Godot import sidecars may be rewritten by the mandatory editor import.
     inputs = {path:_digest(target/path) for path in original['inputs'] if not path.endswith('.import')}
     for path in ('integration/render_feed_budget.gd','integration/station_reflection.gd',
-                 'tools/train_converter/resource_pool.gd'):
+                 'tools/train_converter/resource_pool.gd','integration/unified_module_loader.gd',
+                 PLATFORM+'route_world.gd',PLATFORM+'route_streamer.gd',
+                 'scripts/passengers/passenger_navigation.gd','modules/line/route_layout.json'):
         inputs[path] = _digest(target/path)
     request = {'module_id':module_id,'version':RENDER_VERSION,'engine':'Godot 4.3 Compatibility',
                'baseline':base,'config':original['config'],'inputs':inputs,'physics_contract':PHYSICS_CONTRACT,
@@ -190,6 +192,9 @@ def prepared_scene(target,module_id='mihalovo'):
                 or receipt.get('source_key')!=request['source_key'] or receipt.get('module_id')!=module_id
                 or receipt.get('source_commit')!=request['baseline']['source_commit']
                 or receipt.get('base_source_key')!=request['baseline']['source_key']
+                or (module_id=='mihalovo' and (not receipt.get('passenger_physics',{}).get('ready')
+                    or receipt['passenger_physics'].get('source_key')!=request['source_key']
+                    or receipt['passenger_physics'].get('contract')!=request['physics_contract']))
                 or receipt.get('scene')!=f'res://generated/stations/{module_id}/render.scn'
                 or receipt.get('files')!={'render.scn':_digest(folder/'render.scn')}):
             return None
@@ -198,19 +203,35 @@ def prepared_scene(target,module_id='mihalovo'):
         return None
 
 
-def render_all(target, godot):
+def plan_render(target):
     if os.environ.get('GITHUB_ACTIONS')!='true':
         raise RuntimeError('STATION_RENDER_CI_ONLY')
     profile = _render_profile(target)
     stations = profile.get('render_stations',[])
-    if not stations: return
-    if (len(stations)!=len(set(stations)) or not set(stations)<=set(profile['station_module_ids'])
-            or set(stations).intersection(profile.get('convert_stations',[])+profile.get('patch_stations',[]))):
+    if (len(stations)!=len(set(stations)) or set(stations)!=set(profile['station_module_ids'])
+            or set(stations).intersection(profile.get('convert_stations',[])+profile.get('patch_stations',[]))
+            or profile['diagnostic_build']['station_physics_contract']!=PHYSICS_CONTRACT):
         raise RuntimeError('STATION_RENDER_PROFILE_CONFLICT')
+    keys = {}
     for module_id in stations:
         request = _base_render_request(target,module_id)
+        keys[module_id]=request['source_key']
+        (target/f'station_requests/{module_id}.render.json').write_text(json.dumps(request,indent=2)+'\n')
+    output = os.environ.get('GITHUB_OUTPUT')
+    if output:
+        key=hashlib.sha256(json.dumps(keys,sort_keys=True).encode()).hexdigest()
+        with open(output,'a') as stream: stream.write('stations_key='+key+'\n')
+
+
+def render_all(target, godot):
+    if os.environ.get('GITHUB_ACTIONS')!='true':
+        raise RuntimeError('STATION_RENDER_CI_ONLY')
+    stations = _render_profile(target).get('render_stations',[])
+    for module_id in stations:
         filename = f'station_requests/{module_id}.render.json'
-        (target/filename).write_text(json.dumps(request,indent=2)+'\n')
+        request = json.loads((target/filename).read_text())
+        if request!=_base_render_request(target,module_id):
+            raise RuntimeError('STATION_RENDER_INPUT_CHANGED: '+module_id)
         if prepared_scene(target,module_id): continue
         folder = target/'generated/stations'/module_id
         (folder/'render_receipt.json').unlink(missing_ok=True)
@@ -222,6 +243,9 @@ def render_all(target, godot):
 
 
 if __name__=='__main__':
-    if len(sys.argv)!=4 or sys.argv[1]!='render':
-        raise SystemExit('Use station_conversion.py render <staged-project> <godot>')
-    render_all(Path(sys.argv[2]).resolve(),sys.argv[3])
+    if len(sys.argv)==3 and sys.argv[1]=='plan':
+        plan_render(Path(sys.argv[2]).resolve())
+    elif len(sys.argv)==4 and sys.argv[1]=='render':
+        render_all(Path(sys.argv[2]).resolve(),sys.argv[3])
+    else:
+        raise SystemExit('Use station_conversion.py plan <staged-project> or render <staged-project> <godot>')

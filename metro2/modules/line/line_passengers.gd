@@ -110,8 +110,8 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
         for saved in _platform_states[index]:
             if not await budget.checkpoint(): return
             var model_path: String=str(saved.model_path)
-            if not spawner.cache.has(model_path): spawner.cache[model_path]=load(model_path)
-            var scene: PackedScene=spawner.cache[model_path] as PackedScene
+            var scene: PackedScene=await spawner.prepare_model(self,model_path)
+            if not _platforms.has(index) or int(_platforms[index].token)!=token: return
             if scene==null: continue
             var person=spawner.create_passenger(self,scene,int(saved.id),model_path.get_file())
             person.id=int(saved.id)
@@ -140,7 +140,10 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
         var cohort: int=_next_person_id
         for i in range(people.size(),count):
             if not await budget.checkpoint(): return
-            var person=spawner.spawn_one(self,i,count,spawn_nav,layout.doors,_next_person_id)
+            var model: PackedScene=await spawner.prepare_model(self,spawner.model_path(i))
+            if not _platforms.has(index) or int(_platforms[index].token)!=token: return
+            if model==null: continue
+            var person=spawner.spawn_one(self,i,count,spawn_nav,layout.doors,_next_person_id,model)
             _next_person_id+=1
             people.append(person)
             if person.group_id>=0: person.group_id+=cohort
@@ -154,8 +157,6 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             person.hide()
             person.process_mode=Node.PROCESS_MODE_DISABLED
             agents.append(person)
-        # Existing visual instances own the resources; the spawner must not retain
-        # PackedScenes for models no longer used on a platform or in the train.
     var terminal_side: float=terminal_boarding_edge(index,nav)
     for person in people:
         var edge: float=signf(person.position.x-nav.platform.get_center().x)
@@ -166,7 +167,10 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
             person.position=nav.free_point(person.position)
         person.set_meta("mini_platform_edge",edge if edge!=0.0 else 1.0)
     var entry: Dictionary=_platforms[index]
-    entry.placement_expected=people.size()
+    entry.placement_expected=count
+    if people.size()<count:
+        entry.placement_failed=count-people.size()
+        entry.placement_reasons["model_unavailable"]=count-people.size()
     for person in people:
         var edge: int=int(person.get_meta("mini_platform_edge",1))
         entry.placement_target_sides[edge]=int(entry.placement_target_sides.get(edge,0))+1
@@ -175,7 +179,6 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
     if not _platforms.has(index) or int(_platforms[index].token)!=token or not is_instance_valid(instance): return
     platform_waiting.register(index,instance,[],terminal_side)
     _platforms[index].exit_points=_station_exit_points(instance,nav) if terminal_direction(index)!=0 else []
-    spawner.cache.clear()
     _platforms[index].ready=true
     _next_probe=0
     _refresh_activity()
@@ -323,7 +326,6 @@ func remove_platform(index: int) -> void:
         boarding.opened=false
         _active_station=-1
         _active_visit=""
-    spawner.cache.clear()
     _refresh_activity()
 
 func update_service(station: Dictionary, velocity: float, change: float) -> void:

@@ -49,6 +49,10 @@ var _movement_probe_due := 0
 var _after_spike := false
 var _device := {}
 var _manifest := {}
+var _launch_memory := -1
+var _previous_route_memory := -1
+var _station_memory := -1
+var _memory_station := ""
 var _menu_button: Button
 var _dialog: AcceptDialog
 var _status: Label
@@ -62,6 +66,7 @@ var _limitations := {
     "scope_us":"Synchronous inclusive/exclusive wall time of instrumented calls on the main thread. Deferred engine work is outside scopes.",
     "async_us":"Elapsed time including awaits. Never summed into synchronous costs.",
     "frame_percentile":"Upper bounds of histogram bins, null for the overflow bin.",
+    "memory":"Godot allocator static bytes when available. Excludes total OS RSS and hardware VRAM. Tunnel lease bytes are estimates and disk counters measure on-disk files.",
     "visibility":"visible in tree and populated mesh are scene properties, not visibility after clipping/occlusion."
 }
 
@@ -87,7 +92,8 @@ func _ready() -> void:
         "gpu_adapter":RenderingServer.get_video_adapter_name(), "gpu_vendor":RenderingServer.get_video_adapter_vendor(),
         "video_api":RenderingServer.get_video_adapter_api_version(),
         "screen":str(DisplayServer.screen_get_size()), "window":str(get_window().size), "fps_limit":Engine.max_fps,
-        "package":"by.sskuz.minskmetro2.diagnostics", "version":"0.115.8-Diagnostics"
+        "package":_manifest.get("build",{}).get("package",""),
+        "version":_manifest.get("build",{}).get("version","")
     }
     var old_session := FileAccess.get_file_as_string(LOG_DIR + "/open").strip_edges()
     if not old_session.is_empty(): event("previous_session_not_closed", {"previous":old_session, "cause":null}, true)
@@ -201,6 +207,55 @@ func _percentile(bucket: Dictionary, fraction: float) -> Variant:
             return LIMIT_MS[i]
     return null
 
+func _allocator_bytes() -> int:
+    var bytes := int(Performance.get_monitor(Performance.MEMORY_STATIC))
+    return bytes if bytes>0 else -1
+
+func session_start(selection: Dictionary) -> void:
+    _launch_memory=_allocator_bytes()
+    _station_memory=_launch_memory
+    _memory_station=""
+    event("launch",selection)
+
+func route_released() -> void:
+    _station_nodes.clear()
+    _jobs.clear()
+    _last_crowd.clear()
+    _last_portals.clear()
+    var bytes := _allocator_bytes()
+    event("route_released",{"godot_static_bytes":bytes if bytes>=0 else null,
+        "change_since_previous_release":bytes-_previous_route_memory if bytes>=0 and _previous_route_memory>=0 else null})
+    _previous_route_memory=bytes
+    if not _session.is_empty(): _flush()
+
+func _read_streaming(location: String) -> Dictionary:
+    var bytes := _allocator_bytes()
+    var memory := {"godot_static_bytes":bytes if bytes>=0 else null,
+        "change_since_launch":bytes-_launch_memory if bytes>=0 and _launch_memory>=0 else null}
+    if _memory_station!=location:
+        memory["change_since_previous_location"]=bytes-_station_memory if bytes>=0 and _station_memory>=0 else null
+        _station_memory=bytes
+        _memory_station=location
+    var result := {"memory":memory}
+    var world: Node = host.active_route if is_instance_valid(host) else null
+    if is_instance_valid(world):
+        if is_instance_valid(world.loader): result["modules"]=world.loader.streaming_metrics()
+        if is_instance_valid(world.streamer): result["stations"]=world.streamer.streaming_metrics()
+        var physics := {}
+        for record in world.platform_data.values():
+            var station: Node = record.node
+            if is_instance_valid(station) and station.has_meta("station_physics_live"):
+                physics[str(station.get_meta("route_station_index",station.name))]=station.get_meta("station_physics_live")
+        result["station_physics"]=physics
+        if is_instance_valid(world.crowd): result["passenger_models"]=world.crowd.spawner.model_metrics()
+        var tunnels: Array = []
+        for tunnel in world.tunnels:
+            if is_instance_valid(tunnel): tunnels.append(tunnel.streaming_metrics())
+        result["tunnels"]=tunnels
+    var resources := get_tree().root.get_node_or_null("MetroStaticResourceStore")
+    if is_instance_valid(resources): result["loose_resources"]=resources.streaming_metrics()
+    return result
+
 func _sample(now: int) -> void:
     var started := Time.get_ticks_usec()
     var next := _read_context()
@@ -228,6 +283,7 @@ func _sample(now: int) -> void:
         "pass_types":{"0":"visible","1":"shadow","2":"canvas"}}
     event("sample",{"target_context_at_end":next,"frame":w,"metrics":readings,"cost":_cost,"graphics":graphics,
         "counts":_counters,"peaks":_peaks,"crowd":allocations,"portals":_last_portals,"after_spike":_after_spike,
+        "streaming":_read_streaming(str(next.location)),
         "sample_self_us":Time.get_ticks_usec()-started})
     _last_crowd = allocations
     if _after_spike: _flush()

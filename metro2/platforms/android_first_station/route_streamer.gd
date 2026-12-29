@@ -2,6 +2,20 @@ extends "res://modules/line/station_streamer.gd"
 ## Preserve the existing single demand/retention/pump. Only bridge construction
 ## and readiness to the universal loader; no NPC readiness is claimed.
 var ownership: Dictionary = {}
+var _bounds_by_source: Dictionary={}
+var _station_load_times: Dictionary={}
+var _cancelled_loads:=0
+var _warm_station:=-1
+
+func streaming_metrics() -> Dictionary:
+    var snapshot: Dictionary=super.streaming_metrics()
+    snapshot["station_wall_ms"]=_station_load_times.duplicate()
+    snapshot["cancelled_loads"]=_cancelled_loads
+    snapshot["warm_station_index"]=_warm_station
+    return snapshot
+
+func _still_requested(index: int) -> bool:
+    return not _stopping and not line.host.cancelled and _wanted.has(index)
 
 func is_service_ready(index: int) -> bool:
     return is_loaded(index) and state(index)==State.SERVICE_READY
@@ -10,29 +24,55 @@ func _load_station(index: int) -> bool:
     # Reuse an already prepared instance; the native pump remains the only
     # constructor and retry owner.
     if is_service_ready(index): return true
-    if is_loaded(index): return await _prepare_service(index,station(index))
+    if is_loaded(index):
+        var retry_node:=station(index)
+        var ready: bool=await _prepare_service(index,retry_node)
+        if ready and is_service_ready(index): station_loaded.emit(index,retry_node)
+        return ready
     _errors.erase(index)
     var id: String = str(line.stations[index].module_id)
-    _states[index] = State.SCENE_CREATING
+    var started:=Time.get_ticks_msec()
+    _states[index] = State.RESOURCE_PREPARING
     _loading_id = id
-    var result: Dictionary = await line.loader.load_module(id,line,"scene",{"index":index})
+    var result: Dictionary = await line.loader.load_module(id,line,"scene",
+        {"index":index,"required":_still_requested.bind(index),"keep_scene_template":false})
     _loading_id = ""
+    if result.get("state","")=="CANCELLED":
+        _cancelled_loads+=1
+        return true
     if not result.get("ready",false): return _load_failed(index,str(result.get("error")))
     var instance := result.instance as Node3D
-    if not _wanted.has(index):
+    if not _still_requested(index):
+        _cancelled_loads+=1
         await line.loader.release_module(str(result.release.owner_token))
         return true
     instances[index] = instance
     ownership[instance] = str(result.release.owner_token)
-    var budget = BuildBudget.new(self,2000)
-    _scene_bounds[index] = await _measure_station(instance,budget)
-    budget.release_sources()
+    var source: Dictionary=instance.get_meta("station_render",{})
+    var key: String=str(source.get("source_key",""))
+    if not key.is_empty() and _bounds_by_source.has(key):
+        _scene_bounds[index]=instance.global_transform*(_bounds_by_source[key] as AABB)
+    else:
+        var budget = BuildBudget.new(self,2000)
+        _building_budget=budget
+        var bounds: AABB=await _measure_station(instance,budget)
+        budget.release_sources()
+        _building_budget=null
+        if not is_instance_valid(instance) or _stopping: return true
+        _scene_bounds[index]=bounds
+        if not key.is_empty(): _bounds_by_source[key]=instance.global_transform.affine_inverse()*bounds
+    if not _still_requested(index): return true
     if not await _prepare_service(index,instance): return false
+    if not is_service_ready(index): return true
+    var elapsed:=Time.get_ticks_msec()-started
+    _station_load_times[id]=elapsed
+    _load_seconds=clampf(maxf(float(elapsed)*.001,_load_seconds*.8),2.0,90.0)
     station_loaded.emit(index,instance)
     return true
 
 func _prepare_service(index: int, node: Node3D) -> bool:
-    if not is_instance_valid(node): return false
+    if not is_instance_valid(node) or not _still_requested(index): return false
+    if not node.has_meta("station_physics_live"): return _load_failed(index,"STATION_PHYSICS_NOT_REGISTERED")
     _states[index] = State.SCENE_READY
     if is_instance_valid(line.crowd):
         await line.crowd.add_platform(line.stations[index],node)
@@ -41,8 +81,9 @@ func _prepare_service(index: int, node: Node3D) -> bool:
             var reason: String=line.crowd.platform_error(index)
             if not reason.is_empty() or Time.get_ticks_msec()>deadline:
                 return _load_failed(index,"PLATFORM_PASSENGERS_NOT_READY: "+(reason if not reason.is_empty() else "NPC_PREPARATION_TIMEOUT"))
-            if not is_instance_valid(node) or not _wanted.has(index): return false
+            if not is_instance_valid(node) or not _still_requested(index): return true
             await get_tree().process_frame
+    if not _still_requested(index): return true
     _states[index] = State.SERVICE_READY
     return true
 
@@ -56,7 +97,11 @@ func _dispose_station(node: Node3D) -> void:
         await get_tree().process_frame
 
 func refresh() -> void:
-    if not is_instance_valid(line): return
+    if _stopping or not is_instance_valid(line): return
+    if line.host.cancelled:
+        _wanted.clear()
+        _retention.clear()
+        return
     if _startup_target>=0 and not is_instance_valid(line.gameplay):
         _wanted.clear()
         _wanted[_startup_target] = true
@@ -73,6 +118,7 @@ func refresh() -> void:
         _next_index = -1
         return
     super.refresh()
+    _warm_station=-1
     if is_instance_valid(line.gameplay) and line.gameplay.running:
         var waiting: int = line.gameplay.timetable.platform_shuttle_station()
         if waiting>=0:
@@ -85,16 +131,14 @@ func refresh() -> void:
             _next_index = waiting
 
         elif not line.gameplay.virtual_wait:
-            # The RUN target remains authoritative. Once it is ready, use the same
-            # pump to prepare one following heavy station before the current stop.
-            # A player waiting on a platform never generates this demand.
-            var travelling: bool = line.gameplay.direct_driver or is_instance_valid(line.gameplay.player.aboard)
+            # One speculative template follows the actual route direction.
+            # The next station itself remains the single pump's primary demand.
+            var travelling: bool=line.gameplay.direct_driver or is_instance_valid(line.gameplay.player.aboard)
             if travelling and _next_index>=0 and is_service_ready(_next_index):
-                var following: int = _next_index+_direction
-                if following>=0 and following<line.stations.size() and str(line.stations[following].module_id) in ["ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]:
-                    var occupied_previous := false
-                    for index in _retention:
-                        if int(index)!=_next_index and int(index)!=following:
-                            occupied_previous = true
-                            break
-                    if not occupied_previous: _wanted[following]=true
+                var following: int=_next_index+_direction
+                var distance: float=absf(_z-float(line.stations[_next_index].stop_z))
+                var lead: float=maxf(float(line.layout.streaming.prefetch_min_m),_speed*_load_seconds)
+                if following>=0 and following<line.stations.size() and distance<=lead and not is_loaded(following):
+                    _warm_station=following
+    var warm_id: String=str(line.stations[_warm_station].module_id) if _warm_station>=0 else ""
+    if is_instance_valid(line.loader): line.loader.prefetch_local(warm_id)
