@@ -155,7 +155,7 @@ func _retention(node: MeshInstance3D, frame: Node3D) -> String:
         if material is BaseMaterial3D:
             if material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
                 return "independent glass or alpha sorting"
-            if material.next_pass != null or material.uv1_triplanar or material.uv2_triplanar or material.grow_enabled \
+            if material.next_pass != null or material.uv1_triplanar or material.uv2_triplanar or material.grow \
                     or material.proximity_fade_enabled or material.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED \
                     or material.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
                 return "material depends on its original frame"

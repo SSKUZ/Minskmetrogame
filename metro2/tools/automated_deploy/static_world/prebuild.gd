@@ -35,6 +35,14 @@ func _compile() -> void:
     else:
         await _station()
     _host.free()
+    _host=null
+    _resources.clear()
+    _local_resources.clear()
+    # Let the physics/render servers retire compiler-only bodies and shapes.
+    await physics_frame
+    await process_frame
+    await physics_frame
+    await process_frame
     quit(0)
 
 func _station() -> void:
@@ -457,6 +465,7 @@ func _tunnels() -> void:
                     var inventory: Dictionary=compiler.compile(visual_source,{"chunk_metres":16.0})
                     if not inventory.physics_and_markers_preserved:
                         visual_source.free()
+                        for node in base_nodes: section.add_child(node)
                         _fail("Tunnel rendering changed a native collider")
                         return
                 var description: Dictionary=await _fragment(visual_source)

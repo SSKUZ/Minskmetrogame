@@ -144,7 +144,7 @@ func _cell(box: AABB, layers: int) -> String:
 
 func _opaque(paint: BaseMaterial3D) -> bool:
     return (paint.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED and paint.next_pass==null
-        and not paint.uv1_triplanar and not paint.uv2_triplanar and not paint.grow_enabled
+        and not paint.uv1_triplanar and not paint.uv2_triplanar and not paint.grow
         and not paint.proximity_fade_enabled and paint.distance_fade_mode==BaseMaterial3D.DISTANCE_FADE_DISABLED
         and paint.billboard_mode==BaseMaterial3D.BILLBOARD_DISABLED and not paint.no_depth_test)
 
