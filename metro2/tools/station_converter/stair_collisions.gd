@@ -71,7 +71,9 @@ static func apply(root: Node3D, flights: Array, data: Dictionary, maximum_degree
         var collider := CollisionShape3D.new()
         collider.shape = shape
         body.add_child(collider)
-        root.add_child(body)
+        # Older packed stations may already contain the default serial name.
+        # The readable naming path probes sibling names until it finds a free one.
+        root.add_child(body,true)
         var disabled: Array = []
         var solid_bottom: float=INF
         var flat := Transform3D(Basis(Vector3.UP.cross(horizontal.normalized()),Vector3.UP,horizontal.normalized()).inverse(),Vector3.ZERO)

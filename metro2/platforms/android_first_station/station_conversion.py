@@ -11,6 +11,14 @@ import sys
 VERSION = '1.0.0'
 RENDER_VERSION = '2.1.0'
 PHYSICS_CONTRACT = 'walk-portal-v2'
+OCTOBER_PORTABLE_SHA256 = 'f361dc9a523a943dac1caeedd19835fd159b7dcdecf7b42f016bff3227a0a810'
+OCTOBER_PORTABLE_RENDER = 'tools/station_converter/oktyabrskaya_portable_render.gd'
+STAIR_BUILDER = 'tools/station_converter/stair_collisions.gd'
+# This exact revision only changes how new stair bodies are attached. Rendering
+# an already packed station never runs Stairs.apply, so its existing render is
+# still reusable. Any later change to the builder gets its own cache key.
+STAIR_NAME_FIX = '6447bcc1444f420b47e33de3856eb782179925644edbb7168822fc182e01ce26'
+STAIR_RENDER_COMPATIBLE = 'eec4ded80915769228ef46f83c9681fc888e92ba59cfca95695c5e24c0550370'
 PLATFORM = 'platforms/android_first_station/'
 DIRECTORY = 'generated/stations/mihalovo' # Existing callers keep their default.
 
@@ -176,6 +184,11 @@ def _base_render_request(target, module_id):
     request = {'module_id':module_id,'version':RENDER_VERSION,'engine':'Godot 4.3 Compatibility',
                'baseline':base,'config':original['config'],'inputs':inputs,'physics_contract':PHYSICS_CONTRACT,
                'import_options':{path:digest for path,digest in original['inputs'].items() if path.endswith('.import')}}
+    if module_id=='oktyabrskaya' and base['files']['portable_source.scn']==OCTOBER_PORTABLE_SHA256:
+        inputs[OCTOBER_PORTABLE_RENDER] = _digest(target/OCTOBER_PORTABLE_RENDER)
+        request['render_script'] = 'res://'+OCTOBER_PORTABLE_RENDER
+    elif inputs.get(STAIR_BUILDER)==STAIR_NAME_FIX:
+        inputs[STAIR_BUILDER] = STAIR_RENDER_COMPATIBLE
     request['source_key'] = hashlib.sha256(json.dumps(request,sort_keys=True).encode()).hexdigest()
     return request
 
@@ -236,12 +249,13 @@ def render_all(target, godot):
         folder = target/'generated/stations'/module_id
         (folder/'render_receipt.json').unlink(missing_ok=True)
         print('STATION_RENDER_BEGIN: '+module_id,flush=True)
+        script = request.get('render_script','res://tools/station_converter/prebuild.gd')
         run = subprocess.run([godot,'--verbose','--rendering-method','gl_compatibility','--audio-driver','Dummy',
-                        '--path',str(target),'--script','res://tools/station_converter/prebuild.gd'],
-                       env=dict(os.environ,METRO_STATION_RENDER_REQUEST='res://'+filename),
-                       stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,check=True)
+                              '--path',str(target),'--script',script],
+                             env=dict(os.environ,METRO_STATION_RENDER_REQUEST='res://'+filename),
+                             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         print(run.stdout,flush=True)
-        if re.search(r'SCRIPT ERROR:|SHADER ERROR:|ERROR:',run.stdout):
+        if run.returncode or re.search(r'SCRIPT ERROR:|SHADER ERROR:|ERROR:',run.stdout):
             raise RuntimeError('STATION_RENDER_ENGINE_ERROR: '+module_id)
         print('STATION_RENDER_END: '+module_id,flush=True)
         if not prepared_scene(target,module_id):

@@ -249,7 +249,7 @@ func _mini_npc_contact(object: Object) -> void:
                             'include_filter="*.json,*.bin,*.ogg,*.mp3,*.wav,generated/stations/*/android.scn,generated/stations/*/render.scn,generated/trains/*/prepared_train.tscn,generated/trains/*/prepared_consist.scn"')
     # Retain the full unmerged source in CI, not as a second station in APK.
     preset = re.sub(r'exclude_filter="([^"]*)"', lambda match:
-        'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','station_requests/*','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/*.json']))+'"',preset)
+        'exclude_filter="'+','.join(filter(None,[match.group(1),'generated/stations/*/portable_source.scn','generated/stations/*/portable.json','generated/stations/*/receipt.json','station_conversion.json','station_requests/*','tools/station_converter/prebuild.gd','tools/station_converter/mesh_compiler.gd','tools/station_converter/portable_data.gd','tools/station_converter/station_adapter.gd','tools/station_converter/stair_collisions.gd','tools/station_converter/oktyabrskaya_portable_render.gd','tools/station_converter/*.json']))+'"',preset)
     render_excluded = ['generated/stations/*/render_receipt.json']
     render_excluded += ['generated/stations/'+station+'/android.scn' for station in profile.get('render_stations',[])]
     preset = preset.replace('exclude_filter="','exclude_filter="'+','.join(render_excluded)+',',1)
