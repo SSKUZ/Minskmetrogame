@@ -93,6 +93,9 @@ func select_platform(area: Rect2, height: float, navigation: RefCounted=null) ->
     platform_selected=count>0
     return count
 
+func is_selected_navigation(navigation: RefCounted) -> bool:
+    return platform_selected and navigation!=null and _platform_navigation==navigation
+
 func _same_car_poses() -> bool:
     if _platform_car_poses.size()!=cars.size(): return false
     for i in cars.size():

@@ -341,15 +341,19 @@ func _attach_stationary_leaf_details(car: Node3D, car_leaves: Array[Dictionary])
         car.add_child(part)
         car_leaves[i]["parts"].append({"node":part,"origin":Vector3.ZERO,"slide_axis":Vector3(0,0,1)})
 
+signal side_requested(side: int)
 var npc_hold_side: Callable
+var player_hold_side: Callable
+var npc_departure_blocked: Callable
 
 func _process(delta: float) -> void:
     if not validated: return
     for side in [-1,1]:
         var previous: float=float(side_open[side])
-        if not side_targets[side] and previous>=.99 and npc_hold_side.is_valid() and npc_hold_side.call(side):
-            continue
-        var amount: float=move_toward(previous,1.0 if side_targets[side] else 0.0,delta/ANIMATION_SECONDS)
+        var hold: bool=not side_targets[side] and previous>0.0 and (
+            (npc_hold_side.is_valid() and npc_hold_side.call(side))
+            or (player_hold_side.is_valid() and player_hold_side.call(side)))
+        var amount: float=move_toward(previous,1.0 if side_targets[side] or hold else 0.0,delta/ANIMATION_SECONDS)
         if amount==previous: continue
         side_open[side]=amount
         for leaf in _leaves_by_side[side]:
@@ -370,6 +374,7 @@ func request_side(side: int, speed_mps: float) -> bool:
         return false
     side_targets[side] = true
     target_open = true
+    side_requested.emit(side)
     return true
 
 func request_open(speed_mps: float) -> void:
@@ -382,6 +387,6 @@ func request_close() -> void:
     target_open = false
 
 func can_move() -> bool:
-    return not target_open and openness <= 0.001 and validated
+    return not target_open and openness <= 0.001 and validated and not (npc_departure_blocked.is_valid() and npc_departure_blocked.call())
 
 

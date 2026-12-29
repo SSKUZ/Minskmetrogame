@@ -4,6 +4,7 @@ const Seats=preload("res://modules/gameplay/station_seating.gd")
 const Budget=preload("res://modules/line/build_budget.gd")
 const WORLD:=1<<16
 const TRAIN:=1<<17
+const PHYSICS_CONTRACT := "walk-portal-v2"
 var error_message:=""
 var _door_layout: RefCounted
 var _door_geometry_state:=Vector3i(-1,-1,-1)
@@ -175,7 +176,7 @@ static func verify_floor(data: Dictionary) -> bool:
     return true
 
 func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
-    if root==null:
+    if not is_instance_valid(root) or not root.is_inside_tree():
         error_message="Не загружена станция"
         return false
     var data: Dictionary=root.get_meta("metro_walk_lite_data",{})
@@ -189,6 +190,11 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
     # Only extend it when the requested region actually exceeds that coverage.
     if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):
         return true
+    if not state.is_empty() and bool(state.get("building",false)):
+        while is_instance_valid(root) and root.is_inside_tree() and bool(state.building):
+            await root.get_tree().process_frame
+        if not is_instance_valid(root) or not root.is_inside_tree(): return false
+        if covers(root,point,1.0): return true
     if state.is_empty():
         var body:=StaticBody3D.new()
         body.name="LightWalkingConstraints"
@@ -198,12 +204,15 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
         root.add_child(body)
         state={"body":body,"parts":{},"ready":false,"area":area}
         root.set_meta("metro_walk_lite_region",state)
+    state.building=true
     var budget=Budget.new(root,1500)
     var owns_native_collisions: bool=root.has_meta("station_prepared") and bool(root.get_meta("android_native_collision_world",false))
     for i in range(data.records.size()):
         # Skipped records also consume main-thread time. Previously the budget
         # yielded only after creating a shape, leaving full-table scans unsliced.
-        if i%128==0 and not await budget.checkpoint(): return false
+        if i%128==0 and not await budget.checkpoint():
+            state.building=false
+            return false
         var record: Dictionary=data.records[i]
         # Prepared packages retain these collision shapes. In particular a
         # native trimesh must never be recreated as its enclosing solid box.
@@ -243,21 +252,63 @@ func prepare_region(root: Node3D, point: Vector3, radius: float=18.0) -> bool:
             hazard.add_child(collision)
             part=hazard
         else: state.body.add_child(collision)
+        collision.set_meta("metro_walk_source",str(record.get("label","")))
+        collision.set_meta("metro_walk_record",i)
         state.parts[i]={"node":part,"bounds":bounds}
-        if not await budget.checkpoint(): return false
+        if not await budget.checkpoint():
+            state.building=false
+            return false
     for i in state.parts.keys():
         if not area.grow(radius).intersects(state.parts[i].bounds):
             state.parts[i].node.queue_free()
             state.parts.erase(i)
     state.area=area
     state.ready=true
+    state.building=false
+    state.revision=int(state.get("revision",0))+1
     return true
 
 func covers(root: Node3D, point: Vector3, margin: float=1.0) -> bool:
     if not is_instance_valid(root): return false
-    if root.has_meta("metro_walk_lite_train"): return true
+    if root.has_meta("metro_walk_lite_train"):
+        var state: Dictionary=root.get_meta("metro_walk_lite_train")
+        var bounds: AABB=state.bounds
+        return bounds.grow(.20).has_point(root.to_local(point))
     var state: Dictionary=root.get_meta("metro_walk_lite_region",{})
     return not state.is_empty() and state.ready and (state.area as AABB).grow(-margin).has_point(root.to_local(point))
+
+func region_reason(root: Node3D,point: Vector3,margin: float=1.0) -> String:
+    if not is_instance_valid(root): return "station_not_resident"
+    var data: Dictionary=root.get_meta("metro_walk_lite_data",{})
+    if not bool(data.get("floor_verified",false)): return "station_physics_missing"
+    if covers(root,point,margin): return ""
+    var state: Dictionary=root.get_meta("metro_walk_lite_region",{})
+    return "walk_region_building" if bool(state.get("building",false)) else "walk_region_outside_coverage"
+
+static func portal_for(door: Dictionary) -> Dictionary:
+    var car: Node3D=door.car
+    var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
+    return state.get("portals_by_id",{}).get(door.id,{})
+
+static func portal_reason(layout: RefCounted,door: Dictionary) -> String:
+    if not layout.platform_selected or not layout.usable(door): return "door_not_open_on_platform"
+    var portal:=portal_for(door)
+    if portal.is_empty(): return "door_physics_missing"
+    var body:=portal.blocker.get_parent() as CollisionObject3D
+    if not is_instance_valid(body) or not body.is_inside_tree() or (body.collision_layer & TRAIN)==0: return "door_physics_inactive"
+    if int(portal.get("applied_revision",-1))!=int(layout.platform_revision): return "door_physics_pending"
+    if not bool(portal.get("opened",false)): return str(portal.get("reason","door_physics_closed"))
+    if not portal.blocker.disabled or portal.bridge.disabled: return "door_physics_closed"
+    return ""
+
+static func matches_portal(door: Dictionary,previous: Vector3,point: Vector3,radius: float) -> bool:
+    var car: Node3D=door.car
+    var a:=car.to_local(previous)
+    var b:=car.to_local(point)
+    var marker: Vector3=door.marker.position
+    if absf(b.z-marker.z)>0.73 or absf(b.y-marker.y)>0.65: return false
+    var side: float=float(door.side)
+    return b.x*side>0.0 and maxf(a.x*side,b.x*side)+radius>=1.10
 
 func _box(parent: Node3D, name: String, center: Vector3, size: Vector3) -> CollisionShape3D:
     var collision:=CollisionShape3D.new()
@@ -320,6 +371,7 @@ func prepare_train(service: Node) -> bool:
         _box(body,"SaloonFloor",Vector3(0,floor-0.07,(lo+hi)*0.5),Vector3(2.7,0.14,hi-lo))
         for end in [lo,hi]: _box(body,"EndPartition",Vector3(0,floor+1.1,end),Vector3(2.7,2.2,0.12))
         var portals: Array=[]
+        var portals_by_id: Dictionary={}
         for side in [-1,1]:
             var openings: Array=doors.filter(func(d):return int(d.side)==side)
             openings.sort_custom(func(a,b):return a.marker.position.z<b.marker.position.z)
@@ -331,14 +383,16 @@ func prepare_train(service: Node) -> bool:
                 var blocker: CollisionShape3D=_box(body,"PassengerDoorBlocker",Vector3(side*1.34,floor+1.1,z),Vector3(0.12,2.2,1.46))
                 var bridge: CollisionShape3D=_box(body,"DoorGapSupport",Vector3(side*1.7,floor-0.06,z),Vector3(1.3,0.10,1.32))
                 bridge.disabled=true
-                portals.append({"door":door,"blocker":blocker,"bridge":bridge})
+                var portal: Dictionary={"door":door,"blocker":blocker,"bridge":bridge}
+                portals.append(portal)
+                portals_by_id[door.id]=portal
                 cursor=z+0.73
             if hi>cursor: _box(body,"SideWall",Vector3(side*1.34,floor+1.1,(cursor+hi)*0.5),Vector3(0.12,2.2,hi-cursor))
         for place in layout.places:
             if place.car!=car or not place.seated: continue
             _box(body,"OriginalSeatLimit",Vector3(place.position.x,(floor+float(place.height))*0.5,place.position.z),Vector3(0.53,maxf(0.15,float(place.height)-floor),0.52))
         car.add_child(body)
-        car.set_meta("metro_walk_lite_train",{"body":body,"floor":floor,"bounds":AABB(Vector3(-1.34,floor,lo),Vector3(2.68,2.2,hi-lo)),"portals":portals})
+        car.set_meta("metro_walk_lite_train",{"body":body,"floor":floor,"bounds":AABB(Vector3(-1.34,floor,lo),Vector3(2.68,2.2,hi-lo)),"portals":portals,"portals_by_id":portals_by_id})
     _door_geometry_state=Vector3i(-1,-1,-1)
     update_doors(service)
     return true
@@ -357,23 +411,28 @@ func update_doors(service: Node) -> void:
         if state.is_empty(): continue
         for portal in state.portals:
             var door: Dictionary=portal.door
+            var revision: int=layout.platform_revision if mask!=0 else -1
             var opened: bool=mask!=0 and layout.usable(door)
+            var reason: String="door_not_open_on_platform"
             if opened:
                 var outside: Vector3=car.to_local(layout.landing(door,0.80))
-                var inner_x: float=float(door.side)*1.10
-                var dx: float=outside.x-inner_x
-                var dy: float=outside.y-float(state.floor)
-                if absf(dx)>=.05:
-                    var bridge := portal.bridge as CollisionShape3D
-                    var shape := bridge.shape as BoxShape3D
-                    var size:=Vector3(sqrt(dx*dx+dy*dy),0.10,1.32)
-                    var centre:=Vector3((outside.x+inner_x)*.5,(outside.y+float(state.floor))*.5-.05,door.marker.position.z)
-                    var tilt: float=atan(dy/dx)
-                    if not shape.size.is_equal_approx(size): shape.size=size
-                    if not bridge.position.is_equal_approx(centre): bridge.position=centre
-                    if not is_equal_approx(bridge.rotation.z,tilt): bridge.rotation.z=tilt
-            if portal.get("opened",null)!=opened:
+                var inner:=Vector3(float(door.side)*1.10,float(state.floor),door.marker.position.z)
+                var outer:=Vector3(outside.x,outside.y,inner.z)
+                var run: Vector3=outer-inner
+                var reachable: bool=run.x*float(door.side)>.05 and absf(run.y)<=absf(run.x)*tan(deg_to_rad(48.0))
+                opened=reachable
+                reason="" if reachable else "door_support_geometry_invalid"
+                if reachable:
+                    # Align the top surface to the two floor datums. Thickness
+                    # extends down along the surface normal, including on a slope.
+                    var tilt:=atan(run.y/run.x)
+                    var size:=Vector3(run.length(),0.10,1.32)
+                    var centre: Vector3=(inner+outer)*.5-Vector3.UP.rotated(Vector3.BACK,tilt)*size.y*.5
+                    portal["support"]={"size":size,"centre":centre,"tilt":tilt}
+            if portal.get("opened",null)!=opened or int(portal.get("revision",-2))!=revision:
                 portal.opened=opened
+                portal.revision=revision
+                portal.reason=reason
                 _queue_door_collision(portal)
 
 func _queue_door_collision(portal: Dictionary) -> void:
@@ -393,5 +452,12 @@ func _flush_door_collisions() -> void:
         var opened: bool=portal.opened
         var blocker: CollisionShape3D=portal.blocker
         var bridge: CollisionShape3D=portal.bridge
+        if opened:
+            var support: Dictionary=portal.support
+            var shape := bridge.shape as BoxShape3D
+            if not shape.size.is_equal_approx(support.size): shape.size=support.size
+            if not bridge.position.is_equal_approx(support.centre): bridge.position=support.centre
+            if not is_equal_approx(bridge.rotation.z,float(support.tilt)): bridge.rotation.z=float(support.tilt)
         if blocker.disabled!=opened: blocker.disabled=opened
         if bridge.disabled==opened: bridge.disabled=not opened
+        portal.applied_revision=portal.revision

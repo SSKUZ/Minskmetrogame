@@ -35,6 +35,9 @@ var _terminal_arrival:=false
 var _finish_at:=INF
 var _finish_frame:=-1
 var _finishing:=false
+var _closure_started:=0.0
+var _closure_deadline:=INF
+var _closure_fault: Dictionary={}
 var _terminal_exits: Dictionary={}
 var _next_exit_step:=0.0
 var _next_settle_step:=0.0
@@ -53,7 +56,11 @@ func configure_passenger_flow() -> void:
     platform_waiting.manager=self
     boarding.passengers_per_car=car_population
     boarding.queue_places_per_door=boarding_queue_places
-    if is_instance_valid(layout.controller): layout.controller.npc_hold_side=hold_npc_door_side
+    if is_instance_valid(layout.controller):
+        layout.controller.npc_hold_side=hold_npc_door_side
+        layout.controller.npc_departure_blocked=has_exchange_fault
+        if not layout.controller.side_requested.is_connected(_door_side_requested):
+            layout.controller.side_requested.connect(_door_side_requested)
 
 # Dormant platforms retain only portable scalar passenger descriptors, not Nodes.
 var _platform_states: Dictionary = {}
@@ -74,7 +81,7 @@ func add_platform(station: Dictionary, instance: Node3D) -> void:
     _platforms[index]={"navigation":nav,"ready":false,"navigation_ready":false,"token":token,
         "deadline":Time.get_ticks_msec()+180000,"placement_expected":count,"placement_done":0,
         "placement_failed":0,"placement_sides":{},"placement_target_sides":{},"placement_failed_sides":{},
-        "placement_reasons":{},"placement_wait_max_ms":0}
+        "placement_reasons":{},"placement_evidence":{},"placement_wait_max_ms":0}
     var prepared: Dictionary=instance.get_meta("metro_platform_navigation",{})
     if has_shared_navigation:
         pass # Android has already verified the scene and transformed its floor data.
@@ -231,7 +238,7 @@ func platform_population_status(index: int) -> Dictionary:
     return {"state":state,"service_ready":entry.ready,"requested":requested,"placed":placed,
         "pending":pending,"failed":entry.placement_failed,"target_by_side":entry.placement_target_sides,
         "placed_by_side":entry.placement_sides,"failed_by_side":entry.placement_failed_sides,
-        "reasons_by_side":entry.placement_reasons,"max_wait_ms":entry.placement_wait_max_ms}
+        "reasons_by_side":entry.placement_reasons,"samples":entry.placement_evidence,"max_wait_ms":entry.placement_wait_max_ms}
 
 func bench_changed(_person: Node3D) -> void:
     pass
@@ -344,6 +351,7 @@ func update_service(station: Dictionary, velocity: float, change: float) -> void
         # A manual close request is already in progress. Resolve real NPC
         # conflicts now so the controller never reopens a door for an NPC.
         close_boarding_window(0.0)
+    if not _closure_fault.is_empty(): return
     if _dispatch_closing:
         exchange_enabled=_finishing and layout.doors.any(func(d):return layout.usable(d))
         if _finishing: _finish_exchange_if_due()
@@ -429,7 +437,7 @@ func _destination(person: Node3D,index: int) -> int:
 
 func hold_npc_door_side(side: int) -> bool:
     if side!=_exchange_side or not _was_stopped: return false
-    return not doors_clear()
+    return has_exchange_fault() or not doors_clear()
 
 func guard_doors(_doors: Node) -> void:
     # Player and technical interlocks are evaluated independently by the host.
@@ -469,7 +477,10 @@ func occupied_door(person: Node3D) -> Dictionary:
 
 func _door_at(point: Vector3,radius: float,doors: Array) -> Dictionary:
     for door in doors:
-        var offset: Vector3=point-door.marker.position
+        var marker: Vector3=door.marker.position
+        var portal:=WalkLite.portal_for(door)
+        if not portal.is_empty(): marker.x=portal.blocker.position.x
+        var offset: Vector3=point-marker
         if absf(offset.x)<.14+radius and absf(offset.z)<.64+radius and absf(offset.y)<.8:
             return door
     return {}
@@ -552,7 +563,7 @@ func retire_virtual_service() -> void:
     _next_probe=0
 
 func close_boarding_window(grace: float=-1.0) -> void:
-    if _exchange_side==0: return
+    if _exchange_side==0 or has_exchange_fault(): return
     if not _dispatch_closing:
         _dispatch_closing=true
         boarding.preparing=false
@@ -561,13 +572,15 @@ func close_boarding_window(grace: float=-1.0) -> void:
             var dispatch: Dictionary=_line.gameplay.rules.dispatch
             grace=minf(float(dispatch.boarding_grace_seconds),float(dispatch.door_closing_lead_seconds))
         _finish_at=clock+grace
+        _closure_started=clock
+        _closure_deadline=clock+maxf(grace,float(_line.gameplay.rules.dispatch.operation_timeout_seconds))
         _finishing=true
     elif grace==0.0 and _finishing:
         _finish_at=clock
     _finish_exchange_if_due()
 
 func departure_exchange_pending() -> bool:
-    return _finishing or (_terminal_arrival and _exchange_side!=0 and _has_alighters())
+    return has_exchange_fault() or _finishing or (_terminal_arrival and _exchange_side!=0 and _has_alighters())
 
 func _has_alighters() -> bool:
     for person in _train_indexed.values():
@@ -580,6 +593,25 @@ func _finish_exchange_if_due() -> void:
     var frame: int=Engine.get_physics_frames()
     if _finish_frame==frame: return
     _finish_frame=frame
+    if clock>=_closure_deadline:
+        var blocked:=doorway_occupant()
+        var active: Dictionary=blocked.get("door",{})
+        if active.is_empty():
+            for door in layout.doors:
+                if is_instance_valid(door.active):
+                    active=door
+                    break
+        _closure_fault={"code":"NPC_DOOR_CLEARANCE_TIMEOUT","station":_active_station,"side":_exchange_side,
+            "door_id":active.get("id",-1),"reason":str(boarding.exchange_stats.get("finish_reason","")),
+            "elapsed_ms":roundi((clock-_closure_started)*1000.0)}
+        boarding.exchange_stats["finish_reason"]=_closure_fault.code
+        boarding.exchange_active=false
+        exchange_enabled=false
+        _finishing=false
+        if is_instance_valid(_line.gameplay) and is_instance_valid(_line.gameplay.ui):
+            _line.gameplay.ui.notice("Дверной проём не освобождён. Освободите проход и повторите команду.")
+        push_warning("V106: "+str(_closure_fault))
+        return
     if clock<_finish_at:
         if _has_alighters(): return
         if layout.doors.any(func(d):return d.active!=null) or not doors_clear(): return
@@ -607,6 +639,14 @@ func _finish_exchange_if_due() -> void:
             if not layout.usable(door) and across>float(person.radius)+.25 and occupied_door(person).is_empty():
                 boarding.finish_alighting(person,door,_simulation,false)
                 return
+            if not _terminal_arrival and across<-.12 and float(person.blocked_for)>.85 and clock>=_finish_at:
+                var inward:=Vector3(float(door.side)*.35,door.marker.position.y,door.marker.position.z)
+                if flow_position_clear(person,door.car.to_global(inward)):
+                    boarding.remove_from_door(person,door,false)
+                    person.set_meta("clearing_door",true)
+                    person.follow([inward],"clearingCarDoor")
+                    boarding.exchange_stats["cancelled"]+=1
+                    return
             if across>=-.30 or not occupied_door(person).is_empty():
                 boarding.exchange_stats["finish_reason"]="alighter_clearing_door"
                 return
@@ -649,7 +689,23 @@ func _clear_idle_occupant(person: Node3D,door: Dictionary) -> void:
     person.set_meta("clearing_door",true)
     person.follow([target],"leaving" if on_platform else "clearingCarDoor")
 
+func has_exchange_fault() -> bool:
+    return not _closure_fault.is_empty()
+
+func exchange_fault() -> Dictionary:
+    return _closure_fault.duplicate()
+
+func retry_exchange_clearance() -> void:
+    if not has_exchange_fault() or not _was_stopped: return
+    _closure_fault.clear()
+    _dispatch_closing=false
+    close_boarding_window(0.0)
+
+func _door_side_requested(side: int) -> void:
+    if side==_exchange_side and layout.platform_selected: retry_exchange_clearance()
+
 func exchange_block_reason() -> String:
+    if has_exchange_fault(): return str(_closure_fault.code)+"/"+str(_closure_fault.reason)
     if not _finishing and doors_clear(): return ""
     return str(boarding.exchange_stats.get("finish_reason","npc_in_doorway"))
 

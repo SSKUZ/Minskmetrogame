@@ -308,7 +308,8 @@ if (n.x>0.5) {
         'modules/trains/v106/destination_signs.gd',
         'integration/render_feed_budget.gd','integration/station_reflection.gd',
         'modules/gameplay/walk_lite.gd','modules/gameplay/player_controller.gd',
-        'modules/gameplay/automatic_service.gd']
+        'modules/gameplay/automatic_service.gd',
+        'modules/stations/mihalovo/passenger_physics.gd']
     render_modules = PROFILE.get('render_stations',[])
     for id in render_modules:
         require(id in STATIONS,'STATION_RENDER_MODULE_OUTSIDE_ROUTE: '+id)
@@ -542,8 +543,6 @@ func _redundant_inner_seam_strip(poly: Array,material: Material,seam: float) -> 
             region_anchor = '        if owns_native_collisions and bool(record.get("native_active",false)): continue\n        var bounds:='
             require(text.count(region_anchor)==1, 'TZ103_WALK_INTERFACE_CONFLICT')
             text = text.replace(region_anchor, '        if bool(record.get("native_active",false)) or record.kind=="native_static": continue # Reuse original native shapes.\n        var bounds:=',1)
-            require(text.count("    if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
-            text = text.replace("    if not state.is_empty() and bool(state.ready) and (state.area as AABB).encloses(area):","    if not state.is_empty() and bool(state.ready) and (state.area as AABB).grow(-radius*0.25).has_point(local):",1)
             require(text.count("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()")==1, 'TZ104_WALK_INTERFACE_CONFLICT')
             text = text.replace("        if mesh==null: continue\n        var box: AABB=mesh.get_aabb()","        if mesh==null: continue\n        if str(root.get(\"station_id\")) in [\"ploshchad_pobedy\",\"oktyabrskaya\"] and node is MeshInstance3D and label.contains(\"vaultsections\"):\n            # Builder.flush merges disconnected oak seat skins by material.\n            # Their common AABB bridges the real passage between bench rows.\n            var wood_only: bool = mesh.get_surface_count()>0\n            for surface in range(mesh.get_surface_count()):\n                var paint = node.get_active_material(surface) as BaseMaterial3D\n                if paint==null or paint.albedo_texture==null or paint.albedo_texture.resource_path.get_file()!=\"bench_oak.jpg\":\n                    wood_only=false\n                    break\n            if wood_only: continue # Dedicated source-sized bench bodies below.\n        var box: AABB=mesh.get_aabb()",1)
 

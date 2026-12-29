@@ -139,18 +139,22 @@ def hooks():
     placement()
     train()
     player = G+'player_controller.gd'
-    change(player,'        if not service.walking_area_ready(global_position+horizontal*delta):','''        var metro_motion: Vector3 = desired*delta
-        var metro_area_ready: bool = service.walking_area_ready(global_position+horizontal*delta)
-        if not metro_area_ready:''')
-    change(player,'        move_and_slide()','''        var metro_move_start: int = MetroTrace.begin()
+    change(player,'    var previous: Vector3=global_position',"""    var previous: Vector3=global_position
+    var metro_motion:=Vector3.ZERO""")
+    change(player,'        var target: Vector3=global_position+horizontal*delta',"""        var target: Vector3=global_position+horizontal*delta
+        metro_motion=horizontal*delta""")
+    change(player,'        move_and_slide()',"""        var metro_move_start: int = MetroTrace.begin()
         move_and_slide()
-        MetroTrace.end("physics.player_move_slide",metro_move_start,1)
-        MetroTrace.movement(self,metro_motion,previous,"collision_or_progress" if metro_area_ready else "walking_area_unready")''')
+        MetroTrace.end("physics.player_move_slide",metro_move_start,1)""")
+    change(player,'    service.interaction.update_car_membership(previous)',"""    service.interaction.update_car_membership(previous)
+    var metro_reason: String=movement_passage_reason if not movement_passage_reason.is_empty() else movement_area_reason
+    MetroTrace.movement(self,metro_motion,previous,"collision_or_progress" if metro_reason.is_empty() else metro_reason)""")
     at_start(A+'main.gd','return_to_menu','MetroTrace.event("return_to_menu",{},true)')
     change(A+'main.gd','    metro_diag.event("failure", {"reason":reason})','    metro_diag.event("failure", {"reason":reason},true)')
     change(A+'pause_menu.gd','    _button(column,"Настройки",_settings)',
            '    _button(column,"Настройки",_settings)\n    _button(column,"Диагностический отчёт",MetroTrace.open_report)')
     at_start(A+'route_world.gd','_station_loaded','MetroTrace.watch_module(str(stations[index].module_id), station)')
+    change(L+'line_passengers.gd','        push_warning("V106: "+str(_closure_fault))','        MetroTrace.event("door_clearance_fault",_closure_fault,true)\n        push_warning("V106: "+str(_closure_fault))')
     at_start(A+'route_world.gd','_station_unloading','MetroTrace.event("station_unloading",{"id":stations[index].module_id})')
     at_start(L+'station_streamer.gd','_load_failed','MetroTrace.event("station_failed",{"index":index,"reason":message},true)')
     at_start('integration/unified_module_loader.gd','_set_state','MetroTrace.event("module_state",{"id":id,"state":state})')
@@ -202,6 +206,7 @@ def hooks():
         A+'main.gd': {'_launch_route':'startup.route','_safe_spawn':'player.safe_spawn','request_walk_area':'player.walk_area','walking_area_ready':'player.walk_gate','_passage':'player.passage'},
         A+'route_streamer.gd': {'_load_station':'station.load','_prepare_service':'station.service','_dispose_station':'station.dispose'},
         A+'route_train.gd': {'_ready':'v106.ready_initial','_physics_process':'v106.physics_android','_update_camera':'v106.camera'},
+        A+'route_interaction.gd': {'_passage':'player.passage_native'},
         A+'route_gangways.gd': {'prepare':'gangways.prepare','_physics_process':'gangways.physics','transfer':'gangways.transfer'},
         A+'route_passengers.gd': {'prepare_platform_people':'npc.prepare','_try_placement':'npc.placement','_placement_reason':'npc.placement_probe','body_clear':'npc.body_clear'},
         A+'route_npc_agent.gd': {'step':'npc.android_step'},

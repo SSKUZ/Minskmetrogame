@@ -1,4 +1,5 @@
 extends RefCounted
+const WalkPortals=preload("res://modules/gameplay/walk_lite.gd")
 ## Existing per-door queues and seat reservations; one assignment unit per frame.
 var layout: RefCounted
 var navigation: RefCounted
@@ -273,7 +274,9 @@ func request_alight(agents: Array) -> void:
 
 func can_step(a: Node3D) -> bool:
     var d: Dictionary=layout.door(a.door_id)
-    return not d.is_empty() and layout.usable(d)
+    if d.is_empty() or not layout.usable(d): return false
+    if not d.car.has_meta("metro_walk_lite_train"): return true # Standalone inspector.
+    return WalkPortals.portal_reason(layout,d).is_empty()
 
 func update(agents: Array,can_exchange: bool) -> void:
     if not is_instance_valid(platform_root): return
@@ -720,11 +723,10 @@ func _recover(agents: Array) -> void:
         if not live.has(id): _progress.erase(id)
 
 func _bridge_edge(d: Dictionary,a: Node3D) -> Vector3:
-    var data: Dictionary=d.car.get_meta("metro_walk_lite_train",{})
-    for portal in data.get("portals",[]):
-        if int(portal.door.id)!=int(d.id): continue
+    if d.car.has_meta("metro_walk_lite_train"):
+        var portal: Dictionary=WalkPortals.portal_for(d)
+        if portal.is_empty() or not WalkPortals.portal_reason(layout,d).is_empty(): return Vector3.INF
         var hit: CollisionShape3D=portal.bridge
-        if hit.disabled or not hit.shape is BoxShape3D: return Vector3(INF,INF,INF)
         var size: Vector3=(hit.shape as BoxShape3D).size
         var edge: Vector3=hit.to_global(Vector3(float(d.side)*size.x*.5,size.y*.5,0))
         return edge+layout.outward(d)*(float(a.radius)+.06)+Vector3.UP*.025

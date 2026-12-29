@@ -21,6 +21,9 @@ var _last_placement_slice:=0
 var _placement_station_cursor:=0
 var _floor_ray:=PhysicsRayQueryParameters3D.new()
 var _floor_result:=""
+var _floor_hit: Dictionary={}
+var _capture_capsule_contact:=false
+var _capsule_hit: Dictionary={}
 
 func shared_platform_navigation(index: int) -> RefCounted:
     return _line.platform_data[index].navigation if _line.platform_data.has(index) else null
@@ -116,7 +119,7 @@ func _try_placement(station: Node3D,entry: Dictionary,request: Dictionary,max_pr
         end_work(started)
         if not reason.is_empty():
             _placement_rejected(entry,edge,reason)
-            if int(request.retry)==0 and reason in ["occupied","capsule_blocked"] and request.temporary.size()<16:
+            if int(request.retry)==0 and reason in ["occupied","capsule_blocked","floor_missing"] and request.temporary.size()<16:
                 request.temporary.append(point)
             continue
         person.position=point
@@ -135,14 +138,41 @@ func _placement_reason(station: Node3D,entry: Dictionary,person: Node3D,point: V
     if not area.has_point(Vector2(point.x,point.z)): return "outside_area"
     var world:=to_global(point)
     var floor: Dictionary=entry.placement_floor
-    if not floor.has(point):
-        floor[point]="" if _platform_support(world,station) else _floor_result
-    if not str(floor[point]).is_empty(): return floor[point]
+    var proof: Dictionary=floor.get(point,{})
+    var now:=Time.get_ticks_msec()
+    if proof.is_empty() or now>=int(proof.retry):
+        var reason: String="" if _platform_support(world,station) else _floor_result
+        proof={"reason":reason,"retry":now+800 if reason=="floor_missing" else 9223372036854775807}
+        floor[point]=proof
+        if not reason.is_empty(): _record_placement_contact(entry,person,point,reason,_floor_hit)
+    if not str(proof.reason).is_empty(): return proof.reason
     for other in people_near(world,1.0,1.4):
         if other==person: continue
         var gap: float=float(person.radius)+float(other.radius)+.08
         if other.global_position.distance_squared_to(world)<gap*gap: return "occupied"
-    return "" if body_clear(person,world) else "capsule_blocked"
+    _capture_capsule_contact=true
+    _capsule_hit={}
+    var clear:=body_clear(person,world)
+    _capture_capsule_contact=false
+    if not clear: _record_placement_contact(entry,person,point,"capsule_blocked",_capsule_hit)
+    return "" if clear else "capsule_blocked"
+
+func _record_placement_contact(entry: Dictionary,person: Node3D,point: Vector3,reason: String,hit: Dictionary) -> void:
+    var key: String="%d/%s" % [int(person.get_meta("mini_platform_edge",0)),reason]
+    if entry.placement_evidence.has(key): return
+    var sample: Dictionary={"candidate":str(point),"radius":float(person.radius)}
+    var collider:=hit.get("collider") as CollisionObject3D
+    if is_instance_valid(collider):
+        var owner:=collider.shape_find_owner(int(hit.get("shape",0)))
+        var node:=collider.shape_owner_get_owner(owner) as CollisionShape3D
+        sample["collider"]=str(collider.get_path())
+        if is_instance_valid(node):
+            sample["shape"]=node.shape.get_class() if node.shape!=null else ""
+            sample["shape_path"]=str(node.get_path())
+            sample["source"]=str(node.get_meta("metro_walk_source","native"))
+    if hit.has("position"): sample["hit"]=str(hit.position)
+    if hit.has("normal"): sample["normal"]=str(hit.normal)
+    entry.placement_evidence[key]=sample
 
 func _retry_platform_placements() -> void:
     var now: int=Time.get_ticks_msec()
@@ -189,12 +219,18 @@ func body_clear(person: Node3D,point: Vector3) -> bool:
     var space: PhysicsDirectSpaceState3D=get_world_3d().direct_space_state
     var hits: Array=space.intersect_shape(query,1)
     if hits.is_empty(): return true
-    if not _ignorable_contact(person,point,hits[0]): return false
+    if not _ignorable_contact(person,point,hits[0]):
+        if _capture_capsule_contact: _capsule_hit=hits[0]
+        return false
     note_work("capsule_expanded_queries")
     var expanded: Array=space.intersect_shape(query,32)
-    if expanded.size()>=32: return false
+    if expanded.size()>=32:
+        if _capture_capsule_contact: _capsule_hit=expanded[0]
+        return false
     for hit in expanded:
-        if not _ignorable_contact(person,point,hit): return false
+        if not _ignorable_contact(person,point,hit):
+            if _capture_capsule_contact: _capsule_hit=hit
+            return false
     return true
 
 func _ignorable_contact(person: Node3D,point: Vector3,hit: Dictionary) -> bool:
@@ -220,6 +256,7 @@ func _platform_support(world: Vector3,station: Node3D=null) -> bool:
     _floor_ray.to=world-Vector3.UP*.25
     note_work("floor_queries")
     var floor: Dictionary=get_world_3d().direct_space_state.intersect_ray(_floor_ray)
+    if station!=null: _floor_hit=floor
     if floor.is_empty(): _floor_result="floor_missing"
     elif floor.normal.y<.65: _floor_result="floor_slope"
     elif absf(floor.position.y-world.y)>.12: _floor_result="floor_height"

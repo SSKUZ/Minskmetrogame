@@ -332,6 +332,12 @@ func _read_crowd() -> Dictionary:
         for key in [id+"/-1",id+"/1"]:
             if rows.has(key): visible+=int(rows[key].visible)
         status["visible_now"]=visible
+        var root: Node3D=world.station_instance(int(index))
+        if is_instance_valid(root):
+            status["physics"]=root.get_meta("passenger_physics",{})
+            var region: Dictionary=root.get_meta("metro_walk_lite_region",{})
+            status["walking_region"]={"revision":region.get("revision",0),"ready":region.get("ready",false),
+                "building":region.get("building",false),"area":str(region.get("area",AABB()))}
         population[id]=status
         if status.state in ["partial","failed"]:
             alert("npc_placement_degraded/"+id,status,15000)
@@ -344,7 +350,10 @@ func _read_crowd() -> Dictionary:
             var geometry: Dictionary = car.get_meta("metro_walk_lite_train",{})
             for portal in geometry.get("portals",[]):
                 doors.append({"id":portal.door.id,"car":str(car.name),"side":portal.door.side,
-                    "available":portal.door.available,"blocker_disabled":portal.blocker.disabled,"bridge_disabled":portal.bridge.disabled})
+                    "available":portal.door.available,"blocker_disabled":portal.blocker.disabled,"bridge_disabled":portal.bridge.disabled,
+                    "desired_revision":portal.get("revision",-1),"applied_revision":portal.get("applied_revision",-1),
+                    "support_size":str(portal.bridge.shape.size),"support_pose":str(portal.bridge.transform),
+                    "reason":portal.get("reason","")})
     _last_portals = {"doors":doors,"platform_selected":crowd.layout.platform_selected}
     var officers := []
     if is_instance_valid(world.duty) and is_instance_valid(world.duty.duty):
@@ -354,7 +363,7 @@ func _read_crowd() -> Dictionary:
         alert("exchange_wait",{"queues":queues},16000)
     return {"by_station_side_and_car":rows,"queues":queues,"officers":officers,
         "assignments":crowd.boarding._pending_members.size(),"exchange":crowd.exchange_enabled,
-        "population":population,"work":crowd.take_work_stats(),"exchange_work":crowd.boarding.exchange_stats.duplicate()}
+        "population":population,"work":crowd.take_work_stats(),"exchange_work":crowd.boarding.exchange_stats.duplicate(),"closure_fault":crowd.exchange_fault()}
 
 func watch_module(id: String, root: Node) -> void:
     if is_instance_valid(root):
@@ -481,6 +490,7 @@ func movement(player: CharacterBody3D, want: Vector3, before: Vector3, reason: S
     if now-_block_since<200 or now<_movement_probe_due: return
     _movement_probe_due = now+1000
     var hits := []
+    var wall_contact:=false
     var hit_count: int = mini(4,player.get_slide_collision_count()) if reason=="collision_or_progress" else 0
     for i in hit_count:
         var hit := player.get_slide_collision(i)
@@ -499,12 +509,19 @@ func movement(player: CharacterBody3D, want: Vector3, before: Vector3, reason: S
         var module: Node = collider
         while module!=null and not module.has_meta("station_prepared") and not str(module.name).begins_with("OriginalV106Car"):
             module=module.get_parent()
+        var normal:=hit.get_normal()
+        var is_floor: bool=normal.dot(player.up_direction)>=cos(player.floor_max_angle)
+        var opposes: bool=not is_floor and normal.dot(want.normalized())<-.15
+        wall_contact=wall_contact or opposes
         hits.append({"path":str(collider.get_path()),"module":str(module.name) if module!=null else "",
+            "contact":"floor" if is_floor else ("opposes_movement" if opposes else "incidental"),
+            "source":str(node.get_meta("metro_walk_source","native")) if node!=null else "",
             "body":collider.get_class(),"layer":collider.collision_layer,"mask":collider.collision_mask,
             "shape_path":str(node.get_path()) if node!=null else "","shape":shape.get_class() if shape!=null else "",
             "dimensions":dimensions,"shape_position":str(node.global_position) if node!=null else "",
             "point":str(hit.get_position()),"normal":str(hit.get_normal())})
-    alert("movement_blocked/"+reason,{"reason":reason,"held_ms":now-_block_since,
+    var outcome:=reason if reason!="collision_or_progress" else ("physical_obstruction" if wall_contact else "limited_progress_without_opposing_contact")
+    alert("movement_blocked/"+outcome,{"reason":outcome,"held_ms":now-_block_since,
         "wanted_offset":str(want),"actual_offset":str(moved),"player":str(player.global_position),
         "hits":hits,"portals":_last_portals},1400)
 

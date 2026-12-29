@@ -1,4 +1,5 @@
 extends Node
+const WalkPortals=preload("res://modules/gameplay/walk_lite.gd")
 const StationSeats = preload("res://modules/gameplay/station_seating.gd")
 const Geometry = preload("res://modules/gameplay/world_geometry.gd")
 var service: Node
@@ -9,6 +10,7 @@ var _clock:=0.0
 
 func initialize(owner_service: Node) -> void:
     service=owner_service
+    if is_instance_valid(service.train.door_system): service.train.door_system.player_hold_side=hold_player_side
 
 func _process(delta: float) -> void:
     if not service.running or service.direct_driver or not is_instance_valid(service.player): return
@@ -193,27 +195,32 @@ func _people_clear(point: Vector3, up: Vector3) -> bool:
     return true
 
 func doorway_clear() -> bool:
-    if service.direct_driver or not is_instance_valid(service.player) or service.driver_seated or not service.player.active: return true
+    return not hold_player_side(-1) and not hold_player_side(1)
+
+func hold_player_side(side: int) -> bool:
+    var player: Node3D=service.player
+    if service.driver_seated or not is_instance_valid(player) or not player.active or player.seated: return false
+    var controller: Node=service.train.door_system
+    if not is_instance_valid(controller) or float(controller.side_open[side])<=.001: return false
+    var radius: float=float(player.rules.radius)
+    var local_by_car: Dictionary={}
     for door in service.line.passengers.layout.doors:
-        var p: Vector3=door.car.to_local(service.player.global_position)
+        if int(door.side)!=side: continue
+        if not local_by_car.has(door.car): local_by_car[door.car]=door.car.to_local(player.global_position)
+        var point: Vector3=local_by_car[door.car]
         var seam: Vector3=door.marker.position
-        if absf(p.x-seam.x)<0.44 and absf(p.z-seam.z)<0.92 and absf(p.y-seam.y)<0.65:
-            return false
-    return true
+        var portal:=WalkPortals.portal_for(door)
+        if not portal.is_empty(): seam.x=portal.blocker.position.x
+        if absf(point.x-seam.x)<.12+radius and absf(point.z-seam.z)<.73+radius and absf(point.y-seam.y)<.65: return true
+    return false
 
 func guard_doors() -> void:
-    if doorway_clear(): return
-    var doors: Node=service.train.door_system
-    for door in service.line.passengers.layout.doors:
-        var p: Vector3=door.car.to_local(service.player.global_position)
-        if absf(p.x-door.marker.position.x)<0.44 and absf(p.z-door.marker.position.z)<0.92 and float(doors.side_open[int(door.side)])>0.01:
-            doors.side_targets[int(door.side)]=true
-            doors.target_open=true
+    # The controller checks hold_player_side at the actual leaf animation.
+    pass
 
 func update_car_membership(previous: Vector3) -> void:
     var player: Node3D=service.player
     if service.driver_seated or player.seated: return
-    var layout=service.line.passengers.layout
     if is_instance_valid(player.aboard):
         var car: Node3D=player.aboard
         var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
@@ -237,7 +244,9 @@ func update_car_membership(previous: Vector3) -> void:
         if local.y<float(state.floor)-0.15:
             corrected.y=float(state.floor)+0.04
             player.velocity=Vector3.ZERO
-        if not corrected.is_equal_approx(local): player.position=corrected
+        if not corrected.is_equal_approx(local):
+            if corrected.x!=local.x and player.movement_passage_reason.is_empty(): player.movement_passage_reason="car_side_limit"
+            player.position=corrected
     else:
         for car in service.timetable.boarding_cars():
             var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
@@ -249,27 +258,32 @@ func update_car_membership(previous: Vector3) -> void:
                 player.attach_car(car)
                 service.line.streamer.refresh()
             else:
+                if player.movement_passage_reason.is_empty(): player.movement_passage_reason="door_threshold_mismatch"
                 player.global_position=previous
                 player.velocity=Vector3.ZERO
             return
 
-func _passage(car: Node3D, from: Vector3, to: Vector3) -> bool:
+func _passage(car: Node3D,from: Vector3,to: Vector3) -> bool:
     var owner_service: Node=service.timetable.service_for_car(car)
-    if not is_instance_valid(owner_service) or absf(float(owner_service.train.speed))>0.05: return false
-    var a: Vector3=car.to_local(from)
-    var b: Vector3=car.to_local(to)
+    if not is_instance_valid(owner_service) or absf(float(owner_service.train.speed))>=.05: return false
     var layout=owner_service.line.passengers.layout
     for door in layout.doors:
-        if door.car!=car or not layout.usable(door) or not layout.platform_selected: continue
-        var p: Vector3=door.marker.position
-        if absf(b.z-p.z)>0.70 or absf(b.y-p.y)>0.60: continue
-        if signf(b.x)!=float(door.side) or maxf(absf(a.x),absf(b.x))<1.1: continue
-        var landing: Vector3=layout.landing(door,0.8)
-        for record in service.line.stations:
-            var index: int=int(record.index)
-            if not service.line.passengers.platform_spawn_ready(index): continue
-            var station: Node3D=service.line.station_instance(index)
-            if service._geometry.covers(station,landing,0.5): return true
+        if door.car!=car or not WalkPortals.matches_portal(door,from,to,float(service.rules.walking.radius)): continue
+        var reason:=WalkPortals.portal_reason(layout,door)
+        if not reason.is_empty():
+            service.player.movement_passage_reason=reason
+            continue
+        var landing: Vector3=layout.landing(door,.80)
+        for index in service.line.passengers._platforms:
+            var nav: RefCounted=service.line.passengers._platforms[index].navigation
+            if not layout.is_selected_navigation(nav): continue
+            var station: Node3D=service.line.station_instance(int(index))
+            reason=service._geometry.region_reason(station,landing,.5)
+            if reason.is_empty():
+                service.player.movement_passage_reason=""
+                return true
+            service.player.movement_passage_reason="door_"+reason
+            service.request_walk_area(landing)
     return false
 
 func _clear_reach(from: Vector3, to: Vector3) -> bool:

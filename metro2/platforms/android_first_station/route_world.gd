@@ -138,10 +138,10 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
             # The converter already verified the physical slab/sections and kept
             # their collision shapes. Use its local navigation table directly.
             data = node.get_meta("metro_walk_lite_data",{})
+            if id in ["mihalovo","malinovka"]: data=data.duplicate(true)
             var prepared: Dictionary = node.get_meta("station_prepared")
             if str(prepared.get("module_id",""))!=id or not Walking.verify_floor(data):
                 return {"ready":false,"error":{"code":"PREPARED_PLATFORM_FLOOR_UNCONFIRMED","message":id}}
-            if id=="mihalovo": _remove_mihalovo_interchange_proxy(data)
         else:
             var saved_station: Node3D = host.station
             var saved_id: String = host.selected_station_id
@@ -158,6 +158,16 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
                 data = {"schema":1,"units":"metres","records":records,"navigation":nav,"floor_verified":false,"bench_seats":data.get("bench_seats",[])}
             if not Walking.verify_floor(data):
                 return {"ready":false,"error":{"code":"PLATFORM_FLOOR_UNCONFIRMED","message":id}}
+        if id=="mihalovo":
+            var physics: Dictionary=preload("res://modules/stations/mihalovo/passenger_physics.gd").apply(node,data)
+            if not physics.ready: return {"ready":false,"error":{"code":str(physics.error),"module_id":id}}
+            var prepared: Dictionary=node.get_meta("passenger_physics",{})
+            var render: Dictionary=node.get_meta("station_render",{})
+            physics["removed_proxy_records"]+=int(prepared.get("removed_proxy_records",0))
+            physics["contract"]=Walking.PHYSICS_CONTRACT
+            physics["source_key"]=render.get("source_key",node.get_meta("station_prepared",{}).get("source_key","native"))
+            node.set_meta("passenger_physics",physics)
+        if id=="malinovka": _separate_platform_edge_navigation(node,data)
         node.set_meta("metro_walk_lite_data",data)
         var navigation = Navigation.new()
         if not navigation.read_prepared(data.navigation,node.global_transform):
@@ -217,21 +227,21 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         tunnels.append(node)
     return {"ready":true,"readiness":{"scene":true,"services":true,"gameplay":false},"interfaces":{}}
 
-func _remove_mihalovo_interchange_proxy(data: Dictionary) -> void:
-    # The prepared mesh bounds cover the whole open stair/interchange area.
-    # This thin visual proxy is not a wall. The archived stairs, railings,
-    # lift and structural slab already have native collision shapes.
-    var footprint := Rect2(-8.67,19.71,6.6,41.98)
-    var records: Array=data.records
-    data.records=records.filter(func(record):
-        if record.kind!="box" or bool(record.get("native_active",false)): return true
-        var origin:=Walking.v(record.bounds[0])
-        var size:=Walking.v(record.bounds[1])
-        var rect:=Rect2(origin.x,origin.z,size.x,size.z)
-        return not (rect.is_equal_approx(footprint) and absf(origin.y-1.201)<.015 and absf(size.y-.24)<.015))
-    var obstacles: Array=data.navigation.obstacles
+func _separate_platform_edge_navigation(root: Node3D,data: Dictionary) -> void:
+    # Edge guards are temporary doorway topology. Keep their native collision
+    # and remove only the matching stale flat navigation footprint.
+    var guards: Array[Rect2]=[]
+    for shape in root.find_children("*","CollisionShape3D",true,false):
+        if not shape.has_meta("metro_platform_edge_guard"): continue
+        var info: Dictionary=shape.get_meta("metro_platform_edge_guard")
+        var position:=Walking.v(info.position)
+        var size:=Walking.v(info.size)
+        guards.append(Rect2(position.x,position.z,size.x,size.z))
+    if guards.is_empty(): return
+    var obstacles: Array=data.navigation.get("obstacles",[])
     data.navigation.obstacles=obstacles.filter(func(values):
-        return not Rect2(float(values[0]),float(values[1]),float(values[2]),float(values[3])).is_equal_approx(footprint))
+        var rect:=Rect2(float(values[0]),float(values[1]),float(values[2]),float(values[3]))
+        return not guards.any(func(guard: Rect2):return rect.is_equal_approx(guard)))
 
 func station_instance(index: int) -> Node3D:
     return streamer.station(index) if is_instance_valid(streamer) else null
@@ -245,7 +255,7 @@ func _station_unloading(index: int, station: Node3D) -> void:
     if is_instance_valid(duty): duty.duty.remove_platform(index)
     if is_instance_valid(crowd): crowd.remove_platform(index)
     platform_data.erase(index)
-    if host.station==station: host.station = null
+    host.release_walk_station(station)
     if is_instance_valid(train): train.release_station(station)
 
 func select_platform(index: int) -> bool:
@@ -255,13 +265,24 @@ func select_platform(index: int) -> bool:
     train.layout.platform_selected=count>0
     return count>0
 
+func selected_platform_owner(door_layout: RefCounted) -> Node3D:
+    for entry in platform_data.values():
+        if door_layout.is_selected_navigation(entry.navigation) and is_instance_valid(entry.node):
+            return entry.node
+    return null
+
 func station_at_point(point: Vector3) -> Node3D:
     for index in platform_data:
         var node: Node3D = platform_data[index].node
         var nav: RefCounted = platform_data[index].navigation
-        if nav.platform_area.grow(3.0).has_point(Vector2(point.x,point.z)): return node
+        if absf(point.y-float(nav.height))<.8 and nav.platform_area.grow(3.0).has_point(Vector2(point.x,point.z)): return node
         # The same station retains its authored stairs and upper landings.
         if host.walking.covers(node,point,0.5): return node
+    # Prefer the last resident station while crossing the boundary of a
+    # prepared region, e.g. the upper Petrovshchina landing.
+    var current: Node3D=host.station
+    if is_instance_valid(current) and is_instance_valid(host.player) and host.walking.covers(current,host.player.global_position,0.0):
+        return current
     return null
 
 func navigation_for(node: Node3D) -> RefCounted:
@@ -278,15 +299,7 @@ func transfer_between_cars(_previous: Vector3) -> bool:
     return is_instance_valid(gangways) and gangways.transfer()
 
 func doorways_clear() -> bool:
-    if not is_instance_valid(host.player): return true
-    var position: Vector3=host.player.global_position
-    var local_by_car: Dictionary={}
-    for door in train.layout.doors:
-        if not local_by_car.has(door.car): local_by_car[door.car]=door.car.to_local(position)
-        var local: Vector3=local_by_car[door.car]
-        if absf(local.z-door.marker.position.z)<0.80 and absf(absf(local.x)-absf(door.marker.position.x))<0.55 and absf(local.y-door.marker.position.y)<2.0:
-            return false
-    return true
+    return not is_instance_valid(gameplay) or not is_instance_valid(gameplay.interaction) or gameplay.interaction.doorway_clear()
 
 func _physics_process(_delta: float) -> void:
     if not ready_for_service or not is_instance_valid(train): return
@@ -483,7 +496,7 @@ func _update_malinovka_edge_access() -> void:
         var key: String=""
         if open_mask!=0:
             for door in train.layout.doors:
-                if not train.layout.usable(door): continue
+                if not train.layout.usable(door) or not bool(Walking.portal_for(door).get("opened",false)): continue
                 var point: Vector3=root.to_local(door.marker.global_position)
                 if absf(point.x-bounds.get_center().x)>.80 or point.z<bounds.position.z or point.z>bounds.end.z: continue
                 var half: float=.73*absf((root.global_basis.inverse()*door.car.global_basis.z).z)

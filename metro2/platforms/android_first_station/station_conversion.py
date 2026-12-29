@@ -9,7 +9,8 @@ import subprocess
 import sys
 
 VERSION = '1.0.0'
-RENDER_VERSION = '2.0.0'
+RENDER_VERSION = '2.1.0'
+PHYSICS_CONTRACT = 'walk-portal-v2'
 PLATFORM = 'platforms/android_first_station/'
 DIRECTORY = 'generated/stations/mihalovo' # Existing callers keep their default.
 
@@ -171,7 +172,7 @@ def _base_render_request(target, module_id):
                  'tools/train_converter/resource_pool.gd'):
         inputs[path] = _digest(target/path)
     request = {'module_id':module_id,'version':RENDER_VERSION,'engine':'Godot 4.3 Compatibility',
-               'baseline':base,'config':original['config'],'inputs':inputs,
+               'baseline':base,'config':original['config'],'inputs':inputs,'physics_contract':PHYSICS_CONTRACT,
                'import_options':{path:digest for path,digest in original['inputs'].items() if path.endswith('.import')}}
     request['source_key'] = hashlib.sha256(json.dumps(request,sort_keys=True).encode()).hexdigest()
     return request
@@ -185,6 +186,7 @@ def prepared_scene(target,module_id='mihalovo'):
         request = json.loads((target/'station_requests'/f'{module_id}.render.json').read_text())
         receipt = json.loads((folder/'render_receipt.json').read_text())
         if (receipt.get('schema')!=1 or receipt.get('version')!=RENDER_VERSION
+                or receipt.get('physics_contract')!=request['physics_contract']
                 or receipt.get('source_key')!=request['source_key'] or receipt.get('module_id')!=module_id
                 or receipt.get('source_commit')!=request['baseline']['source_commit']
                 or receipt.get('base_source_key')!=request['baseline']['source_key']

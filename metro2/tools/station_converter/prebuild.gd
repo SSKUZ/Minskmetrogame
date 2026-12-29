@@ -222,6 +222,21 @@ func _render_portable(path: String) -> void:
     if native.get("source_key")!=request.baseline.source_key or not source.has_meta("metro_walk_lite_data"):
         _render_error("PORTABLE_BASE_RUNTIME_CONTRACT")
         return
+    var physics := {}
+    if config.has("passenger_physics"):
+        var adapter:=load(str(config.passenger_physics)) as Script
+        if adapter==null:
+            _render_error("PASSENGER_PHYSICS_ADAPTER_MISSING")
+            return
+        var data: Dictionary=source.get_meta("metro_walk_lite_data",{})
+        physics=adapter.apply(source,data)
+        if not physics.get("ready",false):
+            _render_error(str(physics.get("error","PASSENGER_PHYSICS_UNCONFIRMED")))
+            return
+        source.set_meta("metro_walk_lite_data",data)
+        physics["contract"]=request.physics_contract
+        physics["source_key"]=request.source_key
+        source.set_meta("passenger_physics",physics)
     # Compile off-tree. No retained process, lighting controller, reflection,
     # construction callback or collision preparation is started.
     var result: Dictionary=Compiler.new().compile(source,config)
@@ -237,7 +252,8 @@ func _render_portable(path: String) -> void:
         return
     var receipt := {"schema":1,"module_id":module_id,"version":request.version,"source_key":request.source_key,
         "source_commit":request.baseline.source_commit,"base_source_key":request.baseline.source_key,
-        "scene":scene,"files":{"render.scn":FileAccess.get_sha256(scene)},"geometry":result}
+        "scene":scene,"files":{"render.scn":FileAccess.get_sha256(scene)},"geometry":result,
+        "physics_contract":request.physics_contract,"passenger_physics":physics}
     if not _json(output_dir+"render_receipt.json",receipt):
         _render_error("RENDER_RECEIPT_SAVE_FAILED")
         return

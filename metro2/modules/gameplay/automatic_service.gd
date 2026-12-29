@@ -100,6 +100,8 @@ func _physics_process(delta: float) -> void:
     update_info()
     if phase in [Phase.ARRIVAL,Phase.OPENING,Phase.WARNING,Phase.CLOSING,Phase.TERMINAL] and _now()-_phase_at>float(service.rules.dispatch.operation_timeout_seconds):
         _block("Не завершён этап отправления: "+str(Phase.keys()[phase])+". Доступен повтор отправления.")
+    if service.line.passengers.has_exchange_fault():
+        _block("Безопасное освобождение двери прервано: "+str(service.line.passengers.exchange_block_reason())+". Доступен повтор отправления.")
     match phase:
         Phase.BLOCKED:
             _drive(-1.0,delta)
@@ -187,6 +189,9 @@ func _physics_process(delta: float) -> void:
                 _phase_at=_now()
         Phase.WARNING:
             _drive(-1.0,delta)
+            if not _doorway_clear() and _departure_at>=0.0 and _now()>_departure_at+float(service.rules.dispatch.operation_timeout_seconds):
+                _block("Дверной проём занят. Освободите проход и повторите отправление.")
+                return
             _warning_heard=_warning_heard or binding.audio.announcer.has_audio_started(departure_event)
             if _warning_heard and _doorway_clear():
                 doors.request_close()
@@ -278,4 +283,5 @@ func _block(reason: String) -> void:
 func retry_departure() -> void:
     if service.role!="passenger" or service.virtual_wait: return
     if absf(service.train.speed)>0.05: return
+    service.line.passengers.retry_exchange_clearance()
     enable(float(service.train.cab_runtime.controller_value))

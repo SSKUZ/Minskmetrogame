@@ -43,9 +43,16 @@ func prepare(route: Node3D) -> bool:
             "hinges":[a.get_node_or_null("OriginalIntercarDoorHinge"),b.get_node_or_null("OriginalIntercarDoorHinge")],
             "frames":[a,b],"shapes":shapes,"last_a":Vector3.INF,"last_b":Vector3.INF,
             "last_width":-1.0,"pose":Transform3D.IDENTITY})
+    route.train.train.visibility_changed.connect(_sync_passage_collision_layers)
+    _sync_passage_collision_layers()
     _physics_process(0)
     await get_tree().physics_frame
     return links.size()==3
+
+func _sync_passage_collision_layers() -> void:
+    var layer: int=(1<<17) if owner_route.train.train.is_visible_in_tree() else 0
+    for link in links:
+        if link.body.collision_layer!=layer: link.body.collision_layer=layer
 
 func prepare_source_geometry(layout: RefCounted, walking_height: float) -> bool:
     # CI runs the same native clipper before batching. The route still creates
@@ -233,7 +240,8 @@ func _physics_process(delta: float) -> void:
 func _place_passage(link: Dictionary) -> void:
     var floor: float=link.car_a.get_meta("metro_walk_lite_train").floor
     var a: Vector3=link.a.to_global(Vector3(0,floor,0))
-    var b: Vector3=link.b.to_global(Vector3(0,floor,0))
+    var next_floor: float=link.car_b.get_meta("metro_walk_lite_train").floor
+    var b: Vector3=link.b.to_global(Vector3(0,next_floor,0))
     var width: float=link.width
     var body: Node3D=link.body
     if a==link.last_a and b==link.last_b and width==link.last_width:
@@ -262,18 +270,20 @@ func _set_box(node: CollisionShape3D,size: Vector3,position: Vector3) -> void:
 
 func covers(point: Vector3) -> bool:
     for link in links:
-        var local: Vector3 = link.body.to_local(point)
-        var floor_shape: CollisionShape3D = link.shapes[0]
-        if absf(local.x)<float(link.width)*0.5 and local.z>=-floor_shape.shape.size.z*0.5 and local.z<=floor_shape.shape.size.z*0.5 and local.y>-0.15 and local.y<2.1:
-            return true
+        if _covers_link(link,point): return true
     return false
+
+func _covers_link(link: Dictionary,point: Vector3) -> bool:
+    var local: Vector3=link.body.to_local(point)
+    var floor_shape: CollisionShape3D=link.shapes[0]
+    return (int(link.body.collision_layer) & (1<<17))!=0 and not floor_shape.disabled and absf(local.x)<float(link.width)*.5 and absf(local.z)<=floor_shape.shape.size.z*.5 and local.y>-.15 and local.y<2.1
 
 func transfer() -> bool:
     var player: CharacterBody3D = owner_route.host.player
     if not is_instance_valid(player) or not is_instance_valid(player.aboard): return false
     for link in links:
         if player.aboard!=link.car_a and player.aboard!=link.car_b: continue
-        if not covers(player.global_position): continue
+        if not _covers_link(link,player.global_position): continue
         var z: float = link.body.to_local(player.global_position).z
         var next: Node3D = link.car_b if z>0 else link.car_a
         if next!=player.aboard:

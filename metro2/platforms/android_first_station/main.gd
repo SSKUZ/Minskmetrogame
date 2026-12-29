@@ -324,7 +324,7 @@ func _safe_spawn() -> Dictionary:
     # A Station Base centre marker may coincide with real furniture/columns.
     # Only the affected/new stations use bounded alternatives, derived from
     # their existing horizontal slab. Every point retains native physics proof.
-    if selected_station_id in ["mihalovo","grushevka","institut_kultury","ploshchad_lenina","oktyabrskaya","ploshchad_pobedy"]:
+    if is_instance_valid(navigation):
         var walk: Array = nav.walk
         for along in [0.5,0.3,0.7]:
             for across in [0.22,0.78]:
@@ -439,73 +439,103 @@ func _unhandled_input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
     elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): player.look(event.relative)
 
+var walk_gate_reason := ""
+var _walk_requested_at := Vector3.INF
+var _walk_requested_station: WeakRef
+var _walk_request_version := 0
+var _walk_worker_epoch := 0
+var _walk_retry_at := 0
+
 func walking_area_ready(point: Vector3) -> bool:
+    walk_gate_reason=""
     if is_instance_valid(active_route) and is_instance_valid(active_route.gangways) and active_route.gangways.covers(point): return true
     if is_instance_valid(consist) and consist.assembled:
         for car in layout.cars:
-            var state: Dictionary = car.get_meta("metro_walk_lite_train",{})
+            var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
             if state.is_empty(): continue
-            var local: Vector3 = car.to_local(point)
-            var box: AABB = state.bounds
-            for door in layout.doors:
-                if door.car==car and layout.usable(door) and absf(local.z-door.marker.position.z)<0.70 and absf(local.y-door.marker.position.y)<0.65 and absf(local.x)<2.9:
-                    if is_instance_valid(active_route):
-                        var actual: Node3D = active_route.station_at_point(layout.landing(door,0.80))
-                        if is_instance_valid(actual):
-                            station = actual
-                            navigation = active_route.navigation_for(actual)
-                    if not walking.covers(station,layout.landing(door,0.80),0.5):
-                        request_walk_area()
-                        return false
-                    return true
-            # Door landing must be prepared before the generic car floor shortcut.
-            if box.grow(0.20).has_point(local): return true
-    if is_instance_valid(active_route):
-        var actual: Node3D = active_route.station_at_point(point)
-        if is_instance_valid(actual) and actual != station:
-            station = actual
-            navigation = active_route.navigation_for(actual)
-    if is_instance_valid(station) and not walking.covers(station,point):
-        request_walk_area()
-        # The verified native navigation slab bounds movement while local
-        # collision shapes are prepared asynchronously.
-        if is_instance_valid(navigation) and navigation.platform_area.has_point(Vector2(point.x,point.z)):
-            return true
-    return is_instance_valid(station) and walking.covers(station,point)
+            var local:=car.to_local(point)
+            if absf(local.x)>=1.10 and absf(local.x)<2.9:
+                for portal in state.portals:
+                    var door: Dictionary=portal.door
+                    if not layout.usable(door) or not Walking.matches_portal(door,player.global_position,point,float(player.rules.radius)): continue
+                    walk_gate_reason=door_crossing_reason(door)
+                    return walk_gate_reason.is_empty()
+            if (state.bounds as AABB).grow(.20).has_point(local): return true
+    var owner:=_walking_station(point)
+    if is_instance_valid(owner) and owner!=station and is_instance_valid(active_route) and walking.covers(owner,player.global_position,.0):
+        station=owner
+        navigation=active_route.navigation_for(owner)
+        selected_station_id=str(owner.get("station_id"))
+    walk_gate_reason=walking.region_reason(owner,point)
+    return walk_gate_reason.is_empty()
 
-func request_walk_area() -> void:
-    if is_instance_valid(active_route) and is_instance_valid(player):
-        var actual: Node3D = active_route.station_at_point(player.global_position)
-        if is_instance_valid(actual):
-            station = actual
-            navigation = active_route.navigation_for(actual)
-            selected_station_id = str(actual.get("station_id"))
-    if region_busy or not is_instance_valid(player): return
-    region_busy = true
-    await walking.prepare_region(station,player.global_position+player.velocity*0.5,18.0)
-    region_busy = false
+func _walking_station(point: Vector3) -> Node3D:
+    if is_instance_valid(active_route):
+        var actual: Node3D=active_route.station_at_point(point)
+        if is_instance_valid(actual): return actual
+    return station if is_instance_valid(station) else null
+
+func door_crossing_reason(door: Dictionary) -> String:
+    if absf(float(train.speed))>=.05: return "train_not_stopped"
+    var reason:=Walking.portal_reason(layout,door)
+    if not reason.is_empty(): return reason
+    var landing: Vector3=layout.landing(door,.80)
+    var owner: Node3D=active_route.selected_platform_owner(layout) if is_instance_valid(active_route) else station
+    reason=walking.region_reason(owner,landing,.5)
+    if reason in ["walk_region_building","walk_region_outside_coverage"]:
+        request_walk_area(landing,owner)
+    return "" if reason.is_empty() else "door_"+reason
+
+func request_walk_area(target: Vector3=Vector3.INF,owner: Node3D=null) -> void:
+    if not is_instance_valid(player): return
+    if not target.is_finite(): target=player.global_position+player.velocity*.5
+    if not is_instance_valid(owner): owner=_walking_station(target)
+    if not is_instance_valid(owner) or not owner.is_inside_tree(): return
+    var reason:=walking.region_reason(owner,target,.5)
+    if reason in ["","station_physics_missing"] or Time.get_ticks_msec()<_walk_retry_at: return
+    if _walk_requested_station!=null and _walk_requested_station.get_ref()==owner and _walk_requested_at.distance_squared_to(target)<1.0: return
+    _walk_requested_station=weakref(owner)
+    _walk_requested_at=target
+    _walk_request_version+=1
+    if region_busy: return
+    region_busy=true
+    call_deferred("_prepare_requested_walk_area",_walk_worker_epoch)
+
+func _prepare_requested_walk_area(epoch: int) -> void:
+    while epoch==_walk_worker_epoch and not cancelled and _walk_requested_station!=null:
+        var version:=_walk_request_version
+        var owner:=_walk_requested_station.get_ref() as Node3D
+        var target:=_walk_requested_at
+        if not is_instance_valid(owner) or not owner.is_inside_tree(): break
+        if not walking.covers(owner,target,.5):
+            var ready: bool=await walking.prepare_region(owner,target,18.0)
+            if epoch!=_walk_worker_epoch: return
+            if not ready: _walk_retry_at=Time.get_ticks_msec()+250
+        if version==_walk_request_version: break
+    if epoch!=_walk_worker_epoch: return
+    _walk_requested_at=Vector3.INF
+    _walk_requested_station=null
+    region_busy=false
+
+func release_walk_station(owner: Node3D) -> void:
+    if _walk_requested_station!=null and _walk_requested_station.get_ref()==owner:
+        _walk_requested_station=null
+        _walk_requested_at=Vector3.INF
+        _walk_request_version+=1
+    if station==owner:
+        station=null
+        navigation=null
 
 func adopt(car: Node3D) -> bool:
     # Native player attachment contract, no timetable or dispatch is activated.
     return is_instance_valid(consist) and layout.cars.has(car)
 
-func _passage(car: Node3D, previous: Vector3, point: Vector3) -> bool:
-    var a: Vector3 = car.to_local(previous)
-    var b: Vector3 = car.to_local(point)
+func _passage(car: Node3D,previous: Vector3,point: Vector3) -> bool:
     for door in layout.doors:
-        if door.car!=car or not layout.platform_selected or not layout.usable(door): continue
-        var p: Vector3 = door.marker.position
-        if absf(b.z-p.z)>0.70 or absf(b.y-p.y)>0.60: continue
-        if signf(b.x)!=float(door.side) or maxf(absf(a.x),absf(b.x))<1.10: continue
-        var landing: Vector3 = layout.landing(door,0.80)
-        if is_instance_valid(active_route):
-            var actual: Node3D = active_route.station_at_point(landing)
-            if is_instance_valid(actual):
-                station = actual
-                navigation = active_route.navigation_for(actual)
-                selected_station_id = str(actual.get("station_id"))
-        if walking.covers(station,landing,0.5) and navigation.clear_segment(landing,layout.landing(door)):
-            return true
+        if door.car!=car or not Walking.matches_portal(door,previous,point,float(player.rules.radius)): continue
+        var reason:=door_crossing_reason(door)
+        if reason.is_empty(): return true
+        player.movement_passage_reason=reason
     return false
 
 func update_car_membership(previous: Vector3) -> void:
@@ -530,12 +560,13 @@ func update_car_membership(previous: Vector3) -> void:
             if _passage(car,previous,player.global_position):
                 player.attach_car(car)
             else:
+                if player.movement_passage_reason.is_empty(): player.movement_passage_reason="door_threshold_mismatch"
                 player.global_position = previous
                 player.velocity = Vector3.ZERO
             return
 
 func position_at(z: float) -> Vector3:
-    return Vector3(0,navigation.height,z) # Actual platform floor, only for the native fall guard.
+    return Vector3(0,navigation.height if is_instance_valid(navigation) else 0.0,z)
 
 func respawn(_message: String) -> void:
     if recovering or not playing: return
@@ -575,6 +606,11 @@ func _discard() -> void:
     player = null
     controls = null
     pause_menu = null
+    _walk_requested_station=null
+    _walk_requested_at=Vector3.INF
+    _walk_request_version+=1
+    _walk_worker_epoch+=1
+    _walk_retry_at=0
     region_busy = false
     loading = false
     await get_tree().process_frame
@@ -835,8 +871,21 @@ func open_boarding_window() -> void:
     if is_instance_valid(active_route.crowd): active_route.crowd.open_boarding_window()
 
 func close_boarding_window() -> void:
-    metro_diag.event("boarding_close")
-    if is_instance_valid(active_route.crowd): active_route.crowd.close_boarding_window()
+    if not is_instance_valid(active_route) or not is_instance_valid(active_route.crowd): return
+    if not active_route.crowd._dispatch_closing: metro_diag.event("boarding_close")
+    active_route.crowd.close_boarding_window()
+
+func exchange_block_reason() -> String:
+    if is_instance_valid(active_route) and is_instance_valid(active_route.crowd):
+        return active_route.crowd.exchange_block_reason()
+    return ""
+
+func has_exchange_fault() -> bool:
+    return is_instance_valid(active_route) and is_instance_valid(active_route.crowd) and active_route.crowd.has_exchange_fault()
+
+func retry_exchange_clearance() -> void:
+    if is_instance_valid(active_route) and is_instance_valid(active_route.crowd):
+        active_route.crowd.retry_exchange_clearance()
 
 func departure_exchange_pending() -> bool:
     return is_instance_valid(active_route.crowd) and active_route.crowd.departure_exchange_pending()

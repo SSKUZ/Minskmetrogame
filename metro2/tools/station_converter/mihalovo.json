@@ -49,6 +49,7 @@
     "res://modules/stations/mihalovo/art/station_layout.json",
     "res://modules/stations/mihalovo/art/wayfinding_source.json"
   ],
+  "passenger_physics": "res://modules/stations/mihalovo/passenger_physics.gd",
   "bake_navigation": true,
   "patch_prepared": true,
   "integration_revision": "TZ115",

@@ -15,6 +15,8 @@ var eye: Node3D
 var capsule: CollisionShape3D
 var _climb: Array[Vector3]=[]
 var _safe_position:=Vector3.ZERO
+var movement_passage_reason:=""
+var movement_area_reason:=""
 var _electric_query:=PhysicsShapeQueryParameters3D.new()
 var _step_result:=PhysicsTestMotionResult3D.new()
 var _step_parameters:=PhysicsTestMotionParameters3D.new()
@@ -109,6 +111,8 @@ func _physics_process(delta: float) -> void:
         _eye_pose()
         return
     var previous: Vector3=global_position
+    movement_passage_reason=""
+    movement_area_reason=""
     if not _climb.is_empty():
         var motion: Vector3=global_position.direction_to(_climb[0])*minf(1.1*delta,global_position.distance_to(_climb[0]))
         if move_and_collide(motion)!=null:
@@ -127,9 +131,11 @@ func _physics_process(delta: float) -> void:
         horizontal=horizontal.move_toward(desired,float(rules.acceleration)*delta)
         vertical=-up*0.5 if is_on_floor() else vertical-up*float(rules.gravity)*delta
         velocity=horizontal+vertical
-        if not service.walking_area_ready(global_position+horizontal*delta):
+        var target: Vector3=global_position+horizontal*delta
+        if horizontal.length_squared()>.000001 and not service.walking_area_ready(target):
+            movement_area_reason=str(service.get("walk_gate_reason"))
             velocity=vertical
-            service.request_walk_area()
+            if not movement_area_reason.begins_with("door_"): service.request_walk_area(target)
         _step(delta)
         move_and_slide()
     service.interaction.update_car_membership(previous)

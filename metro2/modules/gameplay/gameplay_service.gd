@@ -365,25 +365,45 @@ func start_role(selected_role: String, station_index: int) -> void:
     # Cab access points are optional legacy interaction data, not a startup task.
 
 
+var walk_gate_reason:=""
+
 func walking_area_ready(point: Vector3) -> bool:
+    walk_gate_reason="walk_region_outside_coverage"
     if direct_driver or not is_instance_valid(player) or point.z>96.0: return false
-    if is_instance_valid(player.aboard): return _geometry.covers(player.aboard,point)
+    var layout=line.passengers.layout
+    for door in layout.doors:
+        if not layout.platform_selected or not layout.usable(door): continue
+        if not WalkLite.matches_portal(door,player.global_position,point,float(player.rules.radius)): continue
+        var side_distance: float=absf(door.car.to_local(point).x)
+        if side_distance<1.10 or side_distance>2.9: continue
+        walk_gate_reason=WalkLite.portal_reason(layout,door)
+        if not walk_gate_reason.is_empty(): return false
+        var landing: Vector3=layout.landing(door,.80)
+        for index in line.passengers._platforms:
+            var nav: RefCounted=line.passengers._platforms[index].navigation
+            if not layout.is_selected_navigation(nav): continue
+            var station: Node3D=line.station_instance(int(index))
+            walk_gate_reason=_geometry.region_reason(station,landing,.5)
+            if walk_gate_reason.is_empty(): return true
+            request_walk_area(landing)
+            return false
+    if is_instance_valid(player.aboard) and _geometry.covers(player.aboard,point): return true
     for record in line.stations:
         var station: Node3D=line.station_instance(int(record.index))
         if _geometry.covers(station,point): return true
     return false
 
-func request_walk_area() -> void:
+func request_walk_area(target: Vector3=Vector3.INF) -> void:
     if direct_driver or not is_instance_valid(player) or not player.active or player.global_position.z>96.0: return
     if _near_busy or not running: return
     _near_busy=true
-    call_deferred("_prepare_walk_area")
+    call_deferred("_prepare_walk_area",target)
 
-func _prepare_walk_area() -> void:
+func _prepare_walk_area(target: Vector3=Vector3.INF) -> void:
     if direct_driver or not is_instance_valid(player) or not player.active:
         _near_busy=false
         return
-    var point: Vector3=player.global_position
+    var point: Vector3=target if target.is_finite() else player.global_position
     for record in line.stations:
         var station: Node3D=line.station_instance(int(record.index))
         if not is_instance_valid(station) or absf(point.z-float(record.stop_z))>160.0: continue
