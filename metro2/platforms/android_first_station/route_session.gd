@@ -150,8 +150,8 @@ func _sync_host() -> void:
     if is_instance_valid(host.joystick): host.joystick.visible = not driver_seated
     if train.camera_mode=="walk": _use_character_view()
 
-func request_walk_area() -> void:
-    host.request_walk_area()
+func request_walk_area(target: Vector3=Vector3.INF) -> void:
+    host.request_walk_area(target)
 
 func respawn(message: String) -> void:
     host.respawn(message)
