@@ -72,6 +72,7 @@ var _mirrors: Array[Dictionary] = []
 var _monitor: Dictionary = {}
 var _monitor_mode := "carriage"
 var _video_clock := 0.0
+var driver_mirror_view: Callable
 var _lamp_materials: Array[BaseMaterial3D] = []
 var _instrument_model: Node3D
 var _speed_on_display:=-1
@@ -1012,6 +1013,8 @@ func _update_video() -> void:
 
 func _mirror_feed_required(video: Dictionary, viewer: Camera3D) -> bool:
     if not is_instance_valid(viewer) or get_viewport().get_camera_3d()!=viewer: return false
+    if driver_mirror_view.is_valid():
+        if bool(video.rear)!=(active_trip_direction<0) or not bool(driver_mirror_view.call(viewer)): return false
     var switch: String = "mirrorLeft" if float(video.side)<0.0 else "mirrorRight"
     if not bool(switches[switch]) or (viewer.cull_mask & 32)==0: return false
     var pivot := video.pivot as Node3D

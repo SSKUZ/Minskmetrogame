@@ -2,6 +2,7 @@ extends Node
 ## A small queue per viewing viewport. Requests are coalesced by destination.
 ## 3D images share one render slot per frame; inexpensive 2D panels use another.
 const KEY := &"metro_render_feed_budget"
+const SUSPENDED := &"metro_render_feeds_suspended"
 const STATION_LIGHT_LAYER := 1 << 15
 const PRIORITY := {"cab_mirror":3,"station_mirror":2,"decorative_reflection":1,
     "passenger_ticker":2,"destination_sign":3}
@@ -16,6 +17,8 @@ var _last_views: Dictionary = {}
 var _interval_us := 0
 var _timed_us := 0
 var _dispatches := 0
+var _coalesced := 0
+var _discarded := 0
 
 static func _for_view(viewer: Viewport) -> Node:
     if viewer.has_meta(KEY):
@@ -30,18 +33,37 @@ static func _for_view(viewer: Viewport) -> Node:
     viewer.call_deferred("add_child",scheduler)
     return scheduler
 
-static func request(origin: Node, target: SubViewport, kind: String, guard: Callable = Callable()) -> void:
-    if not is_instance_valid(target) or not target.is_inside_tree() or not origin.is_inside_tree(): return
-    var scheduler := _for_view(origin.get_viewport())
-    scheduler.call("_queue",origin,target,kind,guard)
+static func set_suspended(viewer: Viewport, suspended: bool) -> void:
+    viewer.set_meta(SUSPENDED,suspended)
+    var scheduler: Node = viewer.get_meta(KEY,null) if viewer.has_meta(KEY) else null
+    if suspended and is_instance_valid(scheduler): scheduler.call("_suspend")
 
-func _queue(origin: Node, target: SubViewport, kind: String, guard: Callable) -> void:
+static func request(origin: Node, target: SubViewport, kind: String, guard: Callable = Callable(),
+        applied: Callable = Callable()) -> void:
+    if not is_instance_valid(target) or not target.is_inside_tree() or not origin.is_inside_tree(): return
+    var viewer := origin.get_viewport()
+    if bool(viewer.get_meta(SUSPENDED,false)): return
+    var scheduler := _for_view(viewer)
+    scheduler.call("_queue",origin,target,kind,guard,applied)
+
+func _suspend() -> void:
+    _discarded+=_pending.size()
+    _pending.clear()
+    _elections.clear()
+    _election_frame=-1
+    for reference in _tracked_targets.values():
+        var target := reference.get_ref() as SubViewport
+        if is_instance_valid(target): target.render_target_update_mode=SubViewport.UPDATE_DISABLED
+    set_process(false)
+
+func _queue(origin: Node, target: SubViewport, kind: String, guard: Callable, applied: Callable) -> void:
     var id := target.get_instance_id()
     if not _tracked_targets.has(id):
-        _tracked_targets[id] = true
+        _tracked_targets[id] = weakref(target)
         target.tree_exiting.connect(_forget_target.bind(id),CONNECT_ONE_SHOT)
     var old: Dictionary = _pending.get(id,{})
-    _pending[id] = {"origin":weakref(origin),"view":weakref(target),"guard":guard,"kind":kind,
+    if not old.is_empty(): _coalesced+=1
+    _pending[id] = {"origin":weakref(origin),"view":weakref(target),"guard":guard,"kind":kind,"applied":applied,
         "queued":old.get("queued",Time.get_ticks_usec())}
     set_process(true)
 
@@ -62,9 +84,11 @@ func _process(_delta: float) -> void:
         var age: int = started-int(row.queued)
         if (not is_instance_valid(producer) or not producer.is_inside_tree() or not producer.can_process()
                 or not is_instance_valid(view) or not view.is_inside_tree() or age>MAX_WAIT_US):
+            _discarded+=1
             _pending.erase(id)
             continue
         if row.guard.is_valid() and not bool(row.guard.call()):
+            _discarded+=1
             _pending.erase(id)
             continue
         var type: int = int(view.disable_3d)
@@ -80,6 +104,7 @@ func _process(_delta: float) -> void:
         _last_views[kind] = last
         _dispatches += 1
         _pending.erase(selected.id)
+        if selected.row.applied.is_valid(): selected.row.applied.call()
     _timed_us += Time.get_ticks_usec()-started
     if _pending.is_empty(): set_process(false)
 
@@ -89,15 +114,16 @@ static func visible_surface(camera: Camera3D, surface: GeometryInstance3D) -> bo
     return visible_box(camera,surface.global_transform,surface.get_aabb())
 
 static func visible_box(camera: Camera3D, pose: Transform3D, bounds: AABB) -> bool:
-    # Reject only when every corner lies outside the SAME frustum plane.
-    # This includes wide panels and surfaces that cross the near plane.
+    # The support radius gives the same one-plane rejection as all eight
+    # transformed corners, including rotated panels and nonuniform scaling.
+    var centre := pose*bounds.get_center()
+    var half := bounds.size*0.5
+    var axis_x := pose.basis.x*half.x
+    var axis_y := pose.basis.y*half.y
+    var axis_z := pose.basis.z*half.z
     for plane in camera.get_frustum():
-        var all_outside := true
-        for index in 8:
-            if plane.distance_to(pose*bounds.get_endpoint(index)) <= 0.015:
-                all_outside = false
-                break
-        if all_outside: return false
+        var radius := absf(plane.normal.dot(axis_x))+absf(plane.normal.dot(axis_y))+absf(plane.normal.dot(axis_z))
+        if plane.distance_to(centre)-radius>0.015: return false
     return true
 
 static func nearest_reflector(node: MeshInstance3D, camera: Camera3D, group: StringName) -> bool:
@@ -141,11 +167,14 @@ func _take_counters() -> Dictionary:
         feeds[key] = feeds_of_kind
     var data := {"window_seconds":float(now-_interval_us)/1000000.0 if _interval_us>0 else 0.0,
         "updates":_counts.duplicate(),"secondary_views_rendered":feeds,"dispatches":_dispatches,
-        "dispatcher_cpu_us":_timed_us,"pending":_pending.size()}
+        "dispatcher_cpu_us":_timed_us,"pending":_pending.size(),"coalesced":_coalesced,"discarded":_discarded,
+        "tracked_targets":_tracked_targets.size()}
     _last_views.clear()
     _counts.clear()
     _timed_us = 0
     _dispatches = 0
+    _coalesced = 0
+    _discarded = 0
     _interval_us = now
     return data
 

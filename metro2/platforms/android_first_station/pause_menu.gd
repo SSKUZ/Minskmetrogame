@@ -28,7 +28,7 @@ func initialize(owner_host: Node3D) -> void:
     overlay = Control.new()
     Style.full(overlay,root)
     var dim := ColorRect.new()
-    dim.color = Color(0.005,0.015,0.025,0.78)
+    dim.color = Color(0.005,0.015,0.025)
     Style.full(dim,overlay)
     var margin := MarginContainer.new()
     Style.full(margin,overlay)
@@ -97,6 +97,7 @@ func open() -> void:
     _paused_audio.clear()
     _pause_audio(get_tree().root)
     overlay.show()
+    host.set_menu_render_paused(true)
     get_tree().paused = true
 
 func resume() -> void:
@@ -112,6 +113,12 @@ func resume() -> void:
     if is_instance_valid(host.menu): host.menu._close_modal()
     confirm.hide()
     overlay.hide()
+    if is_instance_valid(host):
+        host.set_menu_render_paused(false)
+        if host.application_backgrounded:
+            # Release the menu pause on the next foreground transition.
+            host._application_owns_pause=true
+            return
     tree.paused = false
 
 func _pause_audio(node: Node) -> void:

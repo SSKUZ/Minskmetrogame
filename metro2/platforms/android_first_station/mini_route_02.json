@@ -124,7 +124,7 @@
     "display_name": "Минское метро 2.0 — Diagnostics Optimized",
     "apk_file": "MinskMetro2-Diagnostics-Optimized-11509-ARM64.apk",
     "release_prefix": "diagnostics-optimized-android-",
-    "diagnostics_revision": "metrotrace/2-streaming-1",
+    "diagnostics_revision": "metrotrace/2-streaming-1+rendering-1",
     "base_commit": "f21c721e867dc62526b355412ee562515ae8e29d",
     "previous_commit": "4cc9c6d83a818c9668789d6d8aad6bd35e028056",
     "station_physics_contract": "walk-portal-v2"

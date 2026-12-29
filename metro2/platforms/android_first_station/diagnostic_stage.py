@@ -290,7 +290,7 @@ def provenance():
                                  if '.godot' not in p.parts and 'android' not in p.relative_to(ROOT).parts},
         'diagnostic_rewrites':{name:{'staged_before':digest,'staged_after':sha((ROOT/name).read_bytes())} for name,digest in BEFORE.items()},
         'staging_recipe_sha256':{name:sha((SOURCE/name).read_bytes()) for name in (
-            'stage.py','route_resources.py','train_resources.py','npc_resources.py','station_conversion.py','train_integration.py','diagnostic_stage.py')},
+            'stage.py','route_resources.py','train_resources.py','npc_resources.py','station_conversion.py','train_integration.py','diagnostic_stage.py','diagnostic_android/MetroReport.java')},
         'checkpoint_basis':{'prepared_station_artifact_id':17903965246,'apk_11506_run_id':51979631604,
                             'audit_commit':'6f38a9bcbcb254404df274bf11f5d79844c47d64'},
     }

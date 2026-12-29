@@ -22,6 +22,9 @@ var limitations: Dictionary = {}
 var groups: Dictionary = {}
 var banks: Dictionary = {}
 var bank_shader_safe: Dictionary = {}
+var banks_retained := 0
+var bank_slots_saved := 0
+var bank_slots_added_for_culling := 0
 
 func compile(source: Node3D, settings: Dictionary) -> Dictionary:
     root = source
@@ -49,6 +52,8 @@ func compile(source: Node3D, settings: Dictionary) -> Dictionary:
         "converted_nodes":collected,"material_and_mesh_aliases":pool.aliases,
         "cell_m":settings.get("chunk_metres",12.0),
         "protected_light_count":lights_unchanged,"limitations":limitations,
+        "bank_families_retained_for_cost":banks_retained,"bank_surface_slots_saved":bank_slots_saved,
+        "bank_surface_slots_added_for_culling":bank_slots_added_for_culling,
         "physics_and_markers_preserved":functional==_physical_signature(),
         "prepare_cpu_us":Time.get_ticks_usec()-started}
 
@@ -128,19 +133,32 @@ func _policy(node: GeometryInstance3D) -> Array:
     for field in FIELDS: values.append(node.get(field))
     return values
 
-func _cell(box: AABB, layers: int) -> String:
+func _cell_size() -> Vector3:
     var length: float = float(config.get("chunk_metres",12.0))
-    var scale := Vector3(length*0.5,length*0.5,length)
+    return Vector3(length*0.5,length*0.5,length)
+
+func _cell(box: AABB, layers: int) -> String:
+    return _spatial_key(box,_cell_size())+_light_scope(box,layers)
+
+func _spatial_key(box: AABB, scale: Vector3) -> String:
     var middle := (box.get_center()/scale).floor()
-    var coverage := ""
     if box.size.x>scale.x or box.size.y>scale.y or box.size.z>scale.z:
-        coverage=str([(box.position/scale).floor(),(box.end/scale).ceil()])
+        return str(middle)+str([(box.position/scale).floor(),(box.end/scale).ceil()])
+    return str(middle)
+
+func _light_scope(box: AABB, layers: int) -> String:
     var lights := PackedInt32Array()
     for i in local_lights.size():
         var light: Dictionary=local_lights[i]
         if (layers & int(light.mask))!=0 and (light.box as AABB).intersects(box):
             lights.append(i)
-    return str(middle)+coverage+str(lights)
+    return str(lights)
+
+func _footprint(box: AABB, scale: Vector3) -> float:
+    # Cost proxy for the number of local volumes exposed to this bank.
+    # This is an offline comparison, independent of resolution and FPS.
+    var cells := (box.size/scale).max(Vector3.ONE)
+    return cells.x*cells.y*cells.z
 
 func _opaque(paint: BaseMaterial3D) -> bool:
     return (paint.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED and paint.next_pass==null
@@ -317,17 +335,19 @@ func _collect_bank(node: MultiMeshInstance3D) -> void:
         bank.use_colors,bank.use_custom_data,_policy(node)])
     if not banks.has(signature):
         banks[signature]={"mesh":mesh,"material":paint,"colors":bank.use_colors,
-            "custom":bank.use_custom_data,"sources":[],"cells":{}}
+            "custom":bank.use_custom_data,"sources":[],"instances":[],"source_work":0.0}
     var family: Dictionary=banks[signature]
     family.sources.append(node)
     var source_bounds := mesh.get_aabb()
+    var extent := AABB()
     for index in bank.instance_count:
         var transform := pose*bank.get_instance_transform(index)
-        var key := _cell(transform*source_bounds,node.layers)
-        if not family.cells.has(key): family.cells[key]=[]
-        family.cells[key].append({"pose":transform,
+        var bounds := transform*source_bounds
+        extent=bounds if index==0 else extent.merge(bounds)
+        family.instances.append({"pose":transform,"bounds":bounds,"lights":_light_scope(bounds,node.layers),
             "color":bank.get_instance_color(index) if bank.use_colors else Color.WHITE,
             "custom":bank.get_instance_custom_data(index) if bank.use_custom_data else Color(0,0,0,0)})
+    family.source_work+=bank.instance_count*_footprint(extent,_cell_size())
 
 func _bank_material_safe(material: Material) -> bool:
     if material==null: return true
@@ -349,17 +369,68 @@ func _bank_material_safe(material: Material) -> bool:
         if bank_shader_safe[shader]: return true
     return _retain("custom or sorted MultiMesh material")
 
+func _bank_partition(family: Dictionary, scale: Vector3, layers: int, shift: Vector3) -> Array:
+    var cells: Dictionary = {}
+    for item in family.instances:
+        var bounds: AABB = item.bounds
+        var key := _spatial_key(AABB(bounds.position+shift,bounds.size),scale)+str(item.lights)
+        if not cells.has(key):
+            cells[key]={"items":[],"bounds":bounds,"lights":item.lights}
+        var cell: Dictionary = cells[key]
+        cell.items.append(item)
+        cell.bounds=(cell.bounds as AABB).merge(bounds)
+    for cell in cells.values():
+        # A combined AABB can touch another local light, even when none of the
+        # member bounds do. Preserve the authored local lighting in that case.
+        if _light_scope(cell.bounds,layers)!=cell.lights: return []
+    return cells.values()
+
+func _bank_cost(cells: Array, scale: Vector3) -> Vector2:
+    var work := 0.0
+    var singletons := 0
+    for cell in cells:
+        work+=cell.items.size()*_footprint(cell.bounds,scale)
+        if cell.items.size()==1: singletons+=1
+    return Vector2(work,singletons)
+
+func _worth_submitting(cost: Vector2, groups: int, sources: int, source_work: float) -> bool:
+    if groups<sources: return cost.x<=source_work
+    if groups==sources: return cost.x<source_work
+    # Extra submissions must buy a substantial culling benefit. Sparse splits
+    # still keep their authored bank instead of promoting isolated instances.
+    return cost.x*2.0<=source_work and cost.y*2.0<=groups
+
 func _bake_bank_family(family: Dictionary) -> void:
-    var cells: Dictionary=family.cells
-    var sources: Array=family.sources
-    var singleton_count := 0
-    for items in cells.values():
-        if items.size()==1: singleton_count+=1
-    # A sparse bank would otherwise explode into separate draw submissions.
-    if cells.size()>sources.size() and singleton_count*2>cells.size(): return
-    if sources.size()==1 and cells.size()==1 and sources[0].multimesh.instance_count>1: return
-    var prototype: MultiMeshInstance3D=sources[0]
-    for items in cells.values():
+    var sources: Array = family.sources
+    var prototype: MultiMeshInstance3D = sources[0]
+    var scale := _cell_size()
+    var source_work: float = family.source_work
+    var work_limit := source_work
+    var selected: Array = []
+    var standard := _bank_partition(family,scale,prototype.layers,Vector3.ZERO)
+    if not standard.is_empty():
+        var local := _bank_cost(standard,scale)
+        if _worth_submitting(local,standard.size(),sources.size(),source_work):
+            selected=standard
+            work_limit=local.x
+    # Offset a grid seam before making cells larger. Compare every accepted
+    # plan against the fine partition so a long dense bank can still be split.
+    for grid in [[scale,scale*0.5],[scale*2.0,Vector3.ZERO]]:
+        var candidate := _bank_partition(family,grid[0],prototype.layers,grid[1])
+        if candidate.is_empty(): continue
+        var cost := _bank_cost(candidate,scale)
+        if cost.x>work_limit or not _worth_submitting(cost,candidate.size(),sources.size(),source_work): continue
+        if not selected.is_empty() and candidate.size()>=selected.size(): continue
+        selected=candidate
+        work_limit=cost.x
+    if selected.is_empty():
+        banks_retained+=1
+        return
+    var slot_delta: int = (sources.size()-selected.size())*(family.mesh as Mesh).get_surface_count()
+    bank_slots_saved+=maxi(0,slot_delta)
+    bank_slots_added_for_culling+=maxi(0,-slot_delta)
+    for cell in selected:
+        var items: Array = cell.items
         var node: GeometryInstance3D
         if items.size()==1 and not family.colors and not family.custom and items[0].pose.basis.determinant()>0.0:
             var single := MeshInstance3D.new()
@@ -379,6 +450,7 @@ func _bake_bank_family(family: Dictionary) -> void:
                 bank.set_instance_transform(index,item.pose)
                 if bank.use_colors: bank.set_instance_color(index,item.color)
                 if bank.use_custom_data: bank.set_instance_custom_data(index,item.custom)
+            bank.custom_aabb=cell.bounds
             var multi := MultiMeshInstance3D.new()
             multi.multimesh=bank
             node=multi

@@ -6,6 +6,7 @@ const Navigation = preload("res://scripts/passengers/passenger_navigation.gd")
 const Validator = preload("res://integration/safe_spawn_validator.gd")
 const Joystick = preload("res://viewers/flight_joystick.gd")
 const Startup = preload("res://platforms/android_first_station/startup.gd")
+const Feeds = preload("res://integration/render_feed_budget.gd")
 const MENU := "res://modules/startup_main_menu/startup_main_menu.tscn"
 var active_route: Node3D
 var selected_start_index := 0
@@ -43,6 +44,9 @@ var cancelled := false
 var _discarding := false
 var application_backgrounded := false
 var _application_owns_pause := false
+var _menu_render_paused := false
+var _world_render_suspended := false
+var _prior_disable_3d := false
 var diagnostic := ""
 # Existing walking interfaces scoped to one stationary, real consist.
 var consist: Node3D
@@ -640,6 +644,19 @@ func return_to_menu() -> void:
     menu._return_from_loading()
     await menu._show_screen("mode")
 
+func set_menu_render_paused(paused: bool) -> void:
+    _menu_render_paused=paused
+    _sync_world_render_pause()
+
+func _sync_world_render_pause() -> void:
+    var suspended := _menu_render_paused or application_backgrounded
+    if suspended==_world_render_suspended or not is_inside_tree(): return
+    var view := get_viewport()
+    if suspended: _prior_disable_3d=view.disable_3d
+    view.disable_3d=suspended or _prior_disable_3d
+    Feeds.set_suspended(view,suspended)
+    _world_render_suspended=suspended
+
 func _notification(what: int) -> void:
     if OS.has_feature("android") and (what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_RESUMED):
         var background := what==NOTIFICATION_APPLICATION_PAUSED
@@ -647,6 +664,7 @@ func _notification(what: int) -> void:
         application_backgrounded=background
         var tree := get_tree()
         if tree==null: return
+        _sync_world_render_pause()
         if is_instance_valid(active_route) and is_instance_valid(active_route.loader):
             active_route.loader.set_suspended(background)
         if background:

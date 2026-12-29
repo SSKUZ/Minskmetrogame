@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 VERSION = '1.0.0'
-RENDER_VERSION = '2.1.0'
+RENDER_VERSION = '2.2.0'
 PHYSICS_CONTRACT = 'walk-portal-v2'
 OCTOBER_PORTABLE_SHA256 = 'f361dc9a523a943dac1caeedd19835fd159b7dcdecf7b42f016bff3227a0a810'
 OCTOBER_PORTABLE_RENDER = 'tools/station_converter/oktyabrskaya_portable_render.gd'

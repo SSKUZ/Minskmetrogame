@@ -9,6 +9,7 @@ var _camera: Camera3D
 var _material: StandardMaterial3D
 var _elapsed := 0.0
 var _has_frame := false
+var _frustum_signature := Vector4.ZERO
 var _data: Dictionary
 
 func _profile() -> Dictionary:
@@ -41,25 +42,32 @@ func _process(delta: float) -> void:
     if _elapsed < (0.50 if decorative else 0.1667): return
     _elapsed=0.0
     var viewer := get_viewport().get_camera_3d()
-    if viewer==null or not _feed_surface_visible(viewer): return
+    if viewer==null or viewer.global_position.distance_squared_to(global_position)>=32.0*32.0: return
     if not Feeds.nearest_reflector(self,viewer,_data.group): return
     if _view==null: _create_reflection(_data.get("pixels",Vector2i(192,512)))
     var local_eye := to_local(viewer.global_position)
     var distance := maxf(0.10,local_eye.z)
     var excluded := (DECOR_LAYER | MIRROR_LAYER) if decorative else MIRROR_LAYER
-    _camera.cull_mask=viewer.cull_mask & ~excluded
+    var mask := viewer.cull_mask & ~excluded
+    if _camera.cull_mask!=mask: _camera.cull_mask=mask
     if _camera.environment!=viewer.environment: _camera.environment=viewer.environment
-    _camera.global_transform=Transform3D(global_basis*Basis(Vector3.UP,PI),to_global(Vector3(local_eye.x,local_eye.y,-local_eye.z)))
+    var pose := Transform3D(global_basis*Basis(Vector3.UP,PI),to_global(Vector3(local_eye.x,local_eye.y,-local_eye.z)))
+    if _camera.global_transform!=pose: _camera.global_transform=pose
     var size: Vector2=get_meta("mirror_size",_data.get("dimensions",Vector2(0.55,1.53)))
     var portal_clip: bool = _data.get("portal_clip",false)
     var near := distance+(0.020 if portal_clip else 0.012)
-    _camera.set_frustum(size.y*near/distance,Vector2(local_eye.x,-local_eye.y)*near/distance,near,
-        distance+140.0 if portal_clip else 140.0)
+    var offset := Vector2(local_eye.x,-local_eye.y)*near/distance
+    var frustum := Vector4(size.y*near/distance,offset.x,offset.y,near)
+    var far := distance+140.0 if portal_clip else 140.0
+    if _frustum_signature!=frustum or _camera.far!=far:
+        _camera.set_frustum(frustum.x,offset,near,far)
+        _frustum_signature=frustum
     if not _has_frame: _bind_image(decorative)
     Feeds.request(self,_view,"decorative_reflection" if decorative else "station_mirror",_required.bind(viewer))
 
 func _required(viewer: Camera3D) -> bool:
-    return is_instance_valid(viewer) and get_viewport().get_camera_3d()==viewer and _feed_surface_visible(viewer)
+    return (is_instance_valid(viewer) and get_viewport().get_camera_3d()==viewer
+            and Feeds.nearest_reflector(self,viewer,_data.group))
 
 func _bind_image(decorative: bool) -> void:
     if decorative:

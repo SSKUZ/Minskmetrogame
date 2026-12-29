@@ -117,8 +117,16 @@ func _submit_visible() -> void:
     for view in _dirty.keys():
         var surface := _dirty[view] as MeshInstance3D
         if is_instance_valid(surface) and not Feeds.visible_surface(viewer,surface): continue
-        Feeds.request(self,view,"destination_sign")
-        _dirty.erase(view)
+        # A pause or a camera change can cancel a queued update. Retain the
+        # texture's dirty state until the render budget accepts the request.
+        Feeds.request(self,view,"destination_sign",_board_visible.bind(viewer,surface),_board_draw_granted.bind(view))
+
+func _board_draw_granted(view: SubViewport) -> void:
+    _dirty.erase(view)
+
+func _board_visible(viewer: Camera3D, surface: MeshInstance3D) -> bool:
+    if not is_instance_valid(viewer) or get_viewport().get_camera_3d()!=viewer: return false
+    return not is_instance_valid(surface) or Feeds.visible_surface(viewer,surface)
 
 func _process(delta: float) -> void:
     _clock+=delta

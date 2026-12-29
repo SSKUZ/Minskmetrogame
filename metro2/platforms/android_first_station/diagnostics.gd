@@ -24,6 +24,7 @@ var _last_background := false
 var _started_us := 0
 var _window_us := 0
 var _last_flush := 0
+var _thermal_refresh_due := 0
 var _last_census := 0
 var _window := {}
 var _context := {}
@@ -60,7 +61,7 @@ var _bridge: Object
 var _bridge_state := ""
 var _limitations := {
     "hardware_cpu_utilization":null, "hardware_gpu_time_compatibility":null, "hardware_vram":null,
-    "thermal":null, "power_mode":null, "per_material_gpu_cost":null,
+    "thermal":"Android PowerManager thermal severity (API 29+), sampled asynchronously every 10 s; no component temperatures.", "power_mode":null, "per_material_gpu_cost":null,
     "blocked_main_thread_live_trace":null, "native_crash_cause":null,
     "render_metrics":"Godot frame counters and per-Viewport draw/primitive counters. CPU dispatcher timings do not measure GPU work.",
     "scope_us":"Synchronous inclusive/exclusive wall time of instrumented calls on the main thread. Deferred engine work is outside scopes.",
@@ -173,7 +174,7 @@ func _process(_delta: float) -> void:
             _after_spike = true
     if now-_window_us >= 1000000 and not _last_background: _sample(now)
     if now-_last_flush>=4000000: _flush()
-    if not _last_background and duration<50000: _scan_slice()
+    if not _last_background and duration<50000 and not get_tree().paused: _scan_slice()
     _menu_button.visible = is_instance_valid(host) and not host.playing and not host.loading
     if _bridge != null and _dialog.visible:
         var status: String = _bridge.report_status()
@@ -279,11 +280,19 @@ func _sample(now: int) -> void:
     w["p99_upper_ms"] = _percentile(w,.99)
     _windows[key] = int(_windows.get(key,0))+1
     var allocations := _read_crowd()
-    var graphics := {"main_view":Feeds.metrics(get_viewport()),"feeds":Feeds.read_counters(get_viewport()),
-        "pass_types":{"0":"visible","1":"shadow","2":"canvas"}}
+    var view := get_viewport()
+    var graphics := {"main_view":Feeds.metrics(view),"feeds":Feeds.read_counters(view),
+        "world_3d_suspended":view.disable_3d,"pass_types":{"0":"visible","1":"shadow","2":"canvas"}}
+    var thermal: Variant = null
+    if is_instance_valid(_bridge) and _bridge.has_method("thermal_status") and _bridge.has_method("refresh_thermal_status"):
+        if now>=_thermal_refresh_due:
+            _thermal_refresh_due=now+10000000
+            _bridge.refresh_thermal_status()
+        var status: int = _bridge.thermal_status()
+        if status>=0: thermal=status
     event("sample",{"target_context_at_end":next,"frame":w,"metrics":readings,"cost":_cost,"graphics":graphics,
         "counts":_counters,"peaks":_peaks,"crowd":allocations,"portals":_last_portals,"after_spike":_after_spike,
-        "streaming":_read_streaming(str(next.location)),
+        "streaming":_read_streaming(str(next.location)),"android_thermal_status":thermal,
         "sample_self_us":Time.get_ticks_usec()-started})
     _last_crowd = allocations
     if _after_spike: _flush()
@@ -526,7 +535,10 @@ func _scan_slice() -> void:
             var groups: Dictionary = provenance.get("geometry",{})
             job.stats["render_source"] = {"key":provenance.source_key,"version":provenance.version,
                 "cell_m":groups.get("cell_m"),"mesh_groups":groups.get("mesh_groups",0),
-                "instance_groups":groups.get("instance_groups",0)}
+                "instance_groups":groups.get("instance_groups",0),
+                "bank_families_retained_for_cost":groups.get("bank_families_retained_for_cost"),
+                "bank_surface_slots_saved":groups.get("bank_surface_slots_saved"),
+                "bank_surface_slots_added_for_culling":groups.get("bank_surface_slots_added_for_culling")}
         _geometry[job.id] = job.stats
         event("scene_inventory",{"module":job.id,"inventory":job.stats,"dropped_jobs":_job_overflow})
         _jobs.pop_front()

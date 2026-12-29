@@ -62,10 +62,16 @@ func _finish_route_attachment(prepared: bool) -> void:
         return
     cab_presenter = CabPresenter.new()
     cab_presenter.initialize(self)
+    cab_runtime.driver_mirror_view = _uses_driver_mirror
     cab_runtime.set_process_input(line.host.route_role=="driver")
     cab_runtime.set_process_unhandled_input(line.host.route_role=="driver")
     camera_mode = "cabin" if line.host.route_role=="driver" else "walk"
     assembled = true
+
+func _uses_driver_mirror(viewer: Camera3D) -> bool:
+    if viewer!=camera or camera_mode!="cabin" or not is_instance_valid(line): return false
+    var service: Node = line.gameplay
+    return is_instance_valid(service) and service.role=="driver" and service.driver_seated
 
 func _install_inspection_ui() -> void:
     # Restore the approved native touch controller, door and informator overlay.

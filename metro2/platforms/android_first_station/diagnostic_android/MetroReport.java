@@ -8,7 +8,9 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
+import android.os.PowerManager;
 import android.provider.OpenableColumns;
 import java.io.*;
 import java.util.concurrent.Executors;
@@ -24,10 +26,26 @@ public final class MetroReport extends GodotPlugin {
     private static final String REPORT = "minsk-metro-diagnostics.json";
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private volatile String status = "";
+    private volatile int thermalStatus = -1;
 
     public MetroReport(Godot godot) { super(godot); }
     @Override public String getPluginName() { return NAME; }
     @UsedByGodot public String report_status() { return status; }
+    @UsedByGodot public int thermal_status() { return thermalStatus; }
+
+    @UsedByGodot public void refresh_thermal_status() {
+        Activity activity = getActivity();
+        if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+        io.execute(() -> {
+            try {
+                PowerManager power = activity.getSystemService(PowerManager.class);
+                thermalStatus = power == null ? -1 : power.getCurrentThermalStatus();
+            } catch (RuntimeException unavailable) {
+                thermalStatus = -1;
+            }
+        });
+    }
+
     private static File report(Activity activity) {
         return new File(activity.getFilesDir(), REPORT);
     }

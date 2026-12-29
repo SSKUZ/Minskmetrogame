@@ -13,10 +13,13 @@ var _scroll := 0.0
 var _tick := 0.0
 var _material: StandardMaterial3D
 var _car_children:=-1
+var _hidden_housing: Node3D
+var _finish_recipe: Dictionary
 
 func initialize(game: Node3D,train: Node3D) -> void:
     _game=game
     _train=train
+    _finish_recipe=JSON.parse_string(FileAccess.get_file_as_string("res://modules/trains/v106/visual_finish.json"))
     _view=SubViewport.new()
     _view.name="PassengerInformationTexture"
     _view.size=Vector2i(512,64)
@@ -97,7 +100,7 @@ func _install_car(car: Node3D) -> void:
     var poster := _poster_bounds(car,body)
     var sign_z := 1.0 if poster.get_center().z < body.get_center().z else -1.0
     var center_x := body.get_center().x
-    var recipe: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://modules/trains/v106/visual_finish.json"))
+    var recipe := _finish_recipe
     var faces: Array[Node3D]=[]
     var black := StandardMaterial3D.new()
     black.albedo_color=Color("#111815");black.roughness=0.75
@@ -159,27 +162,18 @@ func _process(delta: float) -> void:
     _install_cars()
     var viewer := get_viewport().get_camera_3d()
     if viewer==null or not _train.is_visible_in_tree(): return
-    var nearby:=false
-    var visible_display:=false
-    for car in _cars:
-        var entry: Dictionary=_cars[car]
-        var housing := entry.housing as Node3D
-        var mount := entry.mount as Node3D
-        var using_this := str(_game.get("camera_mode")) == "salon" and viewer != null and viewer.global_position.distance_squared_to(mount.global_position) < 0.16
-        if housing.visible==using_this: housing.visible=not using_this
-        var face: MeshInstance3D=entry.face
-        if viewer.global_position.distance_squared_to(face.global_position)>=10000.0: continue
-        nearby=true
-        if not visible_display:
-            for surface in entry.faces:
-                if Feeds.visible_surface(viewer,surface):
-                    visible_display=true
-                    break
-    if not nearby: return
-    _scroll+=delta*43.0
+    _update_camera_housing(viewer)
     _tick+=delta
-    if not visible_display or _tick<.05: return
+    if _tick<.05: return
+    var elapsed := _tick
     _tick=0.0
+    var eye := viewer.global_position
+    for entry in _cars.values():
+        var face: MeshInstance3D = entry.face
+        if eye.distance_squared_to(face.global_position)<10000.0:
+            _scroll+=elapsed*43.0
+            break
+    if not _ticker_visible(viewer): return
     var information: Dictionary=_game.call("passenger_information")
     var message := "Наст. ст. "+str(information.get("next_station_be",""))
     if message != _message:
@@ -194,11 +188,28 @@ func _process(delta: float) -> void:
 
 
 
+func _update_camera_housing(viewer: Camera3D) -> void:
+    var selected: Node3D
+    if str(_game.get("camera_mode"))=="salon":
+        for entry in _cars.values():
+            var mount: Node3D = entry.mount
+            if viewer.global_position.distance_squared_to(mount.global_position)<0.16:
+                selected=entry.housing
+                break
+    if selected==_hidden_housing: return
+    if is_instance_valid(_hidden_housing): _hidden_housing.show()
+    _hidden_housing=selected
+    if is_instance_valid(_hidden_housing): _hidden_housing.hide()
+
 func _ticker_visible(viewer: Camera3D) -> bool:
     if not is_instance_valid(viewer) or get_viewport().get_camera_3d()!=viewer: return false
     if not is_instance_valid(_train) or not _train.is_visible_in_tree(): return false
+    var eye := viewer.global_position
     for entry in _cars.values():
         for surface in entry.faces:
-            if (viewer.global_position.distance_squared_to(surface.global_position)<10000.0
+            var offset: Vector3 = eye-surface.global_position
+            # The QuadMesh material is one-sided, including when seen through
+            # a carriage window. A back-facing display cannot show this feed.
+            if (offset.length_squared()<10000.0 and offset.dot(surface.global_basis.z)>0.0
                     and Feeds.visible_surface(viewer,surface)): return true
     return false

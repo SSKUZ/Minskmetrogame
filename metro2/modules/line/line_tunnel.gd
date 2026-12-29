@@ -109,9 +109,10 @@ func _slots_for_windows(windows: Array[Vector2i]) -> Dictionary:
     return slots
 
 func sync_to_view() -> void:
-    if path==null or not is_instance_valid(_train) or not is_instance_valid(_camera): return
+    var viewer := _active_view()
+    if path==null or not is_instance_valid(_train) or not is_instance_valid(viewer): return
     var train_z:=_train.global_position.z
-    var camera_z:=_camera.global_position.z
+    var camera_z:=viewer.global_position.z
     var train_low:=train_z+_train_bounds.position.z
     var train_high:=train_z+_train_bounds.end.z
     var common: Array[Vector2i]=[_slot_window(camera_z,camera_z)]
@@ -172,8 +173,17 @@ func _sync_detail(detail_slots: Dictionary) -> void:
         _busy=true
         call_deferred("_pump")
 
+func _active_view() -> Camera3D:
+    var viewer := get_viewport().get_camera_3d()
+    return viewer if is_instance_valid(viewer) else _camera
+
 func _pump() -> void:
     while is_inside_tree():
+        if get_tree().paused:
+            await get_tree().process_frame
+            continue
+        var viewer := _active_view()
+        if not is_instance_valid(viewer) or not is_instance_valid(_train): break
         if is_instance_valid(line) and is_instance_valid(line.streamer) and line.streamer.has_priority_work():
             await get_tree().process_frame
             continue
@@ -185,7 +195,7 @@ func _pump() -> void:
             var middle: float=(float(description.low)+float(description.high))*0.5
             var train_distance: float=absf(middle-_train.global_position.z)
             if (_train.global_position.z-middle)*float(_direction)<0.0: train_distance*=1.25
-            var camera_distance: float=absf(middle-_camera.global_position.z)
+            var camera_distance: float=absf(middle-viewer.global_position.z)
             var distance: float=minf(train_distance,camera_distance)
             # Fill the camera's complete visible corridor before distant extras.
             if camera_distance>VISIBLE_DISTANCE+GUARD_DISTANCE: distance+=1536.0
@@ -196,7 +206,7 @@ func _pump() -> void:
             var retry_delay := 500 if _store.error_message.begins_with("Недостаточно") else 15000
             _retry_at[next]=Time.get_ticks_msec()+retry_delay
             continue
-        if not _wanted.has(next):
+        if not is_inside_tree() or not _wanted.has(next):
             _store.release_chunk(section)
             section.queue_free()
             continue
