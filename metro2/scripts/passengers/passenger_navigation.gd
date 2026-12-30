@@ -15,7 +15,9 @@ var _static_routes: Dictionary={}
 var _searches: Dictionary={}
 const SEGMENT_CACHE_SIZE := 768
 const ROUTE_CACHE_SIZE := 96
-const LIVE_SEARCHES := 16
+const LIVE_SEARCHES := 24
+const ROUTE_SLICE_USEC := 700
+const SCAN_BATCH := 4
 
 func invalidate_obstacles() -> void:
     _indexed_count=-1
@@ -192,8 +194,7 @@ func clear_segment(a: Vector3,b: Vector3,people: Array=[],use_static: bool=true)
         _index_obstacles()
         var key:=Vector4(start.x,start.y,finish.x,finish.y)
         if not _static_segments.has(key):
-            if _static_segments.size()>=SEGMENT_CACHE_SIZE: _static_segments.clear()
-            _static_segments[key]=_clear_static(start,finish)
+            _remember_segment(key,_clear_static(start,finish))
         if not bool(_static_segments[key]): return false
     for person in people:
         var center:=Vector2(person.position.x,person.position.z)
@@ -207,19 +208,30 @@ func _clear_static(start: Vector2,finish: Vector2) -> bool:
     var query:=Rect2(start,Vector2.ZERO).expand(finish)
     for i in _obstacles_near(query):
         var box: Rect2=obstacles[i].grow(WALK_CLEARANCE_M)
-        if not query.intersects(box,true): continue
-        if box.has_point(start) or box.has_point(finish): return false
-        var top_right:=Vector2(box.end.x,box.position.y)
-        var bottom_left:=Vector2(box.position.x,box.end.y)
-        if Geometry2D.segment_intersects_segment(start,finish,box.position,top_right)!=null or Geometry2D.segment_intersects_segment(start,finish,top_right,box.end)!=null or Geometry2D.segment_intersects_segment(start,finish,box.end,bottom_left)!=null or Geometry2D.segment_intersects_segment(start,finish,bottom_left,box.position)!=null:
-            return false
+        if _segment_hits_box(start,finish,query,box): return false
     return true
+
+func _remember_segment(key: Vector4,clear: bool) -> void:
+    if _static_segments.size()>=SEGMENT_CACHE_SIZE: _static_segments.clear()
+    _static_segments[key]=clear
+
+func _segment_hits_box(start: Vector2,finish: Vector2,query: Rect2,box: Rect2) -> bool:
+    if not query.intersects(box,true): return false
+    if box.has_point(start) or box.has_point(finish): return true
+    var top_right:=Vector2(box.end.x,box.position.y)
+    var bottom_left:=Vector2(box.position.x,box.end.y)
+    return (Geometry2D.segment_intersects_segment(start,finish,box.position,top_right)!=null
+        or Geometry2D.segment_intersects_segment(start,finish,top_right,box.end)!=null
+        or Geometry2D.segment_intersects_segment(start,finish,box.end,bottom_left)!=null
+        or Geometry2D.segment_intersects_segment(start,finish,bottom_left,box.position)!=null)
 
 func route(a: Vector3,b: Vector3,people: Array=[],region: Rect2=Rect2(),use_static: bool=true,deadline: int=0) -> Array[Vector3]:
     route_deferred=false
     route_resolution="outside_region"
     var bounds:=platform if region.size==Vector2.ZERO else region
     if not bounds.has_point(Vector2(b.x,b.z)): return []
+    if _over_deadline(deadline): return _defer_route()
+    var slice: int=mini(deadline,Time.get_ticks_usec()+ROUTE_SLICE_USEC) if deadline>0 else 0
     if use_static: _index_obstacles()
     var cacheable: bool=use_static and people.is_empty()
     var key: Array=[a,b,bounds,revision]
@@ -227,21 +239,20 @@ func route(a: Vector3,b: Vector3,people: Array=[],region: Rect2=Rect2(),use_stat
     if cacheable and _static_routes.has(key):
         route_resolution="reused"
         return _static_routes[key].duplicate()
-    if clear_segment(a,b,people,use_static):
-        route_resolution="direct"
-        if cacheable: _remember_route(key,[b])
-        return [b]
-    # Dynamic work is resumed only for identical contact positions and radii.
-    # Completed results are shared only when they depend on static geometry.
     var job: Dictionary=_searches.get(job_key,{})
     if job.is_empty():
-        if _over_deadline(deadline): return _defer_route()
-        job=_start_search(a,b,use_static)
-    if not _solve_search(job,bounds,people,use_static,deadline):
-        if _searches.size()>=LIVE_SEARCHES and not _searches.has(job_key):
-            _searches.erase(_searches.keys()[0])
-        _searches[job_key]=job
-        return _defer_route()
+        job={"direct":true}
+    if bool(job.direct):
+        var direct: int=_route_segment(job,a,b,people,use_static,slice)
+        if direct<0: return _store_deferred(job_key,job)
+        if direct>0:
+            _searches.erase(job_key)
+            route_resolution="direct"
+            if cacheable: _remember_route(key,[b])
+            return [b]
+        job=_start_search(a,b)
+    if not _solve_search(job,bounds,people,use_static,slice):
+        return _store_deferred(job_key,job)
     _searches.erase(job_key)
     var result: Array[Vector3]=[]
     var index: int=1 if not job.costs.is_empty() and is_finite(job.costs[1]) else 0
@@ -251,6 +262,58 @@ func route(a: Vector3,b: Vector3,people: Array=[],region: Rect2=Rect2(),use_stat
     route_resolution="unreachable" if result.is_empty() else "solved"
     if cacheable: _remember_route(key,result)
     return result
+
+func _store_deferred(key: Array,job: Dictionary) -> Array[Vector3]:
+    if _searches.size()>=LIVE_SEARCHES and not _searches.has(key):
+        _searches.erase(_searches.keys()[0])
+    _searches[key]=job
+    return _defer_route()
+
+func _route_segment(job: Dictionary,a: Vector3,b: Vector3,people: Array,use_static: bool,deadline: int) -> int:
+    if _over_deadline(deadline): return -1
+    var start:=Vector2(a.x,a.z)
+    var finish:=Vector2(b.x,b.z)
+    var query:=Rect2(start,Vector2.ZERO).expand(finish)
+    var key:=Vector4(start.x,start.y,finish.x,finish.y)
+    var segment: Dictionary=job.get("segment",{})
+    if segment.is_empty():
+        segment={"static_index":0,"person_index":0}
+        if use_static:
+            if _static_segments.has(key): segment["static_clear"]=_static_segments[key]
+            else: segment["obstacles"]=_obstacles_near(query)
+        job["segment"]=segment
+    if use_static and not segment.has("static_clear"):
+        if _static_segments.has(key): segment["static_clear"]=_static_segments[key]
+        var candidates: Array=segment.get("obstacles",[])
+        if segment.has("static_clear"): candidates=[]
+        while int(segment.static_index)<candidates.size():
+            var j: int=segment.static_index
+            if j%SCAN_BATCH==0 and _over_deadline(deadline): return -1
+            segment.static_index=j+1
+            var box: Rect2=obstacles[candidates[j]].grow(WALK_CLEARANCE_M)
+            if _segment_hits_box(start,finish,query,box):
+                _remember_segment(key,false)
+                job.erase("segment")
+                return 0
+        if not segment.has("static_clear"):
+            segment["static_clear"]=true
+            _remember_segment(key,true)
+    if use_static and not bool(segment.static_clear):
+        job.erase("segment")
+        return 0
+    while int(segment.person_index)<people.size():
+        var j: int=segment.person_index
+        if j%SCAN_BATCH==0 and _over_deadline(deadline): return -1
+        segment.person_index=j+1
+        var person: Dictionary=people[j]
+        var centre:=Vector2(person.position.x,person.position.z)
+        var clearance: float=person.clearance
+        if start.distance_to(centre)<clearance and (finish-start).dot(start-centre)>=0.0: continue
+        if distance_to_segment(centre,start,finish)<clearance:
+            job.erase("segment")
+            return 0
+    job.erase("segment")
+    return 1
 
 func _over_deadline(deadline: int) -> bool:
     return deadline>0 and Time.get_ticks_usec()>=deadline
@@ -264,27 +327,28 @@ func _remember_route(key: Array,points: Array[Vector3]) -> void:
     if _static_routes.size()>=ROUTE_CACHE_SIZE: _static_routes.erase(_static_routes.keys()[0])
     _static_routes[key]=points.duplicate()
 
-func _start_search(a: Vector3,b: Vector3,use_static: bool) -> Dictionary:
+func _start_search(a: Vector3,b: Vector3) -> Dictionary:
     var start:=Vector2(a.x,a.z)
     var finish:=Vector2(b.x,b.z)
     var corridor:=Rect2(start,Vector2.ZERO).expand(finish).grow(1.6)
     var nodes: Array[Vector3]=[a,b]
     return {"a":a,"b":b,"start":start,"finish":finish,"axis":(finish-start).normalized(),"corridor":corridor,
-        "obstacles":_obstacles_near(corridor) if use_static else [],"scan":0,"corners":{},"sections":{},
-        "nodes":nodes,"costs":[],"previous":[],"visited":[],
-        "best":-1,"edge":2}
+        "direct":false,"scan":0,"sections":{},"nearest_corners":[],"nodes":nodes,
+        "costs":[],"previous":[],"visited":[],"best":-1,"edge":2,"tried_goal":false}
 
 func _solve_search(job: Dictionary,bounds: Rect2,people: Array,use_static: bool,deadline: int) -> bool:
     if job.costs.is_empty():
+        if _over_deadline(deadline): return false
+        if not job.has("obstacles"): job.obstacles=_obstacles_near(job.corridor) if use_static else []
         while int(job.scan)<job.obstacles.size():
-            if int(job.scan)%8==0 and _over_deadline(deadline): return false
+            if int(job.scan)%SCAN_BATCH==0 and _over_deadline(deadline): return false
             var shape: Rect2=obstacles[job.obstacles[job.scan]]
             job.scan+=1
             if not shape.intersects(job.corridor): continue
             var box:=shape.grow(.38)
             for point in [box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]:
-                if not bounds.has_point(point) or job.corners.has(point) or _point_blocked(point): continue
-                job.corners[point]=true
+                if not bounds.has_point(point) or _point_blocked(point): continue
+                _rank_candidate(job.nearest_corners,point,point.distance_squared_to(job.start),8)
                 var from_start: Vector2=point-job.start
                 var section:=floori(from_start.dot(job.axis)/3.0)
                 var key:=Vector2i(section,1 if (job.axis as Vector2).cross(from_start)>=0.0 else -1)
@@ -307,19 +371,28 @@ func _solve_search(job: Dictionary,bounds: Rect2,people: Array,use_static: bool,
             job.best=best
             job.visited[best]=true
             job.edge=2
-            if best!=0 and clear_segment(job.nodes[best],job.b,people,use_static):
-                job.costs[1]=job.costs[best]+job.nodes[best].distance_to(job.b)
-                job.previous[1]=best
+            job.tried_goal=best==0
+        var current: int=job.best
+        if not bool(job.tried_goal):
+            var direct: int=_route_segment(job,job.nodes[current],job.b,people,use_static,deadline)
+            if direct<0: return false
+            job.tried_goal=true
+            if direct>0:
+                job.costs[1]=job.costs[current]+job.nodes[current].distance_to(job.b)
+                job.previous[1]=current
                 return true
         while int(job.edge)<count:
             var i: int=job.edge
-            if i%4==0 and _over_deadline(deadline): return false
+            if i%SCAN_BATCH==0 and _over_deadline(deadline): return false
+            if not job.visited[i]:
+                var cost: float=job.costs[current]+job.nodes[current].distance_to(job.nodes[i])
+                if cost<job.costs[i]:
+                    var edge: int=_route_segment(job,job.nodes[current],job.nodes[i],people,use_static,deadline)
+                    if edge<0: return false
+                    if edge>0:
+                        job.costs[i]=cost
+                        job.previous[i]=current
             job.edge+=1
-            if job.visited[i]: continue
-            var cost: float=job.costs[job.best]+job.nodes[job.best].distance_to(job.nodes[i])
-            if cost>=job.costs[i] or not clear_segment(job.nodes[job.best],job.nodes[i],people,use_static): continue
-            job.costs[i]=cost
-            job.previous[i]=job.best
         job.best=-1
     return false
 
@@ -330,16 +403,18 @@ func _finish_graph(job: Dictionary,bounds: Rect2,people: Array,use_static: bool)
     for candidate in ranked.slice(0,40):
         var point: Vector2=candidate.point
         job.nodes.append(Vector3(point.x,a.y,point.y))
-    var closest: Array=job.corners.keys()
     var start: Vector2=job.start
     var finish: Vector2=job.finish
-    closest.sort_custom(func(left,right):return start.distance_squared_to(left)<start.distance_squared_to(right))
-    for point in closest.slice(0,8):
+    for candidate in job.nearest_corners:
+        var point: Vector2=candidate.point
         var corner:=Vector3(point.x,a.y,point.y)
         if not job.nodes.has(corner): job.nodes.append(corner)
-    var nearby: Array=people.filter(func(person):return distance_to_segment(Vector2(person.position.x,person.position.z),start,finish)<float(person.clearance)+.25)
-    nearby.sort_custom(func(left,right):return a.distance_squared_to(left.position)<a.distance_squared_to(right.position))
-    for person in nearby.slice(0,3):
+    var nearby: Array=[]
+    for person in people:
+        if distance_to_segment(Vector2(person.position.x,person.position.z),start,finish)>=float(person.clearance)+.25: continue
+        _rank_candidate(nearby,person,a.distance_squared_to(person.position),3)
+    for candidate in nearby:
+        var person: Dictionary=candidate.point
         var center: Vector3=person.position
         var radius: float=float(person.clearance)/cos(PI/8.0)+.035
         for i in range(8):
@@ -358,3 +433,13 @@ func _finish_graph(job: Dictionary,bounds: Rect2,people: Array,use_static: bool)
     job.costs=costs
     job.previous=previous
     job.visited=visited
+
+
+func _rank_candidate(best: Array,point: Variant,score: float,limit: int) -> void:
+    if best.size()>=limit and score>=float(best.back().score): return
+    var i:=0
+    while i<best.size() and score>=float(best[i].score):
+        if best[i].point==point: return
+        i+=1
+    best.insert(i,{"point":point,"score":score})
+    if best.size()>limit: best.pop_back()

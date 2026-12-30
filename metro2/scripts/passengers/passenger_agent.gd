@@ -21,6 +21,8 @@ var navigation: RefCounted
 var aisle:=Rect2()
 var detour: Array[Vector3]=[]
 var blocked_for:=0.0
+var motion_obstruction: Dictionary={}
+var _next_motion_probe:=0.0
 var replan_delay:=0.0
 var passenger_manager: Node3D
 var skeleton: Skeleton3D
@@ -111,6 +113,7 @@ func follow(points: Array[Vector3], next_state: String) -> void:
     if path.is_empty(): current_speed=0.0
     detour.clear()
     blocked_for=0.0
+    _next_motion_probe=0.0
     path = points
     state = next_state
     animation.play("Walk")
@@ -121,6 +124,9 @@ func motion_clear(_point: Vector3) -> bool:
 func step(dt: float,agents: Array,nearby: Array = []) -> bool:
     replan_delay=maxf(0,replan_delay-dt)
     if path.is_empty():return true
+    if clock<_next_motion_probe:
+        blocked_for+=dt
+        return false
     var goal: Vector3=detour[0] if not detour.is_empty() else path[0]
     var offset:=goal-position
     var desired_heading: float=atan2(offset.x,offset.z)
@@ -155,11 +161,23 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
         physical_blocked=not motion_clear(frame.to_global(desired))
     if is_instance_valid(blocker) or static_blocked or physical_blocked:
         blocked_for+=dt
+        if is_instance_valid(blocker):
+            motion_obstruction={"kind":"npc","npc":blocker.id,"state":blocker.state}
+        elif static_blocked:
+            motion_obstruction={"kind":"navigation_segment","target":str(desired)}
+        elif motion_obstruction.get("kind")!="capsule":
+            motion_obstruction={"kind":"capsule"}
+        var crossing: bool=state in ["alighting","boarding","returning"]
+        if crossing and blocked_for>=.45:
+            _next_motion_probe=clock+.12+float(id%4)*.02
         current_speed=move_toward(current_speed,0.0,dt*2.6)
         animation.play("Walk" if current_speed>.08 else "Idle")
         var may_detour: bool=space=="platform" and navigation.platform.has_point(Vector2(path[0].x,path[0].z))
         if space=="train":
             may_detour=aisle.has_point(Vector2(position.x,position.z)) and aisle.has_point(Vector2(path[0].x,path[0].z))
+        # Door recovery replans the sill as a whole; the general walker still
+        # handles aisle detours before a crossing reaches the aperture.
+        if crossing and space=="platform": may_detour=false
         if may_detour and blocked_for>0.30 and replan_delay<=0:
             # A stable ID priority lets one head-on walker pass a waiting peer.
             var yield_time:=1.1 if is_instance_valid(blocker) and not blocker.path.is_empty() and blocker.id<id else 0.30
@@ -174,12 +192,13 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
                 var region: Rect2=navigation.platform if space=="platform" else aisle
                 var deadline: int=passenger_manager.route_deadline() if is_instance_valid(passenger_manager) else 0
                 var replacement: Array[Vector3]=navigation.route(position,waypoint,people,region,space=="platform",deadline)
-                if physical_blocked and (replacement.is_empty() or (replacement.size()==1 and replacement[0]==waypoint)):
+                if physical_blocked and not navigation.route_deferred and (replacement.is_empty() or (replacement.size()==1 and replacement[0]==waypoint)):
                     replacement.clear()
                     for side in [-1.0,1.0]:
                         var around: Vector3=position+Vector3.UP.cross(offset.normalized())*(.55*side)
                         if not region.has_point(Vector2(around.x,around.z)): continue
                         if not navigation.clear_segment(position,around,people,space=="platform"): continue
+                        if deadline>0 and Time.get_ticks_usec()>=deadline: break
                         if motion_clear(frame.to_global(around)):
                             replacement.append(around)
                             break
@@ -187,6 +206,7 @@ func step(dt: float,agents: Array,nearby: Array = []) -> bool:
                 replan_delay=0.7+float(id%3)*0.12
         return false
     blocked_for=0.0
+    if not motion_obstruction.is_empty(): motion_obstruction.clear()
     animation.play("Walk")
     if animation.player!=null: animation.player.speed_scale=clampf(current_speed*1.0667/1.26,.08,1.08)
     position=desired

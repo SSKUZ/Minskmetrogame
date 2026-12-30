@@ -154,7 +154,7 @@ def hooks():
     change(A+'pause_menu.gd','    _button(column,"Настройки",_settings)',
            '    _button(column,"Настройки",_settings)\n    _button(column,"Диагностический отчёт",MetroTrace.open_report)')
     at_start(A+'route_world.gd','_station_loaded','MetroTrace.watch_module(str(stations[index].module_id), station)')
-    change(L+'line_passengers.gd','        push_warning("V106: "+str(_closure_fault))','        MetroTrace.event("door_clearance_fault",_closure_fault,true)\n        push_warning("V106: "+str(_closure_fault))')
+    change(L+'line_passengers.gd','    push_warning("V106: "+str(_closure_fault))','    MetroTrace.event("door_clearance_fault",_closure_fault,true)\n    push_warning("V106: "+str(_closure_fault))')
     at_start(A+'route_world.gd','_station_unloading','MetroTrace.event("station_unloading",{"id":stations[index].module_id})')
     at_start(L+'station_streamer.gd','_load_failed','MetroTrace.event("station_failed",{"index":index,"reason":message},true)')
     at_start('integration/unified_module_loader.gd','_set_state','MetroTrace.event("module_state",{"id":id,"state":state})')
@@ -234,6 +234,8 @@ def hooks():
             if key=='door.select_platform':
                 suffix = 'if metro_result==0: MetroTrace.count("door.no_eligible_portal")'
             wrap(path,name,key,extra=suffix)
+    wrap(P+'passenger_boarding.gd','_recover_crossing','npc.crossing_recovery',
+         extra='if metro_result: MetroTrace.alert("door_clearance_recovery",exchange_stats.get("last_recovery",{}),750)')
     wrap(P+'passenger_navigation.gd','route','navigation.route',units='obstacles.size()',
          extra='MetroTrace.count("navigation."+route_resolution)\nif not route_deferred: MetroTrace.count("navigation.no_path" if metro_result.is_empty() else "navigation.paths_found")\nif metro_elapsed>1900: MetroTrace.alert("navigation_call_over_budget",{"us":metro_elapsed,"obstacle_table":obstacles.size(),"neighbors":people.size()},4000)')
     wrap(P+'passenger_boarding.gd','update','npc.board_dispatch',units='_path_attempts',
@@ -279,7 +281,10 @@ def provenance():
                  'diagnostics_revision':identity['diagnostics_revision'],
                  'baseline_game':identity['base_commit'],
                  'previous_diagnostics':identity['previous_commit'],
-                 'integration_chain':['452037f','9c812ef','e770274','e153927',identity['base_commit']]},
+                 'previous_optimized_diagnostics':identity['previous_optimized_commit'],
+                 'integration_chain':['452037f','9c812ef','e770274','e153927',identity['base_commit'],
+                                      identity['previous_optimized_commit'],identity['rendering_commit'],
+                                      identity['walking_commit'],os.environ['GITHUB_SHA']]},
         'registry':bindings, 'stations':stations,
         'tunnels':{'index_sha256':sha(tunnel_path.read_bytes()),
                    'archive_contract':tunnel_index['native_archive_contract'],

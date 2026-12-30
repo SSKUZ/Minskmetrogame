@@ -158,10 +158,10 @@ func _physics_process(delta: float) -> void:
                 _block("Не завершено объявление информатора. Доступен повтор отправления.")
                 return
             service.line.passengers.close_boarding_window()
+            # The passenger controller owns the clearance deadline and records
+            # the obstruction. A second wall-clock timer must not interrupt
+            # an in-progress recovery after a long rendering frame.
             if service.line.passengers.has_method("departure_exchange_pending") and service.line.passengers.departure_exchange_pending():
-                if _now()>_departure_at+float(service.rules.dispatch.operation_timeout_seconds):
-                    var reason: String=service.line.passengers.exchange_block_reason()
-                    _block("Дверной проём или пассажирообмен заблокирован ("+reason+"). Доступен штатный повтор отправления.")
                 return
             if not _doorway_clear():
                 if _now()>_departure_at+float(service.rules.dispatch.boarding_grace_seconds): service.timetable.report_delay("doorway","Отправление задерживается: освободите дверной проём")

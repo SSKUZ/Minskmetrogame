@@ -21,6 +21,7 @@ var _last_placement_slice:=0
 var _placement_station_cursor:=0
 var _floor_ray:=PhysicsRayQueryParameters3D.new()
 var _floor_result:=""
+var _floor_height:=NAN
 var _floor_hit: Dictionary={}
 var _capture_capsule_contact:=false
 var _capsule_hit: Dictionary={}
@@ -122,7 +123,9 @@ func _try_placement(station: Node3D,entry: Dictionary,request: Dictionary,max_pr
             if int(request.retry)==0 and reason in ["occupied","capsule_blocked","floor_missing"] and request.temporary.size()<16:
                 request.temporary.append(point)
             continue
-        person.position=point
+        var foot:=to_global(point)
+        foot.y=float(entry.placement_floor[point].height)
+        person.position=to_local(foot)
         _attach_body(person)
         person.remove_meta("platform_placement_pending")
         person.show()
@@ -138,14 +141,19 @@ func _placement_reason(station: Node3D,entry: Dictionary,person: Node3D,point: V
     if not area.has_point(Vector2(point.x,point.z)): return "outside_area"
     var world:=to_global(point)
     var floor: Dictionary=entry.placement_floor
+    if not is_instance_valid(station) or not station.has_meta("station_physics_live"): return "physics_not_registered"
     var proof: Dictionary=floor.get(point,{})
     var now:=Time.get_ticks_msec()
-    if proof.is_empty() or now>=int(proof.retry):
+    var region: Dictionary=station.get_meta("metro_walk_lite_region",{})
+    var revision: int=region.get("revision",0)
+    if proof.is_empty() or now>=int(proof.retry) or (not str(proof.reason).is_empty() and int(proof.revision)!=revision):
         var reason: String="" if _platform_support(world,station) else _floor_result
-        proof={"reason":reason,"retry":now+800 if reason=="floor_missing" else 9223372036854775807}
+        proof={"reason":reason,"retry":now+800 if reason=="floor_missing" else 9223372036854775807,
+            "revision":revision,"height":_floor_height}
         floor[point]=proof
         if not reason.is_empty(): _record_placement_contact(entry,person,point,reason,_floor_hit)
     if not str(proof.reason).is_empty(): return proof.reason
+    world.y=float(proof.height)
     for other in people_near(world,1.0,1.4):
         if other==person: continue
         var gap: float=float(person.radius)+float(other.radius)+.08
@@ -187,6 +195,7 @@ func _retry_platform_placements() -> void:
         var entry: Dictionary=_platforms[index]
         if not platform_ready(index) or entry.get("placement_requests",[]).is_empty(): continue
         var station: Node3D=_line.station_instance(index)
+        if not is_instance_valid(station) or not station.has_meta("station_physics_live"): continue
         var requests: Array=entry.placement_requests
         for i in mini(4,requests.size()):
             var request: Dictionary=requests.pop_front()
@@ -220,18 +229,33 @@ func body_clear(person: Node3D,point: Vector3) -> bool:
     var hits: Array=space.intersect_shape(query,1)
     if hits.is_empty(): return true
     if not _ignorable_contact(person,point,hits[0]):
-        if _capture_capsule_contact: _capsule_hit=hits[0]
+        _record_capsule_hit(person,hits[0])
         return false
     note_work("capsule_expanded_queries")
     var expanded: Array=space.intersect_shape(query,32)
     if expanded.size()>=32:
-        if _capture_capsule_contact: _capsule_hit=expanded[0]
+        _record_capsule_hit(person,expanded[0])
         return false
     for hit in expanded:
         if not _ignorable_contact(person,point,hit):
-            if _capture_capsule_contact: _capsule_hit=hit
+            _record_capsule_hit(person,hit)
             return false
     return true
+
+func _record_capsule_hit(person: Node3D,hit: Dictionary) -> void:
+    if _capture_capsule_contact: _capsule_hit=hit
+    if person.state not in ["alighting","boarding","returning","exitQueued"] and not bool(person.get_meta("clearing_door",false)): return
+    var collider:=hit.collider as CollisionObject3D
+    if not is_instance_valid(collider): return
+    var shape_index: int=hit.shape
+    if int(person.motion_obstruction.get("collider_id",-1))==collider.get_instance_id() and int(person.motion_obstruction.get("shape_index",-1))==shape_index: return
+    var owner_id:=collider.shape_find_owner(shape_index)
+    var shape_node:=collider.shape_owner_get_owner(owner_id) as CollisionShape3D
+    person.motion_obstruction={"kind":"capsule","collider":str(collider.get_path()),
+        "collider_id":collider.get_instance_id(),"shape_index":shape_index}
+    if is_instance_valid(shape_node):
+        person.motion_obstruction["shape"]=str(shape_node.get_path())
+        person.motion_obstruction["source"]=str(shape_node.get_meta("metro_walk_source","native"))
 
 func _ignorable_contact(person: Node3D,point: Vector3,hit: Dictionary) -> bool:
     var collider: CollisionObject3D=hit.collider as CollisionObject3D
@@ -251,6 +275,12 @@ func flow_position_clear(person: Node3D,world: Vector3) -> bool:
 func flow_platform_floor(world: Vector3) -> bool:
     return _platform_support(world)
 
+func flow_platform_landing(world: Vector3,index: int=-1) -> Vector3:
+    if index<0: index=_active_station
+    var station: Node3D=_line.station_instance(index) if index>=0 else null
+    if not _platform_support(world,station): return Vector3.INF
+    return Vector3(world.x,_floor_height,world.z)
+
 func _platform_support(world: Vector3,station: Node3D=null) -> bool:
     _floor_ray.from=world+Vector3.UP*.3
     _floor_ray.to=world-Vector3.UP*.25
@@ -262,6 +292,7 @@ func _platform_support(world: Vector3,station: Node3D=null) -> bool:
     elif absf(floor.position.y-world.y)>.12: _floor_result="floor_height"
     elif station!=null and not (floor.collider is Node and station.is_ancestor_of(floor.collider)): _floor_result="floor_wrong_collider_owner"
     else: _floor_result=""
+    _floor_height=float(floor.position.y) if _floor_result.is_empty() else NAN
     return _floor_result.is_empty()
 
 func _attach_body(person: Node3D) -> void:
@@ -323,7 +354,13 @@ func bump(person: Node3D,player: Node3D) -> void:
         if other!=person: people.append({"position":frame.to_local(other.global_position),"clearance":float(person.radius)+float(other.radius)+.06})
     for direction in [away,Vector3.UP.cross(away),-Vector3.UP.cross(away)]:
         var goal: Vector3=person.position+direction*.38
-        if not body_clear(person,frame.to_global(goal)): continue
+        var world: Vector3=frame.to_global(goal)
+        if person.space=="platform":
+            var index: int=int(person.get_meta("origin_station",-1))
+            if index<0 or not _platform_support(world,_line.station_instance(index)): continue
+            world.y=_floor_height
+            goal=frame.to_local(world)
+        if not body_clear(person,world): continue
         if not person.navigation.clear_segment(person.position,goal,people,person.space=="platform"): continue
         if person.space=="platform" and not person.navigation.platform.has_point(Vector2(goal.x,goal.z)): continue
         if person.space=="train" and person.aisle.has_area() and not person.aisle.has_point(Vector2(goal.x,goal.z)): continue
@@ -360,12 +397,10 @@ func terminal_clear() -> bool:
     if agents.any(func(person):return person.space=="train"): return false
     return not _has_alighters() and doors_clear()
 
-func clear_alighting_way(person: Node3D) -> void:
-    if person.space!="train" or person.state!="alighting" or person.path.is_empty(): return
-    var frame:=person.get_parent() as Node3D
-    var goal: Vector3=frame.to_global(person.detour[0] if not person.detour.is_empty() else person.path[0])
+func clear_alighting_way(person: Node3D,landing: Vector3) -> void:
+    if person.space!="train": return
     var start: Vector3=person.global_position
-    var finish: Vector3=start.move_toward(goal,1.0)
+    var finish: Vector3=start.move_toward(landing,1.65)
     # A waiting platform body cannot replan an alighter's train-local aisle
     # path. Reuse the existing checked sidestep for the actual nearby blocker.
     for other in people_in_box(start,finish,1.0,1.4):
@@ -373,8 +408,16 @@ func clear_alighting_way(person: Node3D) -> void:
         if other.state not in ["waiting","waitingNextTrain","queued","queueing"]: continue
         if absf(other.global_position.y-start.y)>1.4: continue
         var distance: float=navigation.distance_to_segment(Vector2(other.global_position.x,other.global_position.z),Vector2(start.x,start.z),Vector2(finish.x,finish.z))
-        if distance<float(person.radius)+float(other.radius)+.06:
+        if distance<float(person.radius)+float(other.radius)+.06 and work_available():
+            var door: Dictionary=layout.door(other.door_id)
+            if not door.is_empty() and door.active==other: continue
+            if other.state in ["queued","queueing"]:
+                boarding.remove_from_door(other,door)
+                other.car=null
+                other.state="waitingNextTrain"
+                other.set_meta("queue_retry_at",Time.get_ticks_msec()+1450)
             bump(other,person)
+            return
 
 func _separating_from_officer(person: Node3D,point: Vector3,collider: CollisionObject3D) -> bool:
     if person.space!="platform" or collider==null: return false

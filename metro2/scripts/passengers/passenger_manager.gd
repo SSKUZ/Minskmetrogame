@@ -15,11 +15,14 @@ var speed := 0.0
 var acceleration := 0.0
 var exchange_enabled := false
 var _walking_cursor:=0
+var _critical_cursor:=0
 var _walking_replan_frame:=-1
 const CELL_METRES := 1.5
 const OPTIONAL_WORK_USEC := 1900
+const TOTAL_WALK_WORK_USEC := 3200
 var _work_frame:=-1
 var _work_us:=0
+var _work_started:=-1
 var _work_stats: Dictionary={}
 var _cells: Dictionary={}
 var _indexed: Dictionary={}
@@ -34,26 +37,36 @@ func take_work_stats() -> Dictionary:
     _work_stats={}
     return snapshot
 
-func work_available() -> bool:
+func _sync_work_frame() -> void:
     var frame:=Engine.get_physics_frames()
-    if frame!=_work_frame:
-        _work_frame=frame
-        _work_us=0
-    return _work_us<OPTIONAL_WORK_USEC
+    if frame==_work_frame: return
+    _work_frame=frame
+    _work_us=0
+    _work_started=-1
+
+func _work_used(now: int) -> int:
+    return _work_us+(now-_work_started if _work_started>=0 else 0)
+
+func work_available() -> bool:
+    _sync_work_frame()
+    return _work_used(Time.get_ticks_usec())<OPTIONAL_WORK_USEC
 
 func begin_work() -> int:
-    work_available()
-    return Time.get_ticks_usec()
+    _sync_work_frame()
+    _work_started=Time.get_ticks_usec()
+    return _work_started
 
 func end_work(start: int) -> void:
     var previous:=_work_us
     _work_us+=Time.get_ticks_usec()-start
+    _work_started=-1
     if previous<OPTIONAL_WORK_USEC and _work_us>=OPTIONAL_WORK_USEC:
         note_work("budget_frames")
 
 func route_deadline() -> int:
-    work_available()
-    return Time.get_ticks_usec()+maxi(0,OPTIONAL_WORK_USEC-_work_us)
+    _sync_work_frame()
+    var now:=Time.get_ticks_usec()
+    return now+maxi(0,OPTIONAL_WORK_USEC-_work_used(now))
 
 func take_walking_replan() -> bool:
     var frame: int=Engine.get_physics_frames()
@@ -137,6 +150,9 @@ func request_alight() -> void:
 func complete() -> bool:
     return boarding.complete(agents)
 
+func riding_people() -> Array:
+    return _train_indexed.values()
+
 func simulation_agents() -> Array:
     return agents
 
@@ -146,11 +162,12 @@ func _physics_process(delta: float) -> void:
     var active: Array=simulation_agents()
     prepare_spatial_index(active)
     boarding.update(active,exchange_enabled)
-    after_door_work()
     var count: int=active.size()
-    var _first_deferred: int=-1
+    var critical: Array[Node3D]=[]
+    var walking: Array[Node3D]=[]
     for offset in count:
         var a: Node3D=active[(_walking_cursor+offset)%count]
+        if not is_instance_valid(a) or a.is_queued_for_deletion(): continue
         a.idle(dt,speed,acceleration)
         if a.state=="standingUp" and a.animation.finished():
             a.visual.position=Vector3.ZERO
@@ -168,34 +185,55 @@ func _physics_process(delta: float) -> void:
         if a.path.is_empty():
             a.step_credit=0.0
             continue
-        # Closed doors pause only doorway crossing, waiting people may still stroll.
-        if a.state in ["boarding","alighting","returning"] and (not exchange_enabled or not boarding.can_step(a)): continue
-        var critical: bool=a.state in ["boarding","alighting","returning"] or bool(a.get_meta("clearing_door",false))
-        if not critical and not work_available():
+        if a.state in ["boarding","alighting","returning"]:
+            if exchange_enabled and boarding.can_step(a): critical.append(a)
+        elif bool(a.get_meta("clearing_door",false)):
+            critical.append(a)
+        else:
+            walking.append(a)
+    var served:=0
+    var crossing_count:=critical.size()
+    for i in crossing_count:
+        var a: Node3D=critical[(_critical_cursor+i)%crossing_count]
+        if i>0 and _work_us>=TOTAL_WALK_WORK_USEC:
+            a.step_credit=minf(.1,a.step_credit+dt)
+            note_work("crossing_steps_deferred")
+            continue
+        _step_walker(a,dt,active)
+        served+=1
+    if crossing_count>0: _critical_cursor=(_critical_cursor+maxi(1,served))%crossing_count
+    var deferred: Node3D
+    for a in walking:
+        if not work_available():
             a.step_credit=minf(.1,a.step_credit+dt)
             note_work("steps_deferred")
-            if _first_deferred<0: _first_deferred=(_walking_cursor+offset)%count
+            if deferred==null: deferred=a
             continue
-        var elapsed: float=minf(.1,dt+a.step_credit)
-        a.step_credit=0.0
-        var started:=begin_work()
-        var completed: bool=a.step(elapsed,active,people_near(a.global_position,1.8))
-        end_work(started)
-        index_person(a)
-        if not completed: continue
-        match a.state:
-            "queueing":a.state="queued";a.animation.play("Idle")
-            "settling":
-                if a.slot.get("seated",false):
-                    a.state="aligningSeat";a.animation.play("Idle")
-                else:a.state="riding";a.animation.play("Idle")
-            "clearingCarDoor":
-                a.remove_meta("clearing_door")
-                a.state="riding";a.animation.play("Idle")
-            "leaving":
-                a.remove_meta("clearing_door")
-                a.state="waitingNextTrain";a.animation.play("Idle")
-    if count>0: _walking_cursor=_first_deferred if _first_deferred>=0 else (_walking_cursor+1)%count
+        _step_walker(a,dt,active)
+    if count>0:
+        _walking_cursor=active.find(deferred) if deferred!=null else (_walking_cursor+1)%count
+    after_door_work()
+
+func _step_walker(a: Node3D,dt: float,active: Array) -> void:
+    var elapsed: float=minf(.1,dt+a.step_credit)
+    a.step_credit=0.0
+    var started:=begin_work()
+    var completed: bool=a.step(elapsed,active,people_near(a.global_position,1.8))
+    end_work(started)
+    index_person(a)
+    if not completed: return
+    match a.state:
+        "queueing":a.state="queued";a.animation.play("Idle")
+        "settling":
+            if a.slot.get("seated",false):
+                a.state="aligningSeat";a.animation.play("Idle")
+            else:a.state="riding";a.animation.play("Idle")
+        "clearingCarDoor":
+            a.remove_meta("clearing_door")
+            a.state="riding";a.animation.play("Idle")
+        "leaving":
+            a.remove_meta("clearing_door")
+            a.state="waitingNextTrain";a.animation.play("Idle")
 
 func doors_clear() -> bool:
     for d in layout.doors:

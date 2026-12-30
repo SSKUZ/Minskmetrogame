@@ -2,7 +2,7 @@ name: Metro2 Diagnostics Optimized Android ARM64
 on:
   push:
     branches:
-      - 'Feature/metro2-auto/integration/diagnostics-optimized-final'
+      - 'Feature/metro2-auto/integration/passenger-stability-final-tz9'
 concurrency:
   group: metro2-diagnostics-optimized-${{ github.ref }}
   cancel-in-progress: false
@@ -144,9 +144,7 @@ jobs:
           path: |
             build/tz92/generated/stations/*/render.scn
             build/tz92/generated/stations/*/render_receipt.json
-          key: Godot43-MetroStations-WalkV2-${{ steps.station_keys.outputs.stations_key }}
-          restore-keys: |
-            Godot43-MetroStations-WalkV2-
+          key: Godot43-MetroStations-WalkV3-${{ steps.station_keys.outputs.stations_key }}
       - name: Compile the existing native tunnel resources for the selected route
         shell: bash
         run: |
@@ -246,8 +244,8 @@ jobs:
             "build/android/diagnostic-provenance.json" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Минское метро 2.0 — Diagnostics Optimized (${GITHUB_SHA:0:12})" \
-            --notes "Интеграция шести этапов. Android ARM64 · $ANDROID_DIAGNOSTIC_PACKAGE · versionCode $ANDROID_DIAGNOSTIC_VERSION." \
+            --title "Минское метро 2.0 — Diagnostics 11510 (${GITHUB_SHA:0:12})" \
+            --notes "Интеграция ТЗ №1–9. Android ARM64 · $ANDROID_DIAGNOSTIC_PACKAGE · versionCode $ANDROID_DIAGNOSTIC_VERSION." \
             --prerelease
       - name: Save export logs only on failure
         if: failure()
