@@ -46,7 +46,8 @@ func _load_station(index: int) -> bool:
     _states[index] = State.RESOURCE_PREPARING
     _loading_id = id
     var result: Dictionary = await line.loader.load_module(id,line,"scene",
-        {"index":index,"required":_still_requested.bind(index),"keep_scene_template":false})
+        {"index":index,"required":_still_requested.bind(index),"keep_scene_template":false,
+            "separate_scene_attach":line.host.playing})
     _loading_id = ""
     if result.get("state","")=="CANCELLED":
         _cancelled_loads+=1

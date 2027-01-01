@@ -345,10 +345,24 @@ func _load(requested_id: String, parent: Node, level: String, parameters: Dictio
             instance.free()
             _release_refs(graph)
             return _failure(id, "INITIALIZING", "FACTORY_OWNERSHIP_INVALID", "Factory must return an unparented instance")
+        if bool(parameters.get("separate_scene_attach",false)):
+            await get_tree().process_frame
+            while _suspended and _required(guard): await get_tree().process_frame
+            if not _required(guard) or not is_instance_valid(parent) or not parent.is_inside_tree():
+                instance.free()
+                _release_refs(graph)
+                return _cancelled_result(id)
         var attach_started:=Time.get_ticks_usec()
         parent.add_child(instance)
         _stream_count("attach_us",Time.get_ticks_usec()-attach_started)
         _stream_count("attach_calls")
+        if bool(parameters.get("separate_scene_attach",false)):
+            await get_tree().process_frame
+            while _suspended and _required(guard): await get_tree().process_frame
+            if not _required(guard) or not is_instance_valid(instance) or not instance.is_inside_tree():
+                await _dispose(instance,hooks)
+                _release_refs(graph)
+                return _cancelled_result(id)
         if hooks.get("initialize", Callable()).is_valid():
             var report: Variant = await hooks.initialize.call(instance, root.duplicate(true), context)
             if report is Dictionary: initialization = report

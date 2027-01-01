@@ -652,6 +652,8 @@ func _new_section() -> Node3D:
         _variant(section,"E",16.0)
     return section
 '''
+        if path in ('modules/tunnel_connector/metro_tunnel_connector.gd','modules/tunnel_connector/portal_geometry.gd'):
+            text = _bound_station_portal_work(path,text)
         if path=='modules/tunnel_connector/portal_geometry.gd':
             # Optional depot endpoint parameters; existing station defaults are
             # byte-for-byte identical coordinates. Original loft/rail builder.
@@ -779,6 +781,82 @@ func _new_section() -> Node3D:
     from station_conversion import stage as stage_station_conversion
     stage_station_conversion(repository,target,STATIONS if PROFILE else ['mihalovo'])
     make_registry(target,native_stage=True)
+
+def _bound_station_portal_work(path, text):
+    # The approved native connector remains the source of shapes, planes and
+    # materials. Stage only execution changes for Android's station loader.
+    def patch(old,new):
+        nonlocal text
+        require(text.count(old)==1,'STATION_PORTAL_WORK_INTERFACE_CONFLICT: '+path)
+        text=text.replace(old,new,1)
+
+    if path.endswith('/metro_tunnel_connector.gd'):
+        patch("""    var nodes := _station.find_children("*","GeometryInstance3D",true,false)
+    var processed := 0""","""    var nodes := _station.find_children("*","GeometryInstance3D",true,false)
+    var budget=preload("res://modules/line/build_budget.gd").new(self,1500)
+    var station_inverse: Transform3D=_station.global_transform.affine_inverse()""")
+        patch("""        if self.is_ancestor_of(node) or not node.is_visible_in_tree() or _protected(node): continue
+        var pose: Transform3D = _station.global_transform.affine_inverse()*node.global_transform""","""        if not await budget.checkpoint() or not is_instance_valid(_station): return false
+        if not is_instance_valid(node) or self.is_ancestor_of(node) or not node.is_visible_in_tree(): continue
+        var pose: Transform3D = station_inverse*node.global_transform""")
+        patch("        if not volumes.any(func(volume: AABB): return volume.intersects(bounds)): continue",
+              "        if not volumes.any(func(volume: AABB): return volume.intersects(bounds)) or _protected(node): continue")
+        for mesh,pose in [('original.mesh','pose'),('mm.mesh','instance_pose')]:
+            patch(f'await _geometry.subtract({mesh},{pose},volumes,self)',
+                  f'await _geometry.subtract({mesh},{pose},volumes,self,budget)')
+        patch("""                if i%128==127:
+                    await get_tree().process_frame
+                    if not is_instance_valid(_station): return false""","""                if i%32==31 and (not await budget.checkpoint() or not is_instance_valid(_station)): return false""")
+        patch("""        processed += 1
+        if processed%8==0:
+            await get_tree().process_frame
+            if not is_instance_valid(_station): return false""","""        if not is_instance_valid(_station): return false""")
+        patch("""            if replacement==null: continue
+            var part := MeshInstance3D.new()""","""            if not is_instance_valid(original) or not is_instance_valid(_station): return false
+            if replacement==null: continue
+            var part := MeshInstance3D.new()""")
+        patch("""                if replacement==null:
+                    retained.append(i)""","""                if not is_instance_valid(original) or not is_instance_valid(_station):
+                    for part in parts: part.free()
+                    return false
+                if replacement==null:
+                    retained.append(i)""")
+        patch("""                if i%32==31 and (not await budget.checkpoint() or not is_instance_valid(_station)): return false""",
+              """                if i%32==31 and (not await budget.checkpoint() or not is_instance_valid(_station) or not is_instance_valid(original)):
+                    for part in parts: part.free()
+                    return false""")
+    else:
+        patch("volumes: Array[AABB],host: Node = null) -> ArrayMesh:",
+              "volumes: Array[AABB],host: Node = null,budget: RefCounted=null) -> ArrayMesh:")
+        patch("""    if eligible.is_empty(): return null
+    var result := ArrayMesh.new()""","""    if eligible.is_empty(): return null
+    var clip_planes: Array=[]
+    for volume in eligible:
+        var planes: Array[Plane]=[]
+        for axis in range(3):
+            var normal:=Vector3.ZERO
+            normal[axis]=1
+            planes.append(Plane(normal,volume.end[axis]))
+            planes.append(Plane(-normal,-volume.position[axis]))
+        clip_planes.append(planes)
+    var result := ArrayMesh.new()""")
+        patch("""            if index>0 and index%6144==0 and host!=null:
+                await host.get_tree().process_frame""","""            if budget!=null and index%192==0:
+                if not await budget.checkpoint(): return null
+            elif budget==null and index>0 and index%6144==0 and host!=null:
+                await host.get_tree().process_frame""")
+        patch("""            for volume in eligible:
+                if not volume.intersects(triangle): continue
+                var planes: Array[Plane] = []
+                for axis in range(3):
+                    var normal := Vector3.ZERO
+                    normal[axis]=1
+                    planes.append(Plane(normal,volume.end[axis]))
+                    planes.append(Plane(-normal,-volume.position[axis]))""","""            for i in eligible.size():
+                if not eligible[i].intersects(triangle): continue
+                var planes: Array[Plane]=clip_planes[i]""")
+    return text
+
 
 def make_registry(target,native_stage=False):
     current = os.environ['GITHUB_SHA']

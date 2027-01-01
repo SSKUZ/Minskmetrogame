@@ -83,6 +83,7 @@ var _visual_model: Node3D
 var _wipers: Array[Node3D] = []
 var _rotary_bases: Dictionary = {}
 var _headlight_owner: Node3D
+var _headlights_applied:=-1
 var _headlights: Array[Node] = []
 var _applied_volume := NAN
 var _radio_display_channel := ""
@@ -137,11 +138,13 @@ func initialize(owner_game: Node3D, lead: Node3D, door_system: Node) -> void:
     _cab_light.spot_angle_attenuation = 1.2
     _cab_light.shadow_enabled = true
     _cab_light.light_cull_mask = 2
+    _cab_light.layers = _cab_light.light_cull_mask
     _cab_light.look_at(model.to_global(Vector3(0.18,0.98,1.25)),Vector3.UP)
     _cab_fill.light_energy = 0.45
     _cab_fill.light_color = Color(0.96,0.98,1.0)
     _cab_fill.omni_range = 3.8
     _cab_fill.light_cull_mask = 2
+    _cab_fill.layers = _cab_fill.light_cull_mask
     _install_original_materials()
     # Both local lamps affect only cabin layer 2, never tunnel layer 1 or glass.
     for child in lead.find_children("*","MeshInstance3D",true,false):
@@ -718,6 +721,7 @@ func _process(delta: float) -> void:
 
 func _bind_visual_model() -> void:
     _visual_model=model
+    _headlights_applied=-1
     _wipers.assign([model.find_child("Wiper_Left",true,false),model.find_child("Wiper_Right",true,false)])
     _rotary_bases.clear()
     for id in ROTARIES:
@@ -779,7 +783,10 @@ func _update_headlights() -> void:
     if _headlight_owner!=consist:
         _headlight_owner=consist
         _headlights=consist.find_children("TrainHeadlight*","SpotLight3D",true,false)
+        _headlights_applied=-1
     var enabled: bool=switches.headlights
+    if _headlights_applied==int(enabled): return
+    _headlights_applied=int(enabled)
     for lamp in _headlights:
         if not is_instance_valid(lamp):
             _headlight_owner=null

@@ -43,6 +43,8 @@ var _ring: Array = []
 var _pending: Array[String] = []
 var _priority: Array[String] = []
 var _transfer_rows: Array[String] = []
+var _station_motion_rows: Array[String] = []
+var _station_motion: Dictionary = {}
 var _transfer: Dictionary = {}
 var _recent_frames: Array[float] = []
 var _recent_frame_cursor:=0
@@ -233,6 +235,7 @@ func session_start(selection: Dictionary) -> void:
 
 func route_released() -> void:
     _finish_transfer("route_released")
+    _finish_station_motion()
     _recent_frames.clear()
     _recent_frame_cursor=0
     _recent_region_jobs.clear()
@@ -307,9 +310,11 @@ func _sample(now: int) -> void:
             _bridge.refresh_thermal_status()
         var status: int = _bridge.thermal_status()
         if status>=0: thermal=status
+    var streaming:=_read_streaming(str(next.location))
+    _sample_station_motion(now,next,w,graphics,streaming,thermal)
     event("sample",{"target_context_at_end":next,"frame":w,"metrics":readings,"cost":_cost,"graphics":graphics,
         "counts":_counters,"peaks":_peaks,"crowd":allocations,"portals":_last_portals,"after_spike":_after_spike,
-        "streaming":_read_streaming(str(next.location)),"android_thermal_status":thermal,
+        "streaming":streaming,"android_thermal_status":thermal,
         "sample_self_us":Time.get_ticks_usec()-started})
     _last_crowd = allocations
     _last_thermal=thermal
@@ -321,6 +326,60 @@ func _sample(now: int) -> void:
     _counters = {}
     _peaks = {}
     _window_us = now
+
+func _sample_station_motion(now: int,context: Dictionary,frame: Dictionary,graphics: Dictionary,streaming: Dictionary,thermal: Variant) -> void:
+    var world: Node=host.active_route if is_instance_valid(host) else null
+    if not is_instance_valid(world) or context.phase in ["menu","no_train","loading","paused"]:
+        _finish_station_motion()
+        return
+    var z: float=context.get("train_z",INF)
+    var direction: int=context.direction
+    var nearest: Dictionary={}
+    var distance:=INF
+    # Use the consist's chainage in both roles. The passenger's viewpoint
+    # can be on a different car, platform, or stair.
+    for record in world.stations:
+        if z<float(record.low)-120.0 or z>float(record.high)+120.0: continue
+        var distance_to_stop: float=absf(z-float(record.stop_z))
+        if distance_to_stop>=distance: continue
+        nearest=record
+        distance=distance_to_stop
+    if nearest.is_empty() or direction==0:
+        _finish_station_motion()
+        return
+    var phase: String=context.phase
+    if absf(float(context.get("speed_mps",0.0)))>=.05:
+        var stop_z: float=world.reference_stop(nearest,direction)
+        phase="arrival" if (z-stop_z)*float(direction)>0.0 and phase!="departing" else "departure"
+    var id: String=nearest.module_id
+    var key: String="%s/%s/%d/%s" % [id,context.role,direction,phase]
+    if _station_motion.get("key")!=key:
+        _finish_station_motion()
+        _station_motion={"key":key,"station":id,"phase":phase,"started_us":now,
+            "samples":0,"worst_frame_ms":0.0,"long_frames":0}
+    _station_motion.samples+=1
+    _station_motion.long_frames+=int(frame.long)
+    if float(frame.max_ms)<=float(_station_motion.worst_frame_ms): return
+    _station_motion.worst_frame_ms=frame.max_ms
+    var operations: Dictionary={}
+    for kind in ["module.instantiate","module.attach","module.initialize.async_wall","station.load.async_wall",
+            "station.service.async_wall","station.connector.async_wall","physics.prepare_region.async_wall",
+            "v106.physics_android","npc.tick","tunnel.sync","observer.flush"]:
+        if _cost.has(kind): operations[kind]=_cost[kind]
+    _station_motion["worst_sample"]={"us":now,"window_seconds":frame.seconds,"context":context,
+        "thermal_status":thermal,"loader":streaming.get("modules",{}),"stations":streaming.get("stations",{}),
+        "station_physics":streaming.get("station_physics",{}),"graphics":graphics,"scope_cost":operations}
+
+func _finish_station_motion() -> void:
+    if _station_motion.is_empty(): return
+    var episode:=_station_motion
+    _station_motion={}
+    if float(episode.worst_frame_ms)<100.0: return
+    if _station_motion_rows.size()>=16: _station_motion_rows.pop_front()
+    _sequence+=1
+    _station_motion_rows.append(JSON.stringify({"session":_session,"seq":_sequence,"us":Time.get_ticks_usec(),
+        "utc_ms":int(Time.get_unix_time_from_system()*1000.0),"event":"station_motion_episode",
+        "context":episode.worst_sample.context,"data":episode}))
 
 func player_transfer(from_car: String,to_car: String,door: int,started: int,point: Vector3) -> void:
     if not is_instance_valid(host) or not host.playing: return
@@ -651,6 +710,13 @@ func _scan_slice() -> void:
                 "bank_families_retained_for_cost":groups.get("bank_families_retained_for_cost"),
                 "bank_surface_slots_saved":groups.get("bank_surface_slots_saved"),
                 "bank_surface_slots_added_for_culling":groups.get("bank_surface_slots_added_for_culling")}
+        if job.id=="v106" and is_instance_valid(host) and is_instance_valid(host.active_route):
+            var crowd: Node=host.active_route.crowd
+            var consist: Node=host.consist
+            if is_instance_valid(crowd): job.stats["onboard_npc_at_end"]=crowd.riding_people().size()
+            if is_instance_valid(consist):
+                job.stats["active_cab_at_end"]=consist.get_meta("active_cab",{})
+                job.stats["prepared_at_end"]=consist.get_meta("train_prepared_installation",{}).get("compiled_after",{})
         _geometry[job.id] = job.stats
         event("scene_inventory",{"module":job.id,"inventory":job.stats,"dropped_jobs":_job_overflow})
         _jobs.pop_front()
@@ -737,6 +803,7 @@ func _flush() -> void:
     _write_segment("priority",_priority)
     _write_segment("normal",_pending)
     _write_segment("transfer",_transfer_rows,2)
+    _write_segment("station-motion",_station_motion_rows,2)
     cost("observer.flush",Time.get_ticks_usec()-start)
 
 func _notification(what: int) -> void:
@@ -744,6 +811,7 @@ func _notification(what: int) -> void:
     if what==NOTIFICATION_APPLICATION_PAUSED:
         _last_background = true
         _finish_transfer("background")
+        _finish_station_motion()
         _recent_frames.clear()
         _recent_frame_cursor=0
         event("background")
@@ -758,6 +826,7 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
     if _session.is_empty(): return
     _finish_transfer("exit_tree")
+    _finish_station_motion()
     event("end",{},true)
     _flush()
     DirAccess.remove_absolute(ProjectSettings.globalize_path(LOG_DIR+"/open"))
@@ -797,6 +866,7 @@ func open_report() -> void:
 func _deliver(save: bool,copy: bool = false) -> void:
     if not copy and _bridge!=null and _bridge.report_status()=="busy": return
     _finish_transfer("export")
+    _finish_station_motion()
     _flush()
     var data := _collect_report()
     var summary: Dictionary = data.summary
@@ -837,7 +907,7 @@ func _collect_report() -> Dictionary:
                 if not row is Dictionary or not row.has("session"): continue
                 events.append(row)
                 sessions[row.session] = true
-                if name.begins_with("priority-") or name.begins_with("transfer-"):
+                if name.begins_with("priority-") or name.begins_with("transfer-") or name.begins_with("station-motion-"):
                     priority_rows += 1
                     anomalies[row.event] = int(anomalies.get(row.event,0))+1
                 if row.event!="sample": continue

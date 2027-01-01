@@ -130,11 +130,16 @@ func sync_to_view() -> void:
     if is_instance_valid(gameplay):
         for envelope in gameplay.timetable.envelopes():
             var actor: Node3D=envelope.train
+            var actor_direction: int=actor.cab_runtime.direction
+            var actor_speed: float=absf(float(actor.speed))
+            if (actor.train==_train and envelope.bounds==_train_bounds and float(actor.distance)==train_z
+                    and (actor_direction==0 or actor_direction==_direction) and actor_speed==_speed):
+                continue
             var bounds: AABB=envelope.bounds
             var z: float=actor.distance
             var low:=z+bounds.position.z
             var high:=z+bounds.end.z
-            base_windows.append(_slot_window(low,high,true,int(actor.cab_runtime.direction),absf(float(actor.speed))))
+            base_windows.append(_slot_window(low,high,true,actor_direction,actor_speed))
             if absf(z-camera_z)<=VISIBLE_DISTANCE+GUARD_DISTANCE:
                 detail_windows.append(_slot_window(low,high))
     var path_id: int=path.get_instance_id()
@@ -373,6 +378,7 @@ func _pump_base() -> void:
             _retry_at["base:"+next]=Time.get_ticks_msec()+15000
             continue
         var root: Node3D=_base_pool.pop_back()
+        root.remove_meta("base_applied_visibility")
         for i in range(parts.size()):
             var part: GeometryInstance3D=root.get_child(i) as GeometryInstance3D
             var payload: Dictionary=parts[i]
@@ -463,6 +469,8 @@ func _exit_tree() -> void:
     _wanted.clear()
 
 func _base_visible(root: Node3D, available: bool) -> void:
+    if root.get_meta("base_applied_visibility",null)==available: return
+    root.set_meta("base_applied_visibility",available)
     if root.visible!=available: root.visible=available
     for part in root.get_children():
         var body:=part.get_node_or_null("WalkCollision") as StaticBody3D

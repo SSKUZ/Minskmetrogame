@@ -161,6 +161,9 @@ def hooks():
     at_start(A+'route_world.gd','_station_loaded','MetroTrace.watch_module(str(stations[index].module_id), station)')
     change(L+'line_passengers.gd','    push_warning("V106: "+str(_closure_fault))','    MetroTrace.event("door_clearance_fault",_closure_fault,true)\n    push_warning("V106: "+str(_closure_fault))')
     at_start(A+'route_world.gd','_station_unloading','MetroTrace.event("station_unloading",{"id":stations[index].module_id})')
+    wrap('modules/tunnel_connector/metro_tunnel_connector.gd','prepare','station.connector')
+    change('integration/unified_module_loader.gd','        parent.add_child(instance)',
+           '        parent.add_child(instance)\n        MetroTrace.cost("module.attach",Time.get_ticks_usec()-attach_started)')
     at_start(L+'station_streamer.gd','_load_failed','MetroTrace.event("station_failed",{"index":index,"reason":message},true)')
     at_start('integration/unified_module_loader.gd','_set_state','MetroTrace.event("module_state",{"id":id,"state":state})')
     at_start('integration/unified_module_loader.gd','_failure','MetroTrace.event("module_error",{"id":id,"stage":stage,"code":code,"reason":reason,"dependency":dependency},true)')
@@ -284,7 +287,7 @@ def provenance():
                  'versionCode':identity['version_code'],'version':identity['version_name'],
                  'package':identity['package'],'apk_file':identity['apk_file'],
                  'diagnostics_revision':identity['diagnostics_revision'],
-                 'player_transfer_trace':'door-handoff/1',
+                 'player_transfer_trace':'door-handoff/1','station_motion_trace':'station-motion/1',
                  'baseline_game':identity['base_commit'],
                  'previous_diagnostics':identity['previous_commit'],
                  'previous_optimized_diagnostics':identity['previous_optimized_commit'],

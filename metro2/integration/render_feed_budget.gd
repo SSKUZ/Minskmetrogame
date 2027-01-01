@@ -7,6 +7,8 @@ const STATION_LIGHT_LAYER := 1 << 15
 const PRIORITY := {"cab_mirror":3,"station_mirror":2,"decorative_reflection":1,
     "passenger_ticker":2,"destination_sign":3}
 const MAX_WAIT_US := 500000
+const PRESSURED_FRAME_SECONDS := .040
+const MAX_PRESSURE_DEFER_US := 220000
 
 var _pending: Dictionary = {}
 var _tracked_targets: Dictionary = {}
@@ -19,6 +21,8 @@ var _timed_us := 0
 var _dispatches := 0
 var _coalesced := 0
 var _discarded := 0
+var _last_3d_dispatch_frame := -2
+var _pressure_deferrals := 0
 
 static func _for_view(viewer: Viewport) -> Node:
     if viewer.has_meta(KEY):
@@ -73,8 +77,10 @@ func _forget_target(id: int) -> void:
     for views in _last_views.values(): views.erase(id)
     if _pending.is_empty(): set_process(false)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
     var started := Time.get_ticks_usec()
+    var frame:=Engine.get_process_frames()
+    var primary_needs_space: bool=delta>=PRESSURED_FRAME_SECONDS and frame==_last_3d_dispatch_frame+1
     if _interval_us == 0: _interval_us = started
     var best: Dictionary = {}
     for id in _pending.keys():
@@ -92,11 +98,18 @@ func _process(_delta: float) -> void:
             _pending.erase(id)
             continue
         var type: int = int(view.disable_3d)
+        # Each 3D feed traverses the same world again. If the preceding feed
+        # shared a slow frame, give the primary view one frame by itself.
+        # Overdue mirrors still run, and the 2D queue never competes here.
+        if type==0 and primary_needs_space and age<MAX_PRESSURE_DEFER_US:
+            _pressure_deferrals+=1
+            continue
         var rank: float = float(PRIORITY.get(row.kind,1))+float(age)/75000.0
         if not best.has(type) or rank>float(best[type].rank):
             best[type]={"id":id,"rank":rank,"view":view,"row":row}
     for selected in best.values():
         selected.view.render_target_update_mode = SubViewport.UPDATE_ONCE
+        if not selected.view.disable_3d: _last_3d_dispatch_frame=frame
         var kind: String = selected.row.kind
         _counts[kind] = int(_counts.get(kind,0))+1
         var last: Dictionary = _last_views.get(kind,{})
@@ -168,13 +181,14 @@ func _take_counters() -> Dictionary:
     var data := {"window_seconds":float(now-_interval_us)/1000000.0 if _interval_us>0 else 0.0,
         "updates":_counts.duplicate(),"secondary_views_rendered":feeds,"dispatches":_dispatches,
         "dispatcher_cpu_us":_timed_us,"pending":_pending.size(),"coalesced":_coalesced,"discarded":_discarded,
-        "tracked_targets":_tracked_targets.size()}
+        "tracked_targets":_tracked_targets.size(),"pressure_deferrals":_pressure_deferrals}
     _last_views.clear()
     _counts.clear()
     _timed_us = 0
     _dispatches = 0
     _coalesced = 0
     _discarded = 0
+    _pressure_deferrals = 0
     _interval_us = now
     return data
 

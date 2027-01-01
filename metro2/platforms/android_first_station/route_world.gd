@@ -129,13 +129,16 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
                 connections.add_child(marker)
             elif marker.position.distance_to(position)>0.001:
                 return {"ready":false,"error":{"code":"STATION_SOCKET_FRAME_CONFLICT","message":id+"/"+str(socket.id)}}
+        var connector_started:=Time.get_ticks_usec()
         var connector := Connector.new()
         node.add_child(connector)
         var native_scene := load("res://modules/tunnels/tunnel_section_16m.tscn") as PackedScene
         if not await connector.prepare(node,binding,native_scene):
             return {"ready":false,"error":{"code":"STATION_CONNECTOR_FAILED","message":connector.error_message}}
         var physical_started:=Time.get_ticks_usec()
-        _enable_native_passenger_collisions(node)
+        var connector_wall_us:=physical_started-connector_started
+        if not await _enable_native_passenger_collisions(node):
+            return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED"}}
         if id=="malinovka": _stabilize_malinovka_lighting(node)
         var data: Dictionary
         var render: Dictionary=node.get_meta("station_render",{})
@@ -209,7 +212,7 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
         if host.cancelled or not is_instance_valid(node) or (required.is_valid() and not required.call()):
             return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED","message":id}}
         node.set_meta("station_physics_live",{"contract":Walking.PHYSICS_CONTRACT,"wall_us":Time.get_ticks_usec()-physical_started,
-            "walk_region_wall_us":Time.get_ticks_usec()-region_started,"navigation_and_datums_us":nav_us,
+            "connector_wall_us":connector_wall_us,"walk_region_wall_us":Time.get_ticks_usec()-region_started,"navigation_and_datums_us":nav_us,
             "source_key":node.get_meta("station_render",{}).get("source_key","native")})
         platform_data[index] = {"navigation":navigation,"node":node,"agents":[]}
     elif id=="depot_malinovka":
@@ -452,16 +455,21 @@ func _start_service_if_ready() -> void:
         ready_for_service = true
         train.service_ready = not gameplay.virtual_wait
 
-func _enable_native_passenger_collisions(node: Node3D) -> void:
-    # Preserve native box/cylinder/convex/trimesh shapes, including open wells
-    # and closed stair profiles that the lightweight box scanner cannot copy.
-    var native_bounds: Dictionary = {}
-    var inverse: Transform3D = node.global_transform.affine_inverse()
+func _enable_native_passenger_collisions(node: Node3D) -> bool:
+    # Only the fallback scanner needs deduplication bounds. Prepared walk
+    # records already identify their retained native shapes.
+    var collect_bounds: bool=not node.has_meta("station_prepared")
+    var native_bounds: Dictionary={}
+    var inverse: Transform3D=node.global_transform.affine_inverse() if collect_bounds else Transform3D.IDENTITY
+    var budget=preload("res://modules/line/build_budget.gd").new(node,1500)
     for body in node.find_children("*","StaticBody3D",true,false):
+        if host.cancelled or (host.playing and not await budget.checkpoint()): return false
         if body.has_meta("metro_native_walk"): continue
         if body.collision_layer==0: continue
-        body.collision_layer |= Walking.WORLD
-        body.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+        if (body.collision_layer & Walking.WORLD)==0: body.collision_layer |= Walking.WORLD
+        if body.disable_mode!=CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE:
+            body.disable_mode=CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+        if not collect_bounds: continue
         for child in body.get_children():
             if not child is CollisionShape3D or child.disabled: continue
             var dimensions := Vector3.ZERO
@@ -471,8 +479,9 @@ func _enable_native_passenger_collisions(node: Node3D) -> void:
             var box: AABB = inverse*child.global_transform*AABB(-dimensions*0.5,dimensions)
             var key: String = str(box.position.snapped(Vector3.ONE*0.001))+str(box.size.snapped(Vector3.ONE*0.001))
             native_bounds[key] = true
-    node.set_meta("android_native_collision_bounds",native_bounds)
+    if collect_bounds: node.set_meta("android_native_collision_bounds",native_bounds)
     node.set_meta("android_native_collision_world",true)
+    return true
 
 func connect_passengers() -> bool:
     if is_instance_valid(crowd): return true
