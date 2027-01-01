@@ -230,14 +230,14 @@ func update_car_membership(previous: Vector3) -> void:
             return
         var local: Vector3=car.to_local(player.global_position)
         var box: AABB=state.bounds
-        var passage: bool=_passage(car,previous,player.global_position)
+        var radius: float=float(service.rules.walking.radius)
+        var at_side: bool=local.x<box.position.x+radius or local.x>box.end.x-radius
+        var passage: bool=at_side and _passage(car,previous,player.global_position)
         if absf(local.x)>1.50 and passage:
             player.attach_car(null)
-            service.line.streamer.refresh()
+            _after_door_transfer()
             return
         # Never detach because of a transient floor/transform discrepancy.
-        # The car parent is the sole carrier; moving-platform transport is off.
-        var radius: float=float(service.rules.walking.radius)
         var corrected: Vector3=local
         if not passage: corrected.x=clampf(local.x,box.position.x+radius,box.end.x-radius)
         corrected.z=clampf(local.z,box.position.z+radius,box.end.z-radius)
@@ -246,7 +246,7 @@ func update_car_membership(previous: Vector3) -> void:
             player.velocity=Vector3.ZERO
         if not corrected.is_equal_approx(local):
             if corrected.x!=local.x and player.movement_passage_reason.is_empty(): player.movement_passage_reason="car_side_limit"
-            player.position=corrected
+            player.global_position=car.to_global(corrected)
     else:
         for car in service.timetable.boarding_cars():
             var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
@@ -256,12 +256,15 @@ func update_car_membership(previous: Vector3) -> void:
             if absf(local.x)>1.10 or local.z<box.position.z or local.z>box.end.z or absf(local.y-float(state.floor))>0.60: continue
             if _passage(car,previous,player.global_position):
                 player.attach_car(car)
-                service.line.streamer.refresh()
+                if player.aboard==car: _after_door_transfer()
             else:
                 if player.movement_passage_reason.is_empty(): player.movement_passage_reason="door_threshold_mismatch"
                 player.global_position=previous
                 player.velocity=Vector3.ZERO
             return
+
+func _after_door_transfer() -> void:
+    service.line.streamer.refresh()
 
 func _passage(car: Node3D,from: Vector3,to: Vector3) -> bool:
     var owner_service: Node=service.timetable.service_for_car(car)

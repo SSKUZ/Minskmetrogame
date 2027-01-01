@@ -146,7 +146,12 @@ def hooks():
     change(player,'        move_and_slide()',"""        var metro_move_start: int = MetroTrace.begin()
         move_and_slide()
         MetroTrace.end("physics.player_move_slide",metro_move_start,1)""")
-    change(player,'    service.interaction.update_car_membership(previous)',"""    service.interaction.update_car_membership(previous)
+    change(player,'var movement_door_id:=-1','var movement_door_id:=-1\nvar _metro_handoff_start:=0')
+    change(player,'    var view: Basis=eye.global_basis','    _metro_handoff_start=Time.get_ticks_usec()\n    var view: Basis=eye.global_basis')
+    change(player,'    service.interaction.update_car_membership(previous)',"""    var metro_previous_car: String=current_car_id
+    service.interaction.update_car_membership(previous)
+    if metro_previous_car.is_empty()!=current_car_id.is_empty() and movement_door_id>=0:
+        MetroTrace.player_transfer(metro_previous_car,current_car_id,movement_door_id,_metro_handoff_start,global_position)
     var metro_reason: String=movement_passage_reason if not movement_passage_reason.is_empty() else movement_area_reason
     MetroTrace.movement(self,metro_motion,previous,"collision_or_progress" if metro_reason.is_empty() else metro_reason)""")
     at_start(A+'main.gd','return_to_menu','MetroTrace.event("return_to_menu",{},true)')
@@ -279,6 +284,7 @@ def provenance():
                  'versionCode':identity['version_code'],'version':identity['version_name'],
                  'package':identity['package'],'apk_file':identity['apk_file'],
                  'diagnostics_revision':identity['diagnostics_revision'],
+                 'player_transfer_trace':'door-handoff/1',
                  'baseline_game':identity['base_commit'],
                  'previous_diagnostics':identity['previous_commit'],
                  'previous_optimized_diagnostics':identity['previous_optimized_commit'],

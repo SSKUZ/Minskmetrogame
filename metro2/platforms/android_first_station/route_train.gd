@@ -110,6 +110,7 @@ func _set_camera_mode(mode: String) -> void:
 
 func _update_camera() -> void:
     if _in_motion_step or not is_instance_valid(line): return
+    if is_instance_valid(line.host.player): line.host.player.sync_carrier()
     if cab_presenter!=null:
         var service: Node = line.gameplay
         cab_presenter.update_view(is_instance_valid(service) and service.role=="driver" and service.driver_seated and camera_mode=="cabin")

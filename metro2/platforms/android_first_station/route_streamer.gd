@@ -6,12 +6,14 @@ var _bounds_by_source: Dictionary={}
 var _station_load_times: Dictionary={}
 var _cancelled_loads:=0
 var _warm_station:=-1
+var _door_transfer_station:=-1
 
 func streaming_metrics() -> Dictionary:
     var snapshot: Dictionary=super.streaming_metrics()
     snapshot["station_wall_ms"]=_station_load_times.duplicate()
     snapshot["cancelled_loads"]=_cancelled_loads
     snapshot["warm_station_index"]=_warm_station
+    snapshot["door_transfer_station"]=_door_transfer_station
     return snapshot
 
 func player_station_index() -> int:
@@ -126,6 +128,12 @@ func refresh() -> void:
         _retention.clear()
         _next_index = -1
         return
+    _door_transfer_station=_open_transfer_station()
+    var direction: int=int(line.train.cab_runtime.direction) if _door_transfer_station>=0 else 0
+    if direction==0: direction=_direction
+    var next_at_door: int=_door_transfer_station+direction if _door_transfer_station>=0 else -1
+    var keep_next: bool=_door_transfer_station>=0 and next_at_door>=0 and next_at_door<line.stations.size() and _wanted.has(next_at_door)
+    var previous_warm:=_warm_station
     super.refresh()
     _warm_station=-1
     if is_instance_valid(line.gameplay) and line.gameplay.running:
@@ -139,7 +147,7 @@ func refresh() -> void:
             _retention[waiting] = PLAYER|CAMERA
             _next_index = waiting
 
-        elif not line.gameplay.virtual_wait:
+        elif not line.gameplay.virtual_wait and _door_transfer_station<0:
             # One speculative template follows the actual route direction.
             # The next station itself remains the single pump's primary demand.
             var travelling: bool=line.gameplay.direct_driver or is_instance_valid(line.gameplay.player.aboard)
@@ -149,5 +157,33 @@ func refresh() -> void:
                 var lead: float=maxf(float(line.layout.streaming.prefetch_min_m),_speed*_load_seconds)
                 if following>=0 and following<line.stations.size() and distance<=lead and not is_loaded(following):
                     _warm_station=following
+    if _door_transfer_station>=0:
+        # A stopped, open train and the same platform keep ownership on both
+        # sides of the sill. Keep existing adjacent work, but don't start or
+        # cancel it just because the physical passenger changed carriers.
+        if _next_index!=_door_transfer_station and _next_index!=next_at_door and not _retention.has(_next_index):
+            _wanted.erase(_next_index)
+        if keep_next:
+            _wanted[next_at_door]=true
+        elif not _retention.has(next_at_door):
+            _wanted.erase(next_at_door)
+        _next_index=next_at_door if keep_next else _door_transfer_station
+        _wanted[_door_transfer_station]=true
+        _retention[_door_transfer_station]=int(_retention.get(_door_transfer_station,0))|TRAIN
+        if keep_next and previous_warm==next_at_door+direction and previous_warm>=0 and not is_loaded(previous_warm):
+            _warm_station=previous_warm
     var warm_id: String=str(line.stations[_warm_station].module_id) if _warm_station>=0 else ""
     if is_instance_valid(line.loader): line.loader.prefetch_local(warm_id)
+
+func _open_transfer_station() -> int:
+    if not is_instance_valid(line.gameplay) or not line.gameplay.running or line.gameplay.virtual_wait or line.gameplay.role!="passenger": return -1
+    var passenger: Node3D=line.gameplay.player
+    if not is_instance_valid(passenger) or not passenger.active or not is_instance_valid(line.train): return -1
+    if absf(float(line.train.speed))>=.05 or not line.train.layout.platform_selected: return -1
+    var doors: Node=line.train.door_system
+    if not doors.target_open and float(doors.openness)<=0.0: return -1
+    var platform: Node3D=line.selected_platform_owner(line.train.layout)
+    if not is_instance_valid(platform): return -1
+    var index: int=platform.get_meta("route_station_index",-1)
+    if index<0 or station(index)!=platform: return -1
+    return index if is_instance_valid(passenger.aboard) or player_station_index()==index else -1

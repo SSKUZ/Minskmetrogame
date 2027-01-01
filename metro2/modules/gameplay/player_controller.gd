@@ -17,13 +17,19 @@ var _climb: Array[Vector3]=[]
 var _safe_position:=Vector3.ZERO
 var movement_passage_reason:=""
 var movement_area_reason:=""
+var movement_door_id:=-1
+var _stable_carrier:=false
+var _carrier_pose:=Transform3D.IDENTITY
+var _carrier_local:=Transform3D.IDENTITY
+var _carrier_world:=Transform3D.IDENTITY
 var _electric_query:=PhysicsShapeQueryParameters3D.new()
 var _step_result:=PhysicsTestMotionResult3D.new()
 var _step_parameters:=PhysicsTestMotionParameters3D.new()
 var _prefetch_walk: Callable
 
-func initialize(owner_service: Node, settings: Dictionary) -> void:
+func initialize(owner_service: Node, settings: Dictionary, stable_carrier: bool=false) -> void:
     service=owner_service
+    _stable_carrier=stable_carrier
     if service.has_method("prefetch_walk_area"): _prefetch_walk=Callable(service,&"prefetch_walk_area")
     rules=settings
     name="GameplayCharacter"
@@ -83,16 +89,35 @@ func attach_car(car: Node3D) -> void:
     if aboard==car: return
     if is_instance_valid(car) and not service.timetable.adopt(car): return
     var view: Basis=eye.global_basis
-    reparent(car if is_instance_valid(car) else service.line,true)
+    if _stable_carrier:
+        _carrier_pose=car.global_transform if is_instance_valid(car) else Transform3D.IDENTITY
+    else:
+        reparent(car if is_instance_valid(car) else service.line,true)
     aboard=car
     global_basis=global_basis.orthonormalized()
+    if _stable_carrier and is_instance_valid(car):
+        _carrier_world=global_transform
+        _carrier_local=_carrier_pose.affine_inverse()*_carrier_world
     current_car_id=str(car.name) if is_instance_valid(car) else ""
     set_meta("dispatch_train_id",str(service.train.get_meta("dispatch_train_id","player")) if is_instance_valid(car) else "")
     var local_view: Basis=global_basis.inverse()*view
     yaw=local_view.get_euler().y
     pitch=local_view.get_euler().x
-    velocity=Vector3.ZERO
+    if not _stable_carrier: velocity=Vector3.ZERO
     _eye_pose()
+
+func sync_carrier() -> void:
+    if not _stable_carrier or not is_instance_valid(aboard): return
+    var pose: Transform3D=aboard.global_transform
+    if pose==_carrier_pose: return
+    # Carry the capsule and eye in the same car frame as before, while they
+    # keep their existing registration in the route's physics world.
+    var moved: Transform3D=global_transform
+    if moved!=_carrier_world:
+        _carrier_local=_carrier_pose.affine_inverse()*moved
+    global_transform=pose*_carrier_local
+    _carrier_world=global_transform
+    _carrier_pose=pose
 
 func spawn_at(point: Vector3) -> void:
     if is_instance_valid(aboard): attach_car(null)
@@ -107,6 +132,7 @@ func climb_door(points: Array[Vector3]) -> void:
     if not seated and _climb.is_empty(): _climb=points
 
 func _physics_process(delta: float) -> void:
+    sync_carrier()
     if not active: return
     if service.driver_seated or seated:
         if velocity!=Vector3.ZERO: velocity=Vector3.ZERO
@@ -115,6 +141,7 @@ func _physics_process(delta: float) -> void:
     var previous: Vector3=global_position
     movement_passage_reason=""
     movement_area_reason=""
+    movement_door_id=-1
     if not _climb.is_empty():
         var motion: Vector3=global_position.direction_to(_climb[0])*minf(1.1*delta,global_position.distance_to(_climb[0]))
         if move_and_collide(motion)!=null:
@@ -154,8 +181,7 @@ func _physics_process(delta: float) -> void:
     if not get_world_3d().direct_space_state.intersect_shape(_electric_query,1).is_empty():
         service.respawn("Контактный рельс · поражение током")
         return
-    # A passenger is parented to the original moving car. The route's world
-    # height is not a valid fall threshold inside that moving local frame.
+    # The route's world height is not a valid fall threshold in a moving car.
     if not is_instance_valid(aboard) and global_position.y<service.line.path.position_at(global_position.z).y-8.0:
         service.respawn("Возвращение на безопасную платформу")
         return

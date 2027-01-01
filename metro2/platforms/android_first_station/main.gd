@@ -224,7 +224,7 @@ func _launch(selected: Dictionary) -> void:
     metro_diag.event("player_create")
     player = Player.new()
     world.add_child(player)
-    player.initialize(self,rules.walking)
+    player.initialize(self,rules.walking,true)
     camera = _make_passenger_camera()
     menu.world_load_progress(4,6,"Проверка безопасного появления на платформе")
     var spawn: Dictionary = await _safe_spawn()
@@ -499,20 +499,43 @@ func door_crossing_reason(door: Dictionary) -> String:
 
 func prefetch_walk_area(target: Vector3) -> void:
     if not is_instance_valid(player) or not player.active: return
-    if not is_instance_valid(player.aboard):
-        if walking.covers(station,target,Walking.PREFETCH_MARGIN): return
-        var owner := _walking_station(target)
-        if is_instance_valid(owner) and not walking.covers(owner,target,Walking.PREFETCH_MARGIN):
-            request_walk_area(target,owner,false)
+    var aboard: Node3D=player.aboard
+    if not is_instance_valid(consist) or not consist.assembled:
+        _prefetch_platform(target)
         return
-    var car: Node3D=player.aboard
-    var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
-    for portal in state.get("portals",[]):
-        var door: Dictionary=portal.door
-        if layout.usable(door) and Walking.approaches_portal(door,player.global_position,target,float(player.rules.radius)):
-            var owner: Node3D=active_route.selected_platform_owner(layout) if is_instance_valid(active_route) else station
-            if is_instance_valid(owner): request_walk_area(layout.landing(door,.80),owner,false)
+    var active_layout: RefCounted=layout
+    if not active_layout.platform_selected:
+        if not is_instance_valid(aboard): _prefetch_platform(target)
+        return
+    var cars: Array=active_layout.cars if not is_instance_valid(aboard) else [aboard]
+    var inside_car:=false
+    for car in cars:
+        var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
+        if state.is_empty(): continue
+        var local: Vector3=car.to_local(target)
+        if absf(local.x)>3.10: continue
+        var box: AABB=state.bounds
+        if local.z<box.position.z or local.z>box.end.z or absf(local.y-float(state.floor))>.75: continue
+        inside_car=inside_car or box.has_point(local)
+        for portal in state.portals:
+            var door: Dictionary=portal.door
+            if not active_layout.usable(door) or not Walking.approaches_portal(door,player.global_position,target,float(player.rules.radius)): continue
+            var owner: Node3D=active_route.selected_platform_owner(active_layout) if is_instance_valid(active_route) else station
+            if not is_instance_valid(owner): return
+            var landing: Vector3=active_layout.landing(door,.80)
+            if is_instance_valid(aboard):
+                var outward: Vector3=active_layout.outward(door)
+                var lead: float=maxf(0.0,(target-landing).dot(outward))
+                request_walk_area(landing+outward*lead,owner,false)
+            elif not walking.covers(owner,landing,Walking.STEP_MARGIN):
+                request_walk_area(landing,owner,false)
             return
+    if not is_instance_valid(aboard) and not inside_car: _prefetch_platform(target)
+
+func _prefetch_platform(target: Vector3) -> void:
+    if walking.covers(station,target,Walking.PREFETCH_MARGIN): return
+    var owner:=_walking_station(target)
+    if is_instance_valid(owner): request_walk_area(target,owner,false)
 
 func request_walk_area(target: Vector3=Vector3.INF,owner: Node3D=null,urgent: bool=true) -> void:
     if not is_instance_valid(player): return
@@ -545,8 +568,10 @@ func _prepare_requested_walk_area(epoch: int) -> void:
         if not is_instance_valid(owner) or not owner.is_inside_tree(): break
         var margin := Walking.STEP_MARGIN if _walk_requested_urgent else Walking.PREFETCH_MARGIN
         if not walking.covers(owner,target,margin):
+            var started:=Time.get_ticks_usec()
             var ready: bool=await walking.prepare_region(owner,target,18.0)
             if epoch!=_walk_worker_epoch: return
+            metro_diag.transition_region_work(Time.get_ticks_usec()-started,ready)
             if not ready: _walk_retry_at=Time.get_ticks_msec()+250
         if version==_walk_request_version: break
     if epoch!=_walk_worker_epoch: return
@@ -577,7 +602,9 @@ func _passage(car: Node3D,previous: Vector3,point: Vector3) -> bool:
     for door in layout.doors:
         if door.car!=car or not Walking.matches_portal(door,previous,point,float(player.rules.radius)): continue
         var reason:=door_crossing_reason(door)
-        if reason.is_empty(): return true
+        if reason.is_empty():
+            player.movement_door_id=int(door.id)
+            return true
         player.movement_passage_reason=reason
     return false
 
@@ -592,7 +619,6 @@ func update_car_membership(previous: Vector3) -> void:
         var local: Vector3 = car.to_local(player.global_position)
         if absf(local.x)>1.50 and _passage(car,previous,player.global_position):
             player.attach_car(null)
-            player.reparent(world,true)
     else:
         for car in layout.cars:
             var state: Dictionary = car.get_meta("metro_walk_lite_train",{})
@@ -785,7 +811,7 @@ func _launch_route(selected: Dictionary) -> void:
         return
     player = Player.new()
     world.add_child(player)
-    player.initialize(self,rules.walking)
+    player.initialize(self,rules.walking,true)
     camera = _make_passenger_camera()
     consist.door_system.request_close()
     if mode=="passenger": consist.train.hide() # No appearance at the platform before the native hidden arrival.

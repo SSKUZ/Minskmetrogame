@@ -4,16 +4,23 @@ func update_car_membership(previous: Vector3) -> void:
     if service.line.transfer_between_cars(previous): return
     super.update_car_membership(previous)
 
+func _after_door_transfer() -> void:
+    # The live train and the walking windows already retain this platform.
+    # A handoff does not need a synchronous loader refresh in the physics step.
+    pass
+
 # Test the capsule envelope, not only its centre, at the doorway threshold.
 func _passage(car: Node3D, from: Vector3, to: Vector3) -> bool:
     var owner_service: Node=service.timetable.service_for_car(car)
     if not is_instance_valid(owner_service) or absf(float(owner_service.train.speed))>0.05: return false
-    var layout=owner_service.line.passengers.layout
-    for door in layout.doors:
-        if door.car!=car or not WalkPortals.matches_portal(door,from,to,float(service.player.rules.radius)): continue
+    var state: Dictionary=car.get_meta("metro_walk_lite_train",{})
+    for portal in state.get("portals",[]):
+        var door: Dictionary=portal.door
+        if not WalkPortals.matches_portal(door,from,to,float(service.player.rules.radius)): continue
         var reason: String=service.host.door_crossing_reason(door)
         if reason.is_empty():
             service.player.movement_passage_reason=""
+            service.player.movement_door_id=int(door.id)
             return true
         service.player.movement_passage_reason=reason
     return false

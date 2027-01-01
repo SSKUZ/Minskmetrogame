@@ -16,6 +16,11 @@ const EXPORT = "user://minsk-metro-diagnostics.json"
 const LOG_DIR = "user://diagnostic-journal"
 const STORAGE_LIMIT = 700000
 const FILES_PER_STREAM = 5
+const TRANSFER_WINDOW_USEC := 5000000
+const TRANSFER_MAX_USEC := 12000000
+const TRANSFER_SPANS := ["player.physics","physics.player_move_slide","player.passage","player.walk_gate",
+    "loader.load.async_wall","loader.release.async_wall","module.instantiate","module.initialize.async_wall",
+    "npc.add_platform.async_wall","npc.tick","npc.board_dispatch","observer.flush"]
 var host: Node
 var _session: String
 var _sequence := 0
@@ -37,6 +42,12 @@ var _stack: Array = []
 var _ring: Array = []
 var _pending: Array[String] = []
 var _priority: Array[String] = []
+var _transfer_rows: Array[String] = []
+var _transfer: Dictionary = {}
+var _recent_frames: Array[float] = []
+var _recent_frame_cursor:=0
+var _recent_region_jobs: Array[Dictionary] = []
+var _last_thermal: Variant = null
 var _cooldown: Dictionary = {}
 var _jobs: Array = []
 var _job_overflow := 0
@@ -169,6 +180,8 @@ func _process(_delta: float) -> void:
     _last_us = now
     if not _last_background:
         _frame(duration/1000.0)
+        if is_instance_valid(host) and host.playing and not get_tree().paused:
+            _transfer_frame(now,duration/1000.0)
         if duration>=100000:
             alert("long_frame",{"ms":duration/1000.0,"before":_ring.duplicate(),"operation_counters":_counters.duplicate(),"last_crowd":_last_crowd,"last_portals":_last_portals},2500)
             _after_spike = true
@@ -219,6 +232,10 @@ func session_start(selection: Dictionary) -> void:
     event("launch",selection)
 
 func route_released() -> void:
+    _finish_transfer("route_released")
+    _recent_frames.clear()
+    _recent_frame_cursor=0
+    _recent_region_jobs.clear()
     _station_nodes.clear()
     _jobs.clear()
     _last_crowd.clear()
@@ -295,6 +312,8 @@ func _sample(now: int) -> void:
         "streaming":_read_streaming(str(next.location)),"android_thermal_status":thermal,
         "sample_self_us":Time.get_ticks_usec()-started})
     _last_crowd = allocations
+    _last_thermal=thermal
+    if not _transfer.is_empty(): _transfer_sample()
     if _after_spike: _flush()
     _after_spike = false
     _window = {}
@@ -302,6 +321,97 @@ func _sample(now: int) -> void:
     _counters = {}
     _peaks = {}
     _window_us = now
+
+func player_transfer(from_car: String,to_car: String,door: int,started: int,point: Vector3) -> void:
+    if not is_instance_valid(host) or not host.playing: return
+    var ended:=Time.get_ticks_usec()
+    if not _transfer.is_empty() and started>=int(_transfer.until_us):
+        _finish_transfer("window")
+    if _transfer.is_empty():
+        var previous: Array[float]=[]
+        for i in _recent_frames.size():
+            previous.append(_recent_frames[(_recent_frame_cursor+i)%_recent_frames.size()])
+        var earlier_regions: Array[Dictionary]=[]
+        for job in _recent_region_jobs:
+            if started-int(job.ended_us)<=1500000: earlier_regions.append(job)
+        _transfer={"started_us":started,"until_us":ended+TRANSFER_WINDOW_USEC,"changes":0,
+            "handoffs":[],"frames_before_ms":previous,"frames_after":0,"max_after_ms":0.0,
+            "long_after":0,"worst_after":[],"sample_bucket_spans":{},
+            "region_jobs_before":earlier_regions,"region_jobs_after":[],"region_job_count":0,
+            "before":_transfer_context(),"thermal_before":_last_thermal}
+    var platform: Node3D=host.active_route.selected_platform_owner(host.layout) if is_instance_valid(host.active_route) else host.station
+    var station_id: String=str(platform.get("station_id")) if is_instance_valid(platform) else ""
+    _transfer.changes+=1
+    _transfer.until_us=mini(int(_transfer.started_us)+TRANSFER_MAX_USEC,ended+TRANSFER_WINDOW_USEC)
+    if _transfer.handoffs.size()<12:
+        _transfer.handoffs.append({"direction":"board" if from_car.is_empty() else "alight",
+            "station":station_id,"car":to_car if from_car.is_empty() else from_car,"door":door,
+            "started_us":started,"ended_us":ended,"handoff_us":ended-started,"position":str(point)})
+
+func transition_region_work(wall_us: int, ready: bool) -> void:
+    var job: Dictionary={"ended_us":Time.get_ticks_usec(),"wall_us":wall_us,"ready":ready}
+    _recent_region_jobs.append(job)
+    if _recent_region_jobs.size()>4: _recent_region_jobs.pop_front()
+    if not _transfer.is_empty():
+        _transfer.region_job_count+=1
+        if _transfer.region_jobs_after.size()<8: _transfer.region_jobs_after.append(job)
+
+func _transfer_context() -> Dictionary:
+    if not is_instance_valid(host): return {}
+    var result: Dictionary={"walk_pending":host.region_busy,
+        "walk_request_version":host._walk_request_version,"walk_request_cell":str(host._walk_requested_cell)}
+    var route: Node=host.active_route
+    if not is_instance_valid(route): return result
+    if is_instance_valid(route.streamer):
+        result["stations"]=route.streamer.streaming_metrics()
+        result["active_station_indices"]=route.streamer.instances.keys()
+    if is_instance_valid(route.loader): result["modules"]=route.loader.streaming_metrics()
+    return result
+
+func _transfer_frame(now: int,ms: float) -> void:
+    if _recent_frames.size()<8:
+        _recent_frames.append(ms)
+    else:
+        _recent_frames[_recent_frame_cursor]=ms
+        _recent_frame_cursor=(_recent_frame_cursor+1)%8
+    if _transfer.is_empty(): return
+    _transfer.frames_after+=1
+    _transfer.max_after_ms=maxf(float(_transfer.max_after_ms),ms)
+    if ms>=50.0:
+        _transfer.long_after+=1
+        var peaks: Array=_transfer.worst_after
+        if peaks.size()<6 or ms>float(peaks.back().ms):
+            peaks.append({"ms":ms,"us":now})
+            peaks.sort_custom(func(a,b):return float(a.ms)>float(b.ms))
+            if peaks.size()>6: peaks.pop_back()
+    if now>=int(_transfer.until_us): _finish_transfer("window")
+
+func _transfer_sample() -> void:
+    for kind in TRANSFER_SPANS:
+        if not _cost.has(kind): continue
+        var total: Array=_transfer.sample_bucket_spans.get(kind,[0,0,0])
+        var sample: Array=_cost[kind]
+        total[0]+=sample[0]
+        total[1]+=sample[1]
+        total[2]=maxi(total[2],sample[2])
+        _transfer.sample_bucket_spans[kind]=total
+
+func _finish_transfer(reason: String) -> void:
+    if _transfer.is_empty(): return
+    _transfer_sample()
+    var episode:=_transfer
+    _transfer={}
+    episode["end_reason"]=reason
+    episode["span_columns"]=["calls","inclusive_or_async_wall_us","max_us"]
+    episode["after"]=_transfer_context()
+    episode["thermal_after"]=_last_thermal
+    var now:=Time.get_ticks_usec()
+    episode["observed_us"]=now-int(episode.started_us)
+    _sequence+=1
+    if _transfer_rows.size()>=16: _transfer_rows.pop_front()
+    _transfer_rows.append(JSON.stringify({"session":_session,"seq":_sequence,"us":now,
+        "utc_ms":int(Time.get_unix_time_from_system()*1000.0),"event":"player_transfer_episode",
+        "context":_context,"data":episode}))
 
 func _read_context() -> Dictionary:
     var d := {"location":"menu","role":"menu","direction":0,"phase":"no_train","side":0}
@@ -598,7 +708,7 @@ func movement(player: CharacterBody3D, want: Vector3, before: Vector3, reason: S
         "on_floor":player.is_on_floor(),
         "walking_regions":host.walk_block_context(before,before+want) if is_instance_valid(host) else {}},1400)
 
-func _write_segment(prefix: String, batch: Array[String]) -> void:
+func _write_segment(prefix: String, batch: Array[String], max_files: int=FILES_PER_STREAM) -> void:
     if batch.is_empty(): return
     var directory := DirAccess.open(LOG_DIR)
     if directory==null: return
@@ -613,7 +723,7 @@ func _write_segment(prefix: String, batch: Array[String]) -> void:
         file = FileAccess.open(LOG_DIR+"/"+slot,FileAccess.WRITE_READ)
         if file==null: return
         names.append(slot)
-        while names.size()>FILES_PER_STREAM:
+        while names.size()>max_files:
             directory.remove(str(names.pop_front()))
     file.seek_end()
     for line in batch: file.store_line(line)
@@ -626,12 +736,16 @@ func _flush() -> void:
     _last_flush = start
     _write_segment("priority",_priority)
     _write_segment("normal",_pending)
+    _write_segment("transfer",_transfer_rows,2)
     cost("observer.flush",Time.get_ticks_usec()-start)
 
 func _notification(what: int) -> void:
     if _session.is_empty(): return
     if what==NOTIFICATION_APPLICATION_PAUSED:
         _last_background = true
+        _finish_transfer("background")
+        _recent_frames.clear()
+        _recent_frame_cursor=0
         event("background")
         _flush()
     elif what==NOTIFICATION_APPLICATION_RESUMED:
@@ -643,6 +757,7 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
     if _session.is_empty(): return
+    _finish_transfer("exit_tree")
     event("end",{},true)
     _flush()
     DirAccess.remove_absolute(ProjectSettings.globalize_path(LOG_DIR+"/open"))
@@ -681,6 +796,7 @@ func open_report() -> void:
 
 func _deliver(save: bool,copy: bool = false) -> void:
     if not copy and _bridge!=null and _bridge.report_status()=="busy": return
+    _finish_transfer("export")
     _flush()
     var data := _collect_report()
     var summary: Dictionary = data.summary
@@ -721,7 +837,7 @@ func _collect_report() -> Dictionary:
                 if not row is Dictionary or not row.has("session"): continue
                 events.append(row)
                 sessions[row.session] = true
-                if name.begins_with("priority-"):
+                if name.begins_with("priority-") or name.begins_with("transfer-"):
                     priority_rows += 1
                     anomalies[row.event] = int(anomalies.get(row.event,0))+1
                 if row.event!="sample": continue
