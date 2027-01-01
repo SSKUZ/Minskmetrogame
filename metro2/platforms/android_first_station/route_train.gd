@@ -63,6 +63,7 @@ func _finish_route_attachment(prepared: bool) -> void:
     cab_presenter = CabPresenter.new()
     cab_presenter.initialize(self)
     cab_runtime.driver_mirror_view = _uses_driver_mirror
+    cab_runtime.disable_mirror_views("initial_view")
     cab_runtime.set_process_input(line.host.route_role=="driver")
     cab_runtime.set_process_unhandled_input(line.host.route_role=="driver")
     camera_mode = "cabin" if line.host.route_role=="driver" else "walk"
@@ -107,6 +108,7 @@ func _set_camera_mode(mode: String) -> void:
     if mode!=camera_mode: _platform_view_ready = false
     # Native LineTrain binds/pins the actual station before changing modes.
     super._set_camera_mode(mode)
+    if camera_mode!="cabin" and is_instance_valid(cab_runtime): cab_runtime.disable_mirror_views("camera_changed")
 
 func _update_camera() -> void:
     if _in_motion_step or not is_instance_valid(line): return

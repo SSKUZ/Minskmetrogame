@@ -56,19 +56,30 @@ func _near_action() -> Dictionary:
             if _clear_reach(player.global_position+Vector3.UP*0.65,target+Vector3.UP*0.55):
                 return {"kind":"sit","place":place,"title":"СЕСТЬ"}
     else:
-        for record in service.line.stations:
-            var index: int=int(record.index)
-            if not service.line.passengers.platform_spawn_ready(index): continue
-            var station: Node3D=service.line.station_instance(index)
-            if not is_instance_valid(station): continue
-            for place in StationSeats.runtime_places(station):
-                if bool(place.used): continue
-                var target: Vector3=station.to_global(place.position)
-                if player.global_position.distance_to(target)>float(service.rules.seating.interaction_range): continue
-                var front: Vector3=station.global_basis*place.forward
-                if _people_clear(target,Vector3.UP) and _clear_reach(player.global_position+Vector3.UP*1.7,target+front.normalized()*0.65+Vector3.UP*1.7):
-                    return {"kind":"sit","place":place,"title":"СЕСТЬ НА ЛАВОЧКУ"}
+        return _station_seat_action(player)
     return {}
+
+func _station_seat_action(player: Node3D) -> Dictionary:
+    var best: Dictionary={}
+    var distance:=pow(float(service.rules.seating.interaction_range),2.0)
+    var position:=player.global_position
+    # Seating uses the resident physical region and authored seat anchors. It
+    # is also available on a platform outside the active passenger service.
+    for record in service.line.stations:
+        var station: Node3D=service.line.station_instance(int(record.index))
+        if not is_instance_valid(station) or not service._geometry.covers(station,position,.05): continue
+        for place in StationSeats.runtime_places(station):
+            if bool(place.used): continue
+            var target: Vector3=station.to_global(place.position)
+            var offset:=position-target
+            var front: Vector3=(station.global_basis*place.forward).normalized()
+            var squared:=offset.length_squared()
+            if squared>distance or absf(offset.y)>.32 or offset.dot(front)<=.06: continue
+            if not service._geometry.covers(station,target,.05) or not _people_clear(target,Vector3.UP): continue
+            if not _clear_reach(position+Vector3.UP*1.2,target+Vector3.UP*float(place.eye_height)): continue
+            best=place
+            distance=squared
+    return {"kind":"sit","place":best,"title":"СЕСТЬ НА ЛАВОЧКУ"} if not best.is_empty() else {}
 
 func activate() -> void:
     current=_near_action()
@@ -94,6 +105,15 @@ func sit(place: Dictionary) -> void:
     if not _people_clear(target,up):
         service.ui.notice("Место занято пассажиром")
         return
+    if place.get("kind","train")=="station":
+        var can_stand:=false
+        for candidate in _bench_stand_candidates(owner_node,place):
+            if is_finite(_stand_floor(owner_node,candidate,up,true).y):
+                can_stand=true
+                break
+        if not can_stand:
+            service.ui.notice("Рядом нет свободного прохода для вставания")
+            return
     place.used=true
     seat=place
     player.global_position=target
@@ -129,11 +149,7 @@ func stand() -> void:
     var candidates: Array[Vector3]=[]
     var is_station: bool=seat.get("kind","train")=="station"
     if is_station:
-        var forward: Vector3=seat.forward
-        var along: Vector3=Vector3.UP.cross(forward).normalized()
-        for distance in service.rules.seating.stand_forward:
-            for offset in service.rules.seating.stand_along:
-                candidates.append(owner_node.to_global(seat.position+forward*float(distance)+along*float(offset)))
+        candidates=_bench_stand_candidates(owner_node,seat)
     else:
         var state: Dictionary=owner_node.get_meta("metro_walk_lite_train",{})
         if state.is_empty():
@@ -150,6 +166,15 @@ func stand() -> void:
         player.set_seated(false)
         return
     service.ui.notice("Рядом нет свободной безопасной точки для вставания. Освободите проход и повторите.")
+
+func _bench_stand_candidates(station: Node3D, place: Dictionary) -> Array[Vector3]:
+    var points: Array[Vector3]=[]
+    var forward: Vector3=place.forward
+    var along:=Vector3.UP.cross(forward).normalized()
+    for distance in service.rules.seating.stand_forward:
+        for offset in service.rules.seating.stand_along:
+            points.append(station.to_global(place.position+forward*float(distance)+along*float(offset)))
+    return points
 
 func _stand_floor(owner_node: Node3D, candidate: Vector3, up: Vector3, station: bool) -> Vector3:
     var invalid:=Vector3(candidate.x,NAN,candidate.z)

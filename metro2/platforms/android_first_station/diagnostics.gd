@@ -44,6 +44,7 @@ var _pending: Array[String] = []
 var _priority: Array[String] = []
 var _transfer_rows: Array[String] = []
 var _station_motion_rows: Array[String] = []
+var _mirror_activation_rows: Array[String] = []
 var _station_motion: Dictionary = {}
 var _transfer: Dictionary = {}
 var _recent_frames: Array[float] = []
@@ -312,6 +313,7 @@ func _sample(now: int) -> void:
         if status>=0: thermal=status
     var streaming:=_read_streaming(str(next.location))
     _sample_station_motion(now,next,w,graphics,streaming,thermal)
+    _record_mirror_activation_peak(next,w,graphics,thermal)
     event("sample",{"target_context_at_end":next,"frame":w,"metrics":readings,"cost":_cost,"graphics":graphics,
         "counts":_counters,"peaks":_peaks,"crowd":allocations,"portals":_last_portals,"after_spike":_after_spike,
         "streaming":streaming,"android_thermal_status":thermal,
@@ -326,6 +328,20 @@ func _sample(now: int) -> void:
     _counters = {}
     _peaks = {}
     _window_us = now
+
+func _record_mirror_activation_peak(context: Dictionary, frame: Dictionary, graphics: Dictionary, thermal: Variant) -> void:
+    if float(frame.max_ms)<100.0: return
+    var feeds: Dictionary=graphics.feeds
+    var first_frames: Array=feeds.get("mirror_first_frames",[])
+    if first_frames.is_empty(): return
+    # Temporal correlation only. Post-draw notification is not a GPU timer.
+    if _mirror_activation_rows.size()>=12: _mirror_activation_rows.pop_front()
+    _sequence+=1
+    _mirror_activation_rows.append(JSON.stringify({"session":_session,"seq":_sequence,"us":Time.get_ticks_usec(),
+        "utc_ms":int(Time.get_unix_time_from_system()*1000.0),"event":"mirror_first_draw_with_long_frame",
+        "context":context,"data":{"window_seconds":frame.seconds,"worst_frame_in_window_ms":frame.max_ms,
+        "first_draws":first_frames,"transitions":feeds.get("mirror_transitions",[]),"active":feeds.get("active_mirrors",{}),
+        "extra_rendering":feeds.get("secondary_views_rendered",{}),"android_thermal_status":thermal}}))
 
 func _sample_station_motion(now: int,context: Dictionary,frame: Dictionary,graphics: Dictionary,streaming: Dictionary,thermal: Variant) -> void:
     var world: Node=host.active_route if is_instance_valid(host) else null
@@ -804,6 +820,7 @@ func _flush() -> void:
     _write_segment("normal",_pending)
     _write_segment("transfer",_transfer_rows,2)
     _write_segment("station-motion",_station_motion_rows,2)
+    _write_segment("mirror-activation",_mirror_activation_rows,2)
     cost("observer.flush",Time.get_ticks_usec()-start)
 
 func _notification(what: int) -> void:
@@ -907,7 +924,7 @@ func _collect_report() -> Dictionary:
                 if not row is Dictionary or not row.has("session"): continue
                 events.append(row)
                 sessions[row.session] = true
-                if name.begins_with("priority-") or name.begins_with("transfer-") or name.begins_with("station-motion-"):
+                if name.begins_with("priority-") or name.begins_with("transfer-") or name.begins_with("station-motion-") or name.begins_with("mirror-activation-"):
                     priority_rows += 1
                     anomalies[row.event] = int(anomalies.get(row.event,0))+1
                 if row.event!="sample": continue

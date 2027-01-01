@@ -230,8 +230,8 @@ func _mini_npc_contact(object: Object) -> void:
     preset = (REPO / 'metro2/platforms/android/export_presets.cfg').read_text()
     import re
     identity = profile['diagnostic_build']
-    require(identity['package'] not in {identity['previous_package'],identity['previous_optimized_package']}
-            and identity['version_code']==11510,
+    require(identity['package'] not in {identity['previous_package'],identity['previous_optimized_package'],identity['previous_11510_package']}
+            and identity['version_code']==11511,
             'DIAGNOSTIC_PACKAGE_IDENTITY_CONFLICT')
     for key,value in {
         'version/code':str(identity['version_code']),

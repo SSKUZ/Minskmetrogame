@@ -143,6 +143,8 @@ func _sync_host() -> void:
             # the occupied CAB_B as the train moves, never at CAB_A.
             player.sync_carrier()
             player.global_transform=Transform3D(train.cab_runtime.global_basis,train.cab_runtime.to_global(Vector3(-0.55,0.08,2.12)))
+    if (role!="driver" or not driver_seated) and (host.route_role=="driver" or host.driver_seated):
+        train.cab_runtime.disable_mirror_views("left_driver_position")
     host.route_role = role
     host.driver_seated = driver_seated
     host.camera = train.camera

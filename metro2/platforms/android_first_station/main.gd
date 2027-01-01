@@ -71,6 +71,7 @@ var metro_diag: CanvasLayer = MetroTrace
 
 func _ready() -> void:
     metro_diag.host = self
+    get_viewport().set_meta(Feeds.MIRROR_VIEW,_station_mirror_view)
     get_tree().quit_on_go_back = false
     if OS.has_feature("android") and not OS.has_feature("web"): Engine.max_fps = 60
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
@@ -706,6 +707,15 @@ func return_to_menu() -> void:
     menu._canvas.show()
     menu._return_from_loading()
     await menu._show_screen("mode")
+
+func _station_mirror_view(viewer: Camera3D) -> String:
+    if not playing or application_backgrounded: return ""
+    if route_role=="driver":
+        return "driver" if is_instance_valid(consist) and consist._uses_driver_mirror(viewer) else ""
+    if not is_instance_valid(player) or not player.active: return ""
+    if is_instance_valid(consist):
+        return "passenger" if viewer==consist.camera and consist.camera_mode=="walk" else ""
+    return "passenger" if viewer.get_parent()==player.eye else ""
 
 func set_menu_render_paused(paused: bool) -> void:
     _menu_render_paused=paused

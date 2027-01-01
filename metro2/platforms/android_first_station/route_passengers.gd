@@ -397,9 +397,9 @@ func terminal_clear() -> bool:
     if agents.any(func(person):return person.space=="train"): return false
     return not _has_alighters() and doors_clear()
 
-func clear_alighting_way(person: Node3D,landing: Vector3) -> void:
+func clear_alighting_way(person: Node3D,landing: Vector3,bridge_exit: Vector3=Vector3.INF) -> void:
     if person.space!="train": return
-    var start: Vector3=person.global_position
+    var start: Vector3=bridge_exit if bridge_exit.is_finite() else person.global_position
     var finish: Vector3=start.move_toward(landing,1.65)
     # A waiting platform body cannot replan an alighter's train-local aisle
     # path. Reuse the existing checked sidestep for the actual nearby blocker.

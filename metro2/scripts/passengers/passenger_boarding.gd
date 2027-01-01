@@ -15,7 +15,8 @@ var _bay_probe: Dictionary={}
 const CROSSING_RECOVERY_LIMIT := 6
 const CROSSING_STALL_SECONDS := 0.9
 const CROSSING_RETRY_SECONDS := 0.45
-const PLATFORM_LANDINGS := [Vector2.ZERO,Vector2(.28,-.38),Vector2(.28,.38),Vector2(.60,-.60),Vector2(.60,.60)]
+const PLATFORM_LANDINGS := [Vector2.ZERO,Vector2(.28,-.38),Vector2(.28,.38),
+    Vector2(.42,0),Vector2(.60,-.60),Vector2(.60,.60),Vector2(.80,0)]
 var _recovery_cursor:=0
 var _alight_requests: Dictionary={}
 var _planned_exit: Dictionary={}
@@ -702,6 +703,9 @@ func _exit_path(a: Node3D,d: Dictionary,agents: Array,landing: int=0,checked_lan
     var bridge: Vector3=_bridge_edge(d,a)
     var outside: Vector3=checked_landing if checked_landing.is_finite() else _outside_point(d,a,landing)
     if not bridge.is_finite() or not outside.is_finite(): return []
+    if not checked_landing.is_finite() and platform_root.has_method("flow_position_clear") and not platform_root.flow_position_clear(a,outside):
+        _landing_reason="landing_capsule_blocked"
+        return []
     var seam: Vector3=d.marker.position
     var path: Array[Vector3]=[]
     var beyond_bridge: bool=(a.global_position-bridge).dot(layout.outward(d))>=-.02
@@ -847,14 +851,15 @@ func _recover_crossing(a: Node3D,d: Dictionary,agents: Array) -> bool:
                 door=alternate
         var landing: int=posmod(attempt+1,PLATFORM_LANDINGS.size())
         var target: Vector3=_outside_point(door,a,landing)
-        if target.is_finite() and platform_root.has_method("clear_alighting_way"):
-            platform_root.clear_alighting_way(a,target)
         navigation.route_deferred=false
         var landing_clear: bool=target.is_finite() and _route_work_available()
         if landing_clear and platform_root.has_method("flow_position_clear"):
             landing_clear=platform_root.flow_position_clear(a,target)
             if not landing_clear: status.reason="landing_capsule_blocked"
         if landing_clear and _route_work_available():
+            if platform_root.has_method("clear_alighting_way"):
+                var bridge: Vector3=_bridge_edge(door,a)
+                if bridge.is_finite(): platform_root.clear_alighting_way(a,target,_landing_ramp_end(door,a,bridge,landing))
             path=_exit_path(a,door,agents,landing,target)
         if not path.is_empty():
             if door!=d:
@@ -900,16 +905,17 @@ func _recover_crossing(a: Node3D,d: Dictionary,agents: Array) -> bool:
     return true
 
 func _append_outward(path: Array[Vector3],door: Dictionary,person: Node3D,bridge: Vector3,landing: Vector3,choice: int,frame: Node3D) -> void:
-    var along: Vector3=door.car.global_basis.z.normalized()
     var normal: Vector3=layout.outward(door)
-    var offset: Vector2=PLATFORM_LANDINGS[choice]
     if (person.global_position-bridge).dot(normal)<-.02:
-        # Keep the whole capsule inside the native train/edge aperture. Only
-        # after reaching the platform side may a landing fan out further.
-        var limit:=maxf(0.0,.62-float(person.radius))
-        var ramp_end: Vector3=bridge+along*clampf(offset.y,-limit,limit)
-        path.append(frame.to_local(ramp_end))
+        path.append(frame.to_local(_landing_ramp_end(door,person,bridge,choice)))
     path.append(frame.to_local(landing))
+
+func _landing_ramp_end(door: Dictionary,person: Node3D,bridge: Vector3,choice: int) -> Vector3:
+    # Keep the capsule inside the native train/edge aperture until the ramp end.
+    var limit:=maxf(0.0,.62-float(person.radius))
+    var along: Vector3=door.car.global_basis.z.normalized()
+    var offset: Vector2=PLATFORM_LANDINGS[choice]
+    return bridge+along*clampf(offset.y,-limit,limit)
 
 func _bridge_edge(d: Dictionary,a: Node3D) -> Vector3:
     if not _portal_status(d).is_empty(): return Vector3.INF
@@ -938,7 +944,14 @@ func _outside_point(d: Dictionary,a: Node3D,landing: int=0) -> Vector3:
     point.y=centre.y
     var local: Vector3=platform_root.to_local(point)
     if not navigation.platform.has_point(Vector2(local.x,local.z)): _landing_reason="landing_outside_navigation"
-    elif not navigation.clear_segment(local,platform_root.to_local(centre)): _landing_reason="landing_navigation_obstacle"
+    else:
+        # Validate the actual segment used by the walker. The former target
+        # at the unshifted door centre could reject a clear off-axis landing.
+        var start: Vector3=centre
+        if a.space=="train":
+            start=_landing_ramp_end(d,a,edge,landing)
+            if (a.global_position-edge).dot(layout.outward(d))>=-.02: start=a.global_position
+        if not navigation.clear_segment(platform_root.to_local(start),local): _landing_reason="landing_navigation_obstacle"
     if not _landing_reason.is_empty(): return Vector3.INF
     point=platform_landing(point)
     if not point.is_finite(): _landing_reason="landing_floor_unconfirmed"

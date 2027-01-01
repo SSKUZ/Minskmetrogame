@@ -8,6 +8,7 @@ const CAB_SCENE = preload("res://assets/cab_r21/cab_r21.glb")
 const CAB_MATERIAL = preload("res://scripts/cab_r36_material.gdshader")
 const POSITION := Vector3(0,0.8975,-10.15)
 const EYE := Vector3(0.0,1.82,2.235)
+const MIRROR_USEFUL_RANGE_M := 96.0
 const CONTROL_IDS := ["cabLight","headlights","sandLeft","sandRight","wiperLeft","wiperRight","lampTest","reset","ars","open","close","doorBlock","mode","reserve","master","brake1","brake2","ept","release","service","emergency","horn","brake","volume","info","radioTalk","radioReset","radioCall","radioLine","radioClear","radioPgs","radioDsp","radioReserve","carriage","platform","forward","mirrorLeft","mirrorRight","heatLeft","heatRight"]
 const CONTROL_TITLES := {"cabLight": "Освещение кабины", "headlights": "Фары", "sandLeft": "Песок слева", "sandRight": "Песок справа", "wiperLeft": "Левый дворник", "wiperRight": "Правый дворник", "lampTest": "Проверка ламп", "reset": "Сброс", "ars": "Контроль скорости АРС", "open": "Открыть выбранную сторону", "close": "Закрыть двери", "doorBlock": "Блокировка открывания дверей", "mode": "Поддержание скорости", "reserve": "Резервная тяга", "master": "Контроллер: нейтраль", "brake1": "Тормозной кран 1", "brake2": "Тормозной кран 2", "ept": "Электропневматический тормоз", "release": "Отпуск тормоза", "service": "Служебный тормоз", "emergency": "Экстренный тормоз", "horn": "Звуковой сигнал", "brake": "Тормозной кран", "volume": "Громкость", "info": "Информатор INFO", "radioTalk": "Радио: передача", "radioReset": "Радио: сброс", "radioCall": "Радио: вызов", "radioLine": "Радио: линейный канал", "radioClear": "Радио: отбой", "radioPgs": "Радио: ПГС", "radioDsp": "Радио: ДСП", "radioReserve": "Радио: резервный канал", "carriage": "Камера: салон", "platform": "Камера: платформа", "forward": "Камера: путь", "mirrorLeft": "Левое зеркало", "mirrorRight": "Правое зеркало", "heatLeft": "Обогрев левого стекла", "heatRight": "Обогрев правого стекла"}
 const ROTARIES := ["cabLight","headlights","wiperLeft","wiperRight","mode","reserve","brake1","brake2","ept","volume","mirrorLeft","mirrorRight","heatLeft","heatRight"]
@@ -987,21 +988,32 @@ func _install_car_mirrors(frame: Node3D,rear: bool) -> void:
 func _update_video() -> void:
     var viewer := get_viewport().get_camera_3d()
     if viewer==null: return
+    var driving:=_driver_mirror_enabled(viewer)
     for video in _mirrors:
+        if not driving or (driver_mirror_view.is_valid() and bool(video.rear)!=(active_trip_direction<0)):
+            _set_mirror_live(video,false,"inactive_cab_or_view")
+            continue
         var enabled := bool(switches.mirrorLeft if video.side < 0.0 else switches.mirrorRight)
         var pivot := video.pivot as Node3D
         var frame := video.frame as Node3D
-        var eye: Vector3 = POSITION+EYE if bool(video.rear) else frame.to_local(to_global(EYE))
-        var toward_eye := (eye-pivot.position).normalized()
         var behind := Vector3(float(video.side)*1.90,2.40,65.0)
-        var toward_rear := (behind-pivot.position).normalized()
-        var normal := (toward_eye+toward_rear).normalized()
-        var open_angle := atan2(normal.x,normal.z)
-        var rotation := pivot.rotation
-        rotation.y=open_angle if enabled else open_angle+float(video.side)*PI*0.5
-        if pivot.rotation!=rotation: pivot.rotation=rotation
-        if not _mirror_feed_required(video,viewer): continue
+        if video.get("folded")!=(not enabled) or video.get("mirror_model")!=model:
+            var eye: Vector3 = POSITION+EYE if bool(video.rear) else frame.to_local(to_global(EYE))
+            var toward_eye := (eye-pivot.position).normalized()
+            var toward_rear := (behind-pivot.position).normalized()
+            var normal := (toward_eye+toward_rear).normalized()
+            var open_angle := atan2(normal.x,normal.z)
+            var rotation := pivot.rotation
+            rotation.y=open_angle if enabled else open_angle+float(video.side)*PI*0.5
+            if pivot.rotation!=rotation: pivot.rotation=rotation
+            video["folded"]=not enabled
+            video["mirror_model"]=model
+        if not enabled or not _mirror_pane_visible(video,viewer):
+            _set_mirror_live(video,false,"folded" if not enabled else "out_of_view")
+            continue
+        _set_mirror_live(video,true,"visible_in_active_cab")
         var camera := video.camera as Camera3D
+        if camera.far!=MIRROR_USEFUL_RANGE_M: camera.far=MIRROR_USEFUL_RANGE_M
         # A small outboard offset keeps the rear-view lens clear of the body
         # after moving the visible mirror inward into the windscreen opening.
         var lens := pivot.position
@@ -1016,14 +1028,52 @@ func _update_video() -> void:
             video["camera_up"]=up
             camera.global_position=origin
             camera.look_at(target,up)
-        Feeds.request(self,video.viewport,"cab_mirror",_mirror_feed_required.bind(video,viewer))
+        var first:=_first_mirror_draw.bind(video,viewer,int(video.generation)) if not video.get("has_frame",false) else Callable()
+        Feeds.request(self,video.viewport,"cab_mirror",_mirror_feed_required.bind(video,viewer),first)
+
+func disable_mirror_views(reason: String) -> void:
+    for video in _mirrors: _set_mirror_live(video,false,reason)
+
+func _set_mirror_live(video: Dictionary, active: bool, reason: String) -> void:
+    var view: SubViewport=video.viewport
+    if not is_instance_valid(view): return
+    if video.has("mirror_live") and bool(video.mirror_live)==active: return
+    video["mirror_live"]=active
+    video["generation"]=int(video.get("generation",0))+1
+    video["has_frame"]=false
+    var camera: Camera3D=video.camera
+    if active:
+        camera.make_current()
+    else:
+        camera.clear_current(false)
+        view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+        video.material.albedo_texture=Feeds.mirror_placeholder()
+    var viewer:=get_viewport().get_camera_3d() if is_inside_tree() else null
+    var pivot: Node3D=video.pivot
+    var distance: float=viewer.global_position.distance_to(pivot.global_position) if is_instance_valid(viewer) and is_instance_valid(pivot) else INF
+    Feeds.mirror_state(self,view,"cab_mirror",active,reason,"driver",distance)
+
+func _first_mirror_draw(video: Dictionary, viewer: Camera3D, generation: int) -> void:
+    var dispatched:=Time.get_ticks_usec()
+    await RenderingServer.frame_post_draw
+    if not is_inside_tree() or generation!=int(video.generation) or not _mirror_feed_required(video,viewer): return
+    video.material.albedo_texture=video.viewport.get_texture()
+    video["has_frame"]=true
+    Feeds.mirror_first_frame(self,"cab_mirror",dispatched,"driver")
+
+func _driver_mirror_enabled(viewer: Camera3D) -> bool:
+    if not is_instance_valid(viewer) or Feeds.mirror_context(viewer).is_empty(): return false
+    if driver_mirror_view.is_valid(): return bool(driver_mirror_view.call(viewer))
+    return is_instance_valid(game) and str(game.get("camera_mode"))=="cabin" and viewer==game.get("camera")
 
 func _mirror_feed_required(video: Dictionary, viewer: Camera3D) -> bool:
     if not is_instance_valid(viewer) or get_viewport().get_camera_3d()!=viewer: return false
-    if driver_mirror_view.is_valid():
-        if bool(video.rear)!=(active_trip_direction<0) or not bool(driver_mirror_view.call(viewer)): return false
-    var switch: String = "mirrorLeft" if float(video.side)<0.0 else "mirrorRight"
-    if not bool(switches[switch]) or (viewer.cull_mask & 32)==0: return false
+    if not video.get("mirror_live",false) or not _driver_mirror_enabled(viewer): return false
+    if driver_mirror_view.is_valid() and bool(video.rear)!=(active_trip_direction<0): return false
+    return bool(switches.mirrorLeft if video.side<0.0 else switches.mirrorRight) and _mirror_pane_visible(video,viewer)
+
+func _mirror_pane_visible(video: Dictionary, viewer: Camera3D) -> bool:
+    if (viewer.cull_mask & 32)==0: return false
     var pivot := video.pivot as Node3D
     if not is_instance_valid(pivot) or not pivot.is_visible_in_tree(): return false
     # In the prepared variant the view/material are rebound at mount. Locate
@@ -1108,6 +1158,7 @@ func cancel_interaction() -> void:
 func _notification(what: int) -> void:
     if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
         cancel_interaction()
+    if what==NOTIFICATION_PAUSED and is_inside_tree(): disable_mirror_views("paused")
 
 
 func _input(event: InputEvent) -> void:

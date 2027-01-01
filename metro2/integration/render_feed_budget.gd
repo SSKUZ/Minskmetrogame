@@ -3,6 +3,8 @@ extends Node
 ## 3D images share one render slot per frame; inexpensive 2D panels use another.
 const KEY := &"metro_render_feed_budget"
 const SUSPENDED := &"metro_render_feeds_suspended"
+const MIRROR_VIEW := &"metro_mirror_view_context"
+static var _blurred_glass: GradientTexture2D
 const STATION_LIGHT_LAYER := 1 << 15
 const PRIORITY := {"cab_mirror":3,"station_mirror":2,"decorative_reflection":1,
     "passenger_ticker":2,"destination_sign":3}
@@ -23,6 +25,71 @@ var _coalesced := 0
 var _discarded := 0
 var _last_3d_dispatch_frame := -2
 var _pressure_deferrals := 0
+var _active_mirrors: Dictionary = {}
+var _mirror_transitions: Array[Dictionary] = []
+var _first_mirror_frames: Array[Dictionary] = []
+var _mirror_skips: Dictionary = {}
+
+static func mirror_placeholder() -> Texture2D:
+    if _blurred_glass!=null: return _blurred_glass
+    var gradient:=Gradient.new()
+    gradient.offsets=PackedFloat32Array([0.0,.37,.56,.77,1.0])
+    gradient.colors=PackedColorArray([Color("667579"),Color("a0a9a4"),Color("b8bfba"),Color("86918e"),Color("515f63")])
+    _blurred_glass=GradientTexture2D.new()
+    _blurred_glass.gradient=gradient
+    _blurred_glass.width=16
+    _blurred_glass.height=32
+    _blurred_glass.fill_from=Vector2(.35,0)
+    _blurred_glass.fill_to=Vector2(.65,1)
+    return _blurred_glass
+
+static func mirror_context(viewer: Camera3D) -> String:
+    if not is_instance_valid(viewer): return ""
+    var viewport:=viewer.get_viewport()
+    if not is_instance_valid(viewport) or viewer.get_tree().paused or bool(viewport.get_meta(SUSPENDED,false)): return ""
+    var context: Callable=viewport.get_meta(MIRROR_VIEW,Callable())
+    return str(context.call(viewer)) if context.is_valid() else "viewer"
+
+static func mirror_state(origin: Node, target: SubViewport, kind: String, active: bool, reason: String, mode: String, metres: float) -> void:
+    if not origin.is_inside_tree() or not is_instance_valid(target): return
+    var viewer:=origin.get_viewport()
+    var scheduler: Node=viewer.get_meta(KEY,null) if viewer.has_meta(KEY) else null
+    if not is_instance_valid(scheduler):
+        if not active: return
+        scheduler=_for_view(viewer)
+    scheduler.call("_mirror_state",target,kind,active,reason,mode,metres)
+
+func _mirror_state(target: SubViewport, kind: String, active: bool, reason: String, mode: String, metres: float) -> void:
+    var id:=target.get_instance_id()
+    if active==_active_mirrors.has(id): return
+    var row: Dictionary={"kind":kind,"active":active,"reason":reason,"role":mode,
+        "distance_m":snappedf(metres,.01) if is_finite(metres) else null,"us":Time.get_ticks_usec()}
+    if active:
+        _track(target)
+        _active_mirrors[id]=row
+    else:
+        _active_mirrors.erase(id)
+        _pending.erase(id)
+        target.render_target_update_mode=SubViewport.UPDATE_DISABLED
+    if _mirror_transitions.size()>=24: _mirror_transitions.pop_front()
+    _mirror_transitions.append(row)
+
+static func mirror_first_frame(origin: Node, kind: String, dispatch_us: int, role: String) -> void:
+    if not origin.is_inside_tree(): return
+    var viewport:=origin.get_viewport()
+    if not viewport.has_meta(KEY): return
+    var scheduler: Node=viewport.get_meta(KEY)
+    if is_instance_valid(scheduler): scheduler.call("_mirror_first_frame",kind,dispatch_us,role)
+
+func _mirror_first_frame(kind: String, dispatch_us: int, role: String) -> void:
+    if _first_mirror_frames.size()>=8: _first_mirror_frames.pop_front()
+    _first_mirror_frames.append({"kind":kind,"role":role,"dispatch_us":dispatch_us,
+        "post_draw_us":Time.get_ticks_usec()})
+
+func _mirror_skipped(kind: String, reason: String) -> void:
+    if kind not in ["station_mirror","cab_mirror"]: return
+    var key:=kind+"/"+reason
+    _mirror_skips[key]=int(_mirror_skips.get(key,0))+1
 
 static func _for_view(viewer: Viewport) -> Node:
     if viewer.has_meta(KEY):
@@ -60,13 +127,19 @@ func _suspend() -> void:
         if is_instance_valid(target): target.render_target_update_mode=SubViewport.UPDATE_DISABLED
     set_process(false)
 
+func _track(target: SubViewport) -> void:
+    var id:=target.get_instance_id()
+    if _tracked_targets.has(id): return
+    _tracked_targets[id]=weakref(target)
+    target.tree_exiting.connect(_forget_target.bind(id),CONNECT_ONE_SHOT)
+
 func _queue(origin: Node, target: SubViewport, kind: String, guard: Callable, applied: Callable) -> void:
+    _track(target)
     var id := target.get_instance_id()
-    if not _tracked_targets.has(id):
-        _tracked_targets[id] = weakref(target)
-        target.tree_exiting.connect(_forget_target.bind(id),CONNECT_ONE_SHOT)
     var old: Dictionary = _pending.get(id,{})
-    if not old.is_empty(): _coalesced+=1
+    if not old.is_empty():
+        _coalesced+=1
+        _mirror_skipped(kind,"coalesced")
     _pending[id] = {"origin":weakref(origin),"view":weakref(target),"guard":guard,"kind":kind,"applied":applied,
         "queued":old.get("queued",Time.get_ticks_usec())}
     set_process(true)
@@ -74,6 +147,7 @@ func _queue(origin: Node, target: SubViewport, kind: String, guard: Callable, ap
 func _forget_target(id: int) -> void:
     _pending.erase(id)
     _tracked_targets.erase(id)
+    _active_mirrors.erase(id)
     for views in _last_views.values(): views.erase(id)
     if _pending.is_empty(): set_process(false)
 
@@ -95,6 +169,7 @@ func _process(delta: float) -> void:
             continue
         if row.guard.is_valid() and not bool(row.guard.call()):
             _discarded+=1
+            _mirror_skipped(row.kind,"not_visible_or_available")
             _pending.erase(id)
             continue
         var type: int = int(view.disable_3d)
@@ -103,6 +178,7 @@ func _process(delta: float) -> void:
         # Overdue mirrors still run, and the 2D queue never competes here.
         if type==0 and primary_needs_space and age<MAX_PRESSURE_DEFER_US:
             _pressure_deferrals+=1
+            _mirror_skipped(row.kind,"frame_pressure")
             continue
         var rank: float = float(PRIORITY.get(row.kind,1))+float(age)/75000.0
         if not best.has(type) or rank>float(best[type].rank):
@@ -178,11 +254,18 @@ func _take_counters() -> Dictionary:
             var view := reference.get_ref() as SubViewport
             if view!=null: feeds_of_kind.append(metrics(view))
         feeds[key] = feeds_of_kind
-    var data := {"window_seconds":float(now-_interval_us)/1000000.0 if _interval_us>0 else 0.0,
+    var active := {"station_mirror":0,"cab_mirror":0}
+    for row in _active_mirrors.values(): active[row.kind]+=1
+    var data := {"active_mirrors":active,"mirror_transitions":_mirror_transitions.duplicate(),
+        "mirror_first_frames":_first_mirror_frames.duplicate(),"mirror_skips":_mirror_skips.duplicate(),
+        "window_seconds":float(now-_interval_us)/1000000.0 if _interval_us>0 else 0.0,
         "updates":_counts.duplicate(),"secondary_views_rendered":feeds,"dispatches":_dispatches,
         "dispatcher_cpu_us":_timed_us,"pending":_pending.size(),"coalesced":_coalesced,"discarded":_discarded,
         "tracked_targets":_tracked_targets.size(),"pressure_deferrals":_pressure_deferrals}
     _last_views.clear()
+    _mirror_transitions.clear()
+    _first_mirror_frames.clear()
+    _mirror_skips.clear()
     _counts.clear()
     _timed_us = 0
     _dispatches = 0
