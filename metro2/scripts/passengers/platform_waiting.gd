@@ -128,6 +128,10 @@ func _offer_bench(person: Node3D,entry: Dictionary) -> bool:
         var ranked: Dictionary=candidate.duplicate()
         ranked["distance"]=person.position.distance_squared_to(approach)
         nearby.append(ranked)
+    # Ambient passengers may reserve a seat before reaching it. Keep one
+    # candidate available for the player on benches with multiple places;
+    # never evict a seated passenger or modify the boarding reservations.
+    if entry.seats.size()>1 and nearby.size()<2: return false
     nearby.sort_custom(func(a,b):return float(a.distance)<float(b.distance))
     for selected in nearby.slice(0,6):
         if Time.get_ticks_usec()>=deadline: return false

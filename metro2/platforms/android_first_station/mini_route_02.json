@@ -117,14 +117,14 @@
     }
   },
   "diagnostic_build": {
-    "package": "by.sskuz.minskmetro2.diagnostics.optimized11511",
+    "package": "by.sskuz.minskmetro2.diagnostics.optimized11512",
     "previous_package": "by.sskuz.minskmetro2.diagnostics",
-    "version_code": 11511,
-    "version_name": "0.115.11-Diagnostics-Optimized",
-    "display_name": "Минское метро 2.0 — Diagnostics 11511",
-    "apk_file": "MinskMetro2-Diagnostics-Optimized-11511-ARM64.apk",
-    "release_prefix": "diagnostics-optimized-11511-android-",
-    "diagnostics_revision": "metrotrace/2-streaming-1+rendering-1+walking-1+passenger-1+mirror-1",
+    "version_code": 11512,
+    "version_name": "0.115.12-Diagnostics-Optimized",
+    "display_name": "Минское метро 2.0 — Diagnostics 11512",
+    "apk_file": "MinskMetro2-Diagnostics-Optimized-11512-ARM64.apk",
+    "release_prefix": "diagnostics-optimized-11512-android-",
+    "diagnostics_revision": "metrotrace/2-streaming-1+rendering-1+walking-1+passenger-1+mirror-1+resource-wait-1+bench-1",
     "base_commit": "f21c721e867dc62526b355412ee562515ae8e29d",
     "previous_commit": "4cc9c6d83a818c9668789d6d8aad6bd35e028056",
     "station_physics_contract": "walk-portal-v3",
@@ -135,6 +135,9 @@
     "previous_11510_package": "by.sskuz.minskmetro2.diagnostics.optimized11510",
     "passenger_stability_commit": "1c1be61c5fcdfb782393a1597486589bf10689a2",
     "module_transition_commit": "431d823b18bcda6ba4bb095777f57b671980f621",
-    "arrival_stability_commit": "e5e09b42e4668a05d852b5e33b2a9d5545fd1794"
+    "arrival_stability_commit": "e5e09b42e4668a05d852b5e33b2a9d5545fd1794",
+    "previous_11511_package": "by.sskuz.minskmetro2.diagnostics.optimized11511",
+    "mirror_and_gameplay_commit": "db44a5d13fecf82e43dec1727ca9cb78fc5f207e",
+    "station_loading_commit": "7774c7550a5b57da21354832f86e16c8b5a468cc"
   }
 }

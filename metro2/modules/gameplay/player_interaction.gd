@@ -59,9 +59,11 @@ func _near_action() -> Dictionary:
         return _station_seat_action(player)
     return {}
 
-func _station_seat_action(player: Node3D) -> Dictionary:
+func _station_seat_action(player: Node3D, verify_exit: bool=false) -> Dictionary:
     var best: Dictionary={}
+    var unavailable: Dictionary={}
     var distance:=pow(float(service.rules.seating.interaction_range),2.0)
+    var unavailable_distance:=distance
     var position:=player.global_position
     # Seating uses the resident physical region and authored seat anchors. It
     # is also available on a platform outside the active passenger service.
@@ -69,17 +71,29 @@ func _station_seat_action(player: Node3D) -> Dictionary:
         var station: Node3D=service.line.station_instance(int(record.index))
         if not is_instance_valid(station) or not service._geometry.covers(station,position,.05): continue
         for place in StationSeats.runtime_places(station):
-            if bool(place.used): continue
             var target: Vector3=station.to_global(place.position)
             var offset:=position-target
             var front: Vector3=(station.global_basis*place.forward).normalized()
             var squared:=offset.length_squared()
             if squared>distance or absf(offset.y)>.32 or offset.dot(front)<=.06: continue
-            if not service._geometry.covers(station,target,.05) or not _people_clear(target,Vector3.UP): continue
+            if not service._geometry.covers(station,target,.05): continue
+            if bool(place.used) and squared>unavailable_distance: continue
             if not _clear_reach(position+Vector3.UP*1.2,target+Vector3.UP*float(place.eye_height)): continue
+            var reason: String=""
+            if bool(place.used) or not _people_clear(target,Vector3.UP):
+                reason="occupied_or_reserved"
+            elif verify_exit:
+                if not _bench_pose_clear(station,place): reason="seat_obstructed"
+                elif not _has_bench_exit(station,place): reason="no_safe_exit"
+            if not reason.is_empty():
+                if squared<=unavailable_distance:
+                    unavailable={"kind":"bench_unavailable","title":"МЕСТО НЕДОСТУПНО","reason":reason,
+                        "station":str(record.module_id),"seat_id":int(place.id)}
+                    unavailable_distance=squared
+                continue
             best=place
             distance=squared
-    return {"kind":"sit","place":best,"title":"СЕСТЬ НА ЛАВОЧКУ"} if not best.is_empty() else {}
+    return {"kind":"sit","place":best,"title":"СЕСТЬ НА ЛАВОЧКУ"} if not best.is_empty() else unavailable
 
 func activate() -> void:
     current=_near_action()
@@ -88,6 +102,7 @@ func activate() -> void:
         "leave_driver": service.leave_driver()
         "stand": stand()
         "sit": sit(current.place)
+        "bench_unavailable": _notice_bench_unavailable(current)
         "enter_cab": enter_cab(current.cab)
         "exit_cab": exit_cab()
 
@@ -97,23 +112,21 @@ func _anchor(place: Dictionary) -> Node3D:
     return place.get("car") as Node3D
 
 func sit(place: Dictionary) -> void:
+    var player: CharacterBody3D=service.player
+    if place.get("kind","train")=="station":
+        var selection:=_station_seat_action(player,true)
+        if selection.get("kind","")!="sit":
+            if selection.is_empty(): selection={"reason":"no_reachable_seat","seat_id":int(place.id)}
+            _notice_bench_unavailable(selection)
+            return
+        place=selection.place
     var owner_node: Node3D=_anchor(place)
     if bool(place.get("used",false)) or not is_instance_valid(owner_node): return
-    var player: CharacterBody3D=service.player
     var target: Vector3=owner_node.to_global(place.position)
     var up: Vector3=owner_node.global_basis.y.normalized()
     if not _people_clear(target,up):
         service.ui.notice("Место занято пассажиром")
         return
-    if place.get("kind","train")=="station":
-        var can_stand:=false
-        for candidate in _bench_stand_candidates(owner_node,place):
-            if is_finite(_stand_floor(owner_node,candidate,up,true).y):
-                can_stand=true
-                break
-        if not can_stand:
-            service.ui.notice("Рядом нет свободного прохода для вставания")
-            return
     place.used=true
     seat=place
     player.global_position=target
@@ -166,6 +179,37 @@ func stand() -> void:
         player.set_seated(false)
         return
     service.ui.notice("Рядом нет свободной безопасной точки для вставания. Освободите проход и повторите.")
+
+func _notice_bench_unavailable(action: Dictionary) -> void:
+    match str(action.get("reason","")):
+        "occupied_or_reserved": service.ui.notice("Место занято или пассажир уже идёт к нему")
+        "no_safe_exit": service.ui.notice("Рядом нет свободного прохода для вставания")
+        "seat_obstructed": service.ui.notice("Рядом с местом мешает препятствие")
+        _: service.ui.notice("Подойдите к свободному месту на лавочке")
+
+func _bench_pose_clear(station: Node3D, place: Dictionary) -> bool:
+    var player: CharacterBody3D=service.player
+    var feet: Vector3=place.position
+    var radius: float=float(player.rules.radius)
+    var rise: float=float(place.height)-feet.y
+    # Check the seated torso above the seat surface. The bench itself supports
+    # the seated pose, and the player's standing capsule is disabled there.
+    var shape:=CapsuleShape3D.new()
+    shape.radius=radius
+    shape.height=maxf(radius*2.0,float(place.eye_height)+.10-rise)
+    var centre:=Vector3(feet.x,float(place.height)+shape.height*.5+.035,feet.z)
+    var query:=PhysicsShapeQueryParameters3D.new()
+    query.shape=shape
+    query.transform=Transform3D(station.global_basis.orthonormalized(),station.to_global(centre))
+    query.collision_mask=player.collision_mask
+    query.exclude=[player.get_rid()]
+    return player.get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
+
+func _has_bench_exit(station: Node3D, place: Dictionary) -> bool:
+    var up: Vector3=station.global_basis.y.normalized()
+    for candidate in _bench_stand_candidates(station,place):
+        if is_finite(_stand_floor(station,candidate,up,true).y): return true
+    return false
 
 func _bench_stand_candidates(station: Node3D, place: Dictionary) -> Array[Vector3]:
     var points: Array[Vector3]=[]

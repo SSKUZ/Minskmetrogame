@@ -167,6 +167,8 @@ def hooks():
            wait_transition+'\n    MetroTrace.event("movement_resource_wait_changed",resource_wait_metrics(),true)')
     change('integration/unified_module_loader.gd','        parent.add_child(instance)',
            '        parent.add_child(instance)\n        MetroTrace.cost("module.attach",Time.get_ticks_usec()-attach_started)')
+    at_start(G+'player_interaction.gd','_notice_bench_unavailable',
+             'MetroTrace.alert("station_bench_unavailable",{"station":action.get("station",""),"seat_id":action.get("seat_id",-1),"reason":action.get("reason","")},1200)')
     at_start(L+'station_streamer.gd','_load_failed','MetroTrace.event("station_failed",{"index":index,"reason":message},true)')
     at_start('integration/unified_module_loader.gd','_set_state','MetroTrace.event("module_state",{"id":id,"state":state})')
     at_start('integration/unified_module_loader.gd','_failure','MetroTrace.event("module_error",{"id":id,"stage":stage,"code":code,"reason":reason,"dependency":dependency},true)')
@@ -298,7 +300,8 @@ def provenance():
                  'integration_chain':['452037f','9c812ef','e770274','e153927',identity['base_commit'],
                                       identity['previous_optimized_commit'],identity['rendering_commit'],
                                       identity['walking_commit'],identity['passenger_stability_commit'],
-                                      identity['module_transition_commit'],identity['arrival_stability_commit'],os.environ['GITHUB_SHA']]},
+                                      identity['module_transition_commit'],identity['arrival_stability_commit'],
+                                      identity['mirror_and_gameplay_commit'],identity['station_loading_commit'],os.environ['GITHUB_SHA']]},
         'registry':bindings, 'stations':stations,
         'tunnels':{'index_sha256':sha(tunnel_path.read_bytes()),
                    'archive_contract':tunnel_index['native_archive_contract'],
