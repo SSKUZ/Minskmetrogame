@@ -11,6 +11,7 @@ import sys
 VERSION = '1.0.0'
 RENDER_VERSION = '2.2.0'
 PHYSICS_CONTRACT = 'walk-portal-v3'
+PORTAL_BAKE = 'station-local-portals/1'
 OCTOBER_PORTABLE_SHA256 = 'f361dc9a523a943dac1caeedd19835fd159b7dcdecf7b42f016bff3227a0a810'
 OCTOBER_PORTABLE_RENDER = 'tools/station_converter/oktyabrskaya_portable_render.gd'
 STAIR_BUILDER = 'tools/station_converter/stair_collisions.gd'
@@ -179,10 +180,13 @@ def _base_render_request(target, module_id):
     for path in ('integration/render_feed_budget.gd','integration/station_reflection.gd',
                  'tools/train_converter/resource_pool.gd','integration/unified_module_loader.gd',
                  PLATFORM+'route_world.gd',PLATFORM+'route_streamer.gd',
-                 'scripts/passengers/passenger_navigation.gd','modules/line/route_layout.json'):
+                 'scripts/passengers/passenger_navigation.gd','modules/line/route_layout.json',
+                 'modules/tunnel_connector/metro_tunnel_connector.gd','modules/tunnel_connector/portal_geometry.gd',
+                 'modules/stations/'+module_id+'/tunnel_connections.json'):
         inputs[path] = _digest(target/path)
     request = {'module_id':module_id,'version':RENDER_VERSION,'engine':'Godot 4.3 Compatibility',
                'baseline':base,'config':original['config'],'inputs':inputs,'physics_contract':PHYSICS_CONTRACT,
+               'connector_portals':PORTAL_BAKE,
                'import_options':{path:digest for path,digest in original['inputs'].items() if path.endswith('.import')}}
     if module_id=='oktyabrskaya' and base['files']['portable_source.scn']==OCTOBER_PORTABLE_SHA256:
         inputs[OCTOBER_PORTABLE_RENDER] = _digest(target/OCTOBER_PORTABLE_RENDER)
@@ -205,6 +209,8 @@ def prepared_scene(target,module_id='mihalovo'):
                 or receipt.get('source_key')!=request['source_key'] or receipt.get('module_id')!=module_id
                 or receipt.get('source_commit')!=request['baseline']['source_commit']
                 or receipt.get('base_source_key')!=request['baseline']['source_key']
+                or receipt.get('connector_portals',{}).get('contract')!=request['connector_portals']
+                or receipt.get('connector_portals',{}).get('source_key')!=request['source_key']
                 or (module_id in ('mihalovo','ploshchad_lenina') and (not receipt.get('passenger_physics',{}).get('ready')
                     or receipt['passenger_physics'].get('source_key')!=request['source_key']
                     or receipt['passenger_physics'].get('contract')!=request['physics_contract']))

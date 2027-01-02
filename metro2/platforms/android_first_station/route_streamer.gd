@@ -4,6 +4,9 @@ extends "res://modules/line/station_streamer.gd"
 var ownership: Dictionary = {}
 var _bounds_by_source: Dictionary={}
 var _station_load_times: Dictionary={}
+var _station_load_phases: Dictionary={}
+var _demand_since: Dictionary={}
+var _warm_requested_ms:=0
 var _cancelled_loads:=0
 var _warm_station:=-1
 var _door_transfer_station:=-1
@@ -11,6 +14,8 @@ var _door_transfer_station:=-1
 func streaming_metrics() -> Dictionary:
     var snapshot: Dictionary=super.streaming_metrics()
     snapshot["station_wall_ms"]=_station_load_times.duplicate()
+    snapshot["station_phases_ms"]=_station_load_phases.duplicate()
+    snapshot["warm_requested_ms"]=_warm_requested_ms
     snapshot["cancelled_loads"]=_cancelled_loads
     snapshot["warm_station_index"]=_warm_station
     snapshot["door_transfer_station"]=_door_transfer_station
@@ -31,6 +36,23 @@ func _still_requested(index: int) -> bool:
 func is_service_ready(index: int) -> bool:
     return is_loaded(index) and state(index)==State.SERVICE_READY
 
+func connector_slice_us(index: int) -> int:
+    # Prepared scenes normally skip clipping. Keep the existing cooperative
+    # fallback for native scenes, with separate loading-screen headroom.
+    if not line.host.playing: return 6500
+    if index==_next_index and _door_transfer_station<0:
+        var distance: float=absf(_z-float(line.stations[index].stop_z))
+        var lead: float=maxf(float(line.layout.streaming.approach_guard_m),_speed*minf(8.0,_load_seconds))
+        if distance<=lead: return 2600
+    return 1500
+
+func _record_demand() -> void:
+    for index in _demand_since.keys():
+        if not _wanted.has(index) or is_service_ready(int(index)): _demand_since.erase(index)
+    for index in _wanted:
+        if not _demand_since.has(index) and not is_service_ready(int(index)):
+            _demand_since[index]=Time.get_ticks_msec()
+
 func _load_station(index: int) -> bool:
     # Reuse an already prepared instance; the native pump remains the only
     # constructor and retry owner.
@@ -43,11 +65,14 @@ func _load_station(index: int) -> bool:
     _errors.erase(index)
     var id: String = str(line.stations[index].module_id)
     var started:=Time.get_ticks_msec()
+    var startup: bool=not line.host.playing
+    var queued: int=maxi(0,started-int(_demand_since.get(index,started)))
     _states[index] = State.RESOURCE_PREPARING
     _loading_id = id
     var result: Dictionary = await line.loader.load_module(id,line,"scene",
         {"index":index,"required":_still_requested.bind(index),"keep_scene_template":false,
-            "separate_scene_attach":line.host.playing})
+            "separate_scene_attach":not startup})
+    var scene_ready_ms:=Time.get_ticks_msec()
     _loading_id = ""
     if result.get("state","")=="CANCELLED":
         _cancelled_loads+=1
@@ -65,7 +90,7 @@ func _load_station(index: int) -> bool:
     if not key.is_empty() and _bounds_by_source.has(key):
         _scene_bounds[index]=instance.global_transform*(_bounds_by_source[key] as AABB)
     else:
-        var budget = BuildBudget.new(self,2000)
+        var budget = BuildBudget.new(self,5000 if startup else 2000)
         _building_budget=budget
         var bounds: AABB=await _measure_station(instance,budget)
         budget.release_sources()
@@ -74,10 +99,15 @@ func _load_station(index: int) -> bool:
         _scene_bounds[index]=bounds
         if not key.is_empty(): _bounds_by_source[key]=instance.global_transform.affine_inverse()*bounds
     if not _still_requested(index): return true
+    var service_started_ms:=Time.get_ticks_msec()
     if not await _prepare_service(index,instance): return false
     if not is_service_ready(index): return true
     var elapsed:=Time.get_ticks_msec()-started
     _station_load_times[id]=elapsed
+    _station_load_phases[id]={"startup":startup,"queued":queued,"scene_wall":scene_ready_ms-started,
+        "bounds_wall":service_started_ms-scene_ready_ms,"service_wall":Time.get_ticks_msec()-service_started_ms,
+        "ready_at_ms":Time.get_ticks_msec()}
+    _demand_since.erase(index)
     _load_seconds=clampf(maxf(float(elapsed)*.001,_load_seconds*.8),2.0,90.0)
     station_loaded.emit(index,instance)
     return true
@@ -113,6 +143,7 @@ func refresh() -> void:
     if line.host.cancelled:
         _wanted.clear()
         _retention.clear()
+        _demand_since.clear()
         return
     if _startup_target>=0 and not is_instance_valid(line.gameplay):
         _wanted.clear()
@@ -120,6 +151,7 @@ func refresh() -> void:
         _retention.clear()
         _retention[_startup_target] = PLAYER
         _next_index = _startup_target
+        _record_demand()
         if not _busy:
             _busy = true
             call_deferred("_pump")
@@ -127,6 +159,7 @@ func refresh() -> void:
     if is_instance_valid(line.gameplay) and line.gameplay.direct_driver and line.tokens.has("depot_malinovka") and absf(line.train.speed)<0.05 and line.train.distance>float(line.layout.depot_socket_z):
         _wanted.clear()
         _retention.clear()
+        _demand_since.clear()
         _next_index = -1
         return
     _door_transfer_station=_open_transfer_station()
@@ -159,6 +192,10 @@ func refresh() -> void:
                 if following>=0 and following<line.stations.size() and distance<=lead and not is_loaded(following):
                     _warm_station=following
     if _door_transfer_station>=0:
+        # Decode only the next station's local template while the sill is in
+        # use. The existing handoff guard below still governs scene attachment.
+        if next_at_door>=0 and next_at_door<line.stations.size() and not is_loaded(next_at_door):
+            _warm_station=next_at_door
         # A stopped, open train and the same platform keep ownership on both
         # sides of the sill. Keep existing adjacent work, but don't start or
         # cancel it just because the physical passenger changed carriers.
@@ -173,6 +210,9 @@ func refresh() -> void:
         _retention[_door_transfer_station]=int(_retention.get(_door_transfer_station,0))|TRAIN
         if keep_next and previous_warm==next_at_door+direction and previous_warm>=0 and not is_loaded(previous_warm):
             _warm_station=previous_warm
+    _record_demand()
+    if _warm_station!=previous_warm:
+        _warm_requested_ms=Time.get_ticks_msec() if _warm_station>=0 else 0
     var warm_id: String=str(line.stations[_warm_station].module_id) if _warm_station>=0 else ""
     if is_instance_valid(line.loader): line.loader.prefetch_local(warm_id)
 

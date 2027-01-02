@@ -263,6 +263,12 @@ func _read_streaming(location: String) -> Dictionary:
     if is_instance_valid(world):
         if is_instance_valid(world.loader): result["modules"]=world.loader.streaming_metrics()
         if is_instance_valid(world.streamer): result["stations"]=world.streamer.streaming_metrics()
+        if is_instance_valid(world.train): result["movement_resource_wait"]=world.train.resource_wait_metrics()
+        if is_instance_valid(world.gameplay):
+            var pending: Dictionary=world.gameplay.timetable.pending
+            if not pending.is_empty():
+                result["incoming_service"]={"station":pending.station,"direction":pending.direction,
+                    "state":pending.state,"reason":pending.get("reason",""),"attempts":pending.get("attempts",0)}
         var physics := {}
         for record in world.platform_data.values():
             var station: Node = record.node
@@ -384,7 +390,8 @@ func _sample_station_motion(now: int,context: Dictionary,frame: Dictionary,graph
         if _cost.has(kind): operations[kind]=_cost[kind]
     _station_motion["worst_sample"]={"us":now,"window_seconds":frame.seconds,"context":context,
         "thermal_status":thermal,"loader":streaming.get("modules",{}),"stations":streaming.get("stations",{}),
-        "station_physics":streaming.get("station_physics",{}),"graphics":graphics,"scope_cost":operations}
+        "station_physics":streaming.get("station_physics",{}),"resource_wait":streaming.get("movement_resource_wait",{}),
+        "graphics":graphics,"scope_cost":operations}
 
 func _finish_station_motion() -> void:
     if _station_motion.is_empty(): return

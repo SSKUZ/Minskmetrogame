@@ -76,6 +76,24 @@ func _install_inspection_ui() -> void:
         _update_camera())
     row.add_child(cars)
 
+var _active_resource_wait: Dictionary={}
+var _last_resource_wait: Dictionary={}
+
+func resource_wait_metrics() -> Dictionary:
+    return {"active":_active_resource_wait.duplicate(),"last":_last_resource_wait.duplicate()}
+
+func _note_resource_wait(reason: String, station_index: int) -> void:
+    if str(_active_resource_wait.get("reason",""))==reason and int(_active_resource_wait.get("station_index",-1))==station_index:
+        return
+    var now:=Time.get_ticks_msec()
+    if not _active_resource_wait.is_empty():
+        _last_resource_wait=_active_resource_wait
+        _last_resource_wait["ended_at_ms"]=now
+        _last_resource_wait["duration_ms"]=now-int(_last_resource_wait.started_at_ms)
+        _last_resource_wait["next_reason"]=reason if not reason.is_empty() else "resource_guard_released"
+    _active_resource_wait={} if reason.is_empty() else {"reason":reason,"station_index":station_index,
+        "started_at_ms":now,"train_z":distance,"speed_mps":speed}
+
 func _physics_process(delta: float) -> void:
     if not service_ready: return
     var direction: int=int(cab_runtime.direction)
@@ -121,6 +139,8 @@ func _physics_process(delta: float) -> void:
     if distance>442.0:
         distance=442.0
         speed=0.0
+    var wait_reason: String="base_track" if loading_hold else ("station" if _station_braking else "")
+    _note_resource_wait(wait_reason,int(guard.get("index",-1)) if wait_reason=="station" else -1)
     _finalize_integrated_motion(before_move)
     _place_consist()
     _update_camera()

@@ -48,6 +48,9 @@ var _window_path_id:=0
 var _window_path_revision:=-1
 var _window_track_x:=NAN
 var _base_revision:=0
+var _incoming_track: Dictionary={}
+var _last_incoming_track: Dictionary={}
+var _track_switches:=0
 var _guard_revision:=-1
 var _guard_slots:=Vector2i.ZERO
 var _guard_extent:=Vector2.ZERO
@@ -56,7 +59,8 @@ var _missing_guard_spans: Array[Vector2]=[]
 func streaming_metrics() -> Dictionary:
     return {"base_ready":base_ready,"base_wanted":_base_wanted.size(),"base_active":_base_active.size(),
         "base_decoded_templates":base_cache.data.size(),"base_cache_hits":_base_hits,"base_reads":_base_reads,
-        "base_read_wall_us":_base_read_us,"detail_wanted":_wanted.size(),"detail_active":_route_active.size()}
+        "base_read_wall_us":_base_read_us,"detail_wanted":_wanted.size(),"detail_active":_route_active.size(),
+        "track_x":center_x,"track_switches":_track_switches,"incoming_track":_last_incoming_track.duplicate()}
 
 func _ready() -> void:
     _store=Store.shared(self)
@@ -108,15 +112,60 @@ func _slots_for_windows(windows: Array[Vector2i]) -> Dictionary:
         for slot in range(window.x,window.y+1): slots[slot]=true
     return slots
 
+func prepare_incoming_track(call_id: String, track_x: float, z: float, direction: int, speed: float, bounds: AABB) -> void:
+    if (is_equal_approx(center_x,track_x) and _incoming_track.get("id","")==call_id
+            and _incoming_track.get("z",INF)==z and _incoming_track.get("direction",0)==direction
+            and _incoming_track.get("speed",-1.0)==speed and _incoming_track.get("bounds",AABB())==bounds):
+        return
+    _incoming_track={"id":call_id,"z":z,"direction":direction,"speed":speed,"bounds":bounds}
+    _last_incoming_track={"id":call_id,"z":z,"direction":direction,"track_x":track_x,
+        "requested_at_ms":Time.get_ticks_msec(),"state":"preparing"}
+    update_motion(direction,speed)
+    if not is_equal_approx(center_x,track_x):
+        # Only the hidden shuttle uses this handoff. Discard old bindings,
+        # retain resource caches and let in-flight jobs recheck their track.
+        for root in _base_active.values(): _release_base(root)
+        _base_active.clear()
+        for section in _route_active.values():
+            section.hide()
+            _store.release_chunk(section)
+            section.queue_free()
+        _route_active.clear()
+        center_x=track_x
+        base_ready=false
+        _base_revision+=1
+        _track_switches+=1
+    sync_to_view()
+
+func incoming_track_ready(call_id: String) -> bool:
+    if _incoming_track.get("id","")!=call_id: return false
+    var request:=_incoming_track
+    var guard: float=approach_limit(float(request.z),int(request.direction),request.bounds,float(request.speed))
+    if is_finite(guard):
+        _last_incoming_track["state"]="preparing"
+        _last_incoming_track["guard_z"]=guard
+        return false
+    _last_incoming_track.erase("guard_z")
+    if _last_incoming_track.state!="ready":
+        _last_incoming_track["state"]="ready"
+        _last_incoming_track["ready_at_ms"]=Time.get_ticks_msec()
+    return true
+
 func sync_to_view() -> void:
     var viewer := _active_view()
     if path==null or not is_instance_valid(_train) or not is_instance_valid(viewer): return
-    var train_z:=_train.global_position.z
-    var camera_z:=viewer.global_position.z
-    var train_low:=train_z+_train_bounds.position.z
-    var train_high:=train_z+_train_bounds.end.z
-    var common: Array[Vector2i]=[_slot_window(camera_z,camera_z)]
     var gameplay: Node=line.gameplay if is_instance_valid(line) else null
+    if not _incoming_track.is_empty() and (not is_instance_valid(gameplay) or not gameplay.virtual_wait
+            or gameplay.timetable.pending.get("id","")!=_incoming_track.id
+            or gameplay.timetable.pending.get("state","")!="REUSABLE"):
+        if _last_incoming_track.state=="preparing": _last_incoming_track["state"]="cancelled"
+        _incoming_track.clear()
+    var train_z: float=float(_incoming_track.get("z",_train.global_position.z))
+    var camera_z:=viewer.global_position.z
+    var span: AABB=_incoming_track.get("bounds",_train_bounds)
+    var train_low:=train_z+span.position.z
+    var train_high:=train_z+span.end.z
+    var common: Array[Vector2i]=[_slot_window(camera_z,camera_z)]
     var player: Node3D=gameplay.player if is_instance_valid(gameplay) else null
     if is_instance_valid(player) and player.active:
         var z:=player.global_position.z
@@ -206,12 +255,13 @@ func _pump() -> void:
             if camera_distance>VISIBLE_DISTANCE+GUARD_DISTANCE: distance+=1536.0
             if distance<priority: priority=distance;next=str(key)
         if next.is_empty(): break
+        var track: float=center_x
         var section: Node3D=await _store.instantiate_chunk(_wanted[next],self)
         if section==null:
             var retry_delay := 500 if _store.error_message.begins_with("Недостаточно") else 15000
             _retry_at[next]=Time.get_ticks_msec()+retry_delay
             continue
-        if not is_inside_tree() or not _wanted.has(next):
+        if not is_inside_tree() or not _wanted.has(next) or not is_equal_approx(track,center_x):
             _store.release_chunk(section)
             section.queue_free()
             continue
@@ -364,7 +414,8 @@ func _pump_base() -> void:
             if _base_active.has(key) or Time.get_ticks_msec()<int(_retry_at.get("base:"+str(key),0)): continue
             var desc: Dictionary=base_spans[key]
             var middle: float=(float(desc.low)+float(desc.high))*0.5
-            var distance: float=absf(middle-_train.global_position.z)
+            var focus_z: float=float(_incoming_track.get("z",_train.global_position.z))
+            var distance: float=absf(middle-focus_z)
             # Train's safety corridor always precedes a remote camera's tiles.
             if distance>1536.0: distance+=10000.0
             if distance<priority: next=str(key);priority=distance
@@ -401,7 +452,7 @@ func _pump_base() -> void:
             _base_visible(root,not _station_has_track(base_spans[next]))
             _base_active[next]=root
             _base_revision+=1
-        await get_tree().process_frame
+        if not await _base_budget.checkpoint(): return
     _base_busy=false
     if not base_ready and _pool_ready and _initial_base_complete():
         base_ready=true
@@ -414,12 +465,13 @@ func _initial_base_complete() -> bool:
         if not _base_active.has(key): return false
     return not base_spans.is_empty()
 
-func approach_limit(z: float, direction: int, bounds: AABB) -> float:
+func approach_limit(z: float, direction: int, bounds: AABB, speed_mps: float=-1.0) -> float:
     var limit: float=-INF if direction>0 else INF
     if path==null or direction==0: return limit
     # Decorations and station architecture are deliberately absent here.
     # Missing metadata, decode errors and pool exhaustion still protect the path.
-    var lead: float=maxf(256.0,_speed*_speed/1.3+VISIBLE_DISTANCE+64.0)
+    var speed: float=speed_mps if speed_mps>=0.0 else _speed
+    var lead: float=maxf(256.0,speed*speed/1.3+VISIBLE_DISTANCE+64.0)
     var low: float=maxf(z+bounds.position.z-(lead if direction>0 else VISIBLE_DISTANCE),path.lower_z)
     var high: float=minf(z+bounds.end.z+(lead if direction<0 else VISIBLE_DISTANCE),96.0)
     if high<=low: return limit

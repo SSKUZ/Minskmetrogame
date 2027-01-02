@@ -162,6 +162,9 @@ def hooks():
     change(L+'line_passengers.gd','    push_warning("V106: "+str(_closure_fault))','    MetroTrace.event("door_clearance_fault",_closure_fault,true)\n    push_warning("V106: "+str(_closure_fault))')
     at_start(A+'route_world.gd','_station_unloading','MetroTrace.event("station_unloading",{"id":stations[index].module_id})')
     wrap('modules/tunnel_connector/metro_tunnel_connector.gd','prepare','station.connector')
+    wait_transition = '        "started_at_ms":now,"train_z":distance,"speed_mps":speed}'
+    change(L+'line_train.gd',wait_transition,
+           wait_transition+'\n    MetroTrace.event("movement_resource_wait_changed",resource_wait_metrics(),true)')
     change('integration/unified_module_loader.gd','        parent.add_child(instance)',
            '        parent.add_child(instance)\n        MetroTrace.cost("module.attach",Time.get_ticks_usec()-attach_started)')
     at_start(L+'station_streamer.gd','_load_failed','MetroTrace.event("station_failed",{"index":index,"reason":message},true)')

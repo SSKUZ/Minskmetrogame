@@ -251,6 +251,24 @@ func _render_portable(path: String) -> void:
     if not result.physics_and_markers_preserved:
         _render_error("GRAPHICS_COMPILER_TOUCHED_FUNCTIONAL_NODES")
         return
+    var portals: Dictionary={}
+    if request.has("connector_portals"):
+        var binding_path: String="res://modules/stations/"+module_id+"/tunnel_connections.json"
+        var binding: Variant=JSON.parse_string(FileAccess.get_file_as_string(binding_path))
+        var connector_script:=load("res://modules/tunnel_connector/metro_tunnel_connector.gd") as Script
+        if not binding is Dictionary or connector_script==null or not connector_script.can_instantiate():
+            _render_error("PORTAL_BAKE_INPUT_MISSING")
+            return
+        var connector: Node3D=connector_script.new()
+        var portal_started:=Time.get_ticks_usec()
+        portals=await connector.bake_portals(source,binding)
+        connector.free()
+        if portals.get("contract")!=request.connector_portals:
+            _render_error("PORTAL_BAKE_CONTRACT_MISMATCH")
+            return
+        portals["source_key"]=request.source_key
+        source.set_meta("station_portals_baked",portals.duplicate())
+        portals["bake_wall_us"]=Time.get_ticks_usec()-portal_started
     source.set_meta("station_render",{"version":request.version,"module_id":module_id,
         "source_commit":request.baseline.source_commit,"source_key":request.source_key,
         "base_source_key":request.baseline.source_key,"geometry":result,"physics_contract":request.physics_contract})
@@ -261,7 +279,7 @@ func _render_portable(path: String) -> void:
     var receipt := {"schema":1,"module_id":module_id,"version":request.version,"source_key":request.source_key,
         "source_commit":request.baseline.source_commit,"base_source_key":request.baseline.source_key,
         "scene":scene,"files":{"render.scn":FileAccess.get_sha256(scene)},"geometry":result,
-        "physics_contract":request.physics_contract,"passenger_physics":physics}
+        "physics_contract":request.physics_contract,"passenger_physics":physics,"connector_portals":portals}
     if not _json(output_dir+"render_receipt.json",receipt):
         _render_error("RENDER_RECEIPT_SAVE_FAILED")
         return

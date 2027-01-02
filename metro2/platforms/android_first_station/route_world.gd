@@ -129,19 +129,28 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
                 connections.add_child(marker)
             elif marker.position.distance_to(position)>0.001:
                 return {"ready":false,"error":{"code":"STATION_SOCKET_FRAME_CONFLICT","message":id+"/"+str(socket.id)}}
+        var render: Dictionary=node.get_meta("station_render",{})
+        var portals: Dictionary=node.get_meta("station_portals_baked",{})
+        var portals_baked: bool=(not render.is_empty() and portals.get("contract")==Connector.PORTAL_BAKE
+            and portals.get("source_key")==render.get("source_key"))
+        if not portals.is_empty() and not portals_baked:
+            return {"ready":false,"error":{"code":"STATION_CONNECTOR_RECEIPT_MISMATCH","message":id}}
         var connector_started:=Time.get_ticks_usec()
         var connector := Connector.new()
         node.add_child(connector)
         var native_scene := load("res://modules/tunnels/tunnel_section_16m.tscn") as PackedScene
-        if not await connector.prepare(node,binding,native_scene):
+        var budget_us: int=streamer.connector_slice_us(index)
+        if not await connector.prepare(node,binding,native_scene,{"baked":portals_baked,"slice_us":budget_us}):
             return {"ready":false,"error":{"code":"STATION_CONNECTOR_FAILED","message":connector.error_message}}
         var physical_started:=Time.get_ticks_usec()
         var connector_wall_us:=physical_started-connector_started
+        var required: Callable=context.parameters.get("required",Callable())
+        if host.cancelled or not is_instance_valid(node) or (required.is_valid() and not required.call()):
+            return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED","message":id}}
         if not await _enable_native_passenger_collisions(node):
             return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED"}}
         if id=="malinovka": _stabilize_malinovka_lighting(node)
         var data: Dictionary
-        var render: Dictionary=node.get_meta("station_render",{})
         if node.has_meta("station_prepared"):
             # The converter already verified the physical slab/sections and kept
             # their collision shapes. Use its local navigation table directly.
@@ -208,11 +217,10 @@ func _initialize_module(node: Node, descriptor: Dictionary, context: Dictionary)
             return {"ready":false,"error":{"code":"WALKING_REGION_FAILED","message":id}}
         # Await scene/physics synchronization before authorizing service or NPCs.
         await get_tree().physics_frame
-        var required: Callable=context.parameters.get("required",Callable())
         if host.cancelled or not is_instance_valid(node) or (required.is_valid() and not required.call()):
             return {"ready":false,"error":{"code":"ROUTE_LOAD_CANCELLED","message":id}}
         node.set_meta("station_physics_live",{"contract":Walking.PHYSICS_CONTRACT,"wall_us":Time.get_ticks_usec()-physical_started,
-            "connector_wall_us":connector_wall_us,"walk_region_wall_us":Time.get_ticks_usec()-region_started,"navigation_and_datums_us":nav_us,
+            "connector_wall_us":connector_wall_us,"connector_baked":portals_baked,"connector_slice_us":budget_us,"walk_region_wall_us":Time.get_ticks_usec()-region_started,"navigation_and_datums_us":nav_us,
             "source_key":node.get_meta("station_render",{}).get("source_key","native")})
         platform_data[index] = {"navigation":navigation,"node":node,"agents":[]}
     elif id=="depot_malinovka":

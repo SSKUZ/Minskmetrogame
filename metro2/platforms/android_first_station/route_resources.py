@@ -333,6 +333,7 @@ if (n.x>0.5) {
                'modules/gameplay/automatic_service.gd','modules/core/module_catalog.gd',
                'audio/audio_system.gd','scripts/depot/saloon_equipment.gd',
                'modules/tunnels/tunnel_section_16m.tscn',
+               'modules/tunnel_connector/metro_tunnel_connector.gd',
                'modules/tunnel_connector/portal_geometry.gd']
     pending.extend('modules/stations/'+id+'/'+id+'.tscn' for id in EXTRA_STATIONS)
     for name in ('route_path.gd','route_world.gd','route_streamer.gd','route_train.gd','route_automatic.gd',
@@ -791,19 +792,54 @@ def _bound_station_portal_work(path, text):
         text=text.replace(old,new,1)
 
     if path.endswith('/metro_tunnel_connector.gd'):
+        patch('const LENGTH := 16.0','const LENGTH := 16.0\nconst PORTAL_BAKE := "station-local-portals/1"')
+        patch('func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene) -> bool:',
+              'func prepare(station: Node3D, binding: Dictionary, tunnel_scene: PackedScene, policy: Dictionary={}) -> bool:')
+        patch("""    if not await _prepare_portals(binding): return false
+    for node in _originals:""","""    if not bool(policy.get("baked",false)):
+        var budget=preload("res://modules/line/build_budget.gd").new(self,int(policy.get("slice_us",1500)))
+        if not await _prepare_portals(binding,budget): return false
+        _install_portal_cuts()
+    show()
+    return true
+
+func bake_portals(station: Node3D, binding: Dictionary) -> Dictionary:
+    # The converter operates on a detached PackedScene. No station _ready,
+    # physical registration, or live reflection/camera is needed for clipping.
+    if station.is_inside_tree() or binding.get("standard","")!="MetroTunnelConnector/1" or binding.get("sockets",[]).size()!=4:
+        return {}
+    _station=station
+    if not await _prepare_portals(binding,null): return {}
+    _install_portal_cuts()
+    return {"contract":PORTAL_BAKE,"sources":_originals.size(),"replacements":_replacements.size()}
+
+func _install_portal_cuts() -> void:
+    for node in _originals:""")
+        patch("""    show()
+    return true
+
+func _prepare_portals(binding: Dictionary) -> bool:""","""
+
+func _prepare_portals(binding: Dictionary, budget: RefCounted) -> bool:""")
         patch("""    var nodes := _station.find_children("*","GeometryInstance3D",true,false)
     var processed := 0""","""    var nodes := _station.find_children("*","GeometryInstance3D",true,false)
-    var budget=preload("res://modules/line/build_budget.gd").new(self,1500)
-    var station_inverse: Transform3D=_station.global_transform.affine_inverse()""")
+    var offline: bool=budget==null
+    var station_inverse: Transform3D=Transform3D.IDENTITY if offline else _station.global_transform.affine_inverse()""")
         patch("""        if self.is_ancestor_of(node) or not node.is_visible_in_tree() or _protected(node): continue
-        var pose: Transform3D = _station.global_transform.affine_inverse()*node.global_transform""","""        if not await budget.checkpoint() or not is_instance_valid(_station): return false
-        if not is_instance_valid(node) or self.is_ancestor_of(node) or not node.is_visible_in_tree(): continue
-        var pose: Transform3D = station_inverse*node.global_transform""")
+        var pose: Transform3D = _station.global_transform.affine_inverse()*node.global_transform""","""        if budget!=null and (not await budget.checkpoint() or not is_instance_valid(_station)): return false
+        if not is_instance_valid(node) or self.is_ancestor_of(node): continue
+        var pose: Transform3D
+        if offline:
+            if not _locally_visible(node): continue
+            pose=_local_portal_pose(node)
+        else:
+            if not node.is_visible_in_tree(): continue
+            pose=station_inverse*node.global_transform""")
         patch("        if not volumes.any(func(volume: AABB): return volume.intersects(bounds)): continue",
               "        if not volumes.any(func(volume: AABB): return volume.intersects(bounds)) or _protected(node): continue")
         for mesh,pose in [('original.mesh','pose'),('mm.mesh','instance_pose')]:
             patch(f'await _geometry.subtract({mesh},{pose},volumes,self)',
-                  f'await _geometry.subtract({mesh},{pose},volumes,self,budget)')
+                  f'await _geometry.subtract({mesh},{pose},volumes,null if offline else self,budget)')
         patch("""                if i%128==127:
                     await get_tree().process_frame
                     if not is_instance_valid(_station): return false""","""                if i%32==31 and (not await budget.checkpoint() or not is_instance_valid(_station)): return false""")
@@ -822,9 +858,27 @@ def _bound_station_portal_work(path, text):
                 if replacement==null:
                     retained.append(i)""")
         patch("""                if i%32==31 and (not await budget.checkpoint() or not is_instance_valid(_station)): return false""",
-              """                if i%32==31 and (not await budget.checkpoint() or not is_instance_valid(_station) or not is_instance_valid(original)):
+              """                if budget!=null and i%32==31 and (not await budget.checkpoint() or not is_instance_valid(_station) or not is_instance_valid(original)):
                     for part in parts: part.free()
                     return false""")
+        patch('func _protected(node: Node) -> bool:',"""func _local_portal_pose(node: Node3D) -> Transform3D:
+    var pose:=Transform3D.IDENTITY
+    var current: Node=node
+    while current!=_station:
+        if current is Node3D: pose=(current as Node3D).transform*pose
+        current=current.get_parent()
+    return pose
+
+func _locally_visible(node: Node3D) -> bool:
+    var current: Node=node
+    while current!=_station:
+        if current is Node3D and not (current as Node3D).visible: return false
+        current=current.get_parent()
+    return _station.visible
+
+func _protected(node: Node) -> bool:""")
+        patch('    original.get_parent().add_child(replacement)',
+              '    original.get_parent().add_child(replacement,true)')
     else:
         patch("volumes: Array[AABB],host: Node = null) -> ArrayMesh:",
               "volumes: Array[AABB],host: Node = null,budget: RefCounted=null) -> ArrayMesh:")

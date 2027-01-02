@@ -107,7 +107,10 @@ func _process(_delta: float) -> void:
     if _warm_id==_prefetch_id and _warm_resource!=null: return
     if _warm_path==_foreground_path and not _warm_path.is_empty(): return
     _clear_warm()
-    if not _busy and _registry.has(_prefetch_id) and not _records[_prefetch_id].prepared:
+    # A foreground phase may yield for several frames. Retain the single latest
+    # speculative demand until that phase releases the loader.
+    if _busy and not _prefetch_id.is_empty(): return
+    if _registry.has(_prefetch_id) and not _records[_prefetch_id].prepared:
         var entry: Dictionary=_registry[_prefetch_id]
         if _matches(entry,_receipt.get("modules",{}).get(_prefetch_id,{})) and _recipe_matches(_receipt):
             var path: String=str(entry.get("scene_path",""))
